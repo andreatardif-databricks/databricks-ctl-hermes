@@ -80,6 +80,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "terraform_state" {
       id     = rule.value.id
       status = rule.value.enabled ? "Enabled" : "Disabled"
 
+      filter {}
+
       noncurrent_version_expiration {
         noncurrent_days = rule.value.noncurrent_version_expiration_days
       }
