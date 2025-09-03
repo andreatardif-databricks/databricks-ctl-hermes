@@ -1,4 +1,4 @@
-# terraform/bootstrap/variables.tf
+# terraform/bootstrap/data-sandbox/variables.tf
 
 variable "aws_profile" {
   description = "AWS profile to use for authentication"
