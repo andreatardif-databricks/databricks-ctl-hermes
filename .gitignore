@@ -1,0 +1,9 @@
+**/.terraform/
+**/.terraform.tfstate
+**/terraform.tfstate*
+**/.terragrunt-cache/
+**/terraform-provider-*
+
+# OS generated files
+.DS_Store
+Thumbs.db**/terraform-provider-*
