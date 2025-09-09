@@ -1,0 +1,11 @@
+**/.terraform/
+**/.terraform.tfstate
+**/terraform.tfstate
+**/terraform.tfstate.backup
+**/crash.log
+**/crash.*.log
+**/.terragrunt-cache/
+
+# OS generated files
+.DS_Store
+Thumbs.db
