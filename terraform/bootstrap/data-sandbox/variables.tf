@@ -44,12 +44,6 @@ variable "s3_bucket_name" {
   default     = null
 }
 
-variable "dynamodb_table_name" {
-  description = "Name for the DynamoDB table for state locking (optional - will be auto-generated if not provided)"
-  type        = string
-  default     = null
-}
-
 variable "enable_s3_versioning" {
   description = "Enable versioning on the S3 bucket"
   type        = bool
@@ -72,35 +66,6 @@ variable "s3_lifecycle_rules" {
       abort_incomplete_multipart_upload_days = 7
     }
   ]
-}
-
-variable "dynamodb_billing_mode" {
-  description = "DynamoDB billing mode (PROVISIONED or PAY_PER_REQUEST)"
-  type        = string
-  default     = "PAY_PER_REQUEST"
-  
-  validation {
-    condition     = contains(["PROVISIONED", "PAY_PER_REQUEST"], var.dynamodb_billing_mode)
-    error_message = "DynamoDB billing mode must be either PROVISIONED or PAY_PER_REQUEST."
-  }
-}
-
-variable "dynamodb_read_capacity" {
-  description = "DynamoDB read capacity units (only used when billing_mode is PROVISIONED)"
-  type        = number
-  default     = 5
-}
-
-variable "dynamodb_write_capacity" {
-  description = "DynamoDB write capacity units (only used when billing_mode is PROVISIONED)"
-  type        = number
-  default     = 5
-}
-
-variable "enable_point_in_time_recovery" {
-  description = "Enable point in time recovery for DynamoDB table"
-  type        = bool
-  default     = false
 }
 
 variable "common_tags" {
