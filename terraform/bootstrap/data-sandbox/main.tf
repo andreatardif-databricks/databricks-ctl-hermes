@@ -113,30 +113,6 @@ resource "aws_kms_alias" "terraform_state" {
   target_key_id = aws_kms_key.terraform_state[0].key_id
 }
 
-# DynamoDB table for state locking
-resource "aws_dynamodb_table" "terraform_locks" {
-  name           = var.dynamodb_table_name != null ? var.dynamodb_table_name : "${var.project_name}-${var.environment}-terraform-locks"
-  billing_mode   = var.dynamodb_billing_mode
-  hash_key       = "LockID"
-  
-  # Only set capacity if using PROVISIONED billing
-  read_capacity  = var.dynamodb_billing_mode == "PROVISIONED" ? var.dynamodb_read_capacity : null
-  write_capacity = var.dynamodb_billing_mode == "PROVISIONED" ? var.dynamodb_write_capacity : null
-
-  attribute {
-    name = "LockID"
-    type = "S"
-  }
-
-  point_in_time_recovery {
-    enabled = var.enable_point_in_time_recovery
-  }
-
-  tags = merge(local.common_tags, {
-    Name    = "Terraform Lock Table"
-    Purpose = "terraform-backend"
-  })
-}
 
 # OIDC provider for GitHub Actions
 resource "aws_iam_openid_connect_provider" "github" {

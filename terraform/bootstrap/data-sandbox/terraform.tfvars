@@ -23,11 +23,6 @@ s3_lifecycle_rules = [
   }
 ]
 
-# DynamoDB Configuration  
-# dynamodb_table_name = null  # Will auto-generate: hermes-data-sandbox-terraform-locks
-dynamodb_billing_mode           = "PAY_PER_REQUEST"  # Cost-effective for low usage
-enable_point_in_time_recovery   = false             # Enable for production environments
-
 # Security
 enable_kms_encryption = false  # Use AES256 for simplicity, set to true for enhanced security
 
