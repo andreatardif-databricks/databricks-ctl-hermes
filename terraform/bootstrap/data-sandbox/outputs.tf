@@ -72,7 +72,7 @@ terraform {
     region         = "${var.aws_region}"
     profile        = "${var.aws_profile}"
     encrypt        = true
-    dynamodb_table = "${aws_dynamodb_table.terraform_locks.name}"
+    use_lockfile   = true
     
     # To use the deployment role instead of profile:
     # role_arn = "${aws_iam_role.terraform_deploy.arn}"
