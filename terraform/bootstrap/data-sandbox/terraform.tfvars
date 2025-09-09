@@ -1,4 +1,4 @@
-# terraform/bootstrap/terraform.tfvars
+# terraform/bootstrap/data-sandbox/terraform.tfvars
 
 # AWS Configuration
 aws_profile = "data-sandbox"

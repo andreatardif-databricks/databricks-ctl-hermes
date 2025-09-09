@@ -1,4 +1,4 @@
-# terraform/bootstrap/main.tf
+# terraform/bootstrap/data-sandbox/main.tf
 
 terraform {
   required_providers {

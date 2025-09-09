@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# This script uses tofu to import existing AWS resources into Terraform state.
-# Import the S3 bucket
+# This script uses tofu (an open-source fork of Terraform) to import existing AWS resources into Terraform state.
+
 tofu import aws_s3_bucket.terraform_state hermes-data-sandbox-terraform-state
 
 # Import the DynamoDB table

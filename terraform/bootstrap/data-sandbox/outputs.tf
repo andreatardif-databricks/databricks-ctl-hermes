@@ -1,4 +1,4 @@
-# terraform/bootstrap/outputs.tf
+# terraform/bootstrap/data-sandbox/outputs.tf
 
 # S3 Backend Configuration
 output "s3_bucket_name" {
