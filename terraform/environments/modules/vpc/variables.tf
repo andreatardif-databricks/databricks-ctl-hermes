@@ -43,13 +43,13 @@ variable "enable_vpc_endpoints" {
 variable "estuary_account_id" {
   description = "Estuary's AWS account ID for cross-account access"
   type        = string
-  # You'll need to get this from Estuary
+  #TODO get this from Estuary
 }
 
 variable "estuary_external_id" {
   description = "External ID for Estuary cross-account role (for additional security)"
   type        = string
-  # You'll need to get this from Estuary
+  #TODO get this from Estuary
 }
 
 variable "common_tags" {
