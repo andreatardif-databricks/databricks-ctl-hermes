@@ -103,3 +103,20 @@ output "aws_region" {
   description = "AWS Region where resources were created"
   value       = data.aws_region.current.name
 }
+
+# External Data Plane Access Role Information
+output "external_data_plane_role_arn" {
+  description = "ARN of the external data plane access role - share this with the third party"
+  value       = aws_iam_role.external_data_plane_access.arn
+}
+
+output "external_data_plane_role_name" {
+  description = "Name of the external data plane access role"
+  value       = aws_iam_role.external_data_plane_access.name
+}
+
+output "external_data_plane_external_id" {
+  description = "External ID for the data plane role - share this with the third party"
+  value       = var.external_data_plane_external_id
+  sensitive   = true
+}

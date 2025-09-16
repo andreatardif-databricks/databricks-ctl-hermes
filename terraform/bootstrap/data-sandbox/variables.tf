@@ -121,3 +121,6 @@ variable "additional_trusted_arns" {
   type        = list(string)
   default     = []
 }
+
+# External Data Plane Access Configuration
+# No additional variables needed - using direct trust relationship

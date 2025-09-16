@@ -31,6 +31,9 @@ create_github_oidc_provider = false
 github_repo                 = "CrisisTextLine/hermes"
 use_admin_policy           = false  # Use custom policy for better security
 
+# External Data Plane Access Configuration
+# Using direct trust relationship without external ID
+
 # Common Tags
 common_tags = {
   Owner       = "data-eng-team"

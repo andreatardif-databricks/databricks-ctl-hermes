@@ -258,3 +258,72 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
     ]
   })
 }
+
+# Cross-account IAM role for external data plane operations
+# This allows arn:aws:iam::770785070253:user/data-plane-ops (Estuary account) to assume a role in this account
+# IAM role for external data plane access
+resource "aws_iam_role" "external_data_plane_role" {
+  name = "external-data-plane-access-role"
+  
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::770785070253:user/data-plane-ops" #TODO make this a variable
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+
+  tags = {
+    Name        = "External Data Plane Access Role"
+    Environment = "data-sandbox"
+    Purpose     = "Third-party data plane access"
+  }
+}
+
+# Policy defining what the external data plane user can do
+# Customize these permissions based on what the third party needs to access
+resource "aws_iam_policy" "external_data_plane_policy" {
+  name        = "${var.project_name}-${var.environment}-external-data-plane-policy"
+  description = "Policy for external data plane operations"
+  
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          # VPC and networking permissions for endpoint access
+          "ec2:DescribeVpcs",
+          "ec2:DescribeSubnets",
+          "ec2:DescribeVpcEndpoints",
+          "ec2:DescribeNetworkInterfaces",
+          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeRouteTables",
+          # Add specific permissions based on what the third party needs
+          # Example: S3 access, RDS access, etc.
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:ListBucket"
+        ]
+        Resource = "*"
+        # You can restrict this to specific resources if needed
+      }
+    ]
+  })
+
+  tags = merge(local.common_tags, {
+    Name    = "${var.project_name}-${var.environment}-external-data-plane-policy"
+    Purpose = "external-data-plane-permissions"
+  })
+}
+
+# Attach the policy to the role
+resource "aws_iam_role_policy_attachment" "external_data_plane_policy_attachment" {
+  role       = aws_iam_role.external_data_plane_access.name
+  policy_arn = aws_iam_policy.external_data_plane_policy.arn
+}
