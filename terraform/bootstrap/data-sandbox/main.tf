@@ -145,12 +145,12 @@ resource "aws_iam_role" "terraform_deploy" {
     Version = "2012-10-17"
     Statement = concat(
       [
-        # Allow your current user/role to assume this role
+        # Allow anyone in the account to assume this role
         {
           Action = "sts:AssumeRole"
           Effect = "Allow"
           Principal = {
-            AWS = data.aws_caller_identity.current.arn
+            AWS = "arn:aws:iam::851725615284:root" #TODO make inti a var
           }
         }
       ],
