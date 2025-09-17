@@ -14,10 +14,18 @@ module "estuary_vpc" {
   enable_nat_gateway    = true
   enable_vpc_endpoints  = true
   
-  # Estuary Configuration
-  estuary_account_id  = var.estuary_account_id
-  estuary_external_id = var.estuary_external_id
-  
   # Tagging
   common_tags = var.common_tags
 }
+
+# IAM Module for Estuary cross-account access
+module "estuary_iam" {
+  source = "../modules/iam"
+  
+  estuary_account_id  = var.estuary_account_id
+  estuary_external_id = var.estuary_external_id
+  vpc_arn             = module.estuary_vpc.vpc_arn
+  common_tags         = var.common_tags
+}
+
+

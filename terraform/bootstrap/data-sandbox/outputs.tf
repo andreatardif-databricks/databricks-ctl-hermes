@@ -11,15 +11,6 @@ output "s3_bucket_arn" {
   value       = aws_s3_bucket.terraform_state.arn
 }
 
-output "dynamodb_table_name" {
-  description = "Name of the DynamoDB table for Terraform locks"
-  value       = aws_dynamodb_table.terraform_locks.name
-}
-
-output "dynamodb_table_arn" {
-  description = "ARN of the DynamoDB table for Terraform locks"
-  value       = aws_dynamodb_table.terraform_locks.arn
-}
 
 # IAM Role Information
 output "terraform_deploy_role_arn" {
@@ -50,21 +41,12 @@ output "kms_key_alias" {
 }
 
 # Backend Configuration for Copy-Paste
-output "backend_config" {
-  description = "Backend configuration for other environments"
-  value = {
-    bucket         = aws_s3_bucket.terraform_state.bucket
-    region         = var.aws_region
-    dynamodb_table = aws_dynamodb_table.terraform_locks.name
-    encrypt        = true
-    profile        = var.aws_profile
-  }
-}
+
 
 # Complete backend block for copy-paste
 output "backend_config_block" {
-  description = "Complete backend configuration block for copy-paste"
-  value = <<-EOT
+  description = "Complete backend configuration block for copy-paste (S3 native locking)"
+  value       = <<-EOT
 terraform {
   backend "s3" {
     bucket         = "${aws_s3_bucket.terraform_state.bucket}"
@@ -72,9 +54,7 @@ terraform {
     region         = "${var.aws_region}"
     profile        = "${var.aws_profile}"
     encrypt        = true
-    dynamodb_table = "${aws_dynamodb_table.terraform_locks.name}"
-    
-    # To use the deployment role instead of profile:
+    # Native S3 locking enabled by default in OpenTofu 1.7+
     # role_arn = "${aws_iam_role.terraform_deploy.arn}"
   }
 }
@@ -84,7 +64,7 @@ EOT
 # AWS Profile Configuration for Local Use
 output "aws_profile_config" {
   description = "AWS profile configuration to add to ~/.aws/config"
-  value = <<-EOT
+  value       = <<-EOT
 # Add this to your ~/.aws/config file
 [profile ${var.project_name}-${var.environment}-deploy]
 role_arn = ${aws_iam_role.terraform_deploy.arn}
@@ -105,18 +85,3 @@ output "aws_region" {
 }
 
 # External Data Plane Access Role Information
-output "external_data_plane_role_arn" {
-  description = "ARN of the external data plane access role - share this with the third party"
-  value       = aws_iam_role.external_data_plane_access.arn
-}
-
-output "external_data_plane_role_name" {
-  description = "Name of the external data plane access role"
-  value       = aws_iam_role.external_data_plane_access.name
-}
-
-output "external_data_plane_external_id" {
-  description = "External ID for the data plane role - share this with the third party"
-  value       = var.external_data_plane_external_id
-  sensitive   = true
-}

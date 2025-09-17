@@ -24,12 +24,6 @@ variable "estuary_account_id" {
   #TODO get this from Estuary documentation or support
 }
 
-variable "estuary_external_id" {
-  description = "External ID for Estuary cross-account access"
-  type        = string
-  #TODO get this from Estuary documentation or support
-}
-
 variable "common_tags" {
   description = "Common tags for all resources"
   type        = map(string)
@@ -38,4 +32,10 @@ variable "common_tags" {
     Purpose     = "estuary-integration"
     CostCenter  = "engineering"
   }
+}
+
+variable "estuary_external_id" {
+  description = "External ID for Estuary cross-account role assumption"
+  type        = string
+  default     = null
 }
