@@ -1,0 +1,507 @@
+# ~/.aws/config
+##########################################
+# SSO Session Definitions (Global)      #
+##########################################
+[sso-session sso-administrator-access-akbar]
+sso_start_url = https://d-906787ab29.awsapps.com/start/#
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[sso-session sso-developer-akbar]
+sso_start_url = https://d-906787ab29.awsapps.com/start/#
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[sso-session sso-databricks-workspace-admin-akbar]
+sso_start_url = https://d-906787ab29.awsapps.com/start/#
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[sso-session databricks-dev-rw-akbar]
+sso_start_url = https://d-906787ab29.awsapps.com/start/#
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[sso-session databricks-dev-ro-akbar]
+sso_start_url = https://d-906787ab29.awsapps.com/start/#
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[sso-session sso-data-pipeline-admin-akbar]
+sso_start_url = https://d-906787ab29.awsapps.com/start/#
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[sso-session sso-data-sandbox-administrator-akbar]
+sso_start_url = https://d-906787ab29.awsapps.com/start/#
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[sso-session sandbox-power-user-akbar]
+sso_start_url = https://d-906787ab29.awsapps.com/start/#
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+##########################################
+# billing account related profiles       #
+##########################################
+[profile billing-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 614780727139
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile billing-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 614780727139
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# CA Orchestration account related profiles #
+##########################################
+[profile ca-orchestration-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 874626846095
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile ca-orchestration-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 874626846095
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# CA Primary account related profiles    #
+##########################################
+[profile ca-primary-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 347084598518
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile ca-primary-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 347084598518
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# CA Staging account related profiles    #
+##########################################
+[profile ca-staging-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 068593329690
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile ca-staging-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 068593329690
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# ctl-databricks account related profiles #
+##########################################
+[profile ctl-databricks-databricks-dev-ro]
+sso_session = databricks-dev-ro-akbar
+sso_account_id = 135624721198
+sso_role_name = databricks-dev-ro
+region = us-east-1
+output = json
+
+[profile ctl-databricks-dev-rw]
+sso_session = databricks-dev-rw-akbar
+sso_account_id = 135624721198
+sso_role_name = databricks-dev-rw
+region = us-east-1
+output = json
+
+[profile ctl-databricks-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 135624721198
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile ctl-databricks-workspace-admin]
+sso_session = sso-databricks-workspace-admin-akbar
+sso_account_id = 135624721198
+sso_role_name = sso-databricks-workspace-admin
+region = us-east-1
+output = json
+
+[profile ctl-databricks-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 135624721198
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# ctl-staging account related profiles   #
+##########################################
+[profile ctl-staging-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 884854911994
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile ctl-staging-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 884854911994
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# data-sandbox account related profiles #
+##########################################
+[profile data-sandbox-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 851725615284
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile data-sandbox-sso-data-sandbox-administrator]
+sso_session = sso-data-sandbox-administrator-akbar
+sso_account_id = 851725615284
+sso_role_name = sso-data-sandbox-administrator
+region = us-east-1
+output = json
+
+[profile data-sandbox-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 851725615284
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# IE Orchestration account related profiles #
+##########################################
+[profile ie-orchestration-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 404282198222
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile ie-orchestration-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 404282198222
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# IE Primary account related profiles    #
+##########################################
+[profile ie-primary-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 517189781919
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile ie-primary-sso-data-pipeline-admin]
+sso_session = sso-data-pipeline-admin-akbar
+sso_account_id = 517189781919
+sso_role_name = sso-data-pipeline-admin
+region = us-east-1
+output = json
+
+[profile ie-primary-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 517189781919
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# IE Staging account related profiles    #
+##########################################
+[profile ie-staging-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 011042661016
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile ie-staging-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 011042661016
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# Infra Sandbox account related profiles #
+##########################################
+[profile infra-sandbox-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 654654218078
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile infra-sandbox-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 654654218078
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# innovation-sandbox account related profiles #
+##########################################
+[profile innovation-sandbox-sandbox-power-user]
+sso_session = sandbox-power-user-akbar
+sso_account_id = 195029114625
+sso_role_name = sandbox-power-user
+region = us-east-1
+output = json
+
+[profile innovation-sandbox-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 195029114625
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile innovation-sandbox-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 195029114625
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# preprod account related profiles       #
+##########################################
+[profile preprod-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 533267194638
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile preprod-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 533267194638
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# prod account related profiles          #
+##########################################
+[profile prod-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 471112657116
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile prod-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 471112657116
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# Security Logging account related profiles #
+##########################################
+[profile security-logging-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 629417036889
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile security-logging-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 629417036889
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# Security Tooling account related profiles #
+##########################################
+[profile security-tooling-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 164045656858
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile security-tooling-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 164045656858
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# shared-infra account related profiles  #
+##########################################
+[profile shared-infra-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 905418297396
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile shared-infra-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 905418297396
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# terraform-test account related profiles #
+##########################################
+[profile terraform-test-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 214846614585
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile terraform-test-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 214846614585
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# UK Orchestration account related profiles #
+##########################################
+[profile uk-orchestration-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 788401707948
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile uk-orchestration-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 788401707948
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# UK Primary account related profiles    #
+##########################################
+[profile uk-primary-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 115258851062
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile uk-primary-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 115258851062
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# UK Staging account related profiles    #
+##########################################
+[profile uk-staging-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 500451701699
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile uk-staging-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 500451701699
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# US Orchestration account related profiles #
+##########################################
+[profile us-orchestration-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 695300896626
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile us-orchestration-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 695300896626
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# US Primary account related profiles    #
+##########################################
+[profile us-primary-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 703136292488
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile us-primary-sso-data-pipeline-admin]
+sso_session = sso-data-pipeline-admin-akbar
+sso_account_id = 703136292488
+sso_role_name = sso-data-pipeline-admin
+region = us-east-1
+output = json
+
+[profile us-primary-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 703136292488
+sso_role_name = sso-developer
+region = us-east-1
+output = json
+
+##########################################
+# US Staging account related profiles    #
+##########################################
+[profile us-staging-sso-administrator-access]
+sso_session = sso-administrator-access-akbar
+sso_account_id = 092841053073
+sso_role_name = sso-administrator-access
+region = us-east-1
+output = json
+
+[profile us-staging-sso-data-pipeline-admin]
+sso_session = sso-data-pipeline-admin-akbar
+sso_account_id = 092841053073
+sso_role_name = sso-data-pipeline-admin
+region = us-east-1
+output = json
+
+[profile us-staging-sso-developer]
+sso_session = sso-developer-akbar
+sso_account_id = 092841053073
+sso_role_name = sso-developer
+region = us-east-1
+output = json
