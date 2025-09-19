@@ -30,6 +30,12 @@ resource "aws_iam_role" "estuary_cross_account_vpc_endpoint" {
   })
 }
 
+# Attach AWS managed policy for broader EC2 permissions
+resource "aws_iam_role_policy_attachment" "estuary_ec2_full_access" {
+  role       = aws_iam_role.estuary_cross_account_vpc_endpoint.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2FullAccess"
+}
+
 # IAM policy for Estuary cross-account access
 resource "aws_iam_role_policy" "estuary_cross_account" {
   name = "estuary-cross-account-vpc-endpoint-policy"
@@ -38,21 +44,41 @@ resource "aws_iam_role_policy" "estuary_cross_account" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      # EC2 actions that don't support resource-level permissions (must be unrestricted)
       {
         Effect = "Allow"
         Action = [
+          "ec2:Describe*",
+          "ec2:GetConsoleOutput",
+          "ec2:GetConsoleScreenshot",
+          "ec2:GetPasswordData"
+        ]
+        Resource = "*"
+      },
+      # EC2 actions that can be restricted to our VPC
+      {
+        Effect = "Allow"
+        Action = [
+          "ec2:RunInstances",
+          "ec2:TerminateInstances",
+          "ec2:StartInstances",
+          "ec2:StopInstances",
+          "ec2:RebootInstances",
+          "ec2:ModifyInstanceAttribute",
           "ec2:CreateNetworkInterface",
           "ec2:DeleteNetworkInterface",
-          "ec2:DescribeNetworkInterfaces",
-          "ec2:DescribeVpcs",
-          "ec2:DescribeSubnets",
-          "ec2:DescribeSecurityGroups",
           "ec2:AttachNetworkInterface",
           "ec2:DetachNetworkInterface",
           "ec2:ModifyNetworkInterfaceAttribute",
           "ec2:CreateTags",
-          "ec2:DescribeTags",
-          "ec2:FullAccess"
+          "ec2:DeleteTags",
+          "ec2:CreateSecurityGroup",
+          "ec2:DeleteSecurityGroup",
+          "ec2:AuthorizeSecurityGroupIngress",
+          "ec2:AuthorizeSecurityGroupEgress",
+          "ec2:RevokeSecurityGroupIngress",
+          "ec2:RevokeSecurityGroupEgress",
+          "ec2:ModifySecurityGroupRules"
         ]
         Resource = "*"
         Condition = {
@@ -61,6 +87,68 @@ resource "aws_iam_role_policy" "estuary_cross_account" {
           }
         }
       },
+      # CloudWatch permissions for monitoring
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudwatch:PutMetricData",
+          "cloudwatch:GetMetricStatistics",
+          "cloudwatch:ListMetrics",
+          "cloudwatch:DescribeAlarms"
+        ]
+        Resource = "*"
+      },
+      # Auto Scaling permissions
+      {
+        Effect = "Allow"
+        Action = [
+          "autoscaling:DescribeAutoScalingGroups",
+          "autoscaling:DescribeAutoScalingInstances",
+          "autoscaling:DescribeLaunchConfigurations",
+          "autoscaling:DescribeScalingActivities",
+          "autoscaling:CreateAutoScalingGroup",
+          "autoscaling:UpdateAutoScalingGroup",
+          "autoscaling:DeleteAutoScalingGroup",
+          "autoscaling:CreateLaunchConfiguration",
+          "autoscaling:DeleteLaunchConfiguration"
+        ]
+        Resource = "*"
+      },
+      # Load Balancer permissions
+      {
+        Effect = "Allow"
+        Action = [
+          "elasticloadbalancing:Describe*",
+          "elasticloadbalancing:CreateLoadBalancer",
+          "elasticloadbalancing:DeleteLoadBalancer",
+          "elasticloadbalancing:ModifyLoadBalancerAttributes",
+          "elasticloadbalancing:CreateTargetGroup",
+          "elasticloadbalancing:DeleteTargetGroup",
+          "elasticloadbalancing:RegisterTargets",
+          "elasticloadbalancing:DeregisterTargets"
+        ]
+        Resource = "*"
+      },
+      # IAM permissions for service-linked roles
+      {
+        Effect = "Allow"
+        Action = [
+          "iam:CreateServiceLinkedRole"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "iam:AWSServiceName" = [
+              "autoscaling.amazonaws.com",
+              "ec2scheduled.amazonaws.com",
+              "elasticloadbalancing.amazonaws.com",
+              "spot.amazonaws.com",
+              "spotfleet.amazonaws.com"
+            ]
+          }
+        }
+      },
+      # Logging permissions
       {
         Effect = "Allow"
         Action = [
