@@ -85,3 +85,12 @@ output "aws_region" {
 }
 
 # External Data Plane Access Role Information
+output "external_data_plane_role_arn" {
+  description = "ARN of the external data plane access role"
+  value       = aws_iam_role.external_data_plane_role.arn
+}
+
+output "external_data_plane_role_name" {
+  description = "Name of the external data plane access role"
+  value       = aws_iam_role.external_data_plane_role.name
+}

@@ -19,3 +19,31 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+
+# ==============================================================================
+# WEB IDENTITY FEDERATION VARIABLES
+# ==============================================================================
+
+variable "oidc_provider_arn" {
+  description = "ARN of the OIDC provider for web identity federation"
+  type        = string
+  default     = null
+}
+
+variable "estuary_oidc_condition_key" {
+  description = "OIDC condition key for Estuary authentication"
+  type        = string
+  default     = "estuary.dev/254173918aebab9c.dp.estuary-data.com/"
+}
+
+variable "estuary_oidc_subject_condition" {
+  description = "OIDC subject condition for Estuary authentication"
+  type        = string
+  default     = "Crisis_Text_Line/*"
+}
+
+variable "data_bucket_arn" {
+  description = "ARN of the S3 bucket for data storage"
+  type        = string
+  default     = null
+}

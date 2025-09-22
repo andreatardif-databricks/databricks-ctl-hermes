@@ -36,6 +36,76 @@ resource "aws_iam_role_policy_attachment" "estuary_ec2_full_access" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2FullAccess"
 }
 
+# ==============================================================================
+# WEB IDENTITY FEDERATION ROLE
+# ==============================================================================
+
+# IAM role for Estuary Web Identity Federation
+resource "aws_iam_role" "estuary_web_identity" {
+  name = "estuary-web-identity-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Federated = var.oidc_provider_arn
+        }
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Condition = {
+          StringEquals = {
+            "${var.estuary_oidc_condition_key}:aud" = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/estuary-web-identity-role"
+          }
+          StringLike = {
+            "${var.estuary_oidc_condition_key}:sub" = var.estuary_oidc_subject_condition
+          }
+        }
+      }
+    ]
+  })
+
+  tags = merge(var.common_tags, {
+    Name    = "Estuary Web Identity Role"
+    Purpose = "estuary-web-identity-federation"
+  })
+}
+
+# Policy for Estuary Web Identity role
+resource "aws_iam_role_policy" "estuary_web_identity" {
+  name = "estuary-web-identity-policy"
+  role = aws_iam_role.estuary_web_identity.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:ListBucket"
+        ]
+        Resource = [
+          var.data_bucket_arn,
+          "${var.data_bucket_arn}/*"
+        ]
+      },
+      # CloudWatch Logs permissions
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ]
+        Resource = "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/estuary/*"
+      }
+    ]
+  })
+}
+
 # IAM policy for Estuary cross-account access
 resource "aws_iam_role_policy" "estuary_cross_account" {
   name = "estuary-cross-account-vpc-endpoint-policy"

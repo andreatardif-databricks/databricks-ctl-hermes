@@ -226,6 +226,13 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
           "iam:TagRole",
           "iam:UntagRole",
           "iam:ListInstanceProfilesForRole",
+          # OIDC Provider permissions
+          "iam:CreateOpenIDConnectProvider",
+          "iam:DeleteOpenIDConnectProvider",
+          "iam:GetOpenIDConnectProvider",
+          "iam:ListOpenIDConnectProviders",
+          "iam:TagOpenIDConnectProvider",
+          "iam:UntagOpenIDConnectProvider",
           # CloudWatch Logs
           "logs:*",
           # Application Load Balancer
