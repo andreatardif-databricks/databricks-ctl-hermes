@@ -1,7 +1,7 @@
 # terraform/bootstrap/data-sandbox/terraform.tfvars
 
 # AWS Configuration
-aws_profile = "data-sandbox"
+aws_profile = "data-sandbox-sso-administrator-access"
 aws_region  = "us-east-1"
 
 # Project Configuration

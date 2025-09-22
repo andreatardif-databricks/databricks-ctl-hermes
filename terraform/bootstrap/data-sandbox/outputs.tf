@@ -11,16 +11,6 @@ output "s3_bucket_arn" {
   value       = aws_s3_bucket.terraform_state.arn
 }
 
-output "dynamodb_table_name" {
-  description = "Name of the DynamoDB table for Terraform locks"
-  value       = aws_dynamodb_table.terraform_locks.name
-}
-
-output "dynamodb_table_arn" {
-  description = "ARN of the DynamoDB table for Terraform locks"
-  value       = aws_dynamodb_table.terraform_locks.arn
-}
-
 # IAM Role Information
 output "terraform_deploy_role_arn" {
   description = "ARN of the Terraform deployment role"
@@ -55,8 +45,8 @@ output "backend_config" {
   value = {
     bucket         = aws_s3_bucket.terraform_state.bucket
     region         = var.aws_region
-    dynamodb_table = aws_dynamodb_table.terraform_locks.name
     encrypt        = true
+    use_lockfile   = true  # Native S3 locking, no DynamoDB needed
     profile        = var.aws_profile
   }
 }

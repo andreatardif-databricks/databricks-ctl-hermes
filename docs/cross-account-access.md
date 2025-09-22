@@ -1,15 +1,37 @@
 
-# Cross-Account RDS Access Implementation
+# Cross-Account Database Access Implementation
 
 ## Overview
 
-This document outlines the implementation of secure cross-account access to the Chimera PostgreSQL database, allowing the data-sandbox account (851725615284) to connect to RDS resources in the preprod environment using IAM database authentication.
+This document outlines the implementation of secure cross-account access from the **data-sandbox account (851725615284)** to the **Chimera PostgreSQL database** in the production environment, using IAM database authentication and cross-account role assumption.
 
-## Implementation Screenshot
+## Implementation Status
 
-![Cross-Account Access Implementation](./images/cross-account-implementation.png "Screenshot of the cross-account access implementation")
+✅ **Deployed and Tested**: Cross-account database access is fully implemented and operational
 
-## Architecture Diagram
+- **Source Account**: data-sandbox (851725615284)
+- **Target Database**: Chimera PostgreSQL cluster 
+- **Database Endpoint**: `shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com`
+- **Database User**: `chimera_data_eng_ro` (read-only with IAM authentication)
+- **External ID**: `hermes-sandbox-chimera-access`
+
+## Architecture
+
+### Security Flow
+```mermaid
+sequenceDiagram
+    participant DS as Data Sandbox Account
+    participant AWS as AWS STS
+    participant CR as Chimera Role
+    participant RDS as Chimera PostgreSQL
+    
+    DS->>AWS: AssumeRole with External ID
+    AWS->>AWS: Validate Account ID & External ID
+    AWS->>CR: Grant temporary credentials
+    CR->>RDS: Generate DB auth token
+    RDS->>DS: Return temporary token (15 min)
+    DS->>RDS: Connect using token as password
+```
 
 
 
@@ -43,13 +65,28 @@ sequenceDiagram
 
 ## Implementation Details
 
-### Files Modified
+### File Structure
+```
+terraform/
+├── accounts/
+│   └── data-sandbox/              # Main infrastructure configuration
+│       ├── main.tf                # Combines Estuary + Chimera functionality
+│       ├── variables.tf           # Configuration variables
+│       └── terraform.tfvars       # Environment-specific values
+└── modules/
+    ├── iam/
+    │   └── chimera_cross_account_db.tf  # Cross-account IAM role
+    └── database/
+        ├── main.tf                # Database connection module
+        ├── outputs.tf             # Connection scripts and templates
+        └── variables.tf           # Database configuration
+```
 
-#### 1. **Terraform Module**: `terraform/logicalgroups/chimera/cross.account.iam.tf`
+### 1. **IAM Module**: `terraform/accounts/modules/iam/chimera_cross_account_db.tf`
 ```hcl
-# Cross-account access role
-resource "aws_iam_role" "chimera_cross_account_rds_access" {
-  name = "${var.environment}-chimera-cross-account-rds-access"
+# Cross-account database access role in data-sandbox account
+resource "aws_iam_role" "chimera_db_access" {
+  name = "hermes-data-sandbox-chimera-db-access"
   
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -57,12 +94,19 @@ resource "aws_iam_role" "chimera_cross_account_rds_access" {
       {
         Effect = "Allow"
         Principal = {
-          AWS = "arn:aws:iam::${var.cross_account_id}:root"
+          Service = ["ec2.amazonaws.com", "ecs-tasks.amazonaws.com", "lambda.amazonaws.com"]
+        }
+        Action = "sts:AssumeRole"
+      },
+      {
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-chimera_data_eng_ro"
         }
         Action = "sts:AssumeRole"
         Condition = {
           StringEquals = {
-            "sts:ExternalId" = var.cross_account_external_id
+            "sts:ExternalId" = var.chimera_external_id
           }
         }
       }
@@ -70,136 +114,212 @@ resource "aws_iam_role" "chimera_cross_account_rds_access" {
   })
 }
 
-# RDS access policy
-resource "aws_iam_policy" "chimera_cross_account_rds_policy" {
-  name        = "${var.environment}-chimera-cross-account-rds-policy"
-  description = "Policy for cross-account RDS access"
+# Policy for cross-account role assumption and database access
+resource "aws_iam_policy" "chimera_db_policy" {
+  name = "hermes-data-sandbox-chimera-db-policy"
   
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
         Effect = "Allow"
-        Action = [
-          "rds:DescribeDBInstances",
-          "rds:DescribeDBClusters"
-        ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "rds-db:connect"
-        ]
-        Resource = "arn:aws:rds-db:${local.aws_region}:${local.account_id}:dbuser:${var.db_instance_id}/${var.db_username}"
+        Action = "sts:AssumeRole"
+        Resource = "arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-chimera_data_eng_ro"
+        Condition = {
+          StringEquals = {
+            "sts:ExternalId" = var.chimera_external_id
+          }
+        }
       }
     ]
   })
 }
 ```
 
-#### 2. **Terragrunt Configuration**: `modules/ctl/preprod/us-east-1/chimera-dev/terragrunt.hcl`
+### 2. **Database Module**: `terraform/accounts/modules/database/main.tf`
 ```hcl
-inputs = {
-  # Cross-account access configuration
-  cross_account_id          = "851725615284"  # data-sandbox
-  cross_account_external_id = "hermes-sandbox-chimera-access"
-  db_instance_id           = "shared-chimera-dev-backend"
-  db_username              = "chimera_data_eng_ro"
+# Database connection configuration
+variable "chimera_account_id" {
+  description = "Chimera AWS account ID"
+  type        = string
+  default     = "533267194638"
+}
+
+variable "chimera_db_endpoint" {
+  description = "Chimera database endpoint"
+  type        = string
+  default     = "shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com"
+}
+
+variable "chimera_db_user" {
+  description = "Chimera database user"
+  type        = string
+  default     = "chimera_data_eng_ro"
+}
+
+variable "chimera_external_id" {
+  description = "External ID for cross-account access"
+  type        = string
+  default     = "hermes-sandbox-chimera-access"
 }
 ```
 
-#### 3. **Variable Definitions**: `terraform/logicalgroups/chimera/variables.tf`
+### 3. **Main Configuration**: `terraform/accounts/data-sandbox/main.tf`
 ```hcl
-variable "cross_account_id" {
-  description = "AWS account ID for cross-account access"
-  type        = string
+# Combine Estuary and Chimera functionality
+module "iam" {
+  source = "../modules/iam"
+  
+  chimera_external_id = var.chimera_external_id
 }
 
-variable "cross_account_external_id" {
-  description = "External ID for cross-account role assumption"
-  type        = string
-}
-
-variable "db_instance_id" {
-  description = "RDS database instance ID"
-  type        = string
-}
-
-variable "db_username" {
-  description = "Database username for RDS connection"
-  type        = string
+module "chimera_database" {
+  source = "../modules/database"
+  
+  chimera_account_id  = var.chimera_account_id
+  chimera_db_endpoint = var.chimera_db_endpoint
+  chimera_db_user     = var.chimera_db_user
+  chimera_external_id = var.chimera_external_id
 }
 ```
 
-## Database Setup
+## Testing and Usage
 
-### PostgreSQL Configuration
-```sql
--- Create IAM-authenticated user
-CREATE USER chimera_data_eng_ro;
+### Automated Testing
 
--- Enable IAM authentication
-GRANT rds_iam TO chimera_data_eng_ro;
+A test script is provided to validate the cross-account database connection:
 
--- Grant database permissions
-GRANT CONNECT ON DATABASE your_database_name TO chimera_data_eng_ro;
-GRANT USAGE ON SCHEMA public TO chimera_data_eng_ro;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO chimera_data_eng_ro;
-```
-
-## Usage Examples (if you really want to!)
-
-### **AWS CLI Example**
 ```bash
-# Assume role
-aws sts assume-role \
-  --role-arn "arn:aws:iam::PREPROD-ACCOUNT:role/dev-chimera-cross-account-rds-access" \
-  --role-session-name "data-sandbox-session" \
-  --external-id "hermes-sandbox-chimera-access"
+# From the repository root
+./scripts/test_chimera_connection.sh
+```
 
-# Export credentials (from assume-role output)
-export AWS_ACCESS_KEY_ID="..."
-export AWS_SECRET_ACCESS_KEY="..."
-export AWS_SESSION_TOKEN="..."
+**Prerequisites:**
+- `jq` (JSON processor)
+- `psql` (PostgreSQL client): `brew install postgresql`
+- AWS CLI configured with data-sandbox access
 
-# Generate auth token
-aws rds generate-db-auth-token \
-  --hostname shared-chimera-dev-backend.cluster-ro-xxx.us-east-1.rds.amazonaws.com \
-  --port 5432 \
-  --username chimera_data_eng_ro
+### Manual Testing
+
+#### 1. **Connection Script (Generated by Terraform)**
+```bash
+#!/bin/bash
+# Auto-generated connection script from Terraform outputs
+
+CROSS_ACCOUNT_ROLE_ARN="arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-chimera_data_eng_ro"
+EXTERNAL_ID="hermes-sandbox-chimera-access"
+DB_ENDPOINT="shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com"
+DB_USER="chimera_data_eng_ro"
+
+# Assume cross-account role
+TEMP_CREDS=$(aws sts assume-role \
+    --role-arn "$CROSS_ACCOUNT_ROLE_ARN" \
+    --role-session-name "hermes-db-access-$(date +%s)" \
+    --external-id "$EXTERNAL_ID" \
+    --region us-east-1 \
+    --output json)
+
+# Extract credentials
+export AWS_ACCESS_KEY_ID=$(echo "$TEMP_CREDS" | jq -r '.Credentials.AccessKeyId')
+export AWS_SECRET_ACCESS_KEY=$(echo "$TEMP_CREDS" | jq -r '.Credentials.SecretAccessKey')
+export AWS_SESSION_TOKEN=$(echo "$TEMP_CREDS" | jq -r '.Credentials.SessionToken')
+
+# Generate database auth token
+DB_TOKEN=$(aws rds generate-db-auth-token \
+    --hostname "$DB_ENDPOINT" \
+    --port 5432 \
+    --region us-east-1 \
+    --username "$DB_USER")
+
+# Connect to database
+PGPASSWORD="$DB_TOKEN" psql \
+    --host="$DB_ENDPOINT" \
+    --port=5432 \
+    --username="$DB_USER" \
+    --dbname=chimera \
+    --command="SELECT current_user, current_database(), version();"
+```
+
+#### 2. **Python Integration (Generated Template)**
+```python
+from chimera_db_connection import ChimeraDBConnection
+
+# Initialize connection manager
+db = ChimeraDBConnection()
+
+# Test connection
+if db.test_connection():
+    print("✅ Database connection successful!")
+    
+    # Example query
+    with db.get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' LIMIT 10")
+            tables = cur.fetchall()
+            for table in tables:
+                print(f"Table: {table[0]}")
+else:
+    print("❌ Connection failed")
 ```
 
 ## Deployment Process
 
 ### 1. **Prerequisites**
-- Terragrunt/OpenTofu installed
-- AWS credentials configured for preprod account
-- Dependencies applied (essential, web_acls, container-registry, shared-infra)
+- OpenTofu/Terraform installed
+- AWS credentials configured for data-sandbox account
+- Data-sandbox bootstrap infrastructure deployed
 
 ### 2. **Deployment Steps**
 ```bash
-# Navigate to chimera-dev module
-cd modules/ctl/preprod/us-east-1/chimera-dev
+# Navigate to data-sandbox configuration
+cd terraform/accounts/data-sandbox
 
-# Initialize Terragrunt
-terragrunt init
+# Initialize OpenTofu with remote S3 backend
+tofu init
 
 # Plan changes
-terragrunt plan
+tofu plan
 
-# Apply changes
-terragrunt apply
+# Apply infrastructure
+tofu apply
+
+# Verify outputs
+tofu output chimera_connection_info
 ```
 
-### 3. **Verification**
+### 3. **Verification Commands**
 ```bash
-# Verify role creation
-aws iam get-role --role-name dev-chimera-cross-account-rds-access
+# Test connection using the provided script
+./scripts/test_chimera_connection.sh
 
-# Verify policy attachment
-aws iam list-attached-role-policies --role-name dev-chimera-cross-account-rds-access
+# Verify IAM role in data-sandbox account
+aws iam get-role --role-name hermes-data-sandbox-chimera-db-access
+
+# Check terraform outputs for connection details
+tofu output chimera_connection_script
 ```
+
+### 4. **Generated Artifacts**
+
+After successful deployment, Terraform generates:
+
+- **Connection Script**: Ready-to-use bash script for database access
+- **Python Class**: Complete ChimeraDBConnection class for application integration
+- **Connection Info**: JSON object with all connection parameters
+- **Role ARNs**: IAM role ARNs for both data-sandbox and cross-account access
+
+## File Locations
+
+### Infrastructure Code
+- **Main Config**: `terraform/accounts/data-sandbox/main.tf`
+- **IAM Module**: `terraform/accounts/modules/iam/chimera_cross_account_db.tf`
+- **Database Module**: `terraform/accounts/modules/database/`
+- **Variables**: `terraform/accounts/data-sandbox/terraform.tfvars`
+
+### Generated Scripts
+- **Test Script**: `scripts/test_chimera_connection.sh`
+- **Connection Script**: Generated via `tofu output chimera_connection_script`
+- **Python Module**: Generated via `tofu output chimera_python_connection_code`
 
 ## Benefits
 
@@ -239,24 +359,77 @@ aws iam list-attached-role-policies --role-name dev-chimera-cross-account-rds-ac
 If issues arise, the implementation can be safely removed:
 
 ```bash
-# Remove the cross-account IAM resources
-terragrunt destroy --target=aws_iam_role.chimera_cross_account_rds_access
-terragrunt destroy --target=aws_iam_policy.chimera_cross_account_rds_policy
-terragrunt destroy --target=aws_iam_role_policy_attachment.chimera_cross_account_rds_attachment
+# Navigate to the deployment directory
+cd terraform/accounts/data-sandbox
+
+# Remove specific Chimera resources
+tofu destroy --target=module.chimera_database
+tofu destroy --target=module.iam.aws_iam_role.chimera_db_access
+tofu destroy --target=module.iam.aws_iam_policy.chimera_db_policy
+
+# Or remove the entire module references from main.tf
+# Then run: tofu apply
+```
+
+## Troubleshooting
+
+### Common Issues
+
+#### 1. **Role Assumption Failures**
+```bash
+# Error: "User is not authorized to perform: sts:AssumeRole"
+# Solution: Verify AWS credentials and account access
+
+aws sts get-caller-identity
+aws iam list-roles --query 'Roles[?RoleName==`hermes-data-sandbox-chimera-db-access`]'
+```
+
+#### 2. **Database Connection Failures**
+```bash
+# Error: "could not connect to server"
+# Check network connectivity and endpoint
+nslookup shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com
+
+# Error: "authentication failed"
+# Verify auth token generation
+aws rds generate-db-auth-token --hostname <endpoint> --port 5432 --username chimera_data_eng_ro
+```
+
+#### 3. **External ID Mismatch**
+```bash
+# Error: "ExternalId validation failed"
+# Verify external ID in both accounts matches
+tofu output chimera_connection_info | jq '.external_id'
+```
+
+### Debug Commands
+```bash
+# Check deployed infrastructure
+tofu show | grep chimera
+
+# Validate configuration
+tofu validate
+
+# Get detailed connection info
+tofu output -json chimera_connection_info | jq .
+
+# Test individual components
+aws sts assume-role --role-arn "$(tofu output -raw chimera_connection_info | jq -r '.cross_account_role_arn')" --role-session-name test --external-id "$(tofu output -raw chimera_connection_info | jq -r '.external_id')"
 ```
 
 ## Future Enhancements
 
 ### 🔮 **Potential Improvements**
 1. **Multi-environment support**: Extend to staging/production
-2. **Additional accounts**: Support more cross-account scenarios
-3. **Enhanced monitoring**: Custom CloudWatch dashboards
-4. **Automated user management**: Terraform-managed database users
+2. **Additional databases**: Support other RDS instances  
+3. **Enhanced monitoring**: CloudWatch dashboards for access patterns
+4. **Automated testing**: CI/CD integration for connection validation
 5. **Network restrictions**: VPC-based access controls
-
+6. **Connection pooling**: Application-level connection management
 
 ---
 
-*Worked on: September 8, 2025*  
-*Branch: `feature/cross-account-role`*  
-*Environment: CTL Preprod*
+*Implemented: September 22, 2025*  
+*Branch: `chimera-cross-account-clean`*  
+*Environment: data-sandbox (851725615284)*  
+*Status: ✅ Deployed and Tested*

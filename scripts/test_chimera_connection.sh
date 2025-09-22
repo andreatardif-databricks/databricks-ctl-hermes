@@ -38,15 +38,10 @@ echo "📊 Getting connection details from Terraform..."
 
 cd "$(dirname "$0")/../terraform/accounts/data-sandbox"
 
-if [ ! -f terraform.tfstate ]; then
-    echo "❌ Terraform state not found. Please run 'terraform apply' first."
-    exit 1
-fi
-
-CONNECTION_INFO=$(terraform output -json chimera_connection_info)
+CONNECTION_INFO=$(tofu output -json chimera_connection_info 2>/dev/null)
 if [ $? -ne 0 ]; then
     echo "❌ Failed to get connection info from Terraform outputs"
-    echo "   Make sure you've run 'terraform apply' successfully"
+    echo "   Make sure you've run 'tofu apply' successfully"
     exit 1
 fi
 
