@@ -40,18 +40,6 @@ variable "enable_vpc_endpoints" {
   default     = true
 }
 
-variable "estuary_account_id" {
-  description = "Estuary's AWS account ID for cross-account access"
-  type        = string
-  # You'll need to get this from Estuary
-}
-
-variable "estuary_external_id" {
-  description = "External ID for Estuary cross-account role (for additional security)"
-  type        = string
-  # You'll need to get this from Estuary
-}
-
 variable "common_tags" {
   description = "Common tags to apply to all resources"
   type        = map(string)
