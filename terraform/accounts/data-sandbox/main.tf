@@ -73,4 +73,14 @@ module "chimera_database" {
   common_tags         = var.common_tags
 }
 
+# Lambda function for cross-account database access
+module "chimera_lambda" {
+  source = "../modules/lambda"
+  
+  chimera_external_id = var.chimera_external_id
+  chimera_db_endpoint = var.chimera_db_endpoint
+  chimera_db_user     = var.chimera_database_user
+  common_tags         = var.common_tags
+}
+
 

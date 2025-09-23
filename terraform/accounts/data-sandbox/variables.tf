@@ -116,3 +116,9 @@ variable "chimera_external_id" {
   type        = string
   default     = "hermes-sandbox-chimera-access"
 }
+
+variable "chimera_db_endpoint" {
+  description = "Chimera database endpoint URL"
+  type        = string
+  default     = "shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com"
+}
