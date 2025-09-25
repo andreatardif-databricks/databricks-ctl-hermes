@@ -13,11 +13,10 @@ resource "aws_iam_role" "chimera_db_access" {
       {
         Effect = "Allow"
         Principal = {
-          # Allow EC2 instances, ECS tasks, Lambda functions, etc. in this account
+          # Allow EC2 instances, ECS tasks, etc. in this account
           Service = [
             "ec2.amazonaws.com",
-            "ecs-tasks.amazonaws.com", 
-            "lambda.amazonaws.com"
+            "ecs-tasks.amazonaws.com"
           ]
         }
         Action = "sts:AssumeRole"

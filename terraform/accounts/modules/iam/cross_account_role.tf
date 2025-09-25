@@ -217,18 +217,6 @@ resource "aws_iam_role_policy" "estuary_cross_account" {
             ]
           }
         }
-      },
-      # Logging permissions
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents",
-          "logs:DescribeLogGroups",
-          "logs:DescribeLogStreams"
-        ]
-        Resource = "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/estuary-*"
       }
     ]
   })
