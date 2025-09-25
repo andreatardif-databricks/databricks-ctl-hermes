@@ -1,117 +1,90 @@
-output "estuary_setup_info" {
-  description = "Information needed by Estuary for setup"
-  value = module.estuary_vpc.estuary_setup_info
+# terraform/accounts/data-sandbox/outputs.tf
+# Outputs for Chimera Cross-Account Database Access Infrastructure
+
+# ==============================================================================
+# VPC INFORMATION
+# ==============================================================================
+
+output "vpc_id" {
+  description = "ID of the VPC created for chimera database access"
+  value       = module.chimera_vpc.vpc_id
 }
 
-output "estuary_cross_account_vpc_endpoint_role_arn" {
-  description = "ARN of the Estuary cross-account VPC endpoint access role"
-  value       = module.estuary_iam.estuary_cross_account_role_arn
+output "vpc_arn" {
+  description = "ARN of the VPC"
+  value       = module.chimera_vpc.vpc_arn
 }
 
-output "estuary_cross_account_role_arn" {
-  description = "ARN of the cross-account role for Estuary (from IAM module)"
-  value       = module.estuary_iam.estuary_cross_account_role_arn
+output "private_subnet_ids" {
+  description = "IDs of the private subnets"
+  value       = module.chimera_vpc.private_subnet_ids
 }
 
-output "estuary_cross_account_role_name" {
-  description = "Name of the cross-account role for Estuary (from IAM module)"
-  value       = module.estuary_iam.estuary_cross_account_role_name
+output "public_subnet_ids" {
+  description = "IDs of the public subnets"
+  value       = module.chimera_vpc.public_subnet_ids
 }
 
 # ==============================================================================
-# ESTUARY DATA-PLANE INTEGRATION OUTPUTS (FROM MODULES)
+# CHIMERA CROSS-ACCOUNT DATABASE ACCESS
 # ==============================================================================
 
-# S3 Data Storage (from storage module)
-output "estuary_data_bucket_name" {
-  description = "Name of the S3 bucket for Estuary data storage"
-  value       = module.estuary_storage.bucket_name
-}
-
-output "estuary_data_bucket_arn" {
-  description = "ARN of the S3 bucket for Estuary data storage"
-  value       = module.estuary_storage.bucket_arn
-}
-
-# OIDC Provider (from oidc module)
-output "estuary_oidc_provider_arn" {
-  description = "ARN of the Estuary OIDC provider for web identity federation"
-  value       = module.estuary_oidc.provider_arn
-}
-
-output "estuary_oidc_provider_url" {
-  description = "URL of the Estuary OIDC provider"
-  value       = module.estuary_oidc.provider_url
-}
-
-# Web Identity Role (from iam module)
-output "estuary_web_identity_role_arn" {
-  description = "ARN of the Estuary web identity role"
-  value       = module.estuary_iam.estuary_web_identity_role_arn
-}
-
-output "estuary_web_identity_role_name" {
-  description = "Name of the Estuary web identity role"
-  value       = module.estuary_iam.estuary_web_identity_role_name
-}
-
-# Comprehensive Estuary Integration Summary
-output "estuary_complete_integration_info" {
-  description = "Complete Estuary integration information including VPC and data storage"
-  value = {
-    # VPC Information (from vpc module)
-    vpc_info                  = module.estuary_vpc.estuary_setup_info
-    cross_account_role_arn    = module.estuary_iam.estuary_cross_account_role_arn
-    
-    # Data Storage Information (from storage module)
-    data_bucket_name          = module.estuary_storage.bucket_name
-    data_bucket_arn          = module.estuary_storage.bucket_arn
-    
-    # OIDC Federation Information (from oidc module)
-    oidc_provider_arn        = module.estuary_oidc.provider_arn
-    oidc_provider_url        = module.estuary_oidc.provider_url
-    
-    # Web Identity Role (from iam module)
-    web_identity_role_arn    = module.estuary_iam.estuary_web_identity_role_arn
-    
-    # Configuration Details
-    data_plane_user_arn      = var.estuary_data_plane_user_arn
-    flow_user_arn           = var.estuary_flow_user_arn
-    external_id             = var.estuary_external_id
-    region                  = data.aws_region.current.name
-    account_id              = data.aws_caller_identity.current.account_id
-  }
-}
-
-# ==============================================================================
-# CHIMERA CROSS-ACCOUNT DATABASE ACCESS OUTPUTS
-# ==============================================================================
-
-# IAM role outputs for chimera database access
 output "chimera_db_access_role_arn" {
   description = "ARN of the role that can access chimera database"
-  value       = module.estuary_iam.chimera_db_access_role_arn
+  value       = module.chimera_iam.chimera_db_access_role_arn
 }
 
 output "chimera_db_access_role_name" {
   description = "Name of the role that can access chimera database"
-  value       = module.estuary_iam.chimera_db_access_role_name
+  value       = module.chimera_iam.chimera_db_access_role_name
 }
 
-# Database connection information
+# ==============================================================================
+# DATABASE CONNECTION INFORMATION
+# ==============================================================================
+
 output "chimera_connection_info" {
-  description = "Chimera database connection information"
-  value       = module.chimera_database.connection_info
-  sensitive   = false
+  description = "Information needed to connect to chimera database"
+  value = {
+    role_arn           = module.chimera_iam.chimera_db_access_role_arn
+    external_id        = var.chimera_external_id
+    database_endpoint  = var.chimera_db_endpoint
+    database_name      = var.chimera_database_name
+    database_user      = var.chimera_database_user
+  }
+  sensitive = true
 }
 
-# Connection scripts and code
-output "chimera_connection_script" {
-  description = "Shell script for connecting to chimera database"
-  value       = module.chimera_database.connection_script
+# ==============================================================================
+# USAGE GUIDE AND REFERENCES
+# ==============================================================================
+
+output "chimera_usage_guide" {
+  description = "Instructions for using the chimera cross-account access"
+  value = <<-EOT
+To use this infrastructure for chimera database access:
+
+1. Assume the IAM role:
+   aws sts assume-role --role-arn ${module.chimera_iam.chimera_db_access_role_arn} --role-session-name chimera-db-session --external-id ${var.chimera_external_id}
+
+2. Use the returned credentials to connect to the database:
+   Database: ${var.chimera_db_endpoint}:5432/${var.chimera_database_name}
+   User: ${var.chimera_database_user}
+   
+3. Database connection will be available through the private VPC subnets
+   
+For detailed documentation, see: docs/chimera-terraform-infrastructure.md
+EOT
 }
 
-output "chimera_python_connection_code" {
-  description = "Python code for chimera database connection"
-  value       = module.chimera_database.python_connection_code
+output "operations_reference" {
+  description = "Reference information for operations and troubleshooting"
+  value = {
+    vpc_id              = module.chimera_vpc.vpc_id
+    private_subnet_ids  = module.chimera_vpc.private_subnet_ids
+    iam_role_arn       = module.chimera_iam.chimera_db_access_role_arn
+    chimera_account_id = var.chimera_account_id
+    database_endpoint  = var.chimera_db_endpoint
+    environment        = var.environment
+  }
 }
