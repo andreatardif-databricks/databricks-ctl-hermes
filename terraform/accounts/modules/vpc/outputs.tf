@@ -39,19 +39,3 @@ output "nat_gateway_ids" {
   description = "IDs of the NAT Gateways"
   value       = aws_nat_gateway.main[*].id
 }
-
-output "estuary_security_group_id" {
-  description = "ID of the security group for Estuary resources"
-  value       = aws_security_group.estuary.id
-}
-
-# Information to provide to Estuary
-output "estuary_setup_info" {
-  description = "Information needed by Estuary for setup"
-  value = {
-    vpc_id            = aws_vpc.main.id
-    subnet_ids        = aws_subnet.private[*].id
-    security_group_id = aws_security_group.estuary.id
-    region            = data.aws_region.current.name
-  }
-}

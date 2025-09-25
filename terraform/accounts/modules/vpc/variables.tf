@@ -45,9 +45,3 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
-
-variable "allowed_cidr_blocks" {
-  description = "CIDR blocks allowed to access Estuary resources"
-  type        = list(string)
-  default     = []
-}
