@@ -1,7 +1,7 @@
 # terraform/bootstrap/data-sandbox/terraform.tfvars
 
 # AWS Configuration
-aws_profile = "data-sandbox"
+aws_profile = "data-sandbox-sso-administrator-access"
 aws_region  = "us-east-1"
 
 # Project Configuration
@@ -30,6 +30,9 @@ enable_kms_encryption = false  # Use AES256 for simplicity, set to true for enha
 create_github_oidc_provider = false
 github_repo                 = "CrisisTextLine/hermes"
 use_admin_policy           = false  # Use custom policy for better security
+
+# External Data Plane Access Configuration
+# Using direct trust relationship without external ID
 
 # Common Tags
 common_tags = {

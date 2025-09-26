@@ -22,7 +22,7 @@ data "aws_region" "current" {}
 locals {
   account_id = data.aws_caller_identity.current.account_id
   region     = data.aws_region.current.name
-  
+
   common_tags = merge(var.common_tags, {
     Environment = var.environment
     Project     = var.project_name
@@ -53,7 +53,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "terraform_state" 
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = var.enable_kms_encryption ? "aws:kms" : "AES256"
+      sse_algorithm     = var.enable_kms_encryption ? "aws:kms" : "AES256"
       kms_master_key_id = var.enable_kms_encryption ? aws_kms_key.terraform_state[0].arn : null
     }
     bucket_key_enabled = var.enable_kms_encryption
@@ -117,13 +117,13 @@ resource "aws_kms_alias" "terraform_state" {
 # OIDC provider for GitHub Actions
 resource "aws_iam_openid_connect_provider" "github" {
   count = var.create_github_oidc_provider ? 1 : 0
-  
+
   url = "https://token.actions.githubusercontent.com"
-  
+
   client_id_list = [
     "sts.amazonaws.com"
   ]
-  
+
   # These are GitHub's SSL certificate fingerprints
   # AWS uses these to verify tokens really came from GitHub
   thumbprint_list = [
@@ -140,17 +140,17 @@ resource "aws_iam_openid_connect_provider" "github" {
 # IAM role for Terraform deployments (used by both local and GHA)
 resource "aws_iam_role" "terraform_deploy" {
   name = "${var.project_name}-${var.environment}-terraform-deploy"
-  
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = concat(
       [
-        # Allow your current user/role to assume this role
+        # Allow anyone in the account to assume this role
         {
           Action = "sts:AssumeRole"
           Effect = "Allow"
           Principal = {
-            AWS = data.aws_caller_identity.current.arn
+            AWS = "arn:aws:iam::851725615284:root" #TODO make inti a var
           }
         }
       ],
@@ -184,7 +184,7 @@ resource "aws_iam_role" "terraform_deploy" {
 # Attach broad permissions for infrastructure deployment
 resource "aws_iam_role_policy_attachment" "terraform_deploy_admin" {
   count = var.use_admin_policy ? 1 : 0
-  
+
   role       = aws_iam_role.terraform_deploy.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
 }
@@ -192,10 +192,10 @@ resource "aws_iam_role_policy_attachment" "terraform_deploy_admin" {
 # Custom policy with more restrictive permissions (alternative to admin)
 resource "aws_iam_role_policy" "terraform_deploy_custom" {
   count = var.use_admin_policy ? 0 : 1
-  
+
   name = "${var.project_name}-${var.environment}-terraform-deploy-policy"
   role = aws_iam_role.terraform_deploy.id
-  
+
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -210,7 +210,7 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
           "ecs:*",
           # IAM permissions (limited)
           "iam:GetRole",
-          "iam:GetRolePolicy", 
+          "iam:GetRolePolicy",
           "iam:GetPolicy",
           "iam:GetPolicyVersion",
           "iam:ListRolePolicies",
@@ -225,6 +225,14 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
           "iam:DeleteRolePolicy",
           "iam:TagRole",
           "iam:UntagRole",
+          "iam:ListInstanceProfilesForRole",
+          # OIDC Provider permissions
+          "iam:CreateOpenIDConnectProvider",
+          "iam:DeleteOpenIDConnectProvider",
+          "iam:GetOpenIDConnectProvider",
+          "iam:ListOpenIDConnectProviders",
+          "iam:TagOpenIDConnectProvider",
+          "iam:UntagOpenIDConnectProvider",
           # CloudWatch Logs
           "logs:*",
           # Application Load Balancer
@@ -238,8 +246,7 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
           # Systems Manager
           "ssm:*",
           # CloudFormation (for some AWS resources)
-          "cloudformation:*"
-        ]
+       ]
         Resource = "*"
       },
       {
@@ -247,7 +254,7 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
         Effect = "Deny"
         Action = [
           "iam:CreateUser",
-          "iam:DeleteUser", 
+          "iam:DeleteUser",
           "iam:CreateAccessKey",
           "iam:DeleteAccessKey",
           "iam:PutUserPolicy",
@@ -257,4 +264,73 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
       }
     ]
   })
+}
+
+# Cross-account IAM role for external data plane operations
+# This allows arn:aws:iam::770785070253:user/data-plane-ops (Estuary account) to assume a role in this account
+# IAM role for external data plane access
+resource "aws_iam_role" "external_data_plane_role" {
+  name = "external-data-plane-access-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::770785070253:user/data-plane-ops" #TODO make this a variable
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+
+  tags = {
+    Name        = "External Data Plane Access Role"
+    Environment = "data-sandbox"
+    Purpose     = "Third-party data plane access"
+  }
+}
+
+# Policy defining what the external data plane user can do
+# Customize these permissions based on what the third party needs to access
+resource "aws_iam_policy" "external_data_plane_policy" {
+  name        = "${var.project_name}-${var.environment}-external-data-plane-policy"
+  description = "Policy for external data plane operations"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          # VPC and networking permissions for endpoint access
+          "ec2:DescribeVpcs",
+          "ec2:DescribeSubnets",
+          "ec2:DescribeVpcEndpoints",
+          "ec2:DescribeNetworkInterfaces",
+          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeRouteTables",
+          # Add specific permissions based on what the third party needs
+          # Example: S3 access, RDS access, etc.
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:ListBucket"
+        ]
+        Resource = "*"
+        # You can restrict this to specific resources if needed
+      }
+    ]
+  })
+
+  tags = merge(local.common_tags, {
+    Name    = "${var.project_name}-${var.environment}-external-data-plane-policy"
+    Purpose = "external-data-plane-permissions"
+  })
+}
+
+# Attach the policy to the role
+resource "aws_iam_role_policy_attachment" "external_data_plane_policy_attachment" {
+  role       = aws_iam_role.external_data_plane_role.name
+  policy_arn = aws_iam_policy.external_data_plane_policy.arn
 }

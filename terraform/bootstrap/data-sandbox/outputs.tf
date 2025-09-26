@@ -40,6 +40,23 @@ output "kms_key_alias" {
   value       = var.enable_kms_encryption ? aws_kms_alias.terraform_state[0].name : null
 }
 
+# Backend Configuration for Copy-Paste
+output "backend_config_block" {
+  description = "Complete backend configuration block for copy-paste (S3 native locking)"
+  value       = <<-EOT
+terraform {
+  backend "s3" {
+    bucket         = "${aws_s3_bucket.terraform_state.bucket}"
+    key            = "${var.environment}/terraform.tfstate"
+    region         = "${var.aws_region}"
+    profile        = "${var.aws_profile}"
+    encrypt        = true
+    # Native S3 locking enabled by default in OpenTofu 1.7+
+    # role_arn = "${aws_iam_role.terraform_deploy.arn}"
+  }
+}
+EOT
+}
 
 # AWS Profile Configuration for Local Use
 output "aws_profile_config" {
@@ -52,7 +69,6 @@ source_profile = ${var.aws_profile}
 region = ${var.aws_region}
 EOT
 }
-
 # Account Information
 output "aws_account_id" {
   description = "AWS Account ID where resources were created"
@@ -62,4 +78,15 @@ output "aws_account_id" {
 output "aws_region" {
   description = "AWS Region where resources were created"
   value       = data.aws_region.current.name
+}
+
+# External Data Plane Access Role Information
+output "external_data_plane_role_arn" {
+  description = "ARN of the external data plane access role"
+  value       = aws_iam_role.external_data_plane_role.arn
+}
+
+output "external_data_plane_role_name" {
+  description = "Name of the external data plane access role"
+  value       = aws_iam_role.external_data_plane_role.name
 }
