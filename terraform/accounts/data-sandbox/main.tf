@@ -1,7 +1,7 @@
 # VPC Module for Estuary
 module "estuary_vpc" {
-  source = "../modules/vpc"
-  
+  source = "../../modules/vpc"
+
   project_name = var.project_name
   environment  = var.environment
   
@@ -20,8 +20,8 @@ module "estuary_vpc" {
 
 # S3 Storage Module for Estuary data
 module "estuary_storage" {
-  source = "../modules/storage"
-  
+  source = "../../modules/storage"
+
   project_name                  = var.project_name
   environment                   = var.environment
   estuary_data_plane_user_arn   = var.estuary_data_plane_user_arn
@@ -31,8 +31,8 @@ module "estuary_storage" {
 
 # OIDC Module for Estuary web identity federation
 module "estuary_oidc" {
-  source = "../modules/oidc"
-  
+  source = "../../modules/oidc"
+
   estuary_oidc_issuer_url    = var.estuary_oidc_issuer_url
   estuary_oidc_thumbprints   = var.estuary_oidc_thumbprints
   common_tags                = var.common_tags
@@ -40,7 +40,7 @@ module "estuary_oidc" {
 
 # IAM Module for Estuary cross-account access and web identity
 module "estuary_iam" {
-  source = "../modules/iam"
+  source = "../../modules/iam"
   
   estuary_account_id           = var.estuary_account_id
   estuary_external_id          = var.estuary_external_id
