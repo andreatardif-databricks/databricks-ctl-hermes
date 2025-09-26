@@ -51,3 +51,24 @@ variable "allowed_cidr_blocks" {
   type        = list(string)
   default     = []
 }
+
+# Configurable custom ports for Estuary resources.
+# We are using the most common port ranges (TCP 8080-8090). 
+
+variable "estuary_custom_ports" {
+  description = "List of custom port ranges/protocols that Estuary needs. Each entry is an object with from_port, to_port, protocol and an optional description."
+  type = list(object({
+    from_port   = number
+    to_port     = number
+    protocol    = string
+    description = string
+  }))
+  default = [
+    {
+      from_port   = 8080
+      to_port     = 8090
+      protocol    = "tcp"
+      description = "Estuary custom ports"
+    }
+  ]
+}

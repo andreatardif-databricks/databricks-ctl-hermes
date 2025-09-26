@@ -148,12 +148,15 @@ resource "aws_security_group" "estuary" {
   }
 
   # Custom ports that Estuary might need
-  ingress {
-    description = "Estuary custom ports"
-    from_port   = 8080
-    to_port     = 8090
-    protocol    = "tcp"
-    cidr_blocks = [aws_vpc.main.cidr_block]
+  dynamic "ingress" {
+    for_each = var.estuary_custom_ports
+    content {
+      description = ingress.value.description
+      from_port   = ingress.value.from_port
+      to_port     = ingress.value.to_port
+      protocol    = ingress.value.protocol
+      cidr_blocks = [aws_vpc.main.cidr_block]
+    }
   }
 
   # Outbound rules
