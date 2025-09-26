@@ -58,6 +58,17 @@ terraform {
 EOT
 }
 
+# AWS Profile Configuration for Local Use
+output "aws_profile_config" {
+  description = "AWS profile configuration to add to ~/.aws/config"
+  value = <<-EOT
+# Add this to your ~/.aws/config file
+[profile ${var.project_name}-${var.environment}-deploy]
+role_arn = ${aws_iam_role.terraform_deploy.arn}
+source_profile = ${var.aws_profile}
+region = ${var.aws_region}
+EOT
+}
 # Account Information
 output "aws_account_id" {
   description = "AWS Account ID where resources were created"
