@@ -4,7 +4,7 @@
 
 # VPC Module - Network infrastructure for secure database connectivity
 module "chimera_vpc" {
-  source = "../modules/vpc"
+  source = "../../modules/vpc"
   
   project_name = var.project_name
   environment  = var.environment
@@ -24,7 +24,7 @@ module "chimera_vpc" {
 
 # IAM Module - Cross-account roles and policies for Chimera database access
 module "chimera_iam" {
-  source = "../modules/iam"
+  source = "../../modules/iam"
   
   # Chimera Cross-Account Database Access
   chimera_account_id    = var.chimera_account_id
@@ -37,7 +37,7 @@ module "chimera_iam" {
 
 # Database connection module for chimera access
 module "chimera_database" {
-  source = "../modules/database"
+  source = "../../modules/database"
   
   chimera_account_id  = var.chimera_account_id
   chimera_environment = var.chimera_environment
