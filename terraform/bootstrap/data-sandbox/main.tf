@@ -225,7 +225,6 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
           "iam:DeleteRolePolicy",
           "iam:TagRole",
           "iam:UntagRole",
-<<<<<<< HEAD
           # Additional IAM permissions for policies
           "iam:CreatePolicy",
           "iam:DeletePolicy",
@@ -235,9 +234,7 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
           "iam:SetDefaultPolicyVersion",
           "iam:TagPolicy",
           "iam:UntagPolicy",
-=======
           "iam:ListInstanceProfilesForRole",
->>>>>>> origin
           # OIDC Provider permissions
           "iam:CreateOpenIDConnectProvider",
           "iam:DeleteOpenIDConnectProvider",
@@ -245,10 +242,7 @@ resource "aws_iam_role_policy" "terraform_deploy_custom" {
           "iam:ListOpenIDConnectProviders",
           "iam:TagOpenIDConnectProvider",
           "iam:UntagOpenIDConnectProvider",
-<<<<<<< HEAD
           "iam:UpdateOpenIDConnectProviderThumbprint",
-=======
->>>>>>> origin
           # CloudWatch Logs
           "logs:*",
           # Application Load Balancer
