@@ -55,7 +55,7 @@ resource "aws_iam_role" "estuary_web_identity" {
         Action = "sts:AssumeRoleWithWebIdentity"
         Condition = {
           StringEquals = {
-            "${var.estuary_oidc_condition_key}:aud" = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/estuary-web-identity-role"
+            "${var.estuary_oidc_condition_key}:aud" = aws_iam_role.estuary_web_identity.arn
           }
           StringLike = {
             "${var.estuary_oidc_condition_key}:sub" = var.estuary_oidc_subject_condition

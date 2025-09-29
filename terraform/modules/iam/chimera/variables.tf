@@ -11,7 +11,6 @@ variable "common_tags" {
 variable "chimera_account_id" {
   description = "AWS Account ID where the chimera database resides"
   type        = string
-  default     = ""  # To be filled in with actual chimera account ID
 }
 
 variable "chimera_environment" {
