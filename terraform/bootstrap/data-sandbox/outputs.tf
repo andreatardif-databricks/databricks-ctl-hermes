@@ -51,6 +51,25 @@ output "backend_config" {
   }
 }
 
+# Complete backend block for copy-paste
+output "backend_config_block" {
+  description = "Complete backend configuration block for copy-paste (S3 native locking)"
+  value       = <<-EOT
+terraform {
+  backend "s3" {
+    bucket         = "${aws_s3_bucket.terraform_state.bucket}"
+    key            = "${var.environment}/terraform.tfstate"
+    region         = "${var.aws_region}"
+    profile        = "${var.aws_profile}"
+    encrypt        = true
+    use_lockfile   = true
+
+    # To use the deployment role instead of profile:
+    # role_arn = "${aws_iam_role.terraform_deploy.arn}"
+  }
+}
+EOT
+}
 
 # AWS Profile Configuration for Local Use
 output "aws_profile_config" {
@@ -63,6 +82,7 @@ source_profile = ${var.aws_profile}
 region = ${var.aws_region}
 EOT
 }
+
 # Account Information
 output "aws_account_id" {
   description = "AWS Account ID where resources were created"
