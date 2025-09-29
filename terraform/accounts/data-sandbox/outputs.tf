@@ -2,30 +2,6 @@
 # Outputs for Chimera Cross-Account Database Access Infrastructure
 
 # ==============================================================================
-# VPC INFORMATION
-# ==============================================================================
-
-output "vpc_id" {
-  description = "ID of the VPC created for chimera database access"
-  value       = module.chimera_vpc.vpc_id
-}
-
-output "vpc_arn" {
-  description = "ARN of the VPC"
-  value       = module.chimera_vpc.vpc_arn
-}
-
-output "private_subnet_ids" {
-  description = "IDs of the private subnets"
-  value       = module.chimera_vpc.private_subnet_ids
-}
-
-output "public_subnet_ids" {
-  description = "IDs of the public subnets"
-  value       = module.chimera_vpc.public_subnet_ids
-}
-
-# ==============================================================================
 # CHIMERA CROSS-ACCOUNT DATABASE ACCESS
 # ==============================================================================
 
@@ -71,8 +47,6 @@ To use this infrastructure for chimera database access:
    Database: ${var.chimera_db_endpoint}:5432/${var.chimera_database_name}
    User: ${var.chimera_database_user}
    
-3. Database connection will be available through the private VPC subnets
-   
 For detailed documentation, see: docs/chimera-terraform-infrastructure.md
 EOT
 }
@@ -80,8 +54,6 @@ EOT
 output "operations_reference" {
   description = "Reference information for operations and troubleshooting"
   value = {
-    vpc_id              = module.chimera_vpc.vpc_id
-    private_subnet_ids  = module.chimera_vpc.private_subnet_ids
     iam_role_arn       = module.chimera_iam.chimera_db_access_role_arn
     chimera_account_id = var.chimera_account_id
     database_endpoint  = var.chimera_db_endpoint

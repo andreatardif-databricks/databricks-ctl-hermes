@@ -1,9 +1,3 @@
-variable "vpc_arn" {
-  description = "ARN of the VPC for resource restrictions"
-  type        = string
-  default     = "*"
-}
-
 variable "common_tags" {
   description = "Common tags to apply to all resources"
   type        = map(string)
