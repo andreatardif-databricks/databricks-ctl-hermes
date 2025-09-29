@@ -1,3 +1,31 @@
+# Chimera Cross-Account Database Access Infrastructure
+# This configuration sets up the necessary IAM infrastructure for secure
+# cross-account access to the Chimera database from the data-sandbox account.
+# IAM Module - Cross-account roles and policies for Chimera database access
+module "chimera_iam" {
+  source = "../../modules/iam/chimera"
+  
+  # Chimera Cross-Account Database Access
+  chimera_account_id    = var.chimera_account_id
+  chimera_environment   = var.chimera_environment
+  chimera_external_id   = var.chimera_external_id
+  
+  common_tags          = var.common_tags
+}
+
+# Database connection module for chimera access
+module "chimera_database" {
+  source = "../../modules/database"
+  
+  chimera_account_id  = var.chimera_account_id
+  chimera_environment = var.chimera_environment
+  database_name       = var.chimera_database_name
+  database_user       = var.chimera_database_user
+  region              = var.aws_region
+  chimera_external_id = var.chimera_external_id
+  common_tags         = var.common_tags
+}
+
 # VPC Module for Estuary
 module "estuary_vpc" {
   source = "../../modules/vpc"
@@ -40,7 +68,7 @@ module "estuary_oidc" {
 
 # IAM Module for Estuary cross-account access and web identity
 module "estuary_iam" {
-  source = "../../modules/iam"
+  source = "../../modules/iam/estuary"
   
   estuary_account_id           = var.estuary_account_id
   estuary_external_id          = var.estuary_external_id
@@ -54,5 +82,4 @@ module "estuary_iam" {
   
   common_tags                 = var.common_tags
 }
-
 

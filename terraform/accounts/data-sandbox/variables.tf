@@ -1,5 +1,4 @@
-# terraform/infrastructure/data-sandbox/variables.tf
-
+# terraform/accounts/data-sandbox/variables.tf
 variable "aws_region" {
   description = "AWS region"
   type        = string
@@ -29,11 +28,50 @@ variable "common_tags" {
   type        = map(string)
   default = {
     Owner       = "data-eng-team"
-    Purpose     = "estuary-integration"
+    Purpose     = "hermes-data-sandbox"
     CostCenter  = "engineering"
   }
 }
 
+# ==============================================================================
+# CHIMERA CROSS-ACCOUNT DATABASE ACCESS VARIABLES
+# ==============================================================================
+
+variable "chimera_account_id" {
+  description = "AWS Account ID where the chimera database resides"
+  type        = string
+  default     = "" 
+}
+
+variable "chimera_environment" {
+  description = "Environment name in chimera account (e.g., 'dev', 'preprod')"
+  type        = string
+  default     = "dev"
+}
+
+variable "chimera_database_name" {
+  description = "Name of the chimera database to connect to"
+  type        = string
+  default     = "chimera"
+}
+
+variable "chimera_database_user" {
+  description = "Database user for read-only access to chimera"
+  type        = string
+  default     = "chimera_data_eng_ro"
+}
+
+variable "chimera_external_id" {
+  description = "External ID for secure cross-account access to chimera database"
+  type        = string
+  default     = "hermes-sandbox-chimera-access"
+}
+
+variable "chimera_db_endpoint" {
+  description = "Chimera database endpoint URL"
+  type        = string
+  default     = "shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com"
+}
 variable "estuary_external_id" {
   description = "External ID for Estuary cross-account role assumption"
   type        = string

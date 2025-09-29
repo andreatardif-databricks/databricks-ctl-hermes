@@ -11,7 +11,6 @@ output "s3_bucket_arn" {
   value       = aws_s3_bucket.terraform_state.arn
 }
 
-
 # IAM Role Information
 output "terraform_deploy_role_arn" {
   description = "ARN of the Terraform deployment role"
@@ -41,9 +40,27 @@ output "kms_key_alias" {
 }
 
 # Backend Configuration for Copy-Paste
+<<<<<<< HEAD
+output "backend_config" {
+  description = "Backend configuration for other environments"
+  value = {
+    bucket         = aws_s3_bucket.terraform_state.bucket
+    region         = var.aws_region
+    encrypt        = true
+    use_lockfile   = true  # Native S3 locking, no DynamoDB needed
+    profile        = var.aws_profile
+  }
+}
+
+# Complete backend block for copy-paste
+output "backend_config_block" {
+  description = "Complete backend configuration block for copy-paste"
+  value = <<-EOT
+=======
 output "backend_config_block" {
   description = "Complete backend configuration block for copy-paste (S3 native locking)"
   value       = <<-EOT
+>>>>>>> origin
 terraform {
   backend "s3" {
     bucket         = "${aws_s3_bucket.terraform_state.bucket}"
@@ -51,7 +68,13 @@ terraform {
     region         = "${var.aws_region}"
     profile        = "${var.aws_profile}"
     encrypt        = true
+<<<<<<< HEAD
+    use_lockfile   = true
+    
+    # To use the deployment role instead of profile:
+=======
     # Native S3 locking enabled by default in OpenTofu 1.7+
+>>>>>>> origin
     # role_arn = "${aws_iam_role.terraform_deploy.arn}"
   }
 }
