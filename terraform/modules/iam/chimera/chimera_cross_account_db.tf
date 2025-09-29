@@ -3,10 +3,13 @@
 # Cross-account database access for Chimera PostgreSQL database
 # This allows data-sandbox applications to access chimera-dev database
 
+# Get current AWS account ID
+data "aws_caller_identity" "current" {}
+
 # IAM role that applications in data-sandbox can assume to access chimera database
 resource "aws_iam_role" "chimera_db_access" {
   name = "hermes-data-sandbox-chimera-db-access"
-  
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -44,7 +47,7 @@ resource "aws_iam_role" "chimera_db_access" {
 resource "aws_iam_policy" "chimera_db_access_policy" {
   name        = "hermes-data-sandbox-chimera-db-access-policy"
   description = "Policy allowing access to chimera database via cross-account role"
-  
+
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [

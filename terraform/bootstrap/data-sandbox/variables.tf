@@ -16,7 +16,7 @@ variable "project_name" {
   description = "Name of the project - used for resource naming"
   type        = string
   default     = "hermes"
-  
+
   validation {
     condition     = can(regex("^[a-z0-9-]+$", var.project_name))
     error_message = "Project name must contain only lowercase letters, numbers, and hyphens."
@@ -27,11 +27,11 @@ variable "environment" {
   description = "Environment name - used for resource naming and tagging"
   type        = string
   default     = "data-sandbox"
-  
+
   validation {
     condition = contains([
-      "data-sandbox", 
-      "ctl-staging", 
+      "data-sandbox",
+      "ctl-staging",
       "ctl-databricks"
     ], var.environment)
     error_message = "Environment must be one of: data-sandbox, ctl-staging, ctl-databricks."
@@ -54,15 +54,15 @@ variable "s3_lifecycle_rules" {
   description = "Lifecycle rules for the S3 bucket to manage old state files"
   type = list(object({
     id                                     = string
-    enabled                               = bool
-    noncurrent_version_expiration_days    = number
+    enabled                                = bool
+    noncurrent_version_expiration_days     = number
     abort_incomplete_multipart_upload_days = number
   }))
   default = [
     {
       id                                     = "cleanup_old_versions"
-      enabled                               = true
-      noncurrent_version_expiration_days    = 90
+      enabled                                = true
+      noncurrent_version_expiration_days     = 90
       abort_incomplete_multipart_upload_days = 7
     }
   ]
@@ -84,7 +84,7 @@ variable "kms_key_deletion_window" {
   description = "Number of days to retain KMS key before deletion (7-30 days)"
   type        = number
   default     = 10
-  
+
   validation {
     condition     = var.kms_key_deletion_window >= 7 && var.kms_key_deletion_window <= 30
     error_message = "KMS key deletion window must be between 7 and 30 days."
@@ -121,3 +121,6 @@ variable "additional_trusted_arns" {
   type        = list(string)
   default     = []
 }
+
+# External Data Plane Access Configuration
+# No additional variables needed - using direct trust relationship

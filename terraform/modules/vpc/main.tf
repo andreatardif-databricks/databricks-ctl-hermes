@@ -20,7 +20,7 @@ resource "aws_internet_gateway" "main" {
   })
 }
 
-# Private Subnets (for secure database connectivity)
+# Private Subnets (for Estuary resources)
 resource "aws_subnet" "private" {
   count = length(var.private_subnet_cidrs)
 
@@ -122,6 +122,59 @@ resource "aws_route_table_association" "private" {
 
   subnet_id      = aws_subnet.private[count.index].id
   route_table_id = aws_route_table.private[count.index].id
+}
+
+# Security Group for Estuary Resources
+resource "aws_security_group" "estuary" {
+  name_prefix = "${var.project_name}-${var.environment}-estuary-"
+  vpc_id      = aws_vpc.main.id
+  description = "Security group for Estuary resources"
+
+  # Inbound rules
+  ingress {
+    description = "HTTPS from VPC"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+  }
+
+  ingress {
+    description = "HTTP from VPC"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+  }
+
+  # Custom ports that Estuary might need
+  dynamic "ingress" {
+    for_each = var.estuary_custom_ports
+    content {
+      description = ingress.value.description
+      from_port   = ingress.value.from_port
+      to_port     = ingress.value.to_port
+      protocol    = ingress.value.protocol
+      cidr_blocks = [aws_vpc.main.cidr_block]
+    }
+  }
+
+  # Outbound rules
+  egress {
+    description = "All outbound traffic"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(var.common_tags, {
+    Name = "${var.project_name}-${var.environment}-estuary-sg"
+  })
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # VPC Endpoint for S3 (cost optimization)
