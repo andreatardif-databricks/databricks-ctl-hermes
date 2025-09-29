@@ -1,10 +1,9 @@
 # Chimera Cross-Account Database Access Infrastructure
 # This configuration sets up the necessary IAM infrastructure for secure
 # cross-account access to the Chimera database from the data-sandbox account.
-
 # IAM Module - Cross-account roles and policies for Chimera database access
 module "chimera_iam" {
-  source = "../modules/iam"
+  source = "../../modules/iam"
   
   # Chimera Cross-Account Database Access
   chimera_account_id    = var.chimera_account_id
@@ -16,7 +15,7 @@ module "chimera_iam" {
 
 # Database connection module for chimera access
 module "chimera_database" {
-  source = "../modules/database"
+  source = "../../modules/database"
   
   chimera_account_id  = var.chimera_account_id
   chimera_environment = var.chimera_environment
