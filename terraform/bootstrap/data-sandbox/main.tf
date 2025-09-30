@@ -152,6 +152,14 @@ resource "aws_iam_role" "terraform_deploy" {
           Principal = {
             AWS = "arn:aws:iam::851725615284:root" #TODO make inti a var
           }
+        },
+        # Allow Spacelift to assume this role
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::905418297396:role/cicd/spacelift-integration"
+          }
+          Action = "sts:AssumeRole"
         }
       ],
       var.create_github_oidc_provider && var.github_repo != null ? [
