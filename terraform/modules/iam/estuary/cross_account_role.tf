@@ -25,7 +25,7 @@ resource "aws_iam_role" "estuary_cross_account_vpc_endpoint" {
   })
 
   tags = merge(var.common_tags, {
-    Name = "estuary-cross-account-vpc-endpoint-access"
+    Name    = "estuary-cross-account-vpc-endpoint-access"
     Purpose = "Allow Estuary to assume this role for VPC endpoint access"
   })
 }
@@ -55,7 +55,7 @@ resource "aws_iam_role" "estuary_web_identity" {
         Action = "sts:AssumeRoleWithWebIdentity"
         Condition = {
           StringEquals = {
-            "${var.estuary_oidc_condition_key}:aud" = aws_iam_role.estuary_web_identity.arn
+            "${var.estuary_oidc_condition_key}:aud" = "sts.amazonaws.com"
           }
           StringLike = {
             "${var.estuary_oidc_condition_key}:sub" = var.estuary_oidc_subject_condition
