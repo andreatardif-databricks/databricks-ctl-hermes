@@ -20,7 +20,7 @@ This document provides a comprehensive evaluation framework for comparing Terraf
 | | **Multi-Environment Support** | Support for managing multiple environments (dev, staging, prod) with environment-specific configurations, variable management, and promotion workflows. |
 | | **Secrets and Credential Management** | Integration with AWS Secrets Manager, support for secure credential handling, token rotation capabilities, and avoiding hardcoded secrets in configurations. |
 | **CI/CD Integration** | **GitHub Actions Compatibility** | Native integration with GitHub Actions, support for OIDC authentication, ability to trigger deployments from code changes, and pipeline configuration complexity. |
-| | **Automated Testing and Validation** | Support for automated testing of infrastructure changes, policy validation, compliance checking, and integration with existing testing frameworks. |
+| | **Automated Testing and Validation** | Support for automated testing of pipelines, job code, infrastructure changes, policy validation, compliance checking, and integration with existing testing frameworks including pytest and chispa. |
 | | **Deployment Pipeline Flexibility** | Ability to customize deployment workflows, support for approval processes, environment-specific deployment strategies, and integration with existing CI/CD patterns. |
 | | **Branch-Based Development** | Support for branch-based development workflows, feature branch deployments, and integration with Git-based development processes. |
 | **Scalability and Performance** | **Large-Scale Resource Management** | Performance when managing hundreds of resources, ability to handle complex infrastructure topologies, and scalability limits for large organizations. |
