@@ -11,7 +11,7 @@ This document provides a comprehensive evaluation framework for comparing Terraf
 | | **Workspace-Level Resource Management** | Capability to manage Databricks workspace resources including jobs, clusters, SQL warehouses, service principals, and Unity Catalog objects with proper dependency management and state tracking. |
 | | **Account-Level Resource Management** | Support for managing Databricks account-level resources such as metastores, workspace creation, network configurations, and cross-workspace shared resources. |
 | | **Resource Dependency Management** | How well the tool handles complex dependencies between resources (e.g., workspace → user base → ETL jobs, metastore → workspace attachment) and manages the order of resource creation and destruction. |
-| **Developer Experience** | **Learning Curve and Skill Requirements** | Time and effort required for team members to become proficient with the tool, considering existing Terraform expertise and the need to learn new concepts, syntax, or workflows. |
+| **Developer Experience** | **Learning Curve and Skill Requirements** | Time and effort required for team members to become proficient with the tool. |
 | | **Documentation and Community Support** | Quality, completeness, and accessibility of official documentation, community resources, tutorials, and troubleshooting guides. Availability of examples for complex use cases. |
 | | **Local Development and Testing** | Ease of setting up local development environments, ability to validate configurations before deployment, and support for testing infrastructure changes in isolation. |
 | | **IDE and Tooling Integration** | Support for syntax highlighting, auto-completion, linting, formatting, and integration with popular IDEs and CI/CD tools. |
