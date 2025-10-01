@@ -35,7 +35,6 @@ This document provides a comprehensive evaluation framework for comparing Terraf
 | | **Operational Cost Impact** | Impact on operational costs through efficiency gains, reduced manual work, automation capabilities, and resource optimization features. |
 | | **Training and Onboarding Costs** | Costs associated with team training, certification requirements, and time investment for adopting the new tool. |
 | **Migration and Adoption** | **Migration Complexity from Current Terraform Setup** | Effort required to migrate existing Terraform configurations, including the two-repository architecture (terraform-root-modules and wakanda-data-pipeline). |
-| | **Coexistence and Gradual Adoption** | Ability to gradually adopt the new tool while maintaining existing Terraform infrastructure, and support for hybrid approaches during transition. |
 | | **Configuration Translation and Portability** | Ease of translating existing Terraform configurations to the new tool, availability of migration tools, and ability to maintain equivalent functionality. |
 | | **Tool Maturity and Stability** | Maturity of the tool, stability of APIs, backward compatibility guarantees, and track record of handling breaking changes. |
 | | **Long-term Roadmap Alignment** | Alignment with Databricks product roadmap, commitment to ongoing development, and compatibility with future Databricks features. |
