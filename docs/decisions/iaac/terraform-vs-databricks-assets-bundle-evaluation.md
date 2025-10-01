@@ -37,7 +37,6 @@ This document provides a comprehensive evaluation framework for comparing Terraf
 | **Migration and Adoption** | **Migration Complexity from Current Terraform Setup** | Effort required to migrate existing Terraform configurations, including the two-repository architecture (terraform-root-modules and wakanda-data-pipeline). |
 | | **Coexistence and Gradual Adoption** | Ability to gradually adopt the new tool while maintaining existing Terraform infrastructure, and support for hybrid approaches during transition. |
 | | **Configuration Translation and Portability** | Ease of translating existing Terraform configurations to the new tool, availability of migration tools, and ability to maintain equivalent functionality. |
-| **Risk and Vendor Considerations** | **Vendor Lock-in Risk** | Degree of dependency on Databricks-specific tooling, ability to migrate to alternative solutions, and impact on multi-cloud strategy. |
 | | **Tool Maturity and Stability** | Maturity of the tool, stability of APIs, backward compatibility guarantees, and track record of handling breaking changes. |
 | | **Long-term Roadmap Alignment** | Alignment with Databricks product roadmap, commitment to ongoing development, and compatibility with future Databricks features. |
 | **Security and Compliance** | **Security Best Practices** | Support for security best practices including least privilege access, encryption, secure credential handling, and integration with security scanning tools. |
