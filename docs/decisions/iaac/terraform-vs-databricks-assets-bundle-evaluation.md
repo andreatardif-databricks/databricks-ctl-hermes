@@ -21,10 +21,8 @@ This document provides a comprehensive evaluation framework for comparing Terraf
 | | **Secrets and Credential Management** | Integration with AWS Secrets Manager, support for secure credential handling, token rotation capabilities, and avoiding hardcoded secrets in configurations. |
 | **CI/CD Integration** | **GitHub Actions Compatibility** | Native integration with GitHub Actions, support for OIDC authentication, ability to trigger deployments from code changes, and pipeline configuration complexity. |
 | | **Automated Testing and Validation** | Support for automated testing of pipelines, job code, infrastructure changes, policy validation, compliance checking, and integration with existing testing frameworks including pytest and chispa. |
-| | **Deployment Pipeline Flexibility** | Ability to customize deployment workflows, support for approval processes, environment-specific deployment strategies, and integration with existing CI/CD patterns. |
 | | **Branch-Based Development** | Support for branch-based development workflows, feature branch deployments, and integration with Git-based development processes. |
 | **Scalability and Performance** | **Large-Scale Resource Management** | Performance when managing hundreds of resources, ability to handle complex infrastructure topologies, and scalability limits for large organizations. |
-| | **Parallel Execution and Optimization** | Ability to execute operations in parallel, optimize deployment times, and handle resource creation/updates efficiently across multiple workspaces. |
 | | **Resource Lifecycle Management** | Support for resource lifecycle policies, automated cleanup, cost optimization features, and long-term maintenance of infrastructure. |
 | **Databricks-Specific Features** | **Native Databricks Integration** | Level of integration with Databricks APIs, support for latest Databricks features, and alignment with Databricks best practices and recommended patterns. |
 | | **Unity Catalog Management** | Comprehensive support for Unity Catalog features including metastore management, catalog/schema creation, permission management, and data governance capabilities. |
