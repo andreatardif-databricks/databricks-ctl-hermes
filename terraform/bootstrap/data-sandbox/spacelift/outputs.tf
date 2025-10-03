@@ -1,0 +1,19 @@
+output "stack_id" {
+  description = "ID of the created Spacelift stack"
+  value       = spacelift_stack.hermes.id
+}
+
+output "stack_name" {
+  description = "Name of the created Spacelift stack"
+  value       = spacelift_stack.hermes.name
+}
+
+output "stack_url" {
+  description = "URL to access the stack in Spacelift UI"
+  value       = "https://app.spacelift.io/stack/${spacelift_stack.hermes.id}"
+}
+
+output "aws_integration_id" {
+  description = "ID of the AWS integration (if created)"
+  value       = var.create_aws_integration ? spacelift_aws_integration.hermes[0].id : null
+}
