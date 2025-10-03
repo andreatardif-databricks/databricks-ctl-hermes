@@ -42,3 +42,14 @@ source_profile = ${var.aws_profile}
 region = ${var.aws_region}
 EOT
 }
+
+# S3 Bucket Outputs
+output "terraform_state_bucket_id" {
+  description = "ID of the Terraform state S3 bucket"
+  value       = aws_s3_bucket.terraform_state.id
+}
+
+output "terraform_state_bucket_arn" {
+  description = "ARN of the Terraform state S3 bucket"
+  value       = aws_s3_bucket.terraform_state.arn
+}
