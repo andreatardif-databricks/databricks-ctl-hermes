@@ -1,12 +1,12 @@
 # Instructions to setup AWS CLI, Terraform and Terragrunt
 
-In order to work with our IaC, you'll need to setup the Terraform and Terragrunt (and AWS CLI which they depend on). This file contains a comprehensive documentation with step by step instructions on how to install and configure each toll needed to deploy a Databricks resource in CTL environments.
+In order to work with our IaC, you'll need to setup the Terraform and Terragrunt (and AWS CLI which they depend on). This file contains a comprehensive documentation with step by step instructions on how to install and configure each tool needed to deploy a Databricks resource in CTL environments.
 
 ## AWS CLI
 
 1. You'll need [Homebrew](https://brew.sh/) installed
-2. Install and awscli: `brew install awscli`
-    NOTE: there are 2 repos - [devops-cli](https://github.com/CrisisTextLine/devops-cli/tree/main?tab=readme-ov-file#user-guide) and the legacy [devops](https://github.com/CrisisTextLine/devops-cli/tree/main) which are used by other teams to login to AWS and other convenience scripts, but those repos are tighly coupled with CAT/DEVEX workflow and they don't work for data engineering for now (and they have many features we don't actually need as we're not Go developers). So we're still doing the simpler process of running aws cli commands.
+2. Install awscli: `brew install awscli`
+    NOTE: there are 2 repos - [devops-cli](https://github.com/CrisisTextLine/devops-cli/tree/main?tab=readme-ov-file#user-guide) and the legacy [devops](https://github.com/CrisisTextLine/devops-cli/tree/main) which are used by other teams to login to AWS and other convenience scripts, but those repos are tightly coupled with CAT/DEVEX workflow and they don't work for data engineering for now (and they have many features we don't actually need as we're not Go developers). So we're still doing the simpler process of running aws cli commands.
 3. Edit your AWS config file (create it, if you don't have one yet): `code ~/.aws/config`
    1. Replace all contents of your config with the contents of [this](config/aws_config) configuration template.
    2. Replace all occurrences of the placeholder (`<put your name here>`) with your name. This is only for cloudtrail purposes so there's no need to be your exact CTL username, most of us are using our first names (note that there's still other ways to track who performed certain actions, but this is meant to make any log traces easier).
