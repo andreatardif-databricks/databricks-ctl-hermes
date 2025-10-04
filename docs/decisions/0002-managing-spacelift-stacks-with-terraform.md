@@ -29,12 +29,15 @@ Instead of clicking through the Spacelift UI to create stacks, we use **Terrafor
 For **each AWS account** (like `data-sandbox`, and future accounts like `ctl-databricks`), we have a complete bootstrap process:
 
 ```
-terraform/bootstrap/<account-name>/
-├── main.tf          # Creates IAM roles, S3 buckets for Terraform state
-└── spacelift/       # Creates Spacelift stack that manages the account
-    ├── main.tf
-    ├── variables.tf
-    └── outputs.tf
+terraform/
+├── bootstrap/<account-name>/
+│   └── main.tf          # Creates IAM roles, S3 buckets for Terraform state
+├── spacelift/<account-name>/
+│   ├── main.tf          # Creates Spacelift stack that manages the account
+│   ├── variables.tf
+│   └── outputs.tf
+└── accounts/<account-name>/
+    └── main.tf          # Actual infrastructure for the account
 ```
 
 ### What Gets Created During Bootstrap
@@ -44,7 +47,7 @@ terraform/bootstrap/<account-name>/
 - ✅ **IAM Role (Spacelift)**: Allows Spacelift to deploy infrastructure
 - ✅ **IAM Role (Developer)**: Allows data engineers to deploy locally
 
-**Step 2: Spacelift Stack** (in `bootstrap/<account>/spacelift/main.tf`)
+**Step 2: Spacelift Stack** (in `spacelift/<account>/main.tf`)
 - ✅ **Spacelift Stack**: The actual stack in Spacelift UI
 - ✅ **AWS Integration**: Connects Spacelift to AWS using the IAM role
 - ✅ **Configuration**: Branch tracking, autodeploy settings, labels
@@ -59,13 +62,15 @@ tofu init
 tofu apply
 # ✅ Creates: IAM roles, S3 bucket, KMS keys
 
-# 2. Bootstrap Spacelift stack
-cd spacelift/
-export SPACELIFT_API_KEY_ID="your-key-id" # in reality these are pulled in from Secrets Manager
-export SPACELIFT_API_KEY_SECRET="your-secret"
+# 2. Create Spacelift API credentials in Secrets Manager
+# Store as JSON with keys: SPACELIFT_API_KEY_ID and SPACELIFT_API_KEY_SECRET
+# Secret name: spacelift-data-eng-api-keys
+
+# 3. Bootstrap Spacelift stack
+cd ../../spacelift/data-sandbox/
 tofu init
 tofu apply
-# ✅ Creates: Spacelift stack, AWS integration
+# ✅ Creates: Spacelift stack, AWS integration (credentials pulled from Secrets Manager)
 ```
 
 ### Day-to-Day Work (Using the Stack)
@@ -102,7 +107,7 @@ Just run the bootstrap process - everything gets created fresh!
 
 We just set this up for `data-sandbox`:
 
-**Location**: `terraform/bootstrap/data-sandbox/spacelift/`
+**Location**: `terraform/spacelift/data-sandbox/`
 
 **What it creates**:
 - Stack Name: `hermes-data-sandbox-dev`
@@ -113,7 +118,7 @@ We just set this up for `data-sandbox`:
 
 **To create the stack**:
 ```bash
-cd terraform/bootstrap/data-sandbox/spacelift/
+cd terraform/spacelift/data-sandbox/
 tofu init && tofu apply
 ```
 
