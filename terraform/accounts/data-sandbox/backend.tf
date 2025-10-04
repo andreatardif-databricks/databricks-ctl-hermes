@@ -1,10 +1,19 @@
-# Backend configuration managed by Spacelift
-# Spacelift uses HTTP backend for state management
-# Only role assumption configuration is specified here
+# Backend configuration for Terraform state
+# State is stored in S3 with S3-native locking (no DynamoDB needed)
+# Spacelift uses the deployment role, local users use their SSO credentials
+terraform {
+  backend "s3" {
+    bucket  = "hermes-data-sandbox-terraform-state"
+    key     = "accounts/data-sandbox/terraform.tfstate"
+    region  = "us-east-1"
+    encrypt = true
 
-# Backend managed by Spacelift - no configuration needed here
-#
-# Spacelif thas been configured to with the role that is created
-# in bootstrap. Any perms you need to add for spacelift to do the work
-# add it to this role
-# Role ARN: arn:aws:iam::851725615284:role/hermes-data-sandbox-terraform-deploy
+    # S3-native state locking (requires Terraform 1.9+ or OpenTofu 1.8+)
+    use_lockfile = true
+  }
+}
+
+# NOTE:
+# - Spacelift will assume the deployment role via its AWS integration
+# - Local users will use their SSO credentials (read-only recommended)
+# - Only Spacelift should run 'tofu apply' (controlled via IAM permissions)

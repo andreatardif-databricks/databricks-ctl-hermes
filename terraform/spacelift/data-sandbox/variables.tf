@@ -13,7 +13,7 @@ variable "stack_description" {
 variable "repository" {
   description = "GitHub repository in the format 'owner/repo'"
   type        = string
-  default     = "CrisisTextLine/hermes"
+  default     = "hermes"
 }
 
 variable "branch" {
@@ -35,9 +35,9 @@ variable "autodeploy" {
 }
 
 variable "terraform_version" {
-  description = "Terraform version to use"
+  description = "OpenTofu/Terraform version to use"
   type        = string
-  default     = "1.5.0"
+  default     = "1.5.7"
 }
 
 variable "worker_pool_id" {
@@ -61,5 +61,5 @@ variable "create_aws_integration" {
 variable "aws_role_arn" {
   description = "ARN of the IAM role that Spacelift should assume"
   type        = string
-  default     = "arn:aws:iam::851725615284:role/hermes-data-sandbox-terraform-deploy"
+  default     = "arn:aws:iam::851725615284:role/hermes-data-sandbox-spacelift-deploy"
 }

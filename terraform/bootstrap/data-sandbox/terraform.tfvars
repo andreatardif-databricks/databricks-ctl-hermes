@@ -28,7 +28,7 @@ enable_kms_encryption = false  # Use AES256 for simplicity, set to true for enha
 
 # GitHub Actions Configuration
 create_github_oidc_provider = false
-github_repo                 = "CrisisTextLine/hermes"
+github_repo                 = "hermes"
 use_admin_policy           = false  # Use custom policy for better security
 
 # External Data Plane Access Configuration

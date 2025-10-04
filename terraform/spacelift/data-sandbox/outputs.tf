@@ -17,3 +17,8 @@ output "aws_integration_id" {
   description = "ID of the AWS integration (if created)"
   value       = var.create_aws_integration ? spacelift_aws_integration.hermes[0].id : null
 }
+
+output "dataeng_space_id" {
+  description = "ID of the DataEng space"
+  value       = local.dataeng_space_id
+}

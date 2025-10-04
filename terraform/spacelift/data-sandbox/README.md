@@ -1,18 +1,22 @@
-# Spacelift Bootstrap for Data Sandbox
+# Spacelift Stack for Data Sandbox
 
 This directory contains Terraform configuration to create and manage the Spacelift stack for the `hermes-data-sandbox` environment.
 
 ## Prerequisites
 
-1. **Spacelift API Credentials**: You need API credentials to authenticate with Spacelift
-   - Create an API key in Spacelift UI: Settings → API Keys
-   - Set environment variables:
-     ```bash
-     export SPACELIFT_API_KEY_ID="your-key-id"
-     export SPACELIFT_API_KEY_SECRET="your-key-secret"
+1. **Spacelift API Credentials**: Stored in AWS Secrets Manager
+   - Secret name: `spacelift-data-eng-api-keys`
+   - Secret format (JSON):
+     ```json
+     {
+       "SPACELIFT_API_KEY_ID": "your-key-id",
+       "SPACELIFT_API_KEY_SECRET": "your-secret"
+     }
      ```
 
 2. **DataEng Space**: Ensure the `DataEng` space exists in your Spacelift organization
+
+3. **AWS Bootstrap**: The bootstrap infrastructure in `terraform/bootstrap/data-sandbox` must be created first
 
 ## Usage
 
@@ -20,7 +24,7 @@ This directory contains Terraform configuration to create and manage the Spaceli
 
 1. Copy the example tfvars file:
    ```bash
-   cd terraform/bootstrap/data-sandbox/spacelift
+   cd terraform/spacelift/data-sandbox
    cp terraform.tfvars.example terraform.tfvars
    ```
 
@@ -41,8 +45,8 @@ This directory contains Terraform configuration to create and manage the Spaceli
   - Assigned to `DataEng` space
 
 - **AWS Integration**: Connects Spacelift to AWS
-  - Assumes role: `arn:aws:iam::851725615284:role/hermes-data-sandbox-terraform-deploy`
-  - This role was created by the main bootstrap configuration
+  - Assumes role: `arn:aws:iam::851725615284:role/hermes-data-sandbox-spacelift-deploy`
+  - This role was created by the bootstrap configuration in `terraform/bootstrap/data-sandbox`
 
 ### Configuration Options
 
@@ -66,6 +70,7 @@ Once the stack is created:
 ## Future Accounts
 
 To create stacks for other environments:
-1. Copy this directory structure to `terraform/bootstrap/<new-account>/spacelift/`
+1. Copy this directory structure to `terraform/spacelift/<new-account>/`
 2. Update the variables to match the new account
 3. Ensure the corresponding IAM role exists in the new account
+4. Create the Spacelift API credentials secret in the new account's Secrets Manager
