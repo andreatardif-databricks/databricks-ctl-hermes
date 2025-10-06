@@ -37,7 +37,6 @@ In order to work with our IaC, you'll need to setup the Terraform and Terragrunt
 2. Install [Terragrunt](https://terragrunt.gruntwork.io/docs/getting-started/install/#install-via-a-package-manager)
 3. Install [Terraform Docs](https://terraform-docs.io/user-guide/installation/#homebrew)
 4. To deploy in `ctl-dev`, `ctl-prod`, `tai-prod`, and `ctl-datascience`, use this profile:
-    `export AWS_PROFILE=ctl-databricks-workspace-admin`
 
 -     `export AWS_PROFILE=ctl-databricks-workspace-admin`
 -     `export TF_AWS_DATABRICKS_WORKSPACE_PROFILE=ctl-databricks-workspace-admin`
