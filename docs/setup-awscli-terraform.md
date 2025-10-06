@@ -42,7 +42,7 @@ In order to work with our IaC, you'll need to setup the Terraform and Terragrunt
     For other services like convo sim lambdas, use this:
     `export AWS_PROFILE=ctl-databricks-dev-rw`
     `export TF_AWS_DATABRICKS_WORKSPACE_PROFILE=ctl-databricks-dev-rw`
-5. You can test if your setup is working by changing directory to `wakanda-data-pipeline/provisioning/workspaces/ctl-datascience/user-base` and running `terragrunt plan`
+5. You can test if your setup is working by changing directory to `wakanda-data-pipeline/provisioning/workspaces/ctl-dev/user-base` and running `terragrunt plan`
     NOTE: you need to be logged in AWS CLI as described in the steps above.
 
 ## troubleshooting commands ##
