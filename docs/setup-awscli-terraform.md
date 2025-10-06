@@ -18,7 +18,7 @@ In order to work with our IaC, you'll need to setup the Terraform and Terragrunt
     1. Copy the role name you want to use, for example `sso-databricks-workspace-admin`
     2. Search, in your AWS config file, for the same `sso_role_name`, i.e., you'll find ⌘+F `sso-databricks-workspace-admin` and find the line `sso_role_name = sso-databricks-workspace-admin`.
     3. Copy the name of the respective profile, i.e., from the line right above which contains the profile name like `[profile ctl-databricks-workspace-admin]` you'll copy only the `ctl-databricks-workspace-admin` part.
-    4. Then you'll need to set this as a temporary environment variable called `AWS_PROFILE`: `export AWS_PROFILE=ctl-databricks-workspace-admin`
+    4. Then you'll need to set `AWS_PROFILE`: `export AWS_PROFILE=ctl-databricks-workspace-admin`
     5. And finally run `aws sso login`, which is going to open your browser to authenticate in AWS.
     <p align="center" width="100%">
         <img width="25%" src="ask-permission-aws-sso.png" alt="AWS asking permission for SSO login"/>
@@ -38,10 +38,15 @@ In order to work with our IaC, you'll need to setup the Terraform and Terragrunt
 3. Install [Terraform Docs](https://terraform-docs.io/user-guide/installation/#homebrew)
 4. To deploy in `ctl-dev`, `ctl-prod`, `tai-prod`, and `ctl-datascience`, use this profile:
     `export AWS_PROFILE=ctl-databricks-workspace-admin`
-    `export TF_AWS_DATABRICKS_WORKSPACE_PROFILE=ctl-databricks-workspace-admin`
+
+-     `export AWS_PROFILE=ctl-databricks-workspace-admin`
+-     `export TF_AWS_DATABRICKS_WORKSPACE_PROFILE=ctl-databricks-workspace-admin`
+
     For other services like convo sim lambdas, use this:
-    `export AWS_PROFILE=ctl-databricks-dev-rw`
-    `export TF_AWS_DATABRICKS_WORKSPACE_PROFILE=ctl-databricks-dev-rw`
+
+-     `export AWS_PROFILE=ctl-databricks-dev-rw`
+-     `export TF_AWS_DATABRICKS_WORKSPACE_PROFILE=ctl-databricks-dev-rw`
+
 5. You can test if your setup is working by changing directory to `wakanda-data-pipeline/provisioning/workspaces/ctl-dev/user-base` and running `terragrunt plan`
     NOTE: you need to be logged in AWS CLI as described in the steps above.
 
