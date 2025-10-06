@@ -69,3 +69,9 @@ variable "space_name" {
   type        = string
   default     = "DataEng"
 }
+
+variable "manage_state" {
+  description = "Whether Spacelift should manage the Terraform state for this stack"
+  type        = bool
+  default     = false
+}

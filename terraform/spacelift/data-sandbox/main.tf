@@ -62,6 +62,9 @@ resource "spacelift_stack" "hermes" {
   # Worker pool (optional - uses public worker pool by default)
   worker_pool_id = var.worker_pool_id
 
+  # If true, Spacelift will manage the Terraform state for this stack
+  manage_state = var.manage_state
+
   # Labels for organization
   labels = var.labels
 }
