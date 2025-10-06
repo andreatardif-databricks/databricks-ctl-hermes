@@ -5,6 +5,12 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
+variable "terraform_role_arn" {
+  description = "IAM role ARN for Terraform to assume (developer read-only for local, spacelift-deploy for CI/CD)"
+  type        = string
+  default     = "arn:aws:iam::851725615284:role/hermes-data-sandbox-developer-readonly"
+}
+
 variable "project_name" {
   description = "Project name"
   type        = string

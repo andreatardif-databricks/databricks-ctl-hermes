@@ -8,7 +8,7 @@ terraform {
     }
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version = "~> 6.0"
     }
   }
 
@@ -36,17 +36,15 @@ provider "spacelift" {
   # api_key_id and api_key_secret are read from environment variables
 }
 
-# Data source to get the space ID by name
-data "spacelift_spaces" "all" {}
-
-locals {
-  dataeng_space_id = [for space in data.spacelift_spaces.all.spaces : space.space_id if space.name == "DataEng"][0]
+# Data source to get the Spacelift space by name
+data "spacelift_space" "dataeng" {
+  name = var.space_name
 }
 
 # Create the Spacelift stack for the hermes repository
 resource "spacelift_stack" "hermes" {
   name        = var.stack_name
-  space_id    = local.dataeng_space_id
+  space_id    = data.spacelift_space.dataeng.id
   description = var.stack_description
 
   # VCS settings
@@ -73,7 +71,7 @@ resource "spacelift_aws_integration" "hermes" {
   count = var.create_aws_integration ? 1 : 0
 
   name     = "${var.stack_name}-aws-integration"
-  space_id = local.dataeng_space_id
+  space_id = data.spacelift_space.dataeng.id
 
   # Role ARN that Spacelift will assume
   role_arn                       = var.aws_role_arn
@@ -88,4 +86,12 @@ resource "spacelift_aws_integration_attachment" "hermes" {
   stack_id       = spacelift_stack.hermes.id
   read           = true
   write          = true
+}
+
+# Environment variable to override terraform_role_arn for Spacelift runs
+resource "spacelift_environment_variable" "terraform_role_arn" {
+  stack_id   = spacelift_stack.hermes.id
+  name       = "TF_VAR_terraform_role_arn"
+  value      = var.aws_role_arn
+  write_only = false
 }

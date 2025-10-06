@@ -37,7 +37,7 @@ variable "autodeploy" {
 variable "terraform_version" {
   description = "OpenTofu/Terraform version to use"
   type        = string
-  default     = "1.5.7"
+  default     = "1.10.6"
 }
 
 variable "worker_pool_id" {
@@ -62,4 +62,10 @@ variable "aws_role_arn" {
   description = "ARN of the IAM role that Spacelift should assume"
   type        = string
   default     = "arn:aws:iam::851725615284:role/hermes-data-sandbox-spacelift-deploy"
+}
+
+variable "space_name" {
+  description = "Name of the Spacelift space to create resources in"
+  type        = string
+  default     = "DataEng"
 }
