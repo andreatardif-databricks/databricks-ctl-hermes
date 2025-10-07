@@ -38,7 +38,7 @@ provider "spacelift" {
 
 # Data source to get the Spacelift space by name
 data "spacelift_space" "dataeng" {
-  name = var.space_name
+  space_id = var.space_id
 }
 
 # Create the Spacelift stack for the hermes repository

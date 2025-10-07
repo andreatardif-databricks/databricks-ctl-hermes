@@ -64,8 +64,8 @@ variable "aws_role_arn" {
   default     = "arn:aws:iam::851725615284:role/hermes-data-sandbox-spacelift-deploy"
 }
 
-variable "space_name" {
-  description = "Name of the Spacelift space to create resources in"
+variable "space_id" {
+  description = "ID of the Spacelift space to create resources in"
   type        = string
   default     = "DataEng"
 }

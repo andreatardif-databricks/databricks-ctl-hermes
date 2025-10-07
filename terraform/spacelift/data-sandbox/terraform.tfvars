@@ -16,7 +16,7 @@ labels = ["hermes", "data-sandbox", "terraform", "terraform-managed", "new-stack
 create_aws_integration = true
 aws_role_arn           = "arn:aws:iam::851725615284:role/hermes-data-sandbox-spacelift-deploy"
 
-space_name = "DataEng"
+space_id = "dataeng-01K48M16MSQ75YVX9Y5VA2T12K"
 
 # Optional: Use a private worker pool
 # worker_pool_id = "01HXXXXXXXXXXXXXXXXXXXXXXX"
