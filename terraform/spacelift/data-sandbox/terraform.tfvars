@@ -11,12 +11,12 @@ project_root = "terraform/accounts/data-sandbox"
 autodeploy        = false # Set to true to enable auto-deployment
 terraform_version = "1.10.6"
 
-labels = ["hermes", "data-sandbox", "terraform", "terraform-managed", "new-stack"]
+labels = ["hermes", "data-sandbox"]
 
 create_aws_integration = true
 aws_role_arn           = "arn:aws:iam::851725615284:role/hermes-data-sandbox-spacelift-deploy"
 
-space_id = "dataeng-01K48M16MSQ75YVX9Y5VA2T12K"
+space_id = "hermes-01K70EXQZMX84E859QSVVS2TFW"
 
 # Optional: Use a private worker pool
 # worker_pool_id = "01HXXXXXXXXXXXXXXXXXXXXXXX"

@@ -36,15 +36,15 @@ provider "spacelift" {
   # api_key_id and api_key_secret are read from environment variables
 }
 
-# Data source to get the Spacelift space by name
-data "spacelift_space" "dataeng" {
+# Data source to get the Spacelift space by id
+data "spacelift_space" "hermes" {
   space_id = var.space_id
 }
 
 # Create the Spacelift stack for the hermes repository
 resource "spacelift_stack" "hermes" {
   name        = var.stack_name
-  space_id    = data.spacelift_space.dataeng.id
+  space_id    = data.spacelift_space.hermes.id
   description = var.stack_description
 
   # VCS settings
@@ -65,6 +65,9 @@ resource "spacelift_stack" "hermes" {
   # If true, Spacelift will manage the Terraform state for this stack
   manage_state = var.manage_state
 
+  # Use OpenTofu as the workflow tool
+  terraform_workflow_tool = "OPEN_TOFU"
+
   # Labels for organization
   labels = var.labels
 }
@@ -74,7 +77,7 @@ resource "spacelift_aws_integration" "hermes" {
   count = var.create_aws_integration ? 1 : 0
 
   name     = "${var.stack_name}-aws-integration"
-  space_id = data.spacelift_space.dataeng.id
+  space_id = data.spacelift_space.hermes.id
 
   # Role ARN that Spacelift will assume
   role_arn                       = var.aws_role_arn

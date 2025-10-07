@@ -20,5 +20,5 @@ output "aws_integration_id" {
 
 output "dataeng_space_id" {
   description = "ID of the DataEng space"
-  value       = data.spacelift_space.dataeng.id
+  value       = data.spacelift_space.hermes.id
 }
