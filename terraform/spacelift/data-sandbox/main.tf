@@ -92,11 +92,3 @@ resource "spacelift_aws_integration_attachment" "hermes" {
   read           = true
   write          = true
 }
-
-# Environment variable to override terraform_role_arn for Spacelift runs
-resource "spacelift_environment_variable" "terraform_role_arn" {
-  stack_id   = spacelift_stack.hermes.id
-  name       = "TF_VAR_terraform_role_arn"
-  value      = var.aws_role_arn
-  write_only = false
-}
