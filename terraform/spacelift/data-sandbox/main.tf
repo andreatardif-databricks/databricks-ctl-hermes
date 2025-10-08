@@ -80,8 +80,7 @@ resource "spacelift_aws_integration" "hermes" {
   space_id = data.spacelift_space.hermes.id
 
   # Role ARN that Spacelift will assume
-  role_arn                       = var.aws_role_arn
-  generate_credentials_in_worker = true
+  role_arn = var.aws_role_arn
 }
 
 # Attach the AWS integration to the stack
