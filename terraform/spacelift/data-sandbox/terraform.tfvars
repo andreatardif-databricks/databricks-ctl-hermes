@@ -5,7 +5,7 @@ stack_name        = "hermes-data-sandbox-dev"
 stack_description = "Hermes data infrastructure for data-sandbox environment (Terraform-managed stack)"
 
 repository   = "hermes"
-branch       = "main"
+branch       = "feature/create-spacelift-stack"
 project_root = "terraform/accounts/data-sandbox"
 
 autodeploy        = false # Set to true to enable auto-deployment
