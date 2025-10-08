@@ -18,5 +18,4 @@ aws_role_arn           = "arn:aws:iam::851725615284:role/hermes-data-sandbox-spa
 
 space_id = "hermes-01K70EXQZMX84E859QSVVS2TFW"
 
-# Optional: Use a private worker pool
-# worker_pool_id = "01HXXXXXXXXXXXXXXXXXXXXXXX"
+worker_pool_id = "01JK9J498KJQXQ3S4QWQ0TJ1GV"
