@@ -10,13 +10,17 @@ resource "aws_iam_role" "spacelift_deploy" {
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      # Allow Spacelift to assume this role
       {
         Effect = "Allow"
         Principal = {
-          AWS = "arn:aws:iam::905418297396:role/cicd/spacelift-integration"
+          AWS = "arn:aws:iam::324880187172:root"
         }
         Action = "sts:AssumeRole"
+        Condition = {
+          StringLike = {
+            "sts:ExternalId" = "CrisisTextLine@*"
+          }
+        }
       }
     ]
   })

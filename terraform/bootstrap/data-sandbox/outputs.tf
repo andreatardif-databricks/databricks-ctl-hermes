@@ -34,7 +34,7 @@ output "terraform_deploy_role_name" {
 # AWS Profile Configuration for Local Use (Developer)
 output "aws_profile_config_developer" {
   description = "AWS profile configuration for developers (read-only)"
-  value = <<-EOT
+  value       = <<-EOT
 # Add this to your ~/.aws/config file for read-only local planning
 [profile ${var.project_name}-${var.environment}-developer]
 role_arn = ${aws_iam_role.developer_readonly.arn}
