@@ -11,7 +11,7 @@ project_root = "terraform/accounts/data-sandbox"
 autodeploy        = false # Set to true to enable auto-deployment
 terraform_version = "1.10.6"
 
-labels = ["hermes", "data-sandbox"]
+labels = ["hermes", "data-sandbox", "github"]
 
 create_aws_integration = true
 aws_role_arn           = "arn:aws:iam::851725615284:role/hermes-data-sandbox-spacelift-deploy"
