@@ -43,6 +43,17 @@ region = ${var.aws_region}
 EOT
 }
 
+# GitHub Actions Role
+output "github_actions_role_arn" {
+  description = "ARN of the GitHub Actions role (for OIDC authentication)"
+  value       = var.create_github_oidc_provider ? aws_iam_role.github_actions[0].arn : null
+}
+
+output "github_actions_role_name" {
+  description = "Name of the GitHub Actions role"
+  value       = var.create_github_oidc_provider ? aws_iam_role.github_actions[0].name : null
+}
+
 # S3 Bucket Outputs
 output "terraform_state_bucket_id" {
   description = "ID of the Terraform state S3 bucket"
