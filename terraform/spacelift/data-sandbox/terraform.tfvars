@@ -1,0 +1,21 @@
+# Example terraform.tfvars file for Spacelift bootstrap
+# Copy this to terraform.tfvars and customize as needed
+
+stack_name        = "hermes-data-sandbox-dev"
+stack_description = "Hermes data infrastructure for data-sandbox environment (Terraform-managed stack)"
+
+repository   = "hermes"
+branch       = "main"
+project_root = "terraform/accounts/data-sandbox"
+
+autodeploy        = false # Set to true to enable auto-deployment
+terraform_version = "1.10.6"
+
+labels = ["hermes", "data-sandbox", "github"]
+
+create_aws_integration = true
+aws_role_arn           = "arn:aws:iam::851725615284:role/hermes-data-sandbox-spacelift-deploy"
+
+space_id = "hermes-01K70EXQZMX84E859QSVVS2TFW"
+
+worker_pool_id = "01JK9J498KJQXQ3S4QWQ0TJ1GV"
