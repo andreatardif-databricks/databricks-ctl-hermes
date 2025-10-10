@@ -46,7 +46,7 @@ resource "aws_iam_role" "github_actions" {
           StringLike = {
             # Allow the specified repository to assume this role
             # Format: "repo:owner/repo:*" allows all branches/tags
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:*"
+            "token.actions.githubusercontent.com:sub" = "repo:${var.github_org}/${var.github_repo}:*"
           }
         }
       }

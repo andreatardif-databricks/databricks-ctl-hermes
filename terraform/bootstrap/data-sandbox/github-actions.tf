@@ -15,6 +15,7 @@ module "github_oidc" {
   count  = var.create_github_oidc_provider ? 1 : 0
 
   name_prefix = "${var.project_name}-${var.environment}"
+  github_org  = "CrisisTextLine"
   github_repo = var.github_repo
 
   # IAM policy for GitHub Actions - ECR and Lambda permissions
