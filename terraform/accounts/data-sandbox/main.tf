@@ -59,7 +59,7 @@ module "estuary_storage" {
 
 # OIDC Module for Estuary web identity federation
 module "estuary_oidc" {
-  source = "../../modules/oidc"
+  source = "../../modules/oidc/estuary"
 
   estuary_oidc_issuer_url    = var.estuary_oidc_issuer_url
   estuary_oidc_thumbprints   = var.estuary_oidc_thumbprints
@@ -69,17 +69,17 @@ module "estuary_oidc" {
 # IAM Module for Estuary cross-account access and web identity
 module "estuary_iam" {
   source = "../../modules/iam/estuary"
-  
+
   estuary_account_id           = var.estuary_account_id
   estuary_external_id          = var.estuary_external_id
   vpc_arn                      = module.estuary_vpc.vpc_arn
-  
+
   # Web Identity Federation
   oidc_provider_arn           = module.estuary_oidc.provider_arn
   estuary_oidc_condition_key  = var.estuary_oidc_condition_key
   estuary_oidc_subject_condition = var.estuary_oidc_subject_condition
   data_bucket_arn             = module.estuary_storage.bucket_arn
-  
+
   common_tags                 = var.common_tags
 }
 

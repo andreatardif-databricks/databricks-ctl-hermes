@@ -118,12 +118,6 @@ The `hermes-data-sandbox-github-actions` role has:
 - Temporary credentials (expire in 1 hour)
 - Resource scope (only hermes-data-sandbox-* resources)
 
-❌ **What we're NOT doing (good!):**
-- NOT storing AWS access keys in GitHub
-- NOT giving admin permissions
-- NOT allowing access from other repositories
-- NOT using long-lived credentials
-
 ## Troubleshooting
 
 ### Error: "Not authorized to perform sts:AssumeRoleWithWebIdentity"
