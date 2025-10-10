@@ -27,7 +27,7 @@ s3_lifecycle_rules = [
 enable_kms_encryption = false # Use AES256 for simplicity, set to true for enhanced security
 
 # GitHub Actions Configuration
-create_github_oidc_provider = false
+create_github_oidc_provider = true
 github_repo                 = "hermes"
 use_admin_policy            = false # Use custom policy for better security
 
