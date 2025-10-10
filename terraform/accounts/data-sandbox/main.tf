@@ -59,7 +59,7 @@ module "estuary_storage" {
 
 # OIDC Module for Estuary web identity federation
 module "estuary_oidc" {
-  source = "../../modules/oidc"
+  source = "../../modules/oidc/estuary"
 
   estuary_oidc_issuer_url    = var.estuary_oidc_issuer_url
   estuary_oidc_thumbprints   = var.estuary_oidc_thumbprints
@@ -69,17 +69,66 @@ module "estuary_oidc" {
 # IAM Module for Estuary cross-account access and web identity
 module "estuary_iam" {
   source = "../../modules/iam/estuary"
-  
+
   estuary_account_id           = var.estuary_account_id
   estuary_external_id          = var.estuary_external_id
   vpc_arn                      = module.estuary_vpc.vpc_arn
-  
+
   # Web Identity Federation
   oidc_provider_arn           = module.estuary_oidc.provider_arn
   estuary_oidc_condition_key  = var.estuary_oidc_condition_key
   estuary_oidc_subject_condition = var.estuary_oidc_subject_condition
   data_bucket_arn             = module.estuary_storage.bucket_arn
-  
+
   common_tags                 = var.common_tags
+}
+
+# ECR Repository for Chimera CDC Reader Lambda
+module "chimera_cdc_reader_ecr" {
+  source = "../../modules/ecr"
+
+  project_name    = var.project_name
+  environment     = var.environment
+  repository_name = "chimera-cdc-reader"
+
+  # Image scanning and lifecycle
+  scan_on_push                     = true
+  enable_default_lifecycle_policy  = true
+  max_image_count                  = 10
+  untagged_image_expiration_days   = 7
+
+  common_tags = var.common_tags
+}
+
+# Compute Module - Lambda function for Chimera CDC Reader
+module "chimera_cdc_reader_lambda" {
+  source = "../../modules/compute/lambda"
+
+  # Ensure ECR repository is created first
+  depends_on = [module.chimera_cdc_reader_ecr]
+
+  project_name = var.project_name
+  environment  = var.environment
+  aws_region   = var.aws_region
+  common_tags  = var.common_tags
+
+  # ECR image URI (will be updated by GitHub Actions)
+  # NOTE: On first apply, this image may not exist yet.
+  # You must push an initial image before creating the Lambda, OR
+  # temporarily use a placeholder like "public.ecr.aws/lambda/python:3.12"
+  ecr_image_uri = "${module.chimera_cdc_reader_ecr.repository_url}:latest"
+
+  # Lambda configuration
+  lambda_timeout     = 300  # 5 minutes
+  lambda_memory_size = 512  # MB
+  log_retention_days = 30
+  log_level          = "INFO"
+
+  # Optional: VPC configuration for database access
+  # Uncomment when ready to connect to database
+  # vpc_config = {
+  #   subnet_ids         = module.estuary_vpc.private_subnet_ids
+  #   security_group_ids = [module.estuary_vpc.security_group_id]
+  # }
 }
 
