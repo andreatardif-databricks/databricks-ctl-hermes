@@ -75,7 +75,6 @@ jobs:
           cache-to: type=gha,mode=max
           platforms: linux/amd64
           provenance: false  # Disable OCI format for Lambda compatibility
-          outputs: type=image,name=target,annotation-index.org.opencontainers.image.description=Lambda container image
 
       - name: Image Summary
         if: github.event_name != 'pull_request'
