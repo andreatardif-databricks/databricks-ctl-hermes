@@ -59,6 +59,10 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "ec2:*",
           # ECS permissions
           "ecs:*",
+          # ECR permissions
+          "ecr:*",
+          # Lambda permissions
+          "lambda:*",
           # IAM permissions (limited)
           "iam:GetRole",
           "iam:GetRolePolicy",

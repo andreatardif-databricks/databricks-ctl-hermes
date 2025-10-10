@@ -75,6 +75,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           platforms: linux/amd64
+          provenance: false  # Disable OCI format for Lambda compatibility
 
       - name: Image Summary
         if: github.event_name != 'pull_request'
