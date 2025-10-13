@@ -1,6 +1,6 @@
 # Example terraform.tfvars file for Spacelift wakanda stack
 
-stack_name        = "wakanda-ctl-databricks"
+stack_name        = "wakanda-ctl-databricks-ctl-external-contractors"
 stack_description = "Wakanda Databricks workspace infrastructure for ctl-databricks environment (Terraform-managed stack)"
 
 repository   = "wakanda"
