@@ -5,7 +5,7 @@ stack_description = "Wakanda Databricks workspace infrastructure for ctl-databri
 
 repository   = "wakanda"
 branch       = "main"
-project_root = "provisioning/workspaces/ctl-prod"
+project_root = "provisioning/workspaces/ctl-external-contractors" 
 
 autodeploy        = false
 terraform_version = "1.10.6"
