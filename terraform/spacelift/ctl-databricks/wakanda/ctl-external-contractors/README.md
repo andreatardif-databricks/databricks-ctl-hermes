@@ -40,7 +40,7 @@ This directory contains Terraform configuration to create and manage the Spaceli
 ### What Gets Created
 
 - **Spacelift Stack**: Named `wakanda-ctl-databricks`
-  - Tracks the `main` branch of `CrisisTextLine/wakanda`
+  - Tracks the `main` branch of `wakanda`
   - Project root: `provisioning/workspaces/ctl-prod`
   - Assigned to `DataEng` space
 
