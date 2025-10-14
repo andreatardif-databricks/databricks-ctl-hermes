@@ -25,7 +25,7 @@ variable "branch" {
 variable "project_root" {
   description = "Path to the Terraform root module in the repository"
   type        = string
-  default     = "provisioning/workspaces/ctl-prod"
+  default     = "provisioning/workspaces/ctl-external-contractors"
 }
 
 variable "autodeploy" {
