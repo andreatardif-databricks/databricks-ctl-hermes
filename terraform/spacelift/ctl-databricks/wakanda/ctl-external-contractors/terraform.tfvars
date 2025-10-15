@@ -3,7 +3,7 @@
 stack_name        = "wakanda-ctl-databricks-ctl-external-contractors"
 stack_description = "Wakanda Databricks workspace infrastructure for ctl-databricks environment (Terraform-managed stack)"
 
-repository   = "wakanda"
+repository   = "wakanda-data-pipeline"
 branch       = "main"
 project_root = "provisioning/workspaces/ctl-external-contractors" 
 
