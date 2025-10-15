@@ -13,7 +13,7 @@ variable "stack_description" {
 variable "repository" {
   description = "GitHub repository in the format 'owner/repo'"
   type        = string
-  default     = "wakanda"
+  default     = "wakanda-data-pipeline"
 }
 
 variable "branch" {
