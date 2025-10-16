@@ -7,6 +7,11 @@
 **/.terragrunt-cache/
 **/.terraform.lock.hcl
 
+
+# Local development - for all kinds of documents that Claude spits out and not ready to share.
+local-docs/
+
+
 # OS generated files
 .DS_Store
 Thumbs.db
@@ -17,6 +22,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.pyc
+*.pyo
+
 
 # Lambda test outputs
 **/response.json
