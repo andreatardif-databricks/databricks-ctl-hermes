@@ -5,8 +5,21 @@
 **/crash.log
 **/crash.*.log
 **/.terragrunt-cache/
+**/.terraform.lock.hcl
 
 # OS generated files
 .DS_Store
 Thumbs.db
 local-docs/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Lambda test outputs
+**/response.json
+
+# Scripts (temporary/local utilities)
+scripts/
