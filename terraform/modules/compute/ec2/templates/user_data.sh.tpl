@@ -40,7 +40,7 @@ echo 'export PATH=$JAVA_HOME/bin:$PATH' >> /etc/profile.d/java.sh
 
 # Install JMeter
 JMETER_VERSION="5.6.3"
-echo "Installing Apache JMeter ${JMETER_VERSION}..."
+echo "Installing Apache JMeter $${JMETER_VERSION}..."
 cd /opt
 wget https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-$${JMETER_VERSION}.tgz
 tar -xzf apache-jmeter-$${JMETER_VERSION}.tgz
