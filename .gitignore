@@ -5,6 +5,16 @@
 **/crash.log
 **/crash.*.log
 **/.terragrunt-cache/
+**/.terraform.lock.hcl
+
+# Python
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Local development
+local-docs/
+scripts/
 
 # OS generated files
 .DS_Store

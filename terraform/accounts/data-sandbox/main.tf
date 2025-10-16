@@ -135,3 +135,36 @@ module "chimera_cdc_reader_lambda" {
   #   security_group_ids = [module.estuary_vpc.security_group_id]
   # }
 }
+
+# ==============================================================================
+# EC2 INFRASTRUCTURE - JMeter Load Testing
+# ==============================================================================
+
+# EC2 Instance for JMeter load testing against Aurora PostgreSQL
+module "jmeter_ec2" {
+  source = "../../modules/compute/ec2"
+
+  project_name = var.project_name
+  environment  = var.environment
+  aws_region   = var.aws_region
+  common_tags  = var.common_tags
+
+  # Network Configuration - using default VPC for simplicity
+  vpc_id    = var.jmeter_vpc_id
+  subnet_id = var.jmeter_subnet_id
+
+  # Instance Configuration
+  instance_type    = var.jmeter_instance_type
+  key_name         = var.jmeter_key_name
+  root_volume_size = 30
+
+  # SSH Access - restrict this to your IP in production
+  allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+
+  # RDS Connection Configuration
+  rds_security_group_id = var.aurora_security_group_id
+  rds_endpoint          = var.aurora_endpoint
+  rds_port              = var.aurora_port
+  rds_database_name     = var.aurora_database_name
+  rds_username          = var.aurora_username
+}
