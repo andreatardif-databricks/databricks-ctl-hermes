@@ -7,19 +7,21 @@
 **/.terragrunt-cache/
 **/.terraform.lock.hcl
 
-# OS generated files
-.DS_Store
-Thumbs.db
-local-docs/
-
 # Python
-__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
 *.py[cod]
 *$py.class
 *.so
 
+# Local development
+local-docs/
+scripts/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
 # Lambda test outputs
 **/response.json
-
-# Scripts (temporary/local utilities)
-scripts/

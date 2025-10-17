@@ -76,3 +76,18 @@ variable "vpc_config" {
   })
   default = null
 }
+
+# ==============================================================================
+# CROSS-ACCOUNT ACCESS CONFIGURATION
+# ==============================================================================
+
+variable "cross_account_role_arn" {
+  description = "ARN of the cross-account IAM role to assume for database access"
+  type        = string
+}
+
+variable "external_id" {
+  description = "External ID for cross-account role assumption (security credential)"
+  type        = string
+  sensitive   = true
+}

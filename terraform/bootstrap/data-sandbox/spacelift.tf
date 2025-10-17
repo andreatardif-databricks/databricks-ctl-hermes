@@ -81,6 +81,14 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "iam:TagRole",
           "iam:UntagRole",
           "iam:UpdateAssumeRolePolicy",
+          # IAM Instance Profile permissions
+          "iam:CreateInstanceProfile",
+          "iam:DeleteInstanceProfile",
+          "iam:GetInstanceProfile",
+          "iam:AddRoleToInstanceProfile",
+          "iam:RemoveRoleFromInstanceProfile",
+          "iam:TagInstanceProfile",
+          "iam:UntagInstanceProfile",
           # Additional IAM permissions for policies
           "iam:CreatePolicy",
           "iam:DeletePolicy",

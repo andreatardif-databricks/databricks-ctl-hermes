@@ -5,6 +5,7 @@ Reads Change Data Capture events from Chimera database
 import json
 import logging
 import os
+import time
 import boto3
 import psycopg2
 from contextlib import contextmanager
@@ -15,16 +16,25 @@ logger = logging.getLogger()
 log_level = os.environ.get('LOG_LEVEL', 'INFO')
 logger.setLevel(getattr(logging, log_level))
 
+# Helper function to get required environment variables
+def get_required_env(var_name: str) -> str:
+    """Get required environment variable or raise error with clear message."""
+    value = os.environ.get(var_name)
+    if not value:
+        raise ValueError(f"Required environment variable '{var_name}' is not set")
+    return value
+
 # Configuration from environment variables
+# Required configuration - no defaults for security-sensitive values
+CROSS_ACCOUNT_ROLE_ARN = get_required_env('CROSS_ACCOUNT_ROLE_ARN')
+EXTERNAL_ID = get_required_env('EXTERNAL_ID')
+DB_ENDPOINT = get_required_env('DB_ENDPOINT')
+DB_USER = get_required_env('DB_USER')
+
+# Optional configuration with sensible defaults
 AWS_REGION = os.environ.get('AWS_REGION', 'us-east-1')
-CROSS_ACCOUNT_ROLE_ARN = os.environ.get('CROSS_ACCOUNT_ROLE_ARN',
-    'arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-chimera_data_eng_ro')
-EXTERNAL_ID = os.environ.get('EXTERNAL_ID', 'hermes-sandbox-chimera-access')
-DB_ENDPOINT = os.environ.get('DB_ENDPOINT',
-    'shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com')
 DB_PORT = int(os.environ.get('DB_PORT', '5432'))
-DB_NAME = os.environ.get('DB_NAME', 'chimera')
-DB_USER = os.environ.get('DB_USER', 'chimera_data_eng_ro')
+DB_NAME = os.environ.get('DB_NAME', 'chimera_backend')
 
 
 class ChimeraDBConnection:
@@ -51,7 +61,7 @@ class ChimeraDBConnection:
 
             response = self.sts_client.assume_role(
                 RoleArn=self.cross_account_role_arn,
-                RoleSessionName=f"chimera-cdc-reader-{int(__import__('time').time())}",
+                RoleSessionName=f"chimera-cdc-reader-{int(time.time())}",
                 ExternalId=self.external_id,
                 DurationSeconds=900  # 15 minutes
             )
@@ -283,10 +293,7 @@ def lambda_handler(event, context):
 
         logger.info(f"Successfully completed queries. Messages: {result['data'].get('example_messages', {}).get('count', 0)}, Prompts: {result['data'].get('follow_up_prompts', {}).get('count', 0)}")
 
-        return {
-            'statusCode': 200,
-            'body': json.dumps(result, default=str)
-        }
+        return result
 
     except Exception as e:
         logger.error(f"Lambda execution failed: {e}", exc_info=True)

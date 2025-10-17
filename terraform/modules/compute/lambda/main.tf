@@ -52,10 +52,10 @@ resource "aws_iam_role_policy" "chimera_cdc_reader_custom" {
         Action = [
           "sts:AssumeRole"
         ]
-        Resource = "arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-chimera_data_eng_ro"
+        Resource = var.cross_account_role_arn
         Condition = {
           StringEquals = {
-            "sts:ExternalId" = "hermes-sandbox-chimera-access"
+            "sts:ExternalId" = var.external_id
           }
         }
       },
