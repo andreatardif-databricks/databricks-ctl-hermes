@@ -128,6 +128,20 @@ module "chimera_cdc_reader_lambda" {
   log_retention_days = 30
   log_level          = "INFO"
 
+  # Cross-account access configuration
+  cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+  external_id            = var.chimera_external_id
+
+  # Environment variables for database connection
+  lambda_environment_variables = {
+    CROSS_ACCOUNT_ROLE_ARN  = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+    EXTERNAL_ID             = var.chimera_external_id
+    DB_ENDPOINT             = var.chimera_db_endpoint
+    DB_PORT                 = "5432"
+    DB_NAME                 = var.chimera_database_name
+    DB_USER                 = var.chimera_database_user
+  }
+
   # Optional: VPC configuration for database access
   # Uncomment when ready to connect to database
   # vpc_config = {
