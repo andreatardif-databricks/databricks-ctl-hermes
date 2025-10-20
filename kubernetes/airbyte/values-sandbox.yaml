@@ -1,0 +1,266 @@
+# Airbyte Helm Chart Values - Data Sandbox Environment
+# This file contains environment-specific overrides for the Airbyte Helm chart
+# Base chart: https://github.com/airbytehq/airbyte-platform/tree/main/charts/airbyte
+
+# ==============================================================================
+# GLOBAL CONFIGURATION
+# ==============================================================================
+global:
+  # Deployment mode - community (free) or pro (enterprise)
+  deploymentMode: "community"
+
+  # Edition - use "community" for open-source, "pro" for enterprise
+  edition: "community"
+
+  # Storage configuration
+  storage:
+    # Storage class for persistent volumes (use gp3 on AWS)
+    storageClassName: "gp3"
+
+  # Logs storage - S3 or local
+  logs:
+    # Storage type: S3, GCS, or Minio
+    storage:
+      type: "S3"
+    s3:
+      # TODO: Replace with your S3 bucket name
+      bucket: "hermes-data-sandbox-airbyte-logs"
+      # Bucket region
+      region: "us-east-1"
+      # Use IRSA (IAM Roles for Service Accounts) instead of access keys
+      authenticationType: "credentials"  # Change to "instanceProfile" after setting up IRSA
+
+  # State storage - where Airbyte stores connection configs
+  state:
+    storage:
+      type: "S3"
+    s3:
+      # TODO: Replace with your S3 bucket name
+      bucket: "hermes-data-sandbox-airbyte-state"
+      region: "us-east-1"
+      authenticationType: "credentials"  # Change to "instanceProfile" after setting up IRSA
+
+# ==============================================================================
+# AIRBYTE WEBAPP (UI)
+# ==============================================================================
+webapp:
+  replicaCount: 1
+
+  service:
+    type: LoadBalancer  # Use LoadBalancer to get an AWS ELB
+    port: 80
+    # Annotations for AWS Load Balancer
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+      service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+      # Optional: Restrict access to specific IPs
+      # service.beta.kubernetes.io/load-balancer-source-ranges: "203.0.113.0/24"
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# ==============================================================================
+# AIRBYTE SERVER (API)
+# ==============================================================================
+server:
+  replicaCount: 1
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+# ==============================================================================
+# AIRBYTE WORKER (Sync Jobs)
+# ==============================================================================
+worker:
+  replicaCount: 1
+
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+
+  # Maximum number of concurrent sync jobs
+  maxNotifyWorkers: 5
+
+# ==============================================================================
+# DATABASE (PostgreSQL)
+# ==============================================================================
+postgresql:
+  # Use embedded PostgreSQL (for dev/sandbox)
+  # For production, use external managed database (RDS)
+  enabled: true
+
+  auth:
+    # TODO: Change this password!
+    postgresPassword: "airbyte-postgres-password-change-me"
+    username: "airbyte"
+    password: "airbyte-db-password-change-me"
+    database: "airbyte"
+
+  primary:
+    persistence:
+      enabled: true
+      size: 50Gi
+      storageClass: "gp3"
+
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+
+# External PostgreSQL (for production - currently disabled)
+# externalDatabase:
+#   host: "airbyte-db.us-east-1.rds.amazonaws.com"
+#   port: 5432
+#   database: "airbyte"
+#   user: "airbyte"
+#   password: "CHANGE_ME"  # Use Kubernetes secret instead
+
+# ==============================================================================
+# TEMPORAL (Workflow Engine)
+# ==============================================================================
+temporal:
+  enabled: true
+
+  replicaCount: 1
+
+  service:
+    type: ClusterIP
+    port: 7233
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+# ==============================================================================
+# MONITORING & OBSERVABILITY
+# ==============================================================================
+metrics:
+  enabled: true
+
+# ==============================================================================
+# WORKLOAD LAUNCHER
+# ==============================================================================
+workload-launcher:
+  enabled: true
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# ==============================================================================
+# POD SWEEPER (Cleanup finished jobs)
+# ==============================================================================
+pod-sweeper:
+  enabled: true
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+# ==============================================================================
+# CONNECTOR BUILDER SERVER
+# ==============================================================================
+connector-builder-server:
+  enabled: true
+
+  replicaCount: 1
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# ==============================================================================
+# CRON (Scheduled Jobs)
+# ==============================================================================
+cron:
+  enabled: true
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# ==============================================================================
+# AIRBYTE BOOTLOADER (Database Migrations)
+# ==============================================================================
+airbyte-bootloader:
+  enabled: true
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# ==============================================================================
+# KEYCLOAK (Authentication - Optional)
+# ==============================================================================
+keycloak:
+  enabled: false  # Enable for SSO/SAML authentication
+
+# ==============================================================================
+# COMMON SETTINGS
+# ==============================================================================
+serviceAccount:
+  # Create service account for IRSA
+  create: true
+  # TODO: Add annotation for IRSA role ARN after setting up IAM
+  # annotations:
+  #   eks.amazonaws.com/role-arn: "arn:aws:iam::851725615284:role/hermes-data-sandbox-airbyte-irsa"
+
+# Node affinity (optional - pin to specific node groups)
+# nodeSelector:
+#   workload: general
+
+# Tolerations (if using tainted nodes)
+# tolerations: []
+
+# ==============================================================================
+# NOTES
+# ==============================================================================
+# After deployment:
+# 1. Get LoadBalancer URL: kubectl get svc -n airbyte airbyte-webapp-svc
+# 2. Access Airbyte UI at: http://<LOAD-BALANCER-URL>
+# 3. Default credentials: airbyte / password
+# 4. Change default password immediately!
+#
+# To update Airbyte:
+# helm upgrade airbyte airbyte/airbyte -n airbyte -f values-sandbox.yaml

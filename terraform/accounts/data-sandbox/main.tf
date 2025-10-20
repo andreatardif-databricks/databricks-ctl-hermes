@@ -4,19 +4,19 @@
 # IAM Module - Cross-account roles and policies for Chimera database access
 module "chimera_iam" {
   source = "../../modules/iam/chimera"
-  
+
   # Chimera Cross-Account Database Access
-  chimera_account_id    = var.chimera_account_id
-  chimera_environment   = var.chimera_environment
-  chimera_external_id   = var.chimera_external_id
-  
-  common_tags          = var.common_tags
+  chimera_account_id  = var.chimera_account_id
+  chimera_environment = var.chimera_environment
+  chimera_external_id = var.chimera_external_id
+
+  common_tags = var.common_tags
 }
 
 # Database connection module for chimera access
 module "chimera_database" {
   source = "../../modules/database"
-  
+
   chimera_account_id  = var.chimera_account_id
   chimera_environment = var.chimera_environment
   database_name       = var.chimera_database_name
@@ -167,4 +167,44 @@ module "jmeter_ec2" {
   rds_port              = var.aurora_port
   rds_database_name     = var.aurora_database_name
   rds_username          = var.aurora_username
+}
+
+# ==============================================================================
+# EKS INFRASTRUCTURE - Airbyte on Kubernetes
+# ==============================================================================
+
+# EKS Cluster for running Airbyte
+module "airbyte_eks" {
+  source = "../../modules/compute/eks"
+
+  project_name = var.project_name
+  environment  = var.environment
+
+  # Network Configuration - using default VPC for now
+  vpc_id     = var.eks_vpc_id
+  subnet_ids = var.eks_subnet_ids
+
+  # Cluster Configuration
+  cluster_version                      = var.eks_cluster_version
+  cluster_endpoint_public_access       = var.eks_endpoint_public_access
+  cluster_endpoint_private_access      = var.eks_endpoint_private_access
+  cluster_endpoint_public_access_cidrs = var.eks_endpoint_public_access_cidrs
+
+  # Node Groups Configuration
+  node_groups = var.eks_node_groups
+
+  # Security & Encryption
+  enable_cluster_encryption = true
+
+  # Control Plane Logging
+  cluster_enabled_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+  cluster_log_retention_days = 30
+
+  # Add-ons
+  enable_aws_ebs_csi_driver = true
+  enable_vpc_cni             = true
+  enable_coredns             = true
+  enable_kube_proxy          = true
+
+  common_tags = var.common_tags
 }
