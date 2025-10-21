@@ -92,7 +92,7 @@ resource "aws_iam_role_policy" "chimera_test_ec2_custom" {
         Resource = var.cross_account_role_arn
         Condition = {
           StringEquals = {
-            "sts:ExternalId" = var.external_id
+            "sts:ExternalId" = var.chimera_external_id
           }
         }
       },
