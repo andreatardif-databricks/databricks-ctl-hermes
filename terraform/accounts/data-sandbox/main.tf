@@ -32,18 +32,53 @@ module "estuary_vpc" {
 
   project_name = var.project_name
   environment  = var.environment
-  
+
   # VPC Configuration
   vpc_cidr             = "10.0.0.0/16"
   private_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
   public_subnet_cidrs  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
-  
+
   # Features
   enable_nat_gateway    = true
   enable_vpc_endpoints  = true
-  
+
   # Tagging
   common_tags = var.common_tags
+}
+
+# ==============================================================================
+# EC2 INSTANCE - Chimera Database Testing
+# ==============================================================================
+
+# EC2 Instance for testing Chimera database connectivity
+module "chimera_test_ec2" {
+  source = "../../modules/compute/chimera-test-ec2"
+
+  project_name = var.project_name
+  environment  = var.environment
+  aws_region   = var.aws_region
+  common_tags  = var.common_tags
+
+  # Network Configuration
+  vpc_id    = module.estuary_vpc.vpc_id
+  subnet_id = module.estuary_vpc.private_subnet_ids[0]  # Use first private subnet
+
+  # EC2 Configuration
+  instance_type    = "t3.small"
+  key_name         = var.jmeter_key_name  # Reuse JMeter SSH key
+  root_volume_size = 20
+
+  # SSH Access - restrict this to your IP in production
+  allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+
+  # Chimera Database Configuration
+  chimera_account_id      = var.chimera_account_id
+  chimera_environment     = var.chimera_environment
+  chimera_db_endpoint     = var.chimera_db_endpoint
+  chimera_db_name         = var.chimera_database_name
+  chimera_db_user         = var.chimera_database_user
+  chimera_external_id     = var.chimera_external_id
+  cross_account_role_arn  = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
 }
 
 # S3 Storage Module for Estuary data
