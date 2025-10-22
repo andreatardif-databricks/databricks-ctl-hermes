@@ -66,7 +66,7 @@ module "chimera_test_ec2" {
   # EC2 Configuration
   instance_type    = "t3.small"
   key_name         = var.jmeter_key_name  # Reuse JMeter SSH key
-  root_volume_size = 20
+  root_volume_size = 30
 
   # SSH Access - restrict this to your IP in production
   allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
