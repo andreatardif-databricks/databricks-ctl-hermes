@@ -32,8 +32,11 @@ dnf install -y \
     traceroute \
     tcpdump \
     wget \
-    curl \
     jq
+
+# Install curl (replacing curl-minimal if needed)
+echo "Installing curl..."
+dnf install -y curl --allowerasing
 
 # Install Python and pip (for potential scripting)
 echo "Installing Python tools..."
