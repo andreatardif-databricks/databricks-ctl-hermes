@@ -1,5 +1,5 @@
 # Databricks Connect vs local PySpark dev environment
-Setup of local dev env for data engineers
+Setup of local dev environment for data engineers
 
 # Context and Problem Statement
 For our new data platform, we're going to use DABs and DLT as stated [here](0003-lakeflow-jobs-vs-dlt-pipelines.md). Team also wants the ability to code locally so we can leverage other developer tools that integrate with VS Code. Thus we need to decide if we're going to use a remote Spark session running on Databricks or a Spark Session running locally (either installed using virtual environment or a Docker container) to run code during development and testing.

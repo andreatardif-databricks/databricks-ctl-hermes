@@ -14,4 +14,4 @@ For our new data platform, we're going to use DABs to manage our Databricks jobs
 2. [Lakeflow Declarative Pipelines](https://docs.databricks.com/aws/en/ldp/)
 
 # Decision Outcome
-Chosen option: **Lakeflow Declarative Pipelines**, because it's simpler to manage and maintain for this use case (apply CDC changes) and scales well (according to Databricks). While for a job we would need to code all transformations and manage the Structure Streaming, DLT provides abstractions on top of it created to facilitate that process. Although DLT costs more, we're okay with this, considering we can move faster and focus on business outcome.
+Chosen option: **Lakeflow Declarative Pipelines**, because it's simpler to manage and maintain for this use case (apply CDC changes) and scales well (according to Databricks). While for a job we would need to code all transformations and manage the Structured Streaming, DLT provides abstractions on top of it created to facilitate that process. Although DLT costs more, we're okay with this, considering we can move faster and focus on business outcome.
