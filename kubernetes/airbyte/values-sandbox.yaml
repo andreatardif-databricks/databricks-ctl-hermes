@@ -28,7 +28,7 @@ global:
       # Bucket region
       region: "us-east-1"
       # Use IRSA (IAM Roles for Service Accounts) instead of access keys
-      authenticationType: "credentials"  # Change to "instanceProfile" after setting up IRSA
+      authenticationType: "credentials" # Change to "instanceProfile" after setting up IRSA
 
   # State storage - where Airbyte stores connection configs
   state:
@@ -38,7 +38,7 @@ global:
       # TODO: Replace with your S3 bucket name
       bucket: "hermes-data-sandbox-airbyte-state"
       region: "us-east-1"
-      authenticationType: "credentials"  # Change to "instanceProfile" after setting up IRSA
+      authenticationType: "credentials" # Change to "instanceProfile" after setting up IRSA
 
 # ==============================================================================
 # AIRBYTE WEBAPP (UI)
@@ -47,12 +47,12 @@ webapp:
   replicaCount: 1
 
   service:
-    type: LoadBalancer  # Use LoadBalancer to get an AWS ELB
+    type: LoadBalancer # Use LoadBalancer to get an AWS ELB
     port: 80
     # Annotations for AWS Load Balancer
     annotations:
       service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
-      service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+      service.beta.kubernetes.io/aws-load-balancer-scheme: "internal" # CHANGED: internal instead of internet-facing
       # Optional: Restrict access to specific IPs
       # service.beta.kubernetes.io/load-balancer-source-ranges: "203.0.113.0/24"
 
@@ -234,7 +234,7 @@ airbyte-bootloader:
 # KEYCLOAK (Authentication - Optional)
 # ==============================================================================
 keycloak:
-  enabled: false  # Enable for SSO/SAML authentication
+  enabled: false # Enable for SSO/SAML authentication
 
 # ==============================================================================
 # COMMON SETTINGS
@@ -245,7 +245,6 @@ serviceAccount:
   # TODO: Add annotation for IRSA role ARN after setting up IAM
   # annotations:
   #   eks.amazonaws.com/role-arn: "arn:aws:iam::851725615284:role/hermes-data-sandbox-airbyte-irsa"
-
 # Node affinity (optional - pin to specific node groups)
 # nodeSelector:
 #   workload: general
