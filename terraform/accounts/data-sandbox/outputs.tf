@@ -145,3 +145,96 @@ output "estuary_complete_integration_info" {
     account_id              = data.aws_caller_identity.current.account_id
   }
 }
+
+# ==============================================================================
+# EKS OUTPUTS
+# ==============================================================================
+
+output "eks_cluster_id" {
+  description = "EKS cluster ID/name"
+  value       = module.airbyte_eks.cluster_id
+}
+
+output "eks_cluster_endpoint" {
+  description = "EKS cluster API endpoint"
+  value       = module.airbyte_eks.cluster_endpoint
+}
+
+output "eks_cluster_version" {
+  description = "EKS cluster Kubernetes version"
+  value       = module.airbyte_eks.cluster_version
+}
+
+output "eks_cluster_oidc_issuer_url" {
+  description = "OIDC issuer URL for IRSA (IAM Roles for Service Accounts)"
+  value       = module.airbyte_eks.cluster_oidc_issuer_url
+}
+
+output "eks_oidc_provider_arn" {
+  description = "ARN of OIDC provider for EKS cluster"
+  value       = module.airbyte_eks.oidc_provider_arn
+}
+
+output "eks_node_security_group_id" {
+  description = "Security group ID for EKS worker nodes"
+  value       = module.airbyte_eks.node_security_group_id
+}
+
+output "eks_kubeconfig_command" {
+  description = "Command to configure kubectl for this cluster"
+  value       = module.airbyte_eks.kubeconfig_command
+}
+
+output "eks_setup_instructions" {
+  description = "Instructions for connecting to EKS cluster and deploying Airbyte"
+  value = <<-EOT
+
+=============================================================================
+EKS Cluster Setup Complete!
+=============================================================================
+
+CLUSTER INFO:
+  Name:     ${module.airbyte_eks.cluster_id}
+  Endpoint: ${module.airbyte_eks.cluster_endpoint}
+  Version:  ${module.airbyte_eks.cluster_version}
+
+NEXT STEPS:
+
+1. Configure kubectl to connect to the cluster:
+   ${module.airbyte_eks.kubeconfig_command}
+
+2. Verify cluster access:
+   kubectl get nodes
+   kubectl get namespaces
+
+3. Deploy Airbyte using Helm:
+   cd kubernetes/airbyte
+
+   # Add Airbyte Helm repository
+   helm repo add airbyte https://airbytehq.github.io/helm-charts
+   helm repo update
+
+   # Install Airbyte
+   helm install airbyte airbyte/airbyte \
+     --namespace airbyte \
+     --create-namespace \
+     --values values-sandbox.yaml \
+     --timeout 10m
+
+4. Monitor deployment:
+   kubectl get pods -n airbyte -w
+
+5. Get Airbyte UI LoadBalancer URL:
+   kubectl get svc -n airbyte airbyte-webapp-svc
+
+6. Access Airbyte UI (may take a few minutes):
+   Default credentials - Username: airbyte, Password: password
+   ⚠️  CHANGE THE DEFAULT PASSWORD IMMEDIATELY!
+
+DOCUMENTATION:
+  - EKS Module: terraform/modules/compute/eks/README.md
+  - Airbyte Deployment: kubernetes/airbyte/README.md
+
+=============================================================================
+EOT
+}
