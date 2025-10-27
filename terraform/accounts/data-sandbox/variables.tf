@@ -200,7 +200,7 @@ variable "eks_subnet_ids" {
   type        = list(string)
   default = [
     "subnet-0a200eb7006fa08c4",  # us-east-1a
-    "subnet-04c6d5bb80a9c6d37",  # us-east-1b
+    "subnet-087db0771297393c1",  # us-east-1b
   ]
 }
 
