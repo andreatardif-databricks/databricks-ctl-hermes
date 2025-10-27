@@ -306,20 +306,6 @@ ctl-dev/
 | `secrets.tf` | Secret Values | Manages secret content and rotation |
 | `outputs.tf` | Workspace Outputs | Exposes service principal ID, secret ARN, etc. |
 
-## Support
-
-For questions or issues:
-- Data Engineering Team: `#data-engineering` Slack channel
-- GitHub: Open an issue in the `CrisisTextLine/hermes` repository
-**Purpose**: Creates IAM role for Spacelift (CI/CD platform) to deploy infrastructure.
-
-**What it does**:
-- ✅ Creates IAM role that Spacelift can assume
-- ✅ Sets up trust policy with external ID validation
-- ✅ Attaches deployment permissions (admin or custom)
-- ❌ Does NOT trigger actual Spacelift deployment (just role setup)
-
-**Usage**: Future deployments via Spacelift will use this role.
 
 #### `ctl-dev/service-principal.tf` - Databricks Authentication
 **Purpose**: Creates service principal for GitHub Actions to authenticate to Databricks.
