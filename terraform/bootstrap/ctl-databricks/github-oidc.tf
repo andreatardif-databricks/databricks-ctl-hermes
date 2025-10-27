@@ -25,11 +25,7 @@ module "github_oidc" {
           "secretsmanager:GetSecretValue",
           "secretsmanager:DescribeSecret"
         ]
-        Resource = [
-          "arn:aws:secretsmanager:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:secret:ctl-dev-${data.aws_region.current.name}/*",
-          "arn:aws:secretsmanager:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:secret:ctl-staging-${data.aws_region.current.name}/*",
-          "arn:aws:secretsmanager:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:secret:ctl-prod-${data.aws_region.current.name}/*"
-        ]
+        Resource = local.databricks_secret_arns
       },
       {
         Sid    = "AllowListSecrets"
