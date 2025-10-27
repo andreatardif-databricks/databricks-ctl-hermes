@@ -66,39 +66,6 @@ Terraform Apply
 
 ## Deployment
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                        SETUP PHASE (One-time)                           │
-└─────────────────────────────────────────────────────────────────────────┘
-
-1. Create Service Principal + OBO Token
-   ┌──────────────────────────┐
-   │ terragrunt apply         │
-   │ service-principal/       │
-   └────────────┬─────────────┘
-                │
-                ▼
-   ┌──────────────────────────────────────┐
-   │ Databricks Workspace                 │
-   │ • Service Principal created          │
-   │ • OBO Token generated                │
-   │ • Added to can-use-pat group         │
-   └────────────┬─────────────────────────┘
-                │
-                │ outputs: SP ID, token, host
-                ▼
-
-2. Store Credentials in AWS Secrets Manager
-   ┌──────────────────────────┐
-   │ terragrunt apply         │
-   │ secret-manager/          │
-   │ (depends on step 1)      │
-   └────────────┬─────────────┘
-                │
-                ▼
-   ┌──────────────────────────────────────────────────────┐
-## Deployment
-
 ### Step 1: Initialize Terraform
 
 ```bash
@@ -240,23 +207,6 @@ terraform apply
 - `secret_arn`
 - `secret_name`
 
-## File Structure
-
-```
-ctl-dev/
-├── backend.tf              # S3 backend configuration
-├── data.tf                 # Data sources (current workspace)
-├── locals.tf               # Local values and computed variables
-├── providers.tf            # AWS and Databricks providers
-├── service-principal.tf    # Service principal module
-├── secret-manager.tf       # Secrets Manager module
-├── secrets.tf              # Secret content configuration
-├── outputs.tf              # Output values
-├── variables.tf            # Input variables
-├── terraform.tfvars        # Variable values
-└── versions.tf             # Terraform version constraints
-```
-
 ## Security
 
 ### Encryption
@@ -324,23 +274,24 @@ terraform apply
 - [Databricks Service Principal Module](../../modules/databricks-service-principal/)
 - [AWS Secrets Manager Module](../../modules/aws-secret-manager/)
 
-## Support
+## File Structure
 
-For questions or issues:
-- Data Engineering Team: `#data-engineering` Slack channel
-- GitHub: Open an issue in the `CrisisTextLine/hermes` repository
-| `versions.tf` | Terraform Version Constraints | Specifies required Terraform and provider versions |
-| `variables.tf` | Variable Definitions | Defines all input variables with validation rules |
-| `terraform.tfvars` | Variable Values | Sets actual values for variables (profile, region, etc.) |
-| `locals.tf` | Local Values | Computed values and common tags used across resources |
-| `outputs.tf` | Output Definitions | Exposes important values like role ARNs and bucket names |
-| `s3.tf` | S3 State Bucket | Creates S3 bucket for Terraform remote state storage |
-| `kms.tf` | KMS Encryption | (Optional) Creates KMS keys for enhanced encryption |
-| `spacelift.tf` | Spacelift IAM Role | Creates IAM role for Spacelift deployment automation |
+```
+ctl-dev/
+├── backend.tf              # S3 backend configuration
+├── data.tf                 # Data sources (current workspace)
+├── locals.tf               # Local values and computed variables
+├── providers.tf            # AWS and Databricks providers
+├── service-principal.tf    # Service principal module
+├── secret-manager.tf       # Secrets Manager module
+├── secrets.tf              # Secret content configuration
+├── outputs.tf              # Output values
+├── variables.tf            # Input variables
+├── terraform.tfvars        # Variable values
+└── versions.tf             # Terraform version constraints
+```
 
-### `ctl-dev/` Subdirectory
-
-Workspace-specific configuration for the `ctl-dev` Databricks workspace.
+### Key Files Description
 
 | File | Purpose | Description |
 |------|---------|-------------|
@@ -355,9 +306,11 @@ Workspace-specific configuration for the `ctl-dev` Databricks workspace.
 | `secrets.tf` | Secret Values | Manages secret content and rotation |
 | `outputs.tf` | Workspace Outputs | Exposes service principal ID, secret ARN, etc. |
 
-### Key Configuration Files
+## Support
 
-#### `spacelift.tf` - Deployment Role Setup
+For questions or issues:
+- Data Engineering Team: `#data-engineering` Slack channel
+- GitHub: Open an issue in the `CrisisTextLine/hermes` repository
 **Purpose**: Creates IAM role for Spacelift (CI/CD platform) to deploy infrastructure.
 
 **What it does**:
