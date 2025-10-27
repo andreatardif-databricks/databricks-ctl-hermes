@@ -3,7 +3,7 @@ locals {
   region     = data.aws_region.current.name
 
   # Databricks workspace environments that GitHub Actions can access
-  databricks_environments = ["ctl-dev", "ctl-staging", "ctl-prod"]
+  databricks_environments = ["ctl-dev", "ctl-stage", "ctl-prod"]
 
   # Generate Secret ARNs for all Databricks environments
   databricks_secret_arns = [

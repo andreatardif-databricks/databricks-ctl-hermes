@@ -31,10 +31,10 @@ variable "environment" {
   validation {
     condition = contains([
       "data-sandbox",
-      "ctl-staging",
+      "ctl-stage",
       "ctl-databricks"
     ], var.environment)
-    error_message = "Environment must be one of: data-sandbox, ctl-staging, ctl-databricks."
+    error_message = "Environment must be one of: data-sandbox, ctl-stage, ctl-databricks."
   }
 }
 
