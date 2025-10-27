@@ -1,7 +1,70 @@
-# GitHub Actions Service Principal - Terragrunt Implementation
+# CTL-Dev Databricks Service Principal & Secrets Manager
 
+This Terraform configuration creates a Databricks service principal for GitHub Actions and stores its credentials securely in AWS Secrets Manager for the `ctl-dev` workspace.
 
-**Architecture Summary:** Terragrunt orchestrates a three-phase deployment that creates a Databricks Service Principal with OBO token, stores credentials in AWS Secrets Manager, and configures GitHub OIDC authentication, enabling GitHub Actions workflows to securely authenticate to Databricks without hardcoded credentials.
+## Architecture Overview
+
+```
+Terraform Apply
+      ↓
+┌─────────────────────────────────────────────────┐
+│  1. Create Databricks Service Principal         │
+│     • Display name: github-actions              │
+│     • OBO token (non-expiring)                  │
+│     • Added to can-use-pat group                │
+└──────────────────┬──────────────────────────────┘
+                   │
+                   ↓ (outputs: token, SP ID, etc.)
+┌─────────────────────────────────────────────────┐
+│  2. Store Credentials in AWS Secrets Manager    │
+│     Path: ctl-dev-us-east-1/github-actions/...  │
+│     Content: {host, token, SP ID, ...}          │
+└─────────────────────────────────────────────────┘
+```
+
+## What Gets Created
+
+### 1. Databricks Service Principal
+**Module**: `databricks-service-principal`  
+**Display Name**: `github-actions`  
+**Token Type**: OBO (On-Behalf-Of)  
+**Token Lifetime**: 0 (non-expiring)  
+**Group Membership**: `can-use-pat`
+
+### 2. AWS Secrets Manager Secret
+**Module**: `aws-secret-manager`  
+**Secret Name**: `ctl-dev-us-east-1/github-actions/credentials`  
+**Encryption**: AWS managed key  
+**Recovery Window**: 30 days
+
+**Secret Content**:
+```json
+{
+  "host": "https://xxx.cloud.databricks.com",
+  "token": "dapi...",
+  "service_principal_id": "...",
+  "application_id": "...",
+  "display_name": "github-actions"
+}
+```
+
+## Prerequisites
+
+1. **AWS Access**: SSO access to ctl-databricks account
+   ```bash
+   aws sso login --profile ctl-databricks-sso-administrator-access
+   ```
+
+2. **Databricks Access**: Account administrator access to ctl-dev workspace
+
+3. **GitHub OIDC Provider**: Must be created in parent bootstrap configuration
+   - Located at: `terraform/bootstrap/ctl-databricks/github-oidc.tf`
+   - Creates IAM role that GitHub Actions can assume
+
+4. **Terraform Backend**: S3 bucket for remote state
+   - Created by parent bootstrap configuration
+
+## Deployment
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -34,152 +97,238 @@
                 │
                 ▼
    ┌──────────────────────────────────────────────────────┐
-   │ AWS Secrets Manager                                  │
-   │ Secret: ctl-dev-us-east-1/...github-actions/creds   │
-   │ Content: {                                           │
-   │   "host": "https://...",                             │
-   │   "token": "dapi...",                                │
-   │   "service_principal_id": "...",                     │
-   │   "application_id": "...",                           │
-   │   "display_name": "..."                              │
-   │ }                                                    │
-   └────────────┬─────────────────────────────────────────┘
-                │
-                │ outputs: secret ARN
-                ▼
+## Deployment
 
-3. Create GitHub OIDC + IAM Role
-   ┌──────────────────────────┐
-   │ terragrunt apply         │
-   │ github-oidc/             │
-   │ (depends on step 2)      │
-   └────────────┬─────────────┘
-                │
-                ▼
-   ┌────────────────────────────────────────────────────┐
-   │ AWS IAM                                            │
-   │ • OIDC Provider: token.actions.githubusercontent.com│
-   │ • IAM Role: ctl-dev-us-east-1-github-actions       │
-   │ • Policy: Allow reading the secret                 │
-   └────────────┬───────────────────────────────────────┘
-                │
-                │ outputs: role ARN
-                ▼
+### Step 1: Initialize Terraform
 
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    RUNTIME PHASE (Every GitHub Action run)              │
-└─────────────────────────────────────────────────────────────────────────┘
+```bash
+cd terraform/bootstrap/ctl-databricks/ctl-dev
+terraform init
+```
 
-4. GitHub Actions Workflow Starts
-   ┌──────────────────────────────────────┐
-   │ GitHub Actions Runner                │
-   │ • Workflow triggered (push/PR/manual)│
-   │ • Has OIDC token from GitHub         │
-   └────────────┬─────────────────────────┘
-                │
-                │ OIDC token
-                ▼
+### Step 2: Review Configuration
 
-5. Assume AWS IAM Role (OIDC)
-   ┌──────────────────────────────────────┐
-   │ aws-actions/configure-aws-credentials│
-   │ • Presents GitHub OIDC token         │
-   │ • Requests to assume IAM role        │
-   └────────────┬─────────────────────────┘
-                │
-                ▼
-   ┌──────────────────────────────────────┐
-   │ AWS STS (Security Token Service)     │
-   │ • Validates GitHub OIDC token        │
-   │ • Verifies repo/org/branch match     │
-   │ • Issues temporary AWS credentials   │
-   └────────────┬─────────────────────────┘
-                │
-                │ Temporary credentials (15min - 12hrs)
-                ▼
+Check `terraform.tfvars` and adjust if needed:
+```hcl
+workspace_id = "ctl-dev"
+aws_region   = "us-east-1"
+```
 
-6. Retrieve Databricks Credentials
-   ┌──────────────────────────────────────┐
-   │ AWS Secrets Manager API              │
-   │ GET /secret/ctl-dev-us-east-1/...    │
-   └────────────┬─────────────────────────┘
-                │
-                ▼
-   ┌──────────────────────────────────────┐
-   │ JSON Response                        │
-   │ {                                    │
-   │   "host": "https://dbc-xxx...",      │
-   │   "token": "dapi123...",             │
-   │   ...                                │
-   │ }                                    │
-   └────────────┬─────────────────────────┘
-                │
-                │ Parse JSON, extract values
-                ▼
+### Step 3: Plan
 
-7. Set Environment Variables
-   ┌──────────────────────────────────────┐
-   │ export DATABRICKS_HOST="..."         │
-   │ export DATABRICKS_TOKEN="..."        │
-   └────────────┬─────────────────────────┘
-                │
-                ▼
+```bash
+terraform plan
+```
 
-8. Run Databricks Asset Bundle (DAB)
-   ┌──────────────────────────────────────┐
-   │ databricks bundle deploy             │
-   │ • Uses env vars for authentication   │
-   │ • Deploys jobs/pipelines/notebooks   │
-   └────────────┬─────────────────────────┘
-                │
-                ▼
-   ┌──────────────────────────────────────┐
-   │ Databricks Workspace                 │
-   │ • Validates OBO token                │
-   │ • Executes deployment                │
-   │ • Returns success/failure            │
-   └──────────────────────────────────────┘
+### Step 4: Apply
 
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         SECURITY LAYERS                                 │
-└─────────────────────────────────────────────────────────────────────────┘
+```bash
+terraform apply
+```
 
-Layer 1: GitHub OIDC
-├─ Only specific repo can request tokens
-├─ Only specific branches/tags allowed
-└─ Short-lived tokens (minutes)
+### Step 5: Verify Outputs
 
-Layer 2: AWS IAM Role
-├─ Trust policy validates GitHub identity
-├─ Temporary credentials (configurable expiry)
-└─ Least privilege (only read specific secret)
+```bash
+terraform output databricks_service_principal_id
+terraform output secret_arn
+```
 
-Layer 3: AWS Secrets Manager
-├─ Encrypted at rest (KMS)
-├─ Encrypted in transit (TLS)
-└─ Access logged in CloudTrail
+## GitHub Actions Usage
 
-Layer 4: Databricks OBO Token
-├─ Workspace-level scope only
-├─ Service Principal permissions (limited)
-└─ Can be rotated without code changes
+### Runtime Flow
 
-## 🎯 Overview
+```
+GitHub Actions Workflow
+      ↓
+1. Assume AWS IAM Role (via OIDC)
+      ↓
+2. Retrieve Secret from Secrets Manager
+      ↓
+3. Set DATABRICKS_HOST and DATABRICKS_TOKEN env vars
+      ↓
+4. Run databricks CLI commands
+```
 
-This setup uses Terragrunt and existing Wakanda module architecture to create:
-1. **Databricks Service Principal** - For GitHub Actions
-2. **OBO Token** - On-Behalf-Of token for workspace-level authentication
-3. **AWS Secrets Manager Secret** - Securely store Service Principal credentials
-4. **GitHub OIDC Provider** - Passwordless AWS authentication
-5. **IAM Role** - Role that GitHub Actions can assume
+### Example Workflow
 
-## 📁 File Structure & Descriptions
+```yaml
+name: Deploy to Databricks
 
-### Root Directory Files
+on:
+  push:
+    branches: [main]
 
-| File | Purpose | Description |
-|------|---------|-------------|
-| `providers.tf` | AWS Provider Configuration | Configures AWS provider with region and profile settings |
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write  # Required for OIDC
+      contents: read
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::135624721198:role/github-actions
+          aws-region: us-east-1
+      
+      - name: Get Databricks credentials
+        id: databricks
+        run: |
+          SECRET=$(aws secretsmanager get-secret-value \
+            --secret-id ctl-dev-us-east-1/github-actions/credentials \
+            --query SecretString --output text)
+          
+          echo "DATABRICKS_HOST=$(echo $SECRET | jq -r '.host')" >> $GITHUB_ENV
+          echo "DATABRICKS_TOKEN=$(echo $SECRET | jq -r '.token')" >> $GITHUB_ENV
+      
+      - name: Deploy to Databricks
+        run: |
+          databricks bundle deploy --target dev
+```
+
+## Token Rotation
+
+The OBO token is configured to never expire (`lifetime_seconds = 0`). If you need to rotate it:
+
+```bash
+# Simply re-apply Terraform
+terraform apply
+
+# Terraform will:
+# 1. Generate a new OBO token
+# 2. Update the secret in Secrets Manager
+# 3. GitHub Actions will use the new token automatically
+```
+
+## Modules
+
+### databricks-service-principal
+
+**Location**: `terraform/modules/databricks-service-principal/`
+
+**Purpose**: Creates Databricks service principal with OBO token
+
+**Key Variables**:
+- `display_name`: Service principal name
+- `obo_token_lifetime_seconds`: Token expiration (0 = never)
+- `add_to_pat_group`: Add to can-use-pat group
+
+**Outputs**:
+- `service_principal_id`
+- `application_id`
+- `obo_token`
+- `display_name`
+
+### aws-secret-manager
+
+**Location**: `terraform/modules/aws-secret-manager/`
+
+**Purpose**: Manages AWS Secrets Manager secrets
+
+**Key Variables**:
+- `secret_name`: Secret path
+- `secret_value`: JSON content
+- `recovery_window_days`: Days before permanent deletion
+- `ignore_secret_changes`: Whether Terraform manages updates
+
+**Outputs**:
+- `secret_id`
+- `secret_arn`
+- `secret_name`
+
+## File Structure
+
+```
+ctl-dev/
+├── backend.tf              # S3 backend configuration
+├── data.tf                 # Data sources (current workspace)
+├── locals.tf               # Local values and computed variables
+├── providers.tf            # AWS and Databricks providers
+├── service-principal.tf    # Service principal module
+├── secret-manager.tf       # Secrets Manager module
+├── secrets.tf              # Secret content configuration
+├── outputs.tf              # Output values
+├── variables.tf            # Input variables
+├── terraform.tfvars        # Variable values
+└── versions.tf             # Terraform version constraints
+```
+
+## Security
+
+### Encryption
+- **At Rest**: AWS managed encryption key (`aws/secretsmanager`)
+- **In Transit**: TLS 1.2+
+
+### Access Control
+- **AWS**: IAM role with least privilege (read-only on specific secret)
+- **Databricks**: Service principal with workspace-level scope
+- **Audit**: All access logged in CloudTrail
+
+### Token Management
+- **Lifetime**: Non-expiring (can be changed via `obo_token_lifetime_seconds`)
+- **Rotation**: Managed by Terraform (`ignore_secret_changes = false`)
+- **Scope**: Limited to ctl-dev workspace only
+
+## Troubleshooting
+
+### Error: "Service Principal already exists"
+
+```bash
+# Import existing service principal
+terraform import module.github_actions_service_principal.databricks_service_principal.this <service-principal-id>
+```
+
+### Error: "Secret already exists"
+
+```bash
+# Import existing secret
+terraform import module.databricks_credentials_secret.aws_secretsmanager_secret.this <secret-name>
+```
+
+### Error: "Access Denied" to Secrets Manager
+
+Ensure the GitHub OIDC provider and IAM role are created:
+```bash
+cd ../  # Go to parent directory
+terraform apply  # Apply parent bootstrap first
+```
+
+## Maintenance
+
+### Update Service Principal Token
+
+```bash
+terraform apply
+# Terraform will detect the change and update the secret
+```
+
+### Change Token Expiration
+
+Edit `service-principal.tf`:
+```hcl
+obo_token_lifetime_seconds = 63072000  # 2 years
+```
+
+Then apply:
+```bash
+terraform apply
+```
+
+## Related Documentation
+
+- [Parent Bootstrap](../README.md) - Bootstrap infrastructure setup
+- [Databricks Service Principal Module](../../modules/databricks-service-principal/)
+- [AWS Secrets Manager Module](../../modules/aws-secret-manager/)
+
+## Support
+
+For questions or issues:
+- Data Engineering Team: `#data-engineering` Slack channel
+- GitHub: Open an issue in the `CrisisTextLine/hermes` repository
 | `versions.tf` | Terraform Version Constraints | Specifies required Terraform and provider versions |
 | `variables.tf` | Variable Definitions | Defines all input variables with validation rules |
 | `terraform.tfvars` | Variable Values | Sets actual values for variables (profile, region, etc.) |
