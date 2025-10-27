@@ -104,3 +104,10 @@ variable "enable_kms_encryption" {
   type        = bool
   default     = false
 }
+
+# GitHub Actions OIDC Configuration
+variable "create_github_oidc_provider" {
+  description = "Whether to create GitHub OIDC provider for GitHub Actions authentication"
+  type        = bool
+  default     = true
+}
