@@ -3,32 +3,10 @@
 # ==============================================================================
 # Creates and manages secrets in AWS Secrets Manager with encryption and versioning
 
-# KMS Key for encrypting secrets (optional - uses AWS managed key if not provided)
-resource "aws_kms_key" "secrets" {
-  count = var.create_kms_key ? 1 : 0
-
-  description             = "KMS key for encrypting ${var.secret_name}"
-  deletion_window_in_days = var.kms_deletion_window_days
-  enable_key_rotation     = var.enable_key_rotation
-
-  tags = merge(var.common_tags, {
-    Name    = "${var.secret_name}-kms"
-    Purpose = "secrets-encryption"
-  })
-}
-
-resource "aws_kms_alias" "secrets" {
-  count = var.create_kms_key ? 1 : 0
-
-  name          = "alias/${replace(var.secret_name, "/", "-")}"
-  target_key_id = aws_kms_key.secrets[0].key_id
-}
-
 # Secret resource
 resource "aws_secretsmanager_secret" "this" {
   name                    = var.secret_name
   description             = var.secret_description
-  kms_key_id              = var.create_kms_key ? aws_kms_key.secrets[0].arn : var.kms_key_id
   recovery_window_in_days = var.recovery_window_days
 
   tags = merge(var.common_tags, {
