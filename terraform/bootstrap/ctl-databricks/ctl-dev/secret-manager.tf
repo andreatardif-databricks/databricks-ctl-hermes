@@ -20,6 +20,9 @@ module "databricks_credentials_secret" {
   # Use AWS managed key for simplicity
   create_kms_key       = false
   recovery_window_days = 30
+  
+  # Allow Terraform to update the secret when token is rotated
+  ignore_secret_changes = false
 
   purpose_tag = "github-actions-databricks-credentials"
   common_tags = local.common_tags

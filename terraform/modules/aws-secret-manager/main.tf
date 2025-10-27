@@ -42,11 +42,12 @@ resource "aws_secretsmanager_secret_version" "this" {
   secret_id     = aws_secretsmanager_secret.this.id
   secret_string = var.secret_value
 
-  lifecycle {
-    ignore_changes = [
-      # Don't update if secret value is managed externally
-      secret_string
-    ]
+  # Conditionally ignore changes based on variable
+  dynamic "lifecycle" {
+    for_each = var.ignore_secret_changes ? [1] : []
+    content {
+      ignore_changes = [secret_string]
+    }
   }
 }
 

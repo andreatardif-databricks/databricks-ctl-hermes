@@ -77,6 +77,12 @@ variable "rotation_days" {
   default     = 30
 }
 
+variable "ignore_secret_changes" {
+  description = "Whether to ignore changes to secret value after initial creation. Set to false if you want Terraform to manage secret updates."
+  type        = bool
+  default     = false
+}
+
 variable "purpose_tag" {
   description = "Purpose tag for the secret"
   type        = string
