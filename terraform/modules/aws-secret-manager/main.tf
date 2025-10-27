@@ -16,15 +16,24 @@ resource "aws_secretsmanager_secret" "this" {
 }
 
 # Secret version with the actual secret value
-resource "aws_secretsmanager_secret_version" "this" {
+# Two resources are needed because lifecycle blocks cannot be dynamic
+
+# Version with ignore_changes (when secret is managed externally)
+resource "aws_secretsmanager_secret_version" "this_ignore_changes" {
+  count = var.ignore_secret_changes ? 1 : 0
+
   secret_id     = aws_secretsmanager_secret.this.id
   secret_string = var.secret_value
 
-  # Conditionally ignore changes based on variable
-  dynamic "lifecycle" {
-    for_each = var.ignore_secret_changes ? [1] : []
-    content {
-      ignore_changes = [secret_string]
-    }
+  lifecycle {
+    ignore_changes = [secret_string]
   }
+}
+
+# Version without ignore_changes (when Terraform manages the secret)
+resource "aws_secretsmanager_secret_version" "this" {
+  count = var.ignore_secret_changes ? 0 : 1
+
+  secret_id     = aws_secretsmanager_secret.this.id
+  secret_string = var.secret_value
 }

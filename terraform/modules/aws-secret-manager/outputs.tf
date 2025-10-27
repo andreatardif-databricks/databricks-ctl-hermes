@@ -19,5 +19,5 @@ output "secret_name" {
 
 output "secret_version_id" {
   description = "Version ID of the secret"
-  value       = aws_secretsmanager_secret_version.this.version_id
+  value       = var.ignore_secret_changes ? aws_secretsmanager_secret_version.this_ignore_changes[0].version_id : aws_secretsmanager_secret_version.this[0].version_id
 }
