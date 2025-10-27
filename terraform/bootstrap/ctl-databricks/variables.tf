@@ -111,3 +111,15 @@ variable "create_github_oidc_provider" {
   type        = bool
   default     = true
 }
+
+variable "github_org" {
+  description = "GitHub organization name for OIDC authentication"
+  type        = string
+  default     = "CrisisTextLine"
+}
+
+variable "github_repo" {
+  description = "GitHub repository name for OIDC authentication"
+  type        = string
+  default     = "hermes"
+}

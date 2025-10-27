@@ -11,8 +11,8 @@ module "github_oidc" {
   count  = var.create_github_oidc_provider ? 1 : 0
 
   name_prefix = "${var.project_name}-${data.aws_region.current.name}"
-  github_org  = "CrisisTextLine"
-  github_repo = "hermes"
+  github_org  = var.github_org
+  github_repo = var.github_repo
 
   # IAM policy for GitHub Actions - Databricks Secrets Manager access
   iam_policy_json = jsonencode({
