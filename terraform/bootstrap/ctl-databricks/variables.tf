@@ -31,10 +31,10 @@ variable "environment" {
   validation {
     condition = contains([
       "data-sandbox",
-      "ctl-staging",
+      "ctl-stage",
       "ctl-databricks"
     ], var.environment)
-    error_message = "Environment must be one of: data-sandbox, ctl-staging, ctl-databricks."
+    error_message = "Environment must be one of: data-sandbox, ctl-stage, ctl-databricks."
   }
 }
 
@@ -103,4 +103,23 @@ variable "enable_kms_encryption" {
   description = "Use KMS encryption for S3 bucket instead of AES256"
   type        = bool
   default     = false
+}
+
+# GitHub Actions OIDC Configuration
+variable "create_github_oidc_provider" {
+  description = "Whether to create GitHub OIDC module (IAM role and optionally OIDC provider)"
+  type        = bool
+  default     = true
+}
+
+variable "github_org" {
+  description = "GitHub organization name for OIDC authentication"
+  type        = string
+  default     = "CrisisTextLine"
+}
+
+variable "github_repo" {
+  description = "GitHub repository name for OIDC authentication"
+  type        = string
+  default     = "hermes"
 }
