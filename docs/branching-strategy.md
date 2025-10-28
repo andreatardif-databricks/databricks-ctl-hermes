@@ -118,6 +118,8 @@ We create a `release` branch as the staging area between `develop` and `main`.  
 * Perform final testing with production-like data in a production-like environment
 * Make last minute changes/fixes before pushing to production.
 
+
+
 ```mermaid
 %%{init: { 'theme': 'base', 'gitGraph': { 'gitBranchLabel0': '#FF0000', 'gitBranchLabel1': '#00FF00', 'gitBranchLabel2': '#00FF00' } } }%%
 gitGraph:
@@ -134,3 +136,23 @@ merge origin/release-v2.0.0 tag:"v2.0.0 Production"
 checkout origin/develop
 merge origin/release-v2.0.0 tag:"v2.0.0"
 ```
+
+In practice, once ready for promotion, you cut a release branch off develop.
+
+`git checkout develop`
+`git checkout -b release/v1.2.0`
+
+During testing on staging, you may make some minor changes and tweaks. These are committed to the release branch. This allows everyone to keep merging to develop and cutting feature branches while a release is on staging.
+
+Merge to main when ready to deploy to production. GHA will do this.
+
+ `git checkout main`
+ `git merge release/v1.2.0`
+ `git tag -a v1.2.0`
+
+Merge your changes from the release branch back to develop. GHA will also do this.
+
+`git checkout develop`
+`git merge release/v1.2.0`
+
+Delete the release branch.
