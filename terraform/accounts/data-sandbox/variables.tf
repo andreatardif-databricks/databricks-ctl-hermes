@@ -139,7 +139,7 @@ variable "jmeter_subnet_id" {
 variable "jmeter_instance_type" {
   description = "EC2 instance type for JMeter"
   type        = string
-  default     = "t3.medium"
+  default     = "t3.xlarge"
 }
 
 variable "jmeter_key_name" {
