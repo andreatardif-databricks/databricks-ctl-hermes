@@ -53,11 +53,11 @@ The develop branch holds *pre-production* that is deployed to a development envi
 %%{init: { 'theme': 'base', 'gitGraph': { 'gitBranchLabel0': '#FF0000', 'gitBranchLabel1': '#00FF00', 'gitBranchLabel2': '#0000FF' } } }%%
 gitGraph:
     commit id:"Alpha" tag:"v1.0.0 Production" 
-    branch develop
+    branch origin/develop
     commit
     commit
     checkout main
-    merge develop tag:"v2.0.0 Production"
+    merge origin/develop tag:"v2.0.0 Production"
 ```
 
 ### Feature Branch
@@ -74,18 +74,18 @@ Feature branches are where engineering work happens.  Branch should be named `fe
 %%{init: { 'theme': 'base', 'gitGraph': { 'gitBranchLabel0': '#FF0000', 'gitBranchLabel1': '#00FF00', 'gitBranchLabel2': '#0000FF' } } }%%
 gitGraph:
     commit id:"Prod Commit" tag:"v1.0.0 Production"
-    branch develop
-    checkout develop
+    branch origin/develop
+    checkout origin/develop
     commit id:"Merge dev to feature" tag:"v1.0.0"
     branch feature/data-xxxx
     checkout feature/data-xxxx
     commit
     commit
     commit
-    checkout develop
+    checkout origin/develop
     merge feature/data-xxxx id:"merge to dev" tag:"v2.0.0"
     checkout main
-    merge develop tag:"v2.0.0 Production"
+    merge origin/develop tag:"v2.0.0 Production"
 ```
 
 ### Hotfix Branch
@@ -97,41 +97,40 @@ On an emergency, you need to create a hotfix.  You will branch the hotfix branch
 %%{init: { 'theme': 'base', 'gitGraph': { 'gitBranchLabel0': '#FF0000', 'gitBranchLabel1': '#00FF00', 'gitBranchLabel2': '#00FF00' } } }%%
 gitGraph:
 commit id:"Prod Commit" tag:"v1.0.0 Production"
-branch hotfix
-checkout hotfix
+branch hotfix-v1.0.1
+checkout hotfix-v1.0.1
 commit id:"Merge to Hotfix" tag:"v1.0.0 Hotfix"
 commit id:"Hotfix-001"
 commit id:"Hotfix-002"
 commit id:"Hotfix-003"
 checkout main
-merge hotfix tag:"v1.0.1 Hotfix"
-branch develop
-checkout develop
-merge hotfix tag:"v1.0.1 Hotfix"
+merge hotfix-v1.0.1 tag:"v1.0.1 Hotfix"
+branch origin/develop
+checkout origin/develop
+merge hotfix-v1.0.1 tag:"v1.0.1 Hotfix"
 ```
 
 ### Release (Staging) Branch
 
-When it is time to release, you merge down to the release branch.  That's where you perform smoke tests, end-to-end testing, and fix production-specific code.  When it is time to release, merge back into main and develop.  We deploy from `main`.
+We create a `release` branch as the staging area between `develop` and `main`.  The reason we create a release branch is an active buffer between active feature development on `develop` and production releases on `main`.  It allows you to:
+
+* Finalize the release without disturbing feature development (decoupling)
+* Perform final testing with production-like data in a production-like environment
+* Make last minute changes/fixes before pushing to production.
 
 ```mermaid
 %%{init: { 'theme': 'base', 'gitGraph': { 'gitBranchLabel0': '#FF0000', 'gitBranchLabel1': '#00FF00', 'gitBranchLabel2': '#00FF00' } } }%%
 gitGraph:
 commit id:"v1.0.0 Production"
-branch develop
-checkout develop
-commit id:"merge to release"
-branch release/staging
-commit id:"v1.0.0 Release"
-checkout release/staging
-merge develop tag:"start-of-v1.1.0 Release"
-commit id:"specific features"
-commit id:"more features"
-commit id:"v1.1.0 Release"
+branch origin/develop
+checkout origin/develop
+branch origin/release-v2.0.0
+checkout origin/release-v2.0.0
+commit id:"version number update"
+commit id:"minor bug fixes"
+commit id:"configuration for production"
 checkout main
-merge release/staging id:"merge to prod" tag:"v1.1.0 Production"
-checkout develop
-merge release/staging id:"merge to dev" tag:"v1.1.0"
+merge origin/release-v2.0.0 tag:"v2.0.0 Production"
+checkout origin/develop
+merge origin/release-v2.0.0 tag:"v2.0.0"
 ```
-
-
