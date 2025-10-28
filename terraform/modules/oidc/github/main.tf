@@ -28,10 +28,11 @@ resource "aws_iam_openid_connect_provider" "github" {
   # GitHub's OIDC thumbprints
   # These are GitHub's public certificate thumbprints and rarely change
   # Source: https://github.blog/changelog/2023-06-27-github-actions-update-on-oidc-integration-with-aws/
-  thumbprint_list = [
-    "6938fd4d98bab03faadb97b34396831e3780aea1",
-    "1c58a3a8518e8759bf075b76b750d4f2df264fcd"
-  ]
+  # comment out since no longer needed after discussing with the team
+  # thumbprint_list = [
+  #  "6938fd4d98bab03faadb97b34396831e3780aea1",
+  #  "1c58a3a8518e8759bf075b76b750d4f2df264fcd"
+  # ]
 
   tags = merge(var.common_tags, {
     Name    = "${var.name_prefix}-github-oidc"
