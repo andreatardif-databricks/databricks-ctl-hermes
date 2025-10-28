@@ -1,7 +1,12 @@
 """This file configures pytest."""
 
-import os, sys, pathlib
+import os
+import sys
+import pathlib
 from contextlib import contextmanager
+
+from pyspark.sql.dataframe import DataFrame
+import pandas as pd
 
 
 try:
@@ -39,16 +44,6 @@ def allow_stderr_output(config: pytest.Config):
         yield
 
 
-def load_extension_env():
-    # Adjust this depending on your working directory from which the tests are executed
-    # Consider using current file path instead of getcwd.
-    env_file_path = os.path.join(os.getcwd(), ".databricks", ".databricks.env")
-    with open(env_file_path, "r") as f:
-        for line in f.readlines():
-            key, value = line.strip().split("=", 1)
-            os.environ[key] = value
-
-
 def pytest_configure(config: pytest.Config):
     """Configure pytest session."""
     print("pytest_configure...")
@@ -62,22 +57,20 @@ def pytest_configure(config: pytest.Config):
             DatabricksSession.builder.validateSession().getOrCreate()
         else:
             DatabricksSession.builder.getOrCreate()
-        print("DatabricksSession initialized.")
+    print("DatabricksSession initialized.")
 
 
 @pytest.fixture(scope="session")
 def spark() -> SparkSession:
     """Provide a SparkSession fixture for tests."""
-    # if os.environ.get("ENV", "local").lower() == "local":
-    #     from pyspark.sql import SparkSession
-    #     spark = SparkSession.builder.master("local").appName("pytest-local").getOrCreate()
-        # import pyspark
-        # from pyspark import sql
-        # sparkConf = pyspark.SparkConf().setMaster("local[*]")
-        # sc = pyspark.SparkContext.getOrCreate(sparkConf)
-        # spark = sql.SparkSession(sc)
-    # else:
-        # load_extension_env()
-    # enable_fallback_compute()
-    from databricks.sdk.runtime import spark
-    return spark
+    return DatabricksSession.builder.getOrCreate()
+
+
+@pytest.fixture()
+def users_df(spark: SparkSession) -> DataFrame:
+    """Example of a DataFrame fixture for tests based on local CSV file."""
+    csv_path = (
+        pathlib.Path(__file__).parent.joinpath("..", "fixtures", "users.csv").resolve()
+    )
+    df = pd.read_csv(csv_path)
+    return spark.createDataFrame(df)
