@@ -22,13 +22,3 @@ estuary_external_id = "estuary-ctl-external-7860p"
 # JMETER EC2 CONFIGURATION
 # ==============================================================================
 jmeter_key_name = "hermes-jmeter-apasha"
-
-# ==============================================================================
-# EKS CONFIGURATION - Airbyte on Kubernetes
-# ==============================================================================
-# Using default VPC for EKS cluster
-# To use custom VPC, update eks_vpc_id and eks_subnet_ids variables
-
-# Uncomment to override defaults:
-# eks_cluster_version = "1.30"
-# eks_endpoint_public_access_cidrs = ["YOUR_IP/32"]  # Restrict access to your IP
