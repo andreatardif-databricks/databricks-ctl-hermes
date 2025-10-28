@@ -59,6 +59,12 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "ec2:*",
           # ECS permissions
           "ecs:*",
+          # EKS permissions
+          "eks:*",
+          # ECR permissions
+          "ecr:*",
+          # Lambda permissions
+          "lambda:*",
           # IAM permissions (limited)
           "iam:GetRole",
           "iam:GetRolePolicy",
@@ -77,6 +83,14 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "iam:TagRole",
           "iam:UntagRole",
           "iam:UpdateAssumeRolePolicy",
+          # IAM Instance Profile permissions
+          "iam:CreateInstanceProfile",
+          "iam:DeleteInstanceProfile",
+          "iam:GetInstanceProfile",
+          "iam:AddRoleToInstanceProfile",
+          "iam:RemoveRoleFromInstanceProfile",
+          "iam:TagInstanceProfile",
+          "iam:UntagInstanceProfile",
           # Additional IAM permissions for policies
           "iam:CreatePolicy",
           "iam:DeletePolicy",
@@ -108,7 +122,29 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           # Systems Manager
           "ssm:*",
           # CloudFormation
-          "cloudformation:*"
+          "cloudformation:*",
+          # KMS permissions
+          "kms:CreateKey",
+          "kms:CreateAlias",
+          "kms:DeleteAlias",
+          "kms:DescribeKey",
+          "kms:GetKeyPolicy",
+          "kms:GetKeyRotationStatus",
+          "kms:ListAliases",
+          "kms:ListKeys",
+          "kms:ListResourceTags",
+          "kms:PutKeyPolicy",
+          "kms:ScheduleKeyDeletion",
+          "kms:CancelKeyDeletion",
+          "kms:EnableKeyRotation",
+          "kms:DisableKeyRotation",
+          "kms:TagResource",
+          "kms:UntagResource",
+          "kms:UpdateAlias",
+          "kms:UpdateKeyDescription",
+          "kms:Encrypt",
+          "kms:Decrypt",
+          "kms:GenerateDataKey"
         ]
         Resource = "*"
       },

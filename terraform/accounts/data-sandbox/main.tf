@@ -4,19 +4,19 @@
 # IAM Module - Cross-account roles and policies for Chimera database access
 module "chimera_iam" {
   source = "../../modules/iam/chimera"
-  
+
   # Chimera Cross-Account Database Access
-  chimera_account_id    = var.chimera_account_id
-  chimera_environment   = var.chimera_environment
-  chimera_external_id   = var.chimera_external_id
-  
-  common_tags          = var.common_tags
+  chimera_account_id  = var.chimera_account_id
+  chimera_environment = var.chimera_environment
+  chimera_external_id = var.chimera_external_id
+
+  common_tags = var.common_tags
 }
 
 # Database connection module for chimera access
 module "chimera_database" {
   source = "../../modules/database"
-  
+
   chimera_account_id  = var.chimera_account_id
   chimera_environment = var.chimera_environment
   database_name       = var.chimera_database_name
@@ -32,18 +32,53 @@ module "estuary_vpc" {
 
   project_name = var.project_name
   environment  = var.environment
-  
+
   # VPC Configuration
   vpc_cidr             = "10.0.0.0/16"
   private_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
   public_subnet_cidrs  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
-  
+
   # Features
   enable_nat_gateway    = true
   enable_vpc_endpoints  = true
-  
+
   # Tagging
   common_tags = var.common_tags
+}
+
+# ==============================================================================
+# EC2 INSTANCE - Chimera Database Testing
+# ==============================================================================
+
+# EC2 Instance for testing Chimera database connectivity
+module "chimera_test_ec2" {
+  source = "../../modules/compute/chimera-test-ec2"
+
+  project_name = var.project_name
+  environment  = var.environment
+  aws_region   = var.aws_region
+  common_tags  = var.common_tags
+
+  # Network Configuration
+  vpc_id    = module.estuary_vpc.vpc_id
+  subnet_id = module.estuary_vpc.private_subnet_ids[0]  # Use first private subnet
+
+  # EC2 Configuration
+  instance_type    = "t3.small"
+  key_name         = var.jmeter_key_name  # Reuse JMeter SSH key
+  root_volume_size = 30
+
+  # SSH Access - restrict this to your IP in production
+  allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+
+  # Chimera Database Configuration
+  chimera_account_id      = var.chimera_account_id
+  chimera_environment     = var.chimera_environment
+  chimera_db_endpoint     = var.chimera_db_endpoint
+  chimera_db_name         = var.chimera_database_name
+  chimera_db_user         = var.chimera_database_user
+  chimera_external_id     = var.chimera_external_id
+  cross_account_role_arn  = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
 }
 
 # S3 Storage Module for Estuary data
@@ -83,3 +118,142 @@ module "estuary_iam" {
   common_tags                 = var.common_tags
 }
 
+# ==============================================================================
+# LAMBDA INFRASTRUCTURE - Chimera CDC Reader
+# ==============================================================================
+
+# ECR Repository for Chimera CDC Reader Lambda
+module "chimera_cdc_reader_ecr" {
+  source = "../../modules/ecr"
+
+  project_name    = var.project_name
+  environment     = var.environment
+  repository_name = "chimera-cdc-reader"
+
+  # Image scanning and lifecycle
+  scan_on_push                     = true
+  enable_default_lifecycle_policy  = true
+  max_image_count                  = 10
+  untagged_image_expiration_days   = 7
+
+  common_tags = var.common_tags
+}
+
+# Lambda Function - Chimera CDC Reader
+module "chimera_cdc_reader_lambda" {
+  source = "../../modules/compute/lambda"
+
+  # Ensure ECR repository is created first
+  depends_on = [module.chimera_cdc_reader_ecr]
+
+  project_name = var.project_name
+  environment  = var.environment
+  aws_region   = var.aws_region
+  common_tags  = var.common_tags
+
+  # ECR image URI (will be updated by GitHub Actions)
+  # NOTE: On first apply, this image may not exist yet.
+  # You must push an initial image before creating the Lambda, OR
+  # temporarily use a placeholder like "public.ecr.aws/lambda/python:3.12"
+  ecr_image_uri = "${module.chimera_cdc_reader_ecr.repository_url}:latest"
+
+  # Lambda configuration
+  lambda_timeout     = 300  # 5 minutes
+  lambda_memory_size = 512  # MB
+  log_retention_days = 30
+  log_level          = "INFO"
+
+  # Cross-account access configuration
+  cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+  external_id            = var.chimera_external_id
+
+  # Environment variables for database connection
+  lambda_environment_variables = {
+    CROSS_ACCOUNT_ROLE_ARN  = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+    EXTERNAL_ID             = var.chimera_external_id
+    DB_ENDPOINT             = var.chimera_db_endpoint
+    DB_PORT                 = "5432"
+    DB_NAME                 = var.chimera_database_name
+    DB_USER                 = var.chimera_database_user
+  }
+
+  # Optional: VPC configuration for database access
+  # Uncomment when ready to connect to database
+  # vpc_config = {
+  #   subnet_ids         = module.estuary_vpc.private_subnet_ids
+  #   security_group_ids = [module.estuary_vpc.security_group_id]
+  # }
+}
+
+# ==============================================================================
+# EC2 INFRASTRUCTURE - JMeter Load Testing
+# ==============================================================================
+
+# EC2 Instance for JMeter load testing against Aurora PostgreSQL
+module "jmeter_ec2" {
+  source = "../../modules/compute/ec2"
+
+  project_name = var.project_name
+  environment  = var.environment
+  aws_region   = var.aws_region
+  common_tags  = var.common_tags
+
+  # Network Configuration - using default VPC for simplicity
+  vpc_id    = var.jmeter_vpc_id
+  subnet_id = var.jmeter_subnet_id
+
+  # Instance Configuration
+  instance_type    = var.jmeter_instance_type
+  key_name         = var.jmeter_key_name
+  root_volume_size = 30
+
+  # SSH Access - restrict this to your IP in production
+  allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+
+  # RDS Connection Configuration
+  rds_security_group_id = var.aurora_security_group_id
+  rds_endpoint          = var.aurora_endpoint
+  rds_port              = var.aurora_port
+  rds_database_name     = var.aurora_database_name
+  rds_username          = var.aurora_username
+}
+
+# ==============================================================================
+# EKS INFRASTRUCTURE - Airbyte on Kubernetes
+# ==============================================================================
+
+# EKS Cluster for running Airbyte
+module "airbyte_eks" {
+  source = "../../modules/compute/eks"
+
+  project_name = var.project_name
+  environment  = var.environment
+
+  # Network Configuration - using default VPC for now
+  vpc_id     = var.eks_vpc_id
+  subnet_ids = var.eks_subnet_ids
+
+  # Cluster Configuration
+  cluster_version                      = var.eks_cluster_version
+  cluster_endpoint_public_access       = var.eks_endpoint_public_access
+  cluster_endpoint_private_access      = var.eks_endpoint_private_access
+  cluster_endpoint_public_access_cidrs = var.eks_endpoint_public_access_cidrs
+
+  # Node Groups Configuration
+  node_groups = var.eks_node_groups
+
+  # Security & Encryption
+  enable_cluster_encryption = true
+
+  # Control Plane Logging
+  cluster_enabled_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+  cluster_log_retention_days = 30
+
+  # Add-ons
+  enable_aws_ebs_csi_driver = true
+  enable_vpc_cni             = true
+  enable_coredns             = true
+  enable_kube_proxy          = true
+
+  common_tags = var.common_tags
+}
