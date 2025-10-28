@@ -183,7 +183,7 @@ resource "aws_vpc_endpoint" "s3" {
 
   vpc_id       = aws_vpc.main.id
   service_name = "com.amazonaws.${data.aws_region.current.name}.s3"
-  
+
   route_table_ids = concat(
     [aws_route_table.public.id],
     aws_route_table.private[*].id
@@ -203,11 +203,62 @@ resource "aws_vpc_endpoint" "ec2" {
   vpc_endpoint_type   = "Interface"
   subnet_ids          = aws_subnet.private[*].id
   security_group_ids  = [aws_security_group.vpc_endpoints[0].id]
-  
+
   private_dns_enabled = true
 
   tags = merge(var.common_tags, {
     Name = "${var.project_name}-${var.environment}-ec2-endpoint"
+  })
+}
+
+# VPC Endpoint for SSM (required for Session Manager)
+resource "aws_vpc_endpoint" "ssm" {
+  count = var.enable_vpc_endpoints ? 1 : 0
+
+  vpc_id              = aws_vpc.main.id
+  service_name        = "com.amazonaws.${data.aws_region.current.name}.ssm"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = aws_subnet.private[*].id
+  security_group_ids  = [aws_security_group.vpc_endpoints[0].id]
+
+  private_dns_enabled = true
+
+  tags = merge(var.common_tags, {
+    Name = "${var.project_name}-${var.environment}-ssm-endpoint"
+  })
+}
+
+# VPC Endpoint for SSM Messages (required for Session Manager)
+resource "aws_vpc_endpoint" "ssmmessages" {
+  count = var.enable_vpc_endpoints ? 1 : 0
+
+  vpc_id              = aws_vpc.main.id
+  service_name        = "com.amazonaws.${data.aws_region.current.name}.ssmmessages"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = aws_subnet.private[*].id
+  security_group_ids  = [aws_security_group.vpc_endpoints[0].id]
+
+  private_dns_enabled = true
+
+  tags = merge(var.common_tags, {
+    Name = "${var.project_name}-${var.environment}-ssmmessages-endpoint"
+  })
+}
+
+# VPC Endpoint for EC2 Messages (required for Session Manager)
+resource "aws_vpc_endpoint" "ec2messages" {
+  count = var.enable_vpc_endpoints ? 1 : 0
+
+  vpc_id              = aws_vpc.main.id
+  service_name        = "com.amazonaws.${data.aws_region.current.name}.ec2messages"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = aws_subnet.private[*].id
+  security_group_ids  = [aws_security_group.vpc_endpoints[0].id]
+
+  private_dns_enabled = true
+
+  tags = merge(var.common_tags, {
+    Name = "${var.project_name}-${var.environment}-ec2messages-endpoint"
   })
 }
 
