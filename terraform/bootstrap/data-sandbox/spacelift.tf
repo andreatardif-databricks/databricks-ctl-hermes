@@ -144,7 +144,10 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "kms:UpdateKeyDescription",
           "kms:Encrypt",
           "kms:Decrypt",
-          "kms:GenerateDataKey"
+          "kms:GenerateDataKey",
+          "kms:CreateGrant",
+          "kms:ListGrants",
+          "kms:RevokeGrant"
         ]
         Resource = "*"
       },
