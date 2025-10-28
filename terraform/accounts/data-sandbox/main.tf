@@ -193,27 +193,56 @@ module "chimera_cdc_reader_lambda" {
 module "jmeter_ec2" {
   source = "../../modules/compute/ec2"
 
-  project_name = var.project_name
-  environment  = var.environment
-  aws_region   = var.aws_region
-  common_tags  = var.common_tags
-
-  # Network Configuration - using default VPC for simplicity
-  vpc_id    = var.jmeter_vpc_id
-  subnet_id = var.jmeter_subnet_id
+  # Required variables
+  project_name  = var.project_name
+  environment   = var.environment
+  instance_name = "jmeter"
+  vpc_id        = var.jmeter_vpc_id
+  subnet_id     = var.jmeter_subnet_id
 
   # Instance Configuration
-  instance_type    = var.jmeter_instance_type
-  key_name         = var.jmeter_key_name
-  root_volume_size = 30
+  instance_type       = var.jmeter_instance_type
+  key_name            = var.jmeter_key_name
+  associate_public_ip = true
+  root_volume_size    = 30
+  purpose             = "load-testing"
 
-  # SSH Access - restrict this to your IP in production
-  allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+  # User data - JMeter installation
+  user_data_template_path = "${path.module}/../../modules/compute/ec2/examples/jmeter/user_data_jmeter.sh.tpl"
+  user_data_template_vars = {
+    project_name = var.project_name
+    environment  = var.environment
+    rds_endpoint = var.aurora_endpoint
+    rds_port     = var.aurora_port
+    rds_database = var.aurora_database_name
+    rds_username = var.aurora_username
+    aws_region   = var.aws_region
+  }
 
-  # RDS Connection Configuration
-  rds_security_group_id = var.aurora_security_group_id
-  rds_endpoint          = var.aurora_endpoint
-  rds_port              = var.aurora_port
-  rds_database_name     = var.aurora_database_name
-  rds_username          = var.aurora_username
+  # Security group configuration - SSH access
+  security_group_ingress_rules = [
+    {
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+      description = "SSH access for JMeter instance"
+    }
+  ]
+
+  # Database access configuration
+  database_config = {
+    security_group_id = var.aurora_security_group_id
+    port              = var.aurora_port
+  }
+
+  # IAM configuration
+  enable_ssm = true
+
+  # Tags
+  common_tags = var.common_tags
+
+  additional_tags = {
+    Workload = "JMeter"
+  }
 }
