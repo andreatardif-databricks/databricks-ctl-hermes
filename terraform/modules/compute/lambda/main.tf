@@ -46,11 +46,27 @@ resource "aws_iam_role_policy" "chimera_cdc_reader_custom" {
           "logs:PutLogEvents"
         ]
         Resource = "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/${var.project_name}-${var.environment}-chimera-cdc-reader:*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "sts:AssumeRole"
+        ]
+        Resource = var.cross_account_role_arn
+        Condition = {
+          StringEquals = {
+            "sts:ExternalId" = var.external_id
+          }
+        }
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "rds:DescribeDBInstances",
+          "rds:DescribeDBClusters"
+        ]
+        Resource = "*"
       }
-      # Add additional permissions here as needed:
-      # - S3 access for reading/writing data
-      # - Secrets Manager for database credentials
-      # - STS for assuming cross-account roles
     ]
   })
 }
