@@ -81,6 +81,37 @@ module "chimera_test_ec2" {
   cross_account_role_arn  = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
 }
 
+# ==============================================================================
+# TRANSIT GATEWAY - Chimera Database Network Access
+# ==============================================================================
+
+# Transit Gateway VPC attachment for connectivity to Chimera resources
+# This attaches the data-sandbox VPC to the existing shared Transit Gateway
+# managed by the shared-infra account, enabling network connectivity to
+# Chimera database resources in the preprod/chimera-dev VPC.
+module "chimera_transit_gateway" {
+  source = "../../modules/networking/transit_gateway"
+
+  project_name = var.project_name
+  environment  = var.environment
+
+  # Existing Transit Gateway (owned by shared-infra account)
+  transit_gateway_id = "tgw-0249a7fee2d516c33"
+
+  # VPC Configuration
+  vpc_id          = module.estuary_vpc.vpc_id
+  subnet_ids      = module.estuary_vpc.private_subnet_ids
+  route_table_ids = module.estuary_vpc.private_route_table_ids
+
+  # Chimera Network CIDRs
+  chimera_dev_cidr = "10.23.0.0/16"
+
+  # Only enable dev for now (staging can be added later if needed)
+  enable_chimera_stg_route = false
+
+  common_tags = var.common_tags
+}
+
 # S3 Storage Module for Estuary data
 module "estuary_storage" {
   source = "../../modules/storage"

@@ -45,6 +45,16 @@ output "estuary_security_group_id" {
   value       = aws_security_group.estuary.id
 }
 
+output "private_route_table_ids" {
+  description = "IDs of the private route tables"
+  value       = aws_route_table.private[*].id
+}
+
+output "public_route_table_ids" {
+  description = "IDs of the public route tables"
+  value       = aws_route_table.public[*].id
+}
+
 # Information to provide to Estuary
 output "estuary_setup_info" {
   description = "Information needed by Estuary for setup"

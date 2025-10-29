@@ -10,10 +10,11 @@ output "transit_gateway_id" {
   value       = var.transit_gateway_id
 }
 
-output "transit_gateway_attachment_state" {
-  description = "State of the Transit Gateway VPC attachment"
-  value       = aws_ec2_transit_gateway_vpc_attachment.main.state
-}
+# State is not directly available on the resource
+# output "transit_gateway_attachment_state" {
+#   description = "State of the Transit Gateway VPC attachment"
+#   value       = aws_ec2_transit_gateway_vpc_attachment.main.state
+# }
 
 output "routes_created" {
   description = "Information about routes created via Transit Gateway"
