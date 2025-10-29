@@ -19,10 +19,22 @@ repos:
     rev: v0.14.2
     hooks:
       - id: ruff
+        types_or: [ python, pyi ]  # ignore notebooks
         args: [--fix, --exit-non-zero-on-fix, --show-fixes]
       - id: ruff-format
+        types_or: [ python, pyi ]  # ignore notebooks
         args: [--exit-non-zero-on-format]
   - repo: https://github.com/astral-sh/uv-pre-commit
     rev: 0.9.5
     hooks:
       - id: uv-sync
+  - repo: local
+    hooks:
+    - id: pytest
+      stages: [pre-push]
+      name: pytest
+      entry: bash -c 'DATABRICKS_CONFIG_PROFILE=ctl-dev uv run pytest'
+      language: system
+      types: [python]
+      pass_filenames: false
+      always_run: true
