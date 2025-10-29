@@ -67,7 +67,11 @@ module "estuary_to_default_vpc_peering" {
   auto_accept  = true  # Both VPCs are in the same account
 
   # Route table IDs from Estuary VPC (using module outputs)
-  requester_route_table_ids = module.estuary_vpc.private_route_table_ids
+  # Include both private AND public route tables to ensure all subnets can reach PostgreSQL
+  requester_route_table_ids = concat(
+    module.estuary_vpc.private_route_table_ids,
+    [module.estuary_vpc.public_route_table_id]
+  )
 
   # Route table IDs from Default VPC
   accepter_route_table_ids = data.aws_route_tables.default_vpc.ids
