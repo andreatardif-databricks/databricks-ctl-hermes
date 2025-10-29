@@ -34,7 +34,7 @@
           <stringProp name="checkQuery"></stringProp>
           <stringProp name="dbUrl"><insert jdbc connection string></stringProp>
           <stringProp name="driver">org.postgresql.Driver</stringProp>
-          <stringProp name="username">app_user</stringProp>
+          <stringProp name="username"><insert db user></stringProp>
           <stringProp name="password">EbOfZQ1jzInxe6DviphF</stringProp>
           <stringProp name="connectionProperties"></stringProp>
         </JDBCDataSource>
