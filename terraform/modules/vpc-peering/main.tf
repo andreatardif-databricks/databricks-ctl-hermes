@@ -40,5 +40,8 @@ resource "aws_route" "accepter" {
   destination_cidr_block    = var.vpc_cidr
   vpc_peering_connection_id = aws_vpc_peering_connection.this.id
 
-  depends_on = var.auto_accept ? [aws_vpc_peering_connection_accepter.this] : []
+  depends_on = [
+    aws_vpc_peering_connection.this,
+    aws_vpc_peering_connection_accepter.this
+  ]
 }

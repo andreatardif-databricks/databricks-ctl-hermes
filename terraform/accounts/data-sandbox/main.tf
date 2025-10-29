@@ -66,8 +66,8 @@ module "estuary_to_default_vpc_peering" {
   peering_name = "estuary-to-default-vpc"
   auto_accept  = true  # Both VPCs are in the same account
 
-  # Route table IDs from Estuary VPC
-  requester_route_table_ids = data.aws_route_tables.estuary_vpc.ids
+  # Route table IDs from Estuary VPC (using module outputs)
+  requester_route_table_ids = module.estuary_vpc.private_route_table_ids
 
   # Route table IDs from Default VPC
   accepter_route_table_ids = data.aws_route_tables.default_vpc.ids
@@ -78,7 +78,6 @@ module "estuary_to_default_vpc_peering" {
 
   depends_on = [
     module.estuary_vpc,
-    data.aws_route_tables.estuary_vpc,
     data.aws_route_tables.default_vpc
   ]
 }
