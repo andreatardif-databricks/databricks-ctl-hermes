@@ -132,4 +132,3 @@ tofu init && tofu apply
 | No history | Full git history |
 | Easy to forget steps | Documented in code |
 | Per-stack management | Manage multiple stacks at scale |
-
