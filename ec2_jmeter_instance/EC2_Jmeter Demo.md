@@ -33,37 +33,28 @@ Essentially, it's a "data change generator" that lets us prove CDC systems work 
 
 ## Quick Start Guide
 
-**Run Single JMeter Instance:**
+**Run JMeter Test:**
 ```bash
-# 1. Connect to EC2
+# 1. Terminal 1: Connect to EC2
 ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253
 
-# 2. Start JMeter test (runs in background)
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "cd ~/jmeter-tests && jmeter -n -t 'DMS CDC Poc Postgres Sandbox.jmx' -l results.jtl -j jmeter.log"
+# 2. Terminal 2: Copy local JMX file to EC2
+scp -i ~/.ssh/hermes-jmeter-richard.pem \
+  '/Users/rbanak/repositories/Crisis/hermes/ec2_jmeter_instance/DMS CDC Poc Postgres Sandbox.jmx' \
+  ec2-user@3.236.201.253:/home/ec2-user/jmeter-tests/
 
-# 3. View test results
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "tail -n 10 ~/jmeter-tests/results.jtl"
+# 3. Terminal 2: Start JMeter test (runs in background)
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "cd ~/jmeter-tests && nohup jmeter -n -t 'DMS CDC Poc Postgres Sandbox.jmx' -l results.jtl -j jmeter.log > /dev/null 2>&1 &"
 
-# 4. Check database row counts
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "PGPASSWORD='EbOfZQ1jzInxe6DviphF' psql -h aurora-synth-pg.cluster-cpg2y6wyivzu.us-east-1.rds.amazonaws.com -U app_user -d postgres -c 'SELECT '\''callers'\'' as table_name, COUNT(*) as row_count FROM callers UNION ALL SELECT '\''counselors'\'', COUNT(*) FROM counselors UNION ALL SELECT '\''queue_entries'\'', COUNT(*) FROM queue_entries ORDER BY table_name;'"
+# 4. Terminal 3: View test results
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "tail -n 20 ~/jmeter-tests/jmeter.log"
 
-# 5. Stop JMeter
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pkill -f 'jmeter.*DMS CDC'"
-```
+# 5. Terminal 3: Check database row counts
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 'PGPASSWORD="EbOfZQ1jzInxe6DviphF" psql -h aurora-synth-pg.cluster-cpg2y6wyivzu.us-east-1.rds.amazonaws.com -U app_user -d postgres -c "SELECT '\''callers'\'' as table_name, COUNT(*) as row_count FROM callers UNION ALL SELECT '\''counselors'\'', COUNT(*) FROM counselors UNION ALL SELECT '\''queue_entries'\'', COUNT(*) FROM queue_entries ORDER BY table_name;"'
 
-**Run Multiple JMeter Instances (30):**
-```bash
-# Start 30 instances
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "cd ~/jmeter-tests && for i in {1..30}; do nohup jmeter -n -t 'DMS CDC Poc Postgres Sandbox.jmx' -l results_\$i.jtl -j jmeter_\$i.log > /dev/null 2>&1 & done && echo '30 instances started'"
-
-# Check number of running instances
+# Helper: Check how many instances are running (should be only one)
 ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pgrep -f 'ApacheJMeter.jar' | wc -l"
 
-# Stop all instances
+# 6. Terminal 3: Stop JMeter
 ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pkill -9 java"
-```
-
-**Check Database Row Counts:**
-```bash
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 'PGPASSWORD="EbOfZQ1jzInxe6DviphF" psql -h aurora-synth-pg.cluster-cpg2y6wyivzu.us-east-1.rds.amazonaws.com -U app_user -d postgres -c "SELECT '\''callers'\'' as table_name, COUNT(*) as row_count FROM callers UNION ALL SELECT '\''counselors'\'', COUNT(*) FROM counselors UNION ALL SELECT '\''queue_entries'\'', COUNT(*) FROM queue_entries ORDER BY table_name;"'
 ```
