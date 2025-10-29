@@ -57,8 +57,13 @@ ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pkill -f 'jmeter
 ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "cd ~/jmeter-tests && for i in {1..30}; do nohup jmeter -n -t 'DMS CDC Poc Postgres Sandbox.jmx' -l results_\$i.jtl -j jmeter_\$i.log > /dev/null 2>&1 & done && echo '30 instances started'"
 
 # Check number of running instances
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "ps aux | grep 'jmeter.*DMS CDC' | grep -v grep | wc -l"
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pgrep -f 'ApacheJMeter.jar' | wc -l"
 
 # Stop all instances
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pkill -f 'jmeter.*DMS CDC'"
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pkill -9 java"
+```
+
+**Check Database Row Counts:**
+```bash
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 'PGPASSWORD="EbOfZQ1jzInxe6DviphF" psql -h aurora-synth-pg.cluster-cpg2y6wyivzu.us-east-1.rds.amazonaws.com -U app_user -d postgres -c "SELECT '\''callers'\'' as table_name, COUNT(*) as row_count FROM callers UNION ALL SELECT '\''counselors'\'', COUNT(*) FROM counselors UNION ALL SELECT '\''queue_entries'\'', COUNT(*) FROM queue_entries ORDER BY table_name;"'
 ```
