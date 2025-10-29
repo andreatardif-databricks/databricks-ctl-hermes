@@ -50,7 +50,7 @@ ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "cd ~/jmeter-test
 ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "tail -n 20 ~/jmeter-tests/jmeter.log"
 
 # 5. Terminal 3: Check database row counts
-ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 'PGPASSWORD="EbOfZQ1jzInxe6DviphF" psql -h aurora-synth-pg.cluster-cpg2y6wyivzu.us-east-1.rds.amazonaws.com -U app_user -d postgres -c "SELECT '\''callers'\'' as table_name, COUNT(*) as row_count FROM callers UNION ALL SELECT '\''counselors'\'', COUNT(*) FROM counselors UNION ALL SELECT '\''queue_entries'\'', COUNT(*) FROM queue_entries ORDER BY table_name;"'
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 'PGPASSWORD="<insert password>" psql -h <host> -U <db user> -d postgres -c "SELECT '\''callers'\'' as table_name, COUNT(*) as row_count FROM callers UNION ALL SELECT '\''counselors'\'', COUNT(*) FROM counselors UNION ALL SELECT '\''queue_entries'\'', COUNT(*) FROM queue_entries ORDER BY table_name;"'
 
 # Helper: Check how many instances are running (should be only one)
 ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pgrep -f 'ApacheJMeter.jar' | wc -l"
