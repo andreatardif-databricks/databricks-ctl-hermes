@@ -50,3 +50,15 @@ ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "PGPASSWORD='EbOf
 # 5. Stop JMeter
 ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pkill -f 'jmeter.*DMS CDC'"
 ```
+
+**Run Multiple JMeter Instances (30):**
+```bash
+# Start 30 instances
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "cd ~/jmeter-tests && for i in {1..30}; do nohup jmeter -n -t 'DMS CDC Poc Postgres Sandbox.jmx' -l results_\$i.jtl -j jmeter_\$i.log > /dev/null 2>&1 & done && echo '30 instances started'"
+
+# Check number of running instances
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "ps aux | grep 'jmeter.*DMS CDC' | grep -v grep | wc -l"
+
+# Stop all instances
+ssh -i ~/.ssh/hermes-jmeter-richard.pem ec2-user@3.236.201.253 "pkill -f 'jmeter.*DMS CDC'"
+```
