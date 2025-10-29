@@ -27,7 +27,7 @@ module "estuary_to_default_vpc_peering" {
   peering_name = "estuary-to-default-vpc"
   auto_accept  = true
 
-  requester_route_table_ids = data.aws_route_tables.estuary.ids
+  requester_route_table_ids = data.aws_route_tables.estuary_vpc.ids
   accepter_route_table_ids  = ["rtb-02f471c77009214d2"]
 
   common_tags = {
