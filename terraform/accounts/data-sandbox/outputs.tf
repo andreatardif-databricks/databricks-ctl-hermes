@@ -145,3 +145,29 @@ output "estuary_complete_integration_info" {
     account_id              = data.aws_caller_identity.current.account_id
   }
 }
+
+# ==============================================================================
+# VPC PEERING OUTPUTS
+# ==============================================================================
+
+output "vpc_peering_connection_id" {
+  description = "ID of the VPC peering connection between Estuary VPC and Default VPC"
+  value       = module.estuary_to_default_vpc_peering.vpc_peering_connection_id
+}
+
+output "vpc_peering_connection_status" {
+  description = "Status of the VPC peering connection"
+  value       = module.estuary_to_default_vpc_peering.vpc_peering_connection_status
+}
+
+output "vpc_peering_info" {
+  description = "VPC peering information for Estuary to Default VPC connectivity"
+  value = {
+    peering_connection_id = module.estuary_to_default_vpc_peering.vpc_peering_connection_id
+    peering_status        = module.estuary_to_default_vpc_peering.vpc_peering_connection_status
+    estuary_vpc_id        = module.estuary_vpc.vpc_id
+    estuary_vpc_cidr      = "10.0.0.0/16"
+    default_vpc_id        = data.aws_vpc.default.id
+    default_vpc_cidr      = data.aws_vpc.default.cidr_block
+  }
+}
