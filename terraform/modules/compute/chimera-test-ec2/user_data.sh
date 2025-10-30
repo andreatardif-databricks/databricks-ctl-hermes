@@ -15,6 +15,40 @@ echo "==================================================================="
 echo "Starting Chimera Test EC2 Setup"
 echo "==================================================================="
 
+# ==============================================================================
+# CRITICAL: Enable and Start SSM Agent (Required for Amazon Linux 2023)
+# ==============================================================================
+# AL2023 ships with SSM Agent installed but DISABLED by default
+# This is the #1 reason SSM Session Manager fails to work
+echo "Enabling and starting SSM Agent..."
+systemctl enable amazon-ssm-agent.service
+systemctl start amazon-ssm-agent.service
+
+# Configure systemd dependencies to prevent cloud-init conflicts
+echo "Configuring SSM Agent systemd dependencies..."
+mkdir -p /etc/systemd/system/amazon-ssm-agent.service.d
+cat <<'EOF' > /etc/systemd/system/amazon-ssm-agent.service.d/00-override.conf
+[Unit]
+Wants=network-online.target
+After=network-online.target nss-lookup.target cloud-init.target
+DefaultDependencies=no
+ConditionFileIsExecutable=/usr/bin/amazon-ssm-agent
+EOF
+
+systemctl daemon-reload
+
+# Verify SSM agent is running
+echo "Verifying SSM Agent status..."
+systemctl status amazon-ssm-agent --no-pager || true
+
+# Wait 10 seconds to ensure SSM agent starts before package installations
+# This prevents conflicts between SSM auto-updates and dnf operations
+echo "Waiting for SSM agent to initialize..."
+sleep 10
+
+echo "SSM Agent configuration complete"
+echo "==================================================================="
+
 # Update system packages
 echo "Updating system packages..."
 dnf update -y

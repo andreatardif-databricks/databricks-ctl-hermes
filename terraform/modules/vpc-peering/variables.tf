@@ -1,0 +1,48 @@
+# terraform/modules/vpc-peering/variables.tf
+
+variable "vpc_id" {
+  description = "ID of the requester VPC (typically Estuary VPC)"
+  type        = string
+}
+
+variable "vpc_cidr" {
+  description = "CIDR block of the requester VPC"
+  type        = string
+}
+
+variable "peer_vpc_id" {
+  description = "ID of the accepter VPC (e.g., default VPC with Aurora)"
+  type        = string
+}
+
+variable "peer_vpc_cidr" {
+  description = "CIDR block of the accepter VPC"
+  type        = string
+}
+
+variable "peering_name" {
+  description = "Name tag for the VPC peering connection"
+  type        = string
+}
+
+variable "auto_accept" {
+  description = "Automatically accept the peering connection (only works for same-account peering)"
+  type        = bool
+  default     = true
+}
+
+variable "requester_route_table_ids" {
+  description = "List of route table IDs in the requester VPC to add routes to"
+  type        = list(string)
+}
+
+variable "accepter_route_table_ids" {
+  description = "List of route table IDs in the accepter VPC to add routes to"
+  type        = list(string)
+}
+
+variable "common_tags" {
+  description = "Common tags to apply to all resources"
+  type        = map(string)
+  default     = {}
+}

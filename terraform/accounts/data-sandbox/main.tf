@@ -47,6 +47,46 @@ module "estuary_vpc" {
 }
 
 # ==============================================================================
+# VPC PEERING - Estuary to Default VPC
+# ==============================================================================
+# VPC Peering connection to enable Estuary data plane access to Aurora PostgreSQL
+# in the default VPC (172.31.0.0/16)
+
+module "estuary_to_default_vpc_peering" {
+  source = "../../modules/vpc-peering"
+
+  # Estuary VPC (requester)
+  vpc_id   = module.estuary_vpc.vpc_id
+  vpc_cidr = "10.0.0.0/16"
+
+  # Default VPC (accepter) - where Aurora PostgreSQL lives
+  peer_vpc_id   = data.aws_vpc.default.id
+  peer_vpc_cidr = data.aws_vpc.default.cidr_block
+
+  peering_name = "estuary-to-default-vpc"
+  auto_accept  = true  # Both VPCs are in the same account
+
+  # Route table IDs from Estuary VPC (using module outputs)
+  # Include both private AND public route tables to ensure all subnets can reach PostgreSQL
+  requester_route_table_ids = concat(
+    module.estuary_vpc.private_route_table_ids,
+    [module.estuary_vpc.public_route_table_id]
+  )
+
+  # Route table IDs from Default VPC
+  accepter_route_table_ids = data.aws_route_tables.default_vpc.ids
+
+  common_tags = merge(var.common_tags, {
+    Purpose = "estuary-aurora-connectivity"
+  })
+
+  depends_on = [
+    module.estuary_vpc,
+    data.aws_route_tables.default_vpc
+  ]
+}
+
+# ==============================================================================
 # EC2 INSTANCE - Chimera Database Testing
 # ==============================================================================
 

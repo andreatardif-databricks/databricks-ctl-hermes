@@ -50,9 +50,9 @@ output "private_route_table_ids" {
   value       = aws_route_table.private[*].id
 }
 
-output "public_route_table_ids" {
-  description = "IDs of the public route tables"
-  value       = aws_route_table.public[*].id
+output "public_route_table_id" {
+  description = "ID of the public route table"
+  value       = aws_route_table.public.id
 }
 
 # Information to provide to Estuary

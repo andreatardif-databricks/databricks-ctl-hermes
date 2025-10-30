@@ -1,0 +1,47 @@
+# terraform/modules/vpc-peering/main.tf
+# VPC Peering module for connecting Estuary VPC to other VPCs
+
+resource "aws_vpc_peering_connection" "this" {
+  vpc_id      = var.vpc_id
+  peer_vpc_id = var.peer_vpc_id
+  auto_accept = var.auto_accept
+
+  tags = merge(var.common_tags, {
+    Name = var.peering_name
+  })
+}
+
+# Accept the peering connection if auto_accept is true
+resource "aws_vpc_peering_connection_accepter" "this" {
+  count = var.auto_accept ? 1 : 0
+
+  vpc_peering_connection_id = aws_vpc_peering_connection.this.id
+  auto_accept               = true
+
+  tags = merge(var.common_tags, {
+    Name = "${var.peering_name}-accepter"
+  })
+}
+
+# Add routes to the requester VPC route tables
+resource "aws_route" "requester" {
+  count = length(var.requester_route_table_ids)
+
+  route_table_id            = var.requester_route_table_ids[count.index]
+  destination_cidr_block    = var.peer_vpc_cidr
+  vpc_peering_connection_id = aws_vpc_peering_connection.this.id
+}
+
+# Add routes to the accepter VPC route tables
+resource "aws_route" "accepter" {
+  count = length(var.accepter_route_table_ids)
+
+  route_table_id            = var.accepter_route_table_ids[count.index]
+  destination_cidr_block    = var.vpc_cidr
+  vpc_peering_connection_id = aws_vpc_peering_connection.this.id
+
+  depends_on = [
+    aws_vpc_peering_connection.this,
+    aws_vpc_peering_connection_accepter.this
+  ]
+}
