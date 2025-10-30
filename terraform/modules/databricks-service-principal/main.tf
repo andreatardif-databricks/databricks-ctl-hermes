@@ -61,21 +61,6 @@ resource "databricks_obo_token" "this" {
   ]
 }
 
-# Optional workspace permissions
-resource "databricks_permissions" "workspace_access" {
-  count = var.workspace_access != null ? 1 : 0
-
-  authorization = "workspace"
-
-  dynamic "access_control" {
-    for_each = var.workspace_access
-    content {
-      service_principal_name = databricks_service_principal.this.application_id
-      permission_level       = access_control.value
-    }
-  }
-}
-
 resource "databricks_access_control_rule_set" "service_principal_rule_set" {
   count = length(local.all_access_control_rules) > 0 ? 1 : 0
   name  = "accounts/${var.databricks_account_id}/servicePrincipals/${databricks_service_principal.this.application_id}/ruleSets/default"
