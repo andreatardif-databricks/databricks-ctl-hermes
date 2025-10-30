@@ -51,7 +51,7 @@ variable "workspace_access" {
 variable "databricks_account_id" {
   description = "Databricks account ID"
   type        = string
-  default     = null
+  default     = "2d75495c-f726-4a26-92a0-4d969b1874be"
 }
 
 variable "databricks_access_control_rule_set" {
@@ -66,5 +66,5 @@ variable "databricks_access_control_rule_set" {
 variable "grant_current_user_user_role" {
   description = "Whether to grant the current user 'servicePrincipal.user' role on the service principal"
   type        = bool
-  default     = false
+  default     = true
 }
