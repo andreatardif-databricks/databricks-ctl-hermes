@@ -47,3 +47,24 @@ variable "workspace_access" {
   type        = list(string)
   default     = null
 }
+
+variable "databricks_account_id" {
+  description = "Databricks account ID"
+  type        = string
+  default     = null
+}
+
+variable "databricks_access_control_rule_set" {
+  description = "List of access control rules for the service principal"
+  type = list(object({
+    permission = string
+    principals = list(string)
+  }))
+  default = []
+}
+
+variable "grant_current_user_user_role" {
+  description = "Whether to grant the current user 'servicePrincipal.user' role on the service principal"
+  type        = bool
+  default     = false
+}
