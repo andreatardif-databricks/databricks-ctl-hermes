@@ -171,3 +171,74 @@ output "vpc_peering_info" {
     default_vpc_cidr      = data.aws_vpc.default.cidr_block
   }
 }
+
+# ==============================================================================
+# CHIMERA ACCESS TESTING EC2 OUTPUTS
+# ==============================================================================
+
+output "chimera_access_test_instance_id" {
+  description = "Instance ID of the Chimera access testing EC2"
+  value       = aws_instance.chimera_access_test.id
+}
+
+output "chimera_access_test_private_ip" {
+  description = "Private IP address of the Chimera access testing EC2"
+  value       = aws_instance.chimera_access_test.private_ip
+}
+
+output "chimera_access_test_connection_info" {
+  description = "Connection instructions for Chimera access testing EC2"
+  value = <<-EOT
+
+  ================================================
+  Chimera Access Testing EC2 Instance
+  ================================================
+
+  Instance ID: ${aws_instance.chimera_access_test.id}
+  Private IP: ${aws_instance.chimera_access_test.private_ip}
+  AMI: Amazon Linux 2 (SSM-compatible)
+
+  HOW TO CONNECT:
+  ---------------
+  Use AWS Systems Manager Session Manager (no SSH key needed):
+
+    aws ssm start-session --target ${aws_instance.chimera_access_test.id}
+
+  Or use the AWS Console:
+  1. Go to EC2 > Instances
+  2. Select instance: ${aws_instance.chimera_access_test.id}
+  3. Click "Connect" > "Session Manager" > "Connect"
+
+  ONCE CONNECTED:
+  ---------------
+  1. Switch to ec2-user:
+     sudo su - ec2-user
+
+  2. Read the README:
+     cat ~/README.txt
+
+  3. Run the connection test:
+     ./test-chimera-connection.sh
+
+  This will test:
+  - Network connectivity to Chimera DB via TGW
+  - DNS resolution
+  - IAM role assumption
+  - RDS authentication token generation
+  - Database connection
+
+  DATABASE DETAILS:
+  -----------------
+  Endpoint: ${var.chimera_db_endpoint}
+  Database: ${var.chimera_database_name}
+  User: ${var.chimera_database_user}
+
+  CLEANUP:
+  --------
+  To remove this testing infrastructure when done:
+  1. Delete/comment out chimera_access_testing.tf
+  2. Remove these outputs from outputs.tf
+  3. Run: terraform plan && terraform apply
+
+  EOT
+}
