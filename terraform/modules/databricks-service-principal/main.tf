@@ -15,9 +15,8 @@ terraform {
 
 # Service Principal
 resource "databricks_service_principal" "this" {
-  application_id = var.application_id
-  display_name   = var.display_name
-  active         = true
+  display_name = var.display_name
+  active       = true
 }
 
 # Add Service Principal to can-use-pat group (required for OBO tokens)

@@ -32,9 +32,9 @@ variable "obo_token_comment" {
 }
 
 variable "obo_token_lifetime_seconds" {
-  description = "Lifetime of the OBO token in seconds. 0 means no expiration."
+  description = "Lifetime of the OBO token in seconds. 0 means no expiration. Default is 1 year (31536000 seconds)."
   type        = number
-  default     = 0
+  default     = 31536000
 
   validation {
     condition     = var.obo_token_lifetime_seconds >= 0
