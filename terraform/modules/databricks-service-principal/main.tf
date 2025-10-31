@@ -19,7 +19,7 @@ resource "databricks_service_principal" "this" {
   allow_cluster_create = var.allow_cluster_create
   active               = true
 }
-t
+
 # Add Service Principal to can-use-pat group (required for OBO tokens)
 resource "databricks_group_member" "pat_group" {
   count = var.add_to_pat_group ? 1 : 0
