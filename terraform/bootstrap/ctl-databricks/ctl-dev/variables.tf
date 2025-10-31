@@ -26,9 +26,3 @@ variable "common_tags" {
     ManagedBy = "terraform"
   }
 }
-
-variable "project_name" {
-  description = "Name of the project"
-  type        = string
-  default     = "hermes"
-}
