@@ -1,8 +1,8 @@
 # ==============================================================================
-# CTL-DEV GITHUB ACTIONS SERVICE PRINCIPAL
+# CTL-EXTERNAL-CONTRACTORS GITHUB ACTIONS SERVICE PRINCIPAL
 # ==============================================================================
 # Creates a Databricks Service Principal with OBO token for GitHub Actions
-# in the ctl-dev workspace
+# in the ctl-external-contractors workspace
 
 module "github_actions_service_principal" {
   source = "../../../modules/databricks-service-principal"
