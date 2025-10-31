@@ -9,7 +9,6 @@ locals {
   common_tags = merge(var.common_tags, {
     Environment = var.workspace_id
     Workspace   = var.workspace_id
-    Project     = var.project_name
     ManagedBy   = "terraform"
     Module      = "github-actions-service-principal"
     Purpose     = "github-actions-deployment"

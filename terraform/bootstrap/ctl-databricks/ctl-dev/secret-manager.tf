@@ -10,7 +10,7 @@ module "databricks_credentials_secret" {
   secret_description = "Databricks credentials for GitHub Actions in ${var.workspace_id}"
   
   secret_value = jsonencode({
-    host                 = local.databricks_host
+    host                 = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).workspace_host
     token                = module.github_actions_service_principal.obo_token
     service_principal_id = module.github_actions_service_principal.service_principal_id
     application_id       = module.github_actions_service_principal.application_id
@@ -24,4 +24,5 @@ module "databricks_credentials_secret" {
 
   purpose_tag = "github-actions-databricks-credentials"
   common_tags = local.common_tags
+  depends_on = [module.github_actions_service_principal]
 }
