@@ -23,8 +23,6 @@ targets:
     default: true
     workspace:
       host: https://dbc-e9387fef-8cf9.cloud.databricks.com
-    run_as:
-      service_principal_name: 17714462-485b-4ae3-95ee-b4655392d907
 
     presets:
       # Set dynamic_version: true on all artifacts of type "whl".
