@@ -4,6 +4,6 @@ terraform {
     key            = "bootstrap/ctl-dev-github-actions/service-principal/terraform.tfstate"
     region         = "us-east-1"
     encrypt        = true
-    dynamodb_table = "hermes-ctl-databricks-terraform-locks"
+    dynamodb_table = "terraform-lock-table" # Use pre-existing lock table (Same as Wakanda)
   }
 }
