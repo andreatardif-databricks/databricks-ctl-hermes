@@ -13,4 +13,7 @@ locals {
     Module      = "github-actions-service-principal"
     Purpose     = "github-actions-deployment"
   })
+
+  databricks_host  = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).workspace_host
+  databricks_token = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).workspace_token
 }
