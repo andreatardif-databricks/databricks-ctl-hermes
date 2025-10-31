@@ -10,9 +10,4 @@ data "aws_secretsmanager_secret_version" "databricks_config" {
   secret_id = data.aws_secretsmanager_secret.databricks_config.id
 }
 
-# Local variables to parse the secret JSON
-locals {
-  databricks_credentials = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string)
-  databricks_host        = local.databricks_credentials.workspace_host
-  databricks_token       = local.databricks_credentials.workspace_token
-}
+

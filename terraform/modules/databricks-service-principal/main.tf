@@ -15,11 +15,11 @@ terraform {
 
 # Service Principal
 resource "databricks_service_principal" "this" {
-  application_id = var.application_id
-  display_name   = var.display_name
-  active         = true
+  display_name         = "${var.workspace_name}-${var.region}-${var.service_display_name}"
+  allow_cluster_create = var.allow_cluster_create
+  active               = true
 }
-
+t
 # Add Service Principal to can-use-pat group (required for OBO tokens)
 resource "databricks_group_member" "pat_group" {
   count = var.add_to_pat_group ? 1 : 0
@@ -28,9 +28,9 @@ resource "databricks_group_member" "pat_group" {
   member_id = databricks_service_principal.this.id
 }
 
-# Get the can-use-pat group
+# Get the can-use-pat group (workspace-specific)
 data "databricks_group" "pat" {
-  display_name = "can-use-pat"
+  display_name = "${var.workspace_name}-${var.region}-can-use-pat"
 }
 
 data "databricks_current_user" "me" {}
@@ -59,21 +59,6 @@ resource "databricks_obo_token" "this" {
   depends_on = [
     databricks_group_member.pat_group
   ]
-}
-
-# Optional workspace permissions
-resource "databricks_permissions" "workspace_access" {
-  count = var.workspace_access != null ? 1 : 0
-
-  authorization = "workspace"
-
-  dynamic "access_control" {
-    for_each = var.workspace_access
-    content {
-      service_principal_name = databricks_service_principal.this.application_id
-      permission_level       = access_control.value
-    }
-  }
 }
 
 resource "databricks_access_control_rule_set" "service_principal_rule_set" {

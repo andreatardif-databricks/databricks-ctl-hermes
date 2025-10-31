@@ -1,6 +1,6 @@
 # Databricks Provider Configuration
 # Credentials are automatically read from AWS Secrets Manager (secrets.tf)
 provider "databricks" {
-  host  = local.databricks_host
-  token = local.databricks_token
+  host  = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).workspace_host
+  token = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).workspace_token
 }

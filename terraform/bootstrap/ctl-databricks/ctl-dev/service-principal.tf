@@ -7,9 +7,11 @@
 module "github_actions_service_principal" {
   source = "../../../modules/databricks-service-principal"
 
-  display_name               = local.name_prefix
+  service_display_name       = var.service_display_name
+  workspace_name             = var.workspace_id
+  region                     = local.region
   add_to_pat_group           = true
   create_obo_token           = true
   obo_token_comment          = "GitHub Actions deployment token for ${var.workspace_id}"
-  obo_token_lifetime_seconds = 0 # No expiration
+
 }

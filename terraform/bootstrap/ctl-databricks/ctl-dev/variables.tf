@@ -2,10 +2,10 @@
 # CTL-DEV GITHUB ACTIONS VARIABLES
 # ==============================================================================
 
-variable "project_name" {
-  description = "Name of the project"
+variable "service_display_name" {
+  description = "Display name for the Databricks Service Principal"
   type        = string
-  default     = "hermes"
+  default     = "github-actions"
 }
 
 variable "workspace_id" {
@@ -22,7 +22,7 @@ variable "common_tags" {
   description = "Common tags to apply to all resources"
   type        = map(string)
   default = {
-    Project   = "hermes"
+    ServiceDisplayName = "github-actions"
     ManagedBy = "terraform"
   }
 }

@@ -8,8 +8,8 @@ variable "application_id" {
   default     = null
 }
 
-variable "display_name" {
-  description = "Display name for the service principal"
+variable "service_display_name" {
+  description = "Service display name for the service principal."
   type        = string
 }
 
@@ -32,9 +32,9 @@ variable "obo_token_comment" {
 }
 
 variable "obo_token_lifetime_seconds" {
-  description = "Lifetime of the OBO token in seconds. 0 means no expiration."
+  description = "Lifetime of the OBO token in seconds. 0 means no expiration. Default is 1 year (31536000 seconds)."
   type        = number
-  default     = 0
+  default     = 31536000
 
   validation {
     condition     = var.obo_token_lifetime_seconds >= 0
@@ -65,6 +65,22 @@ variable "databricks_access_control_rule_set" {
 
 variable "grant_current_user_user_role" {
   description = "Whether to grant the current user 'servicePrincipal.user' role on the service principal"
+  type        = bool
+  default     = true
+}
+
+variable "workspace_name" {
+  description = "Workspace name for can-use-pat group lookup."
+  type        = string
+}
+
+variable "region" {
+  description = "Region for workspace/service principal naming."
+  type        = string
+}
+
+variable "allow_cluster_create" {
+  description = "Whether to allow unrestricted cluster creation for the service principal."
   type        = bool
   default     = true
 }
