@@ -1,4 +1,4 @@
-service_display_name = "hermes-test3"
+service_display_name = "hermes"
 workspace_name       = "ctl-dev"
 region               = "us-east-1"
 add_to_pat_group     = true
