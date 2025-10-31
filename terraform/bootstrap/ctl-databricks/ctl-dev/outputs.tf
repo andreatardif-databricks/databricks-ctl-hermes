@@ -52,12 +52,12 @@ output "github_actions_setup" {
     # AWS Secrets Manager
     aws_secret_name = module.databricks_credentials_secret.secret_name
     aws_secret_arn  = module.databricks_credentials_secret.secret_arn
-    aws_region      = data.aws_region.current.name
+    aws_region      = local.region
     
     # GitHub Environment Variables (to be configured)
     github_env_vars = {
       DATABRICKS_SECRET_NAME = module.databricks_credentials_secret.secret_name
-      AWS_REGION             = data.aws_region.current.name
+      AWS_REGION             = local.region
     }
   }
   sensitive = true

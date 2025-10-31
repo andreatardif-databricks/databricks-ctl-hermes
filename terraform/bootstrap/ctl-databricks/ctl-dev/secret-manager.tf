@@ -7,10 +7,10 @@ module "databricks_credentials_secret" {
   source = "../../../modules/aws-secret-manager"
 
   secret_name        = "${local.workspace_id}-${local.region}/${local.name_prefix}/credentials"
-  secret_description = "Databricks credentials for GitHub Actions in ${var.workspace_id}"
+  secret_description = "Databricks credentials for GitHub Actions in ${local.workspace_id}"
   
   secret_value = jsonencode({
-    host                 = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).workspace_host
+    host                 = local.databricks_host
     token                = module.github_actions_service_principal.obo_token
     service_principal_id = module.github_actions_service_principal.service_principal_id
     application_id       = module.github_actions_service_principal.application_id
