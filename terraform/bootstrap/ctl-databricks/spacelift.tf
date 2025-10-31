@@ -91,6 +91,14 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "iam:TagPolicy",
           "iam:UntagPolicy",
           "iam:ListInstanceProfilesForRole",
+          # Instance Profile permissions (required for Databricks clusters)
+          "iam:CreateInstanceProfile",
+          "iam:DeleteInstanceProfile",
+          "iam:AddRoleToInstanceProfile",
+          "iam:RemoveRoleFromInstanceProfile",
+          "iam:GetInstanceProfile",
+          "iam:TagInstanceProfile",
+          "iam:UntagInstanceProfile",
           # OIDC Provider permissions
           "iam:CreateOpenIDConnectProvider",
           "iam:DeleteOpenIDConnectProvider",
@@ -99,6 +107,21 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "iam:TagOpenIDConnectProvider",
           "iam:UntagOpenIDConnectProvider",
           "iam:UpdateOpenIDConnectProviderThumbprint",
+          # KMS permissions (for encryption)
+          "kms:CreateKey",
+          "kms:CreateAlias",
+          "kms:DeleteAlias",
+          "kms:DescribeKey",
+          "kms:GetKeyPolicy",
+          "kms:PutKeyPolicy",
+          "kms:ListAliases",
+          "kms:EnableKeyRotation",
+          "kms:DisableKey",
+          "kms:ScheduleKeyDeletion",
+          "kms:TagResource",
+          "kms:UntagResource",
+          "kms:ListKeys",
+          "kms:ListResourceTags",
           # CloudWatch Logs
           "logs:*",
           # Application Load Balancer
