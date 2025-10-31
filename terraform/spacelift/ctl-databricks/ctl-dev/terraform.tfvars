@@ -8,7 +8,7 @@ repository   = "hermes"
 branch       = "main"
 project_root = "terraform/accounts/ctl-databricks/ctl-dev"
 
-autodeploy        = false # Set to true to enable auto-deployment
+autodeploy        = true # Set to false to disable auto-deployment
 terraform_version = "1.10.6"
 
 labels = ["hermes", "ctl-databricks", "ctl-dev", "github"]
