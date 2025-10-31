@@ -7,8 +7,10 @@
 module "github_actions_service_principal" {
   source = "../../../modules/databricks-service-principal"
 
-  display_name      = "ctl-dev-us-east-1-hermes"
-  add_to_pat_group  = true
-  create_obo_token  = true
-  obo_token_comment = "GitHub Actions deployment token for ctl-dev"
+  service_display_name = "hermes"
+  workspace_name       = "ctl-dev"
+  region               = "us-east-1"
+  add_to_pat_group     = true
+  create_obo_token     = true
+  obo_token_comment    = "GitHub Actions deployment token for ctl-dev"
 }

@@ -8,8 +8,8 @@ variable "application_id" {
   default     = null
 }
 
-variable "display_name" {
-  description = "Display name for the service principal"
+variable "service_display_name" {
+  description = "Service display name for the service principal."
   type        = string
 }
 
@@ -67,4 +67,14 @@ variable "grant_current_user_user_role" {
   description = "Whether to grant the current user 'servicePrincipal.user' role on the service principal"
   type        = bool
   default     = true
+}
+
+variable "workspace_name" {
+  description = "Workspace name for can-use-pat group lookup."
+  type        = string
+}
+
+variable "region" {
+  description = "Region for workspace/service principal naming."
+  type        = string
 }

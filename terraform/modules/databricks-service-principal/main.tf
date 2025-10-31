@@ -15,7 +15,7 @@ terraform {
 
 # Service Principal
 resource "databricks_service_principal" "this" {
-  display_name = var.display_name
+  display_name = "${var.workspace_name}-${var.region}-${var.service_display_name}"
   active       = true
 }
 
@@ -27,9 +27,9 @@ resource "databricks_group_member" "pat_group" {
   member_id = databricks_service_principal.this.id
 }
 
-# Get the can-use-pat group
+# Get the can-use-pat group (workspace-specific)
 data "databricks_group" "pat" {
-  display_name = "can-use-pat"
+  display_name = "${var.workspace_name}-${var.region}-can-use-pat"
 }
 
 data "databricks_current_user" "me" {}

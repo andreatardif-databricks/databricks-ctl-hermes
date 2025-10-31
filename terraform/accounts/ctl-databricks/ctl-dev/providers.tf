@@ -1,6 +1,6 @@
 provider "databricks" {
   host = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).workspace_host
-  token = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).account_token
+  token = jsondecode(data.aws_secretsmanager_secret_version.databricks_config.secret_string).workspace_token
 }
 
 provider "aws" {
