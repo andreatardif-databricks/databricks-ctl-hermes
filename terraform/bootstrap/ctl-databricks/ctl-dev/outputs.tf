@@ -60,5 +60,5 @@ output "github_actions_setup" {
       AWS_REGION             = data.aws_region.current.name
     }
   }
-  sensitive = false
+  sensitive = true
 }
