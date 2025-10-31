@@ -15,10 +15,11 @@ terraform {
 
 # Service Principal
 resource "databricks_service_principal" "this" {
-  display_name = "${var.workspace_name}-${var.region}-${var.service_display_name}"
-  active       = true
+  display_name         = "${var.workspace_name}-${var.region}-${var.service_display_name}"
+  allow_cluster_create = var.allow_cluster_create
+  active               = true
 }
-
+t
 # Add Service Principal to can-use-pat group (required for OBO tokens)
 resource "databricks_group_member" "pat_group" {
   count = var.add_to_pat_group ? 1 : 0

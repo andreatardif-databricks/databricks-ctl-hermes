@@ -78,3 +78,9 @@ variable "region" {
   description = "Region for workspace/service principal naming."
   type        = string
 }
+
+variable "allow_cluster_create" {
+  description = "Whether to allow unrestricted cluster creation for the service principal."
+  type        = bool
+  default     = true
+}
