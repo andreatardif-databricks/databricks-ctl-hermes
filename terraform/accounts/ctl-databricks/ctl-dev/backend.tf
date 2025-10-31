@@ -3,7 +3,7 @@
 # Spacelift uses the deployment role, local users use their SSO credentials
 terraform {
   backend "s3" {
-    bucket  = "hermes-data-sandbox-terraform-state"
+    bucket  = "hermes-ctl-databricks-terraform-state"
     key     = "accounts/ctl-databricks/ctl-dev/terraform.tfstate"
     region  = "us-east-1"
     encrypt = true
