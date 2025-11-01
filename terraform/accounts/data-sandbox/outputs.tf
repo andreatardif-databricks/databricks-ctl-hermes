@@ -22,11 +22,11 @@ output "chimera_db_access_role_name" {
 output "chimera_connection_info" {
   description = "Information needed to connect to chimera database"
   value = {
-    role_arn           = module.chimera_iam.chimera_db_access_role_arn
-    external_id        = var.chimera_external_id
-    database_endpoint  = var.chimera_db_endpoint
-    database_name      = var.chimera_database_name
-    database_user      = var.chimera_database_user
+    role_arn          = module.chimera_iam.chimera_db_access_role_arn
+    external_id       = var.chimera_external_id
+    database_endpoint = var.chimera_db_endpoint
+    database_name     = var.chimera_database_name
+    database_user     = var.chimera_database_user
   }
   sensitive = true
 }
@@ -37,7 +37,7 @@ output "chimera_connection_info" {
 
 output "chimera_usage_guide" {
   description = "Instructions for using the chimera cross-account access"
-  value = <<-EOT
+  value       = <<-EOT
 To use this infrastructure for chimera database access:
 
 1. Assume the IAM role:
@@ -63,7 +63,7 @@ output "operations_reference" {
 
 output "estuary_setup_info" {
   description = "Information needed by Estuary for setup"
-  value = module.estuary_vpc.estuary_setup_info
+  value       = module.estuary_vpc.estuary_setup_info
 }
 
 output "estuary_cross_account_vpc_endpoint_role_arn" {
@@ -123,26 +123,26 @@ output "estuary_complete_integration_info" {
   description = "Complete Estuary integration information including VPC and data storage"
   value = {
     # VPC Information (from vpc module)
-    vpc_info                  = module.estuary_vpc.estuary_setup_info
-    cross_account_role_arn    = module.estuary_iam.estuary_cross_account_role_arn
-    
+    vpc_info               = module.estuary_vpc.estuary_setup_info
+    cross_account_role_arn = module.estuary_iam.estuary_cross_account_role_arn
+
     # Data Storage Information (from storage module)
-    data_bucket_name          = module.estuary_storage.bucket_name
-    data_bucket_arn          = module.estuary_storage.bucket_arn
-    
+    data_bucket_name = module.estuary_storage.bucket_name
+    data_bucket_arn  = module.estuary_storage.bucket_arn
+
     # OIDC Federation Information (from oidc module)
-    oidc_provider_arn        = module.estuary_oidc.provider_arn
-    oidc_provider_url        = module.estuary_oidc.provider_url
-    
+    oidc_provider_arn = module.estuary_oidc.provider_arn
+    oidc_provider_url = module.estuary_oidc.provider_url
+
     # Web Identity Role (from iam module)
-    web_identity_role_arn    = module.estuary_iam.estuary_web_identity_role_arn
-    
+    web_identity_role_arn = module.estuary_iam.estuary_web_identity_role_arn
+
     # Configuration Details
-    data_plane_user_arn      = var.estuary_data_plane_user_arn
-    flow_user_arn           = var.estuary_flow_user_arn
-    external_id             = var.estuary_external_id
-    region                  = data.aws_region.current.name
-    account_id              = data.aws_caller_identity.current.account_id
+    data_plane_user_arn = var.estuary_data_plane_user_arn
+    flow_user_arn       = var.estuary_flow_user_arn
+    external_id         = var.estuary_external_id
+    region              = data.aws_region.current.name
+    account_id          = data.aws_caller_identity.current.account_id
   }
 }
 
@@ -188,7 +188,7 @@ output "chimera_access_test_private_ip" {
 
 output "chimera_access_test_connection_info" {
   description = "Connection instructions for Chimera access testing EC2"
-  value = <<-EOT
+  value       = <<-EOT
 
   ================================================
   Chimera Access Testing EC2 Instance
