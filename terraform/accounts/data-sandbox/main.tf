@@ -1,3 +1,26 @@
+# ============================================================================== 
+# VPC PEERING - Redpanda Broker to ctl-external-contractors
+# ============================================================================== 
+
+module "redpanda_broker_to_ctl_external_contractors_peering" {
+  source = "../../modules/vpc-peering"
+
+  vpc_id        = "vpc-0f68c1756b53af891"
+  vpc_cidr      = "10.1.0.0/16"
+  peer_vpc_id   = "vpc-0d1b9fee013781f94"
+  peer_vpc_cidr = "10.191.0.0/16"
+  peering_name  = "redpanda-broker-to-ctl-external-contractors"
+  auto_accept   = false
+  requester_route_table_ids = [
+    "rtb-06241cf1c275edc5b"
+    # Add more if Redpanda brokers are in other subnets/route tables
+  ]
+  accepter_route_table_ids  = []
+  common_tags = {
+    Project = "redpanda-broker-peering"
+    Environment = "data-sandbox"
+  }
+}
 # Chimera Cross-Account Database Access Infrastructure
 # This configuration sets up the necessary IAM infrastructure for secure
 # cross-account access to the Chimera database from the data-sandbox account.
