@@ -20,6 +20,18 @@ variable "peer_vpc_cidr" {
   type        = string
 }
 
+variable "peer_owner_id" {
+  description = "AWS account ID of the peer VPC owner (for cross-account peering). If not specified, assumes same account."
+  type        = string
+  default     = null
+}
+
+variable "peer_region" {
+  description = "Region of the peer VPC (for cross-region peering). If not specified, assumes same region."
+  type        = string
+  default     = null
+}
+
 variable "peering_name" {
   description = "Name tag for the VPC peering connection"
   type        = string
