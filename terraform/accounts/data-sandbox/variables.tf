@@ -26,9 +26,9 @@ variable "common_tags" {
   description = "Common tags for all resources"
   type        = map(string)
   default = {
-    Owner       = "data-eng-team"
-    Purpose     = "hermes-data-sandbox"
-    CostCenter  = "engineering"
+    Owner      = "data-eng-team"
+    Purpose    = "hermes-data-sandbox"
+    CostCenter = "engineering"
   }
 }
 
@@ -39,7 +39,7 @@ variable "common_tags" {
 variable "chimera_account_id" {
   description = "AWS Account ID where the chimera database resides"
   type        = string
-  default     = "" 
+  default     = ""
 }
 
 variable "chimera_environment" {
@@ -127,13 +127,13 @@ variable "estuary_oidc_subject_condition" {
 variable "jmeter_vpc_id" {
   description = "VPC ID where JMeter EC2 instance will be created"
   type        = string
-  default     = "vpc-0fce19f1498175ae7"  # Default VPC in data-sandbox
+  default     = "vpc-0fce19f1498175ae7" # Default VPC in data-sandbox
 }
 
 variable "jmeter_subnet_id" {
   description = "Subnet ID where JMeter EC2 instance will be created (public subnet)"
   type        = string
-  default     = "subnet-0a200eb7006fa08c4"  # us-east-1a public subnet
+  default     = "subnet-0a200eb7006fa08c4" # us-east-1a public subnet
 }
 
 variable "jmeter_instance_type" {
@@ -151,7 +151,7 @@ variable "jmeter_key_name" {
 variable "jmeter_allowed_ssh_cidr_blocks" {
   description = "CIDR blocks allowed to SSH into JMeter instance"
   type        = list(string)
-  default     = ["0.0.0.0/0"]  # WARNING: Restrict this to your IP in production
+  default     = ["0.0.0.0/0"] # WARNING: Restrict this to your IP in production
 }
 
 # Aurora RDS Configuration

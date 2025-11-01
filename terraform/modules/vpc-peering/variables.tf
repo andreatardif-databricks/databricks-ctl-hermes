@@ -46,3 +46,17 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "security_group_rules" {
+  description = "List of security group rules to create for the peering connection"
+  type = list(object({
+    security_group_id = string
+    type              = string # "ingress" or "egress"
+    from_port         = number
+    to_port           = number
+    protocol          = string
+    cidr_blocks       = list(string)
+    description       = string
+  }))
+  default = []
+}

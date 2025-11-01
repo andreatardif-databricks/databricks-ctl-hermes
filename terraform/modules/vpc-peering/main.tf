@@ -45,3 +45,16 @@ resource "aws_route" "accepter" {
     aws_vpc_peering_connection_accepter.this
   ]
 }
+
+# Security group rules for the peering connection
+resource "aws_security_group_rule" "this" {
+  count = length(var.security_group_rules)
+
+  type              = var.security_group_rules[count.index].type
+  from_port         = var.security_group_rules[count.index].from_port
+  to_port           = var.security_group_rules[count.index].to_port
+  protocol          = var.security_group_rules[count.index].protocol
+  security_group_id = var.security_group_rules[count.index].security_group_id
+  cidr_blocks       = var.security_group_rules[count.index].cidr_blocks
+  description       = var.security_group_rules[count.index].description
+}
