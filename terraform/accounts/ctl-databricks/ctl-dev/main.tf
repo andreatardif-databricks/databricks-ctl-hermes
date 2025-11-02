@@ -1,7 +1,7 @@
 # ==============================================================================
-# CTL-DEV GITHUB ACTIONS SERVICE PRINCIPAL
+# CTL-DEV DEVELOPMENT SERVICE PRINCIPAL
 # ==============================================================================
-# Creates a Databricks Service Principal with OBO token for GitHub Actions
+# Creates a Databricks Service Principal with OBO token for DEVELOPMENT
 # in the ctl-dev workspace
 
 module "github_actions_service_principal" {
