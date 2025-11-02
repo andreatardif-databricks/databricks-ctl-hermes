@@ -72,3 +72,9 @@ variable "security_group_rules" {
   }))
   default = []
 }
+
+variable "requester_allow_remote_dns_resolution" {
+  description = "Whether to enable allow_remote_vpc_dns_resolution on the requester side"
+  type        = bool
+  default     = false
+}
