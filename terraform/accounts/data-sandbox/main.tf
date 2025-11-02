@@ -18,7 +18,13 @@ module "redpanda_broker_to_ctl_external_contractors_peering" {
     "rtb-0d0c6630c752605f0",
     "rtb-0c6424ca9fd144fa6",
     "rtb-0daa038841b0fab42",
-    "rtb-0e0357c56f0bca15b"
+    "rtb-0e0357c56f0bca15b",
+    "rtb-0a86cbafe087f12bf",
+    "rtb-0631a2e7eef742448",
+    "rtb-0200ce3c21b44ecdf",
+    "rtb-0bf2f6dab4b350d54",
+    "rtb-0c002019274b7565b",
+    "rtb-0345d9058d9faba28"
   ]
   accepter_route_table_ids = []
 
