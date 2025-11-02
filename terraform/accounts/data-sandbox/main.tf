@@ -199,6 +199,10 @@ module "chimera_transit_gateway" {
   # Existing Transit Gateway (owned by shared-infra account)
   transit_gateway_id = "tgw-0249a7fee2d516c33"
 
+  # Transit Gateway Route Table (managed by shared-infra account)
+  # This route table contains routes to all VPCs connected to the TGW
+  transit_gateway_route_table_id = "tgw-rtb-07f15d0492a010114"
+
   # VPC Configuration
   vpc_id          = module.estuary_vpc.vpc_id
   subnet_ids      = module.estuary_vpc.private_subnet_ids
