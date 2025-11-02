@@ -48,6 +48,16 @@ resource "aws_route" "accepter" {
   ]
 }
 
+resource "aws_vpc_peering_connection_options" "requester" {
+  count = var.requester_allow_remote_dns_resolution ? 1 : 0
+
+  vpc_peering_connection_id = aws_vpc_peering_connection.this.id
+
+  requester {
+    allow_remote_vpc_dns_resolution = true
+  }
+}
+
 # Security group rules for the peering connection
 resource "aws_security_group_rule" "this" {
   count = length(var.security_group_rules)

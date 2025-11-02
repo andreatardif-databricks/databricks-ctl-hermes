@@ -7,17 +7,24 @@ module "redpanda_broker_to_ctl_external_contractors_peering" {
 
   vpc_id        = "vpc-0f68c1756b53af891"
   vpc_cidr      = "10.1.0.0/16"
-  peer_vpc_id   = "vpc-0d1b9fee013781f94"
-  peer_vpc_cidr = "10.191.0.0/16"
+  peer_vpc_id   = "vpc-0631ee24c3fd2d14a"
+  peer_vpc_cidr = "10.201.0.0/16"
   peer_owner_id = "135624721198" # ctl-databricks account for cross-account peering
   peering_name  = "redpanda-broker-to-ctl-external-contractors"
   auto_accept   = false
+  requester_allow_remote_dns_resolution = true
   requester_route_table_ids = [
     "rtb-06241cf1c275edc5b",
     "rtb-0d0c6630c752605f0",
     "rtb-0c6424ca9fd144fa6",
     "rtb-0daa038841b0fab42",
-    "rtb-0e0357c56f0bca15b"
+    "rtb-0e0357c56f0bca15b",
+    "rtb-0a86cbafe087f12bf",
+    "rtb-0631a2e7eef742448",
+    "rtb-0200ce3c21b44ecdf",
+    "rtb-0bf2f6dab4b350d54",
+    "rtb-0c002019274b7565b",
+    "rtb-0345d9058d9faba28"
   ]
   accepter_route_table_ids = []
 
@@ -29,7 +36,7 @@ module "redpanda_broker_to_ctl_external_contractors_peering" {
       from_port         = 9092
       to_port           = 9092
       protocol          = "tcp"
-      cidr_blocks       = ["10.191.0.0/16"]
+      cidr_blocks       = ["10.201.0.0/16"]
       description       = "Allow ctl-external-contractors to Redpanda broker on port 9092"
     },
     {
@@ -38,7 +45,7 @@ module "redpanda_broker_to_ctl_external_contractors_peering" {
       from_port         = 8082
       to_port           = 8082
       protocol          = "tcp"
-      cidr_blocks       = ["10.191.0.0/16"]
+      cidr_blocks       = ["10.201.0.0/16"]
       description       = "Allow ctl-external-contractors to Redpanda broker on port 8082"
     }
   ]
