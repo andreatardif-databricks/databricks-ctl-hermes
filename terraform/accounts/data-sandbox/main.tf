@@ -12,7 +12,9 @@ module "redpanda_broker_to_ctl_external_contractors_peering" {
   peer_owner_id = "135624721198" # ctl-databricks account for cross-account peering
   peering_name  = "redpanda-broker-to-ctl-external-contractors"
   auto_accept   = false
-  requester_allow_remote_dns_resolution = true
+  # Note: DNS resolution options must be set manually after peering is accepted
+  # for cross-account peering (auto_accept = false)
+  requester_allow_remote_dns_resolution = false
   requester_route_table_ids = [
     "rtb-06241cf1c275edc5b",
     "rtb-0d0c6630c752605f0",
