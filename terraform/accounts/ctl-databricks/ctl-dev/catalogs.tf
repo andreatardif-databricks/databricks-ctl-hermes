@@ -42,27 +42,24 @@ module "catalogs" {
       service_principal_application_id = module.github_actions_service_principal.application_id
       
       # Catalog-level permissions
-      catalog_grants = [
-        # Access to Hermes catalog (created above)
-        # {
-        #   catalog_name = "ctl_dev_hermes"
-        #   privileges   = ["USE_CATALOG", "USE_SCHEMA", "CREATE_SCHEMA"]
-        # },
-        # Optionally grant access to existing Wakanda catalogs
-        # Uncomment to allow Hermes SP to access ETL catalogs
-        {
-          catalog_name = "ctl_dev_landing"
-          privileges   = ["USE_CATALOG", "USE_SCHEMA"]
-        },
-        {
-          catalog_name = "ctl_dev_transformation"
-          privileges   = ["USE_CATALOG", "USE_SCHEMA"]
-        },
-        {
-          catalog_name = "ctl_dev_presentation"
-          privileges   = ["USE_CATALOG", "USE_SCHEMA", "CREATE_SCHEMA"]
-        }
-      ]
+        catalog_grants = [
+          {
+            catalog_name = "ctl_dev_hermes"
+            privileges   = ["ALL_PRIVILEGES"]
+          },
+          {
+            catalog_name = "ctl_dev_landing"
+            privileges   = ["ALL_PRIVILEGES"]
+          },
+          {
+            catalog_name = "ctl_dev_transformation"
+            privileges   = ["ALL_PRIVILEGES"]
+          },
+          {
+            catalog_name = "ctl_dev_presentation"
+            privileges   = ["ALL_PRIVILEGES"]
+          }
+        ]
       
       # Schema-level permissions - removed as catalog-level permissions are sufficient
       # Permissions will be inherited from catalog level
