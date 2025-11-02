@@ -12,8 +12,8 @@
 module "catalogs" {
   source = "../../../modules/workspace-catalogs"
 
-  metastore_id   = data.databricks_current_metastore.this.metastore_id
-  workspace_id   = data.databricks_current_workspace.this.workspace_id
+  metastore_id   = var.metastore_id
+  workspace_id   = var.workspace_id
   workspace_name = var.workspace_name
 
   # Define Hermes-specific catalogs to create
@@ -43,10 +43,10 @@ module "catalogs" {
       
       # Catalog-level permissions
         catalog_grants = [
-          {
-            catalog_name = "ctl_dev_hermes"
-            privileges   = ["ALL_PRIVILEGES"]
-          },
+        #   {
+        #     catalog_name = "ctl_dev_hermes"
+        #     privileges   = ["ALL_PRIVILEGES"]
+        #   },
           {
             catalog_name = "ctl_dev_landing"
             privileges   = ["ALL_PRIVILEGES"]
