@@ -23,3 +23,27 @@ output "obo_token_id" {
   description = "The ID of the OBO token"
   value       = module.github_actions_service_principal.obo_token_id
 }
+
+# ==============================================================================
+# CATALOG OUTPUTS
+# ==============================================================================
+
+output "catalogs_created" {
+  description = "Map of catalogs created"
+  value       = module.catalogs.catalogs_created
+}
+
+output "schemas_created" {
+  description = "Map of schemas created"
+  value       = module.catalogs.schemas_created
+}
+
+output "catalog_grants_applied" {
+  description = "List of catalogs that have grants applied"
+  value       = module.catalogs.catalog_grants_applied
+}
+
+output "schema_grants_applied" {
+  description = "List of schemas that have grants applied"
+  value       = module.catalogs.schema_grants_applied
+}
