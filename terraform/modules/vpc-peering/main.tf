@@ -49,13 +49,19 @@ resource "aws_route" "accepter" {
 }
 
 resource "aws_vpc_peering_connection_options" "requester" {
-  count = var.requester_allow_remote_dns_resolution ? 1 : 0
+  # Only set options for same-account peering (auto_accept = true)
+  # For cross-account peering, options must be set AFTER manual acceptance
+  count = var.requester_allow_remote_dns_resolution && var.auto_accept ? 1 : 0
 
   vpc_peering_connection_id = aws_vpc_peering_connection.this.id
 
   requester {
     allow_remote_vpc_dns_resolution = true
   }
+
+  depends_on = [
+    aws_vpc_peering_connection_accepter.this
+  ]
 }
 
 # Security group rules for the peering connection
