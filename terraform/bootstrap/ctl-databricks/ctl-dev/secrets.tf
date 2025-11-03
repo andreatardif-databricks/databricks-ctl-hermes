@@ -2,7 +2,7 @@
 # This replaces the need for environment variables or hardcoded values
 
 data "aws_secretsmanager_secret" "databricks_config" {
-  name = "databricks/workspace-tf-tokens/${var.workspace_id}-${data.aws_region.current.name}"
+  name = "databricks/workspace-tf-tokens/${var.workspace_name}-${data.aws_region.current.name}"
   # For ctl-dev: databricks/workspace-tf-tokens/ctl-dev-us-east-1
 }
 
