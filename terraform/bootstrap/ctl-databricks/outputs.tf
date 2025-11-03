@@ -46,4 +46,3 @@ output "github_oidc_provider_arn" {
   description = "ARN of the GitHub OIDC provider"
   value       = var.create_github_oidc_provider ? module.github_oidc[0].provider_arn : null
 }
-
