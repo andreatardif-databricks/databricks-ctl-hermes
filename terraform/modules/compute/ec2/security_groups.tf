@@ -21,15 +21,15 @@ resource "aws_security_group" "this" {
 resource "aws_security_group_rule" "ingress" {
   count = var.create_security_group ? length(var.security_group_ingress_rules) : 0
 
-  type              = "ingress"
-  from_port         = var.security_group_ingress_rules[count.index].from_port
-  to_port           = var.security_group_ingress_rules[count.index].to_port
-  protocol          = var.security_group_ingress_rules[count.index].protocol
-  cidr_blocks       = var.security_group_ingress_rules[count.index].cidr_blocks
-  ipv6_cidr_blocks  = var.security_group_ingress_rules[count.index].ipv6_cidr_blocks
-  security_group_id = aws_security_group.this[0].id
+  type                     = "ingress"
+  from_port                = var.security_group_ingress_rules[count.index].from_port
+  to_port                  = var.security_group_ingress_rules[count.index].to_port
+  protocol                 = var.security_group_ingress_rules[count.index].protocol
+  cidr_blocks              = var.security_group_ingress_rules[count.index].cidr_blocks
+  ipv6_cidr_blocks         = var.security_group_ingress_rules[count.index].ipv6_cidr_blocks
+  security_group_id        = aws_security_group.this[0].id
   source_security_group_id = var.security_group_ingress_rules[count.index].source_security_group_id
-  description       = var.security_group_ingress_rules[count.index].description
+  description              = var.security_group_ingress_rules[count.index].description
 }
 
 # Egress rules

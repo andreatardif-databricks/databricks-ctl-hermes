@@ -41,7 +41,7 @@ variable "subnet_id" {
 variable "allowed_ssh_cidr_blocks" {
   description = "CIDR blocks allowed to SSH to the instance"
   type        = list(string)
-  default     = ["0.0.0.0/0"]  # Default to anywhere - restrict this in production!
+  default     = ["0.0.0.0/0"] # Default to anywhere - restrict this in production!
 }
 
 # ==============================================================================
