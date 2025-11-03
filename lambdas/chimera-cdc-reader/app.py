@@ -2,6 +2,7 @@
 Chimera CDC Reader Lambda Function
 Reads Change Data Capture events from Chimera database
 """
+
 import json
 import logging
 import os
@@ -13,8 +14,9 @@ from typing import Dict, Any, List
 
 # Configure logging
 logger = logging.getLogger()
-log_level = os.environ.get('LOG_LEVEL', 'INFO')
+log_level = os.environ.get("LOG_LEVEL", "INFO")
 logger.setLevel(getattr(logging, log_level))
+
 
 # Helper function to get required environment variables
 def get_required_env(var_name: str) -> str:
@@ -24,17 +26,18 @@ def get_required_env(var_name: str) -> str:
         raise ValueError(f"Required environment variable '{var_name}' is not set")
     return value
 
+
 # Configuration from environment variables
 # Required configuration - no defaults for security-sensitive values
-CROSS_ACCOUNT_ROLE_ARN = get_required_env('CROSS_ACCOUNT_ROLE_ARN')
-EXTERNAL_ID = get_required_env('EXTERNAL_ID')
-DB_ENDPOINT = get_required_env('DB_ENDPOINT')
-DB_USER = get_required_env('DB_USER')
+CROSS_ACCOUNT_ROLE_ARN = get_required_env("CROSS_ACCOUNT_ROLE_ARN")
+EXTERNAL_ID = get_required_env("EXTERNAL_ID")
+DB_ENDPOINT = get_required_env("DB_ENDPOINT")
+DB_USER = get_required_env("DB_USER")
 
 # Optional configuration with sensible defaults
-AWS_REGION = os.environ.get('AWS_REGION', 'us-east-1')
-DB_PORT = int(os.environ.get('DB_PORT', '5432'))
-DB_NAME = os.environ.get('DB_NAME', 'chimera_backend')
+AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
+DB_PORT = int(os.environ.get("DB_PORT", "5432"))
+DB_NAME = os.environ.get("DB_NAME", "chimera_backend")
 
 
 class ChimeraDBConnection:
@@ -50,7 +53,7 @@ class ChimeraDBConnection:
         self.db_port = DB_PORT
         self.db_name = DB_NAME
         self.db_user = DB_USER
-        self.sts_client = boto3.client('sts', region_name=self.region)
+        self.sts_client = boto3.client("sts", region_name=self.region)
 
     def _assume_cross_account_role(self) -> Dict[str, Any]:
         """
@@ -63,10 +66,10 @@ class ChimeraDBConnection:
                 RoleArn=self.cross_account_role_arn,
                 RoleSessionName=f"chimera-cdc-reader-{int(time.time())}",
                 ExternalId=self.external_id,
-                DurationSeconds=900  # 15 minutes
+                DurationSeconds=900,  # 15 minutes
             )
 
-            credentials = response['Credentials']
+            credentials = response["Credentials"]
             logger.info("Successfully assumed cross-account role")
             return credentials
 
@@ -81,19 +84,17 @@ class ChimeraDBConnection:
         try:
             # Create RDS client with temporary credentials
             rds_client = boto3.client(
-                'rds',
+                "rds",
                 region_name=self.region,
-                aws_access_key_id=credentials['AccessKeyId'],
-                aws_secret_access_key=credentials['SecretAccessKey'],
-                aws_session_token=credentials['SessionToken']
+                aws_access_key_id=credentials["AccessKeyId"],
+                aws_secret_access_key=credentials["SecretAccessKey"],
+                aws_session_token=credentials["SessionToken"],
             )
 
             logger.info("Generating database auth token...")
 
             token = rds_client.generate_db_auth_token(
-                DBHostname=self.db_endpoint,
-                Port=self.db_port,
-                DBUsername=self.db_user
+                DBHostname=self.db_endpoint, Port=self.db_port, DBUsername=self.db_user
             )
 
             logger.info("Successfully generated database auth token")
@@ -117,7 +118,9 @@ class ChimeraDBConnection:
             auth_token = self._generate_db_auth_token(credentials)
 
             # Create database connection
-            logger.info(f"Connecting to database: {self.db_endpoint}:{self.db_port}/{self.db_name}")
+            logger.info(
+                f"Connecting to database: {self.db_endpoint}:{self.db_port}/{self.db_name}"
+            )
 
             conn = psycopg2.connect(
                 host=self.db_endpoint,
@@ -125,8 +128,8 @@ class ChimeraDBConnection:
                 database=self.db_name,
                 user=self.db_user,
                 password=auth_token,
-                sslmode='require',
-                connect_timeout=10
+                sslmode="require",
+                connect_timeout=10,
             )
 
             logger.info("Successfully connected to database")
@@ -256,19 +259,19 @@ def lambda_handler(event, context):
     logger.info(f"Request ID: {context.aws_request_id}")
 
     # Parse parameters from event
-    limit = event.get('limit', 10)
-    query_messages = event.get('query_messages', True)
-    query_prompts = event.get('query_prompts', True)
+    limit = event.get("limit", 10)
+    query_messages = event.get("query_messages", True)
+    query_prompts = event.get("query_prompts", True)
 
     try:
         # Create database connection
         db = ChimeraDBConnection()
 
         result = {
-            'statusCode': 200,
-            'request_id': context.aws_request_id,
-            'function': context.function_name,
-            'data': {}
+            "statusCode": 200,
+            "request_id": context.aws_request_id,
+            "function": context.function_name,
+            "data": {},
         }
 
         # Query the database
@@ -277,31 +280,35 @@ def lambda_handler(event, context):
             if query_messages:
                 logger.info("Fetching example messages...")
                 messages = query_example_messages(conn, limit=limit)
-                result['data']['example_messages'] = {
-                    'count': len(messages),
-                    'records': messages
+                result["data"]["example_messages"] = {
+                    "count": len(messages),
+                    "records": messages,
                 }
 
             # Query follow-up prompts
             if query_prompts:
                 logger.info("Fetching follow-up prompts...")
                 prompts = query_follow_up_prompts(conn, limit=limit)
-                result['data']['follow_up_prompts'] = {
-                    'count': len(prompts),
-                    'records': prompts
+                result["data"]["follow_up_prompts"] = {
+                    "count": len(prompts),
+                    "records": prompts,
                 }
 
-        logger.info(f"Successfully completed queries. Messages: {result['data'].get('example_messages', {}).get('count', 0)}, Prompts: {result['data'].get('follow_up_prompts', {}).get('count', 0)}")
+        logger.info(
+            f"Successfully completed queries. Messages: {result['data'].get('example_messages', {}).get('count', 0)}, Prompts: {result['data'].get('follow_up_prompts', {}).get('count', 0)}"
+        )
 
         return result
 
     except Exception as e:
         logger.error(f"Lambda execution failed: {e}", exc_info=True)
         return {
-            'statusCode': 500,
-            'body': json.dumps({
-                'error': str(e),
-                'request_id': context.aws_request_id,
-                'function': context.function_name
-            })
+            "statusCode": 500,
+            "body": json.dumps(
+                {
+                    "error": str(e),
+                    "request_id": context.aws_request_id,
+                    "function": context.function_name,
+                }
+            ),
         }

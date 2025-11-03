@@ -1,22 +1,140 @@
+# ============================================================================== 
+# VPC PEERING - Redpanda Broker to ctl-external-contractors
+# ============================================================================== 
+
+module "redpanda_broker_to_ctl_external_contractors_peering" {
+  source = "../../modules/vpc-peering"
+
+  vpc_id        = "vpc-0f68c1756b53af891"
+  vpc_cidr      = "10.1.0.0/16"
+  peer_vpc_id   = "vpc-0631ee24c3fd2d14a"
+  peer_vpc_cidr = "10.201.0.0/16"
+  peer_owner_id = "135624721198" # ctl-databricks account for cross-account peering
+  peering_name  = "redpanda-broker-to-ctl-external-contractors"
+  auto_accept   = false
+  # Note: DNS resolution options must be set manually after peering is accepted
+  # for cross-account peering (auto_accept = false)
+  requester_allow_remote_dns_resolution = false
+  requester_route_table_ids = [
+    "rtb-06241cf1c275edc5b",
+    "rtb-0d0c6630c752605f0",
+    "rtb-0c6424ca9fd144fa6",
+    "rtb-0daa038841b0fab42",
+    "rtb-0e0357c56f0bca15b",
+    "rtb-0a86cbafe087f12bf",
+    "rtb-0631a2e7eef742448",
+    "rtb-0200ce3c21b44ecdf",
+    "rtb-0bf2f6dab4b350d54",
+    "rtb-0c002019274b7565b",
+    "rtb-0345d9058d9faba28"
+  ]
+  accepter_route_table_ids = []
+
+  # Security group rules to allow ctl-external-contractors to access Redpanda brokers
+  security_group_rules = [
+    {
+      security_group_id = "sg-03e04e65130ce4477"
+      type              = "ingress"
+      from_port         = 9092
+      to_port           = 9092
+      protocol          = "tcp"
+      cidr_blocks       = ["10.201.0.0/16"]
+      description       = "Allow ctl-external-contractors to Redpanda broker on port 9092"
+    },
+    {
+      security_group_id = "sg-03e04e65130ce4477"
+      type              = "ingress"
+      from_port         = 8082
+      to_port           = 8082
+      protocol          = "tcp"
+      cidr_blocks       = ["10.201.0.0/16"]
+      description       = "Allow ctl-external-contractors to Redpanda broker on port 8082"
+    }
+  ]
+
+  common_tags = {
+    Project     = "redpanda-broker-peering"
+    Environment = "data-sandbox"
+  }
+}
+
+# ==============================================================================
+# VPC PEERING - Redpanda Broker to ctl-dev
+# ==============================================================================
+
+module "redpanda_broker_to_ctl_dev_peering" {
+  source = "../../modules/vpc-peering"
+
+  vpc_id        = "vpc-0f68c1756b53af891"
+  vpc_cidr      = "10.1.0.0/16"
+  peer_vpc_id   = "vpc-06bb6b96046657081"
+  peer_vpc_cidr = "10.171.0.0/16"
+  peer_owner_id = "135624721198" # ctl-databricks account for cross-account peering
+  peering_name  = "redpanda-broker-to-ctl-dev"
+  auto_accept   = false
+  requester_route_table_ids = [
+    "rtb-06241cf1c275edc5b",
+    "rtb-0d0c6630c752605f0",
+    "rtb-0c6424ca9fd144fa6",
+    "rtb-0daa038841b0fab42",
+    "rtb-0e0357c56f0bca15b",
+    "rtb-0a86cbafe087f12bf",
+    "rtb-0631a2e7eef742448",
+    "rtb-0200ce3c21b44ecdf",
+    "rtb-0bf2f6dab4b350d54",
+    "rtb-0c002019274b7565b",
+    "rtb-0345d9058d9faba28"
+  ]
+  accepter_route_table_ids = []
+
+  # Security group rules to allow ctl-dev to access Redpanda brokers
+  security_group_rules = [
+    {
+      security_group_id = "sg-03e04e65130ce4477"
+      type              = "ingress"
+      from_port         = 9092
+      to_port           = 9092
+      protocol          = "tcp"
+      cidr_blocks       = ["10.171.0.0/16"]
+      description       = "Allow ctl-dev to Redpanda broker on port 9092"
+    },
+    {
+      security_group_id = "sg-03e04e65130ce4477"
+      type              = "ingress"
+      from_port         = 8082
+      to_port           = 8082
+      protocol          = "tcp"
+      cidr_blocks       = ["10.171.0.0/16"]
+      description       = "Allow ctl-dev to Redpanda broker on port 8082"
+    }
+  ]
+
+  common_tags = {
+    Project     = "redpanda-broker-peering"
+    Environment = "data-sandbox"
+  }
+}
+
+# ==============================================================================
 # Chimera Cross-Account Database Access Infrastructure
 # This configuration sets up the necessary IAM infrastructure for secure
 # cross-account access to the Chimera database from the data-sandbox account.
 # IAM Module - Cross-account roles and policies for Chimera database access
 module "chimera_iam" {
   source = "../../modules/iam/chimera"
-  
+
   # Chimera Cross-Account Database Access
-  chimera_account_id    = var.chimera_account_id
-  chimera_environment   = var.chimera_environment
-  chimera_external_id   = var.chimera_external_id
-  
-  common_tags          = var.common_tags
+  chimera_account_id  = var.chimera_account_id
+  chimera_environment = var.chimera_environment
+  chimera_external_id = var.chimera_external_id
+
+  common_tags = var.common_tags
 }
 
 # Database connection module for chimera access
 module "chimera_database" {
   source = "../../modules/database"
-  
+
   chimera_account_id  = var.chimera_account_id
   chimera_environment = var.chimera_environment
   database_name       = var.chimera_database_name
@@ -39,11 +157,51 @@ module "estuary_vpc" {
   public_subnet_cidrs  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
 
   # Features
-  enable_nat_gateway    = true
-  enable_vpc_endpoints  = true
+  enable_nat_gateway   = true
+  enable_vpc_endpoints = true
 
   # Tagging
   common_tags = var.common_tags
+}
+
+# ==============================================================================
+# VPC PEERING - Estuary to Default VPC
+# ==============================================================================
+# VPC Peering connection to enable Estuary data plane access to Aurora PostgreSQL
+# in the default VPC (172.31.0.0/16)
+
+module "estuary_to_default_vpc_peering" {
+  source = "../../modules/vpc-peering"
+
+  # Estuary VPC (requester)
+  vpc_id   = module.estuary_vpc.vpc_id
+  vpc_cidr = "10.0.0.0/16"
+
+  # Default VPC (accepter) - where Aurora PostgreSQL lives
+  peer_vpc_id   = data.aws_vpc.default.id
+  peer_vpc_cidr = data.aws_vpc.default.cidr_block
+
+  peering_name = "estuary-to-default-vpc"
+  auto_accept  = true # Both VPCs are in the same account
+
+  # Route table IDs from Estuary VPC (using module outputs)
+  # Include both private AND public route tables to ensure all subnets can reach PostgreSQL
+  requester_route_table_ids = concat(
+    module.estuary_vpc.private_route_table_ids,
+    [module.estuary_vpc.public_route_table_id]
+  )
+
+  # Route table IDs from Default VPC
+  accepter_route_table_ids = data.aws_route_tables.default_vpc.ids
+
+  common_tags = merge(var.common_tags, {
+    Purpose = "estuary-aurora-connectivity"
+  })
+
+  depends_on = [
+    module.estuary_vpc,
+    data.aws_route_tables.default_vpc
+  ]
 }
 
 # ==============================================================================
@@ -61,61 +219,92 @@ module "chimera_test_ec2" {
 
   # Network Configuration
   vpc_id    = module.estuary_vpc.vpc_id
-  subnet_id = module.estuary_vpc.private_subnet_ids[0]  # Use first private subnet
+  subnet_id = module.estuary_vpc.private_subnet_ids[0] # Use first private subnet
 
   # EC2 Configuration
   instance_type    = "t3.small"
-  key_name         = var.jmeter_key_name  # Reuse JMeter SSH key
+  key_name         = var.jmeter_key_name # Reuse JMeter SSH key
   root_volume_size = 30
 
   # SSH Access - restrict this to your IP in production
   allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
 
   # Chimera Database Configuration
-  chimera_account_id      = var.chimera_account_id
-  chimera_environment     = var.chimera_environment
-  chimera_db_endpoint     = var.chimera_db_endpoint
-  chimera_db_name         = var.chimera_database_name
-  chimera_db_user         = var.chimera_database_user
-  chimera_external_id     = var.chimera_external_id
-  cross_account_role_arn  = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+  chimera_account_id     = var.chimera_account_id
+  chimera_environment    = var.chimera_environment
+  chimera_db_endpoint    = var.chimera_db_endpoint
+  chimera_db_name        = var.chimera_database_name
+  chimera_db_user        = var.chimera_database_user
+  chimera_external_id    = var.chimera_external_id
+  cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+}
+
+# ==============================================================================
+# TRANSIT GATEWAY - Chimera Database Network Access
+# ==============================================================================
+
+# Transit Gateway VPC attachment for connectivity to Chimera resources
+# This attaches the data-sandbox VPC to the existing shared Transit Gateway
+# managed by the shared-infra account, enabling network connectivity to
+# Chimera database resources in the preprod/chimera-dev VPC.
+module "chimera_transit_gateway" {
+  source = "../../modules/networking/transit_gateway"
+
+  project_name = var.project_name
+  environment  = var.environment
+
+  # Existing Transit Gateway (owned by shared-infra account)
+  transit_gateway_id = "tgw-0249a7fee2d516c33"
+
+  # VPC Configuration
+  vpc_id          = module.estuary_vpc.vpc_id
+  subnet_ids      = module.estuary_vpc.private_subnet_ids
+  route_table_ids = module.estuary_vpc.private_route_table_ids
+
+  # Chimera Network CIDRs
+  chimera_dev_cidr = "10.23.0.0/16"
+
+  # Only enable dev for now (staging can be added later if needed)
+  enable_chimera_stg_route = false
+
+  common_tags = var.common_tags
 }
 
 # S3 Storage Module for Estuary data
 module "estuary_storage" {
   source = "../../modules/storage"
 
-  project_name                  = var.project_name
-  environment                   = var.environment
-  estuary_data_plane_user_arn   = var.estuary_data_plane_user_arn
-  estuary_flow_user_arn         = var.estuary_flow_user_arn
-  common_tags                   = var.common_tags
+  project_name                = var.project_name
+  environment                 = var.environment
+  estuary_data_plane_user_arn = var.estuary_data_plane_user_arn
+  estuary_flow_user_arn       = var.estuary_flow_user_arn
+  common_tags                 = var.common_tags
 }
 
 # OIDC Module for Estuary web identity federation
 module "estuary_oidc" {
   source = "../../modules/oidc/estuary"
 
-  estuary_oidc_issuer_url    = var.estuary_oidc_issuer_url
-  estuary_oidc_thumbprints   = var.estuary_oidc_thumbprints
-  common_tags                = var.common_tags
+  estuary_oidc_issuer_url  = var.estuary_oidc_issuer_url
+  estuary_oidc_thumbprints = var.estuary_oidc_thumbprints
+  common_tags              = var.common_tags
 }
 
 # IAM Module for Estuary cross-account access and web identity
 module "estuary_iam" {
   source = "../../modules/iam/estuary"
 
-  estuary_account_id           = var.estuary_account_id
-  estuary_external_id          = var.estuary_external_id
-  vpc_arn                      = module.estuary_vpc.vpc_arn
+  estuary_account_id  = var.estuary_account_id
+  estuary_external_id = var.estuary_external_id
+  vpc_arn             = module.estuary_vpc.vpc_arn
 
   # Web Identity Federation
-  oidc_provider_arn           = module.estuary_oidc.provider_arn
-  estuary_oidc_condition_key  = var.estuary_oidc_condition_key
+  oidc_provider_arn              = module.estuary_oidc.provider_arn
+  estuary_oidc_condition_key     = var.estuary_oidc_condition_key
   estuary_oidc_subject_condition = var.estuary_oidc_subject_condition
-  data_bucket_arn             = module.estuary_storage.bucket_arn
+  data_bucket_arn                = module.estuary_storage.bucket_arn
 
-  common_tags                 = var.common_tags
+  common_tags = var.common_tags
 }
 
 # ==============================================================================
@@ -131,10 +320,10 @@ module "chimera_cdc_reader_ecr" {
   repository_name = "chimera-cdc-reader"
 
   # Image scanning and lifecycle
-  scan_on_push                     = true
-  enable_default_lifecycle_policy  = true
-  max_image_count                  = 10
-  untagged_image_expiration_days   = 7
+  scan_on_push                    = true
+  enable_default_lifecycle_policy = true
+  max_image_count                 = 10
+  untagged_image_expiration_days  = 7
 
   common_tags = var.common_tags
 }
@@ -158,8 +347,8 @@ module "chimera_cdc_reader_lambda" {
   ecr_image_uri = "${module.chimera_cdc_reader_ecr.repository_url}:latest"
 
   # Lambda configuration
-  lambda_timeout     = 300  # 5 minutes
-  lambda_memory_size = 512  # MB
+  lambda_timeout     = 300 # 5 minutes
+  lambda_memory_size = 512 # MB
   log_retention_days = 30
   log_level          = "INFO"
 
@@ -169,12 +358,12 @@ module "chimera_cdc_reader_lambda" {
 
   # Environment variables for database connection
   lambda_environment_variables = {
-    CROSS_ACCOUNT_ROLE_ARN  = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
-    EXTERNAL_ID             = var.chimera_external_id
-    DB_ENDPOINT             = var.chimera_db_endpoint
-    DB_PORT                 = "5432"
-    DB_NAME                 = var.chimera_database_name
-    DB_USER                 = var.chimera_database_user
+    CROSS_ACCOUNT_ROLE_ARN = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+    EXTERNAL_ID            = var.chimera_external_id
+    DB_ENDPOINT            = var.chimera_db_endpoint
+    DB_PORT                = "5432"
+    DB_NAME                = var.chimera_database_name
+    DB_USER                = var.chimera_database_user
   }
 
   # Optional: VPC configuration for database access
@@ -193,27 +382,56 @@ module "chimera_cdc_reader_lambda" {
 module "jmeter_ec2" {
   source = "../../modules/compute/ec2"
 
-  project_name = var.project_name
-  environment  = var.environment
-  aws_region   = var.aws_region
-  common_tags  = var.common_tags
-
-  # Network Configuration - using default VPC for simplicity
-  vpc_id    = var.jmeter_vpc_id
-  subnet_id = var.jmeter_subnet_id
+  # Required variables
+  project_name  = var.project_name
+  environment   = var.environment
+  instance_name = "jmeter"
+  vpc_id        = var.jmeter_vpc_id
+  subnet_id     = var.jmeter_subnet_id
 
   # Instance Configuration
-  instance_type    = var.jmeter_instance_type
-  key_name         = var.jmeter_key_name
-  root_volume_size = 30
+  instance_type       = var.jmeter_instance_type
+  key_name            = var.jmeter_key_name
+  associate_public_ip = true
+  root_volume_size    = 30
+  purpose             = "load-testing"
 
-  # SSH Access - restrict this to your IP in production
-  allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+  # User data - JMeter installation
+  user_data_template_path = "${path.module}/../../modules/compute/ec2/examples/jmeter/user_data_jmeter.sh.tpl"
+  user_data_template_vars = {
+    project_name = var.project_name
+    environment  = var.environment
+    rds_endpoint = var.aurora_endpoint
+    rds_port     = var.aurora_port
+    rds_database = var.aurora_database_name
+    rds_username = var.aurora_username
+    aws_region   = var.aws_region
+  }
 
-  # RDS Connection Configuration
-  rds_security_group_id = var.aurora_security_group_id
-  rds_endpoint          = var.aurora_endpoint
-  rds_port              = var.aurora_port
-  rds_database_name     = var.aurora_database_name
-  rds_username          = var.aurora_username
+  # Security group configuration - SSH access
+  security_group_ingress_rules = [
+    {
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+      description = "SSH access for JMeter instance"
+    }
+  ]
+
+  # Database access configuration
+  database_config = {
+    security_group_id = var.aurora_security_group_id
+    port              = var.aurora_port
+  }
+
+  # IAM configuration
+  enable_ssm = true
+
+  # Tags
+  common_tags = var.common_tags
+
+  additional_tags = {
+    Workload = "JMeter"
+  }
 }

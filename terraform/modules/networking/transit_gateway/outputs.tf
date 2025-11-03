@@ -10,10 +10,11 @@ output "transit_gateway_id" {
   value       = var.transit_gateway_id
 }
 
-output "transit_gateway_attachment_state" {
-  description = "State of the Transit Gateway VPC attachment"
-  value       = aws_ec2_transit_gateway_vpc_attachment.main.state
-}
+# State is not directly available on the resource
+# output "transit_gateway_attachment_state" {
+#   description = "State of the Transit Gateway VPC attachment"
+#   value       = aws_ec2_transit_gateway_vpc_attachment.main.state
+# }
 
 output "routes_created" {
   description = "Information about routes created via Transit Gateway"
@@ -27,12 +28,12 @@ output "routes_created" {
 output "attachment_info" {
   description = "Complete Transit Gateway attachment information"
   value = {
-    attachment_id          = aws_ec2_transit_gateway_vpc_attachment.main.id
-    vpc_id                 = var.vpc_id
-    subnet_ids             = var.subnet_ids
-    transit_gateway_id     = var.transit_gateway_id
-    chimera_dev_cidr       = var.chimera_dev_cidr
-    chimera_stg_cidr       = var.chimera_stg_cidr
-    dns_support            = "enable"
+    attachment_id      = aws_ec2_transit_gateway_vpc_attachment.main.id
+    vpc_id             = var.vpc_id
+    subnet_ids         = var.subnet_ids
+    transit_gateway_id = var.transit_gateway_id
+    chimera_dev_cidr   = var.chimera_dev_cidr
+    chimera_stg_cidr   = var.chimera_stg_cidr
+    dns_support        = "enable"
   }
 }

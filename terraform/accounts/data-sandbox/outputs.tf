@@ -22,11 +22,11 @@ output "chimera_db_access_role_name" {
 output "chimera_connection_info" {
   description = "Information needed to connect to chimera database"
   value = {
-    role_arn           = module.chimera_iam.chimera_db_access_role_arn
-    external_id        = var.chimera_external_id
-    database_endpoint  = var.chimera_db_endpoint
-    database_name      = var.chimera_database_name
-    database_user      = var.chimera_database_user
+    role_arn          = module.chimera_iam.chimera_db_access_role_arn
+    external_id       = var.chimera_external_id
+    database_endpoint = var.chimera_db_endpoint
+    database_name     = var.chimera_database_name
+    database_user     = var.chimera_database_user
   }
   sensitive = true
 }
@@ -37,7 +37,7 @@ output "chimera_connection_info" {
 
 output "chimera_usage_guide" {
   description = "Instructions for using the chimera cross-account access"
-  value = <<-EOT
+  value       = <<-EOT
 To use this infrastructure for chimera database access:
 
 1. Assume the IAM role:
@@ -63,7 +63,7 @@ output "operations_reference" {
 
 output "estuary_setup_info" {
   description = "Information needed by Estuary for setup"
-  value = module.estuary_vpc.estuary_setup_info
+  value       = module.estuary_vpc.estuary_setup_info
 }
 
 output "estuary_cross_account_vpc_endpoint_role_arn" {
@@ -123,25 +123,122 @@ output "estuary_complete_integration_info" {
   description = "Complete Estuary integration information including VPC and data storage"
   value = {
     # VPC Information (from vpc module)
-    vpc_info                  = module.estuary_vpc.estuary_setup_info
-    cross_account_role_arn    = module.estuary_iam.estuary_cross_account_role_arn
-    
+    vpc_info               = module.estuary_vpc.estuary_setup_info
+    cross_account_role_arn = module.estuary_iam.estuary_cross_account_role_arn
+
     # Data Storage Information (from storage module)
-    data_bucket_name          = module.estuary_storage.bucket_name
-    data_bucket_arn          = module.estuary_storage.bucket_arn
-    
+    data_bucket_name = module.estuary_storage.bucket_name
+    data_bucket_arn  = module.estuary_storage.bucket_arn
+
     # OIDC Federation Information (from oidc module)
-    oidc_provider_arn        = module.estuary_oidc.provider_arn
-    oidc_provider_url        = module.estuary_oidc.provider_url
-    
+    oidc_provider_arn = module.estuary_oidc.provider_arn
+    oidc_provider_url = module.estuary_oidc.provider_url
+
     # Web Identity Role (from iam module)
-    web_identity_role_arn    = module.estuary_iam.estuary_web_identity_role_arn
-    
+    web_identity_role_arn = module.estuary_iam.estuary_web_identity_role_arn
+
     # Configuration Details
-    data_plane_user_arn      = var.estuary_data_plane_user_arn
-    flow_user_arn           = var.estuary_flow_user_arn
-    external_id             = var.estuary_external_id
-    region                  = data.aws_region.current.name
-    account_id              = data.aws_caller_identity.current.account_id
+    data_plane_user_arn = var.estuary_data_plane_user_arn
+    flow_user_arn       = var.estuary_flow_user_arn
+    external_id         = var.estuary_external_id
+    region              = data.aws_region.current.name
+    account_id          = data.aws_caller_identity.current.account_id
   }
+}
+
+# ==============================================================================
+# VPC PEERING OUTPUTS
+# ==============================================================================
+
+output "vpc_peering_connection_id" {
+  description = "ID of the VPC peering connection between Estuary VPC and Default VPC"
+  value       = module.estuary_to_default_vpc_peering.vpc_peering_connection_id
+}
+
+output "vpc_peering_connection_status" {
+  description = "Status of the VPC peering connection"
+  value       = module.estuary_to_default_vpc_peering.vpc_peering_connection_status
+}
+
+output "vpc_peering_info" {
+  description = "VPC peering information for Estuary to Default VPC connectivity"
+  value = {
+    peering_connection_id = module.estuary_to_default_vpc_peering.vpc_peering_connection_id
+    peering_status        = module.estuary_to_default_vpc_peering.vpc_peering_connection_status
+    estuary_vpc_id        = module.estuary_vpc.vpc_id
+    estuary_vpc_cidr      = "10.0.0.0/16"
+    default_vpc_id        = data.aws_vpc.default.id
+    default_vpc_cidr      = data.aws_vpc.default.cidr_block
+  }
+}
+
+# ==============================================================================
+# CHIMERA ACCESS TESTING EC2 OUTPUTS
+# ==============================================================================
+
+output "chimera_access_test_instance_id" {
+  description = "Instance ID of the Chimera access testing EC2"
+  value       = aws_instance.chimera_access_test.id
+}
+
+output "chimera_access_test_private_ip" {
+  description = "Private IP address of the Chimera access testing EC2"
+  value       = aws_instance.chimera_access_test.private_ip
+}
+
+output "chimera_access_test_connection_info" {
+  description = "Connection instructions for Chimera access testing EC2"
+  value       = <<-EOT
+
+  ================================================
+  Chimera Access Testing EC2 Instance
+  ================================================
+
+  Instance ID: ${aws_instance.chimera_access_test.id}
+  Private IP: ${aws_instance.chimera_access_test.private_ip}
+  AMI: Amazon Linux 2 (SSM-compatible)
+
+  HOW TO CONNECT:
+  ---------------
+  Use AWS Systems Manager Session Manager (no SSH key needed):
+
+    aws ssm start-session --target ${aws_instance.chimera_access_test.id}
+
+  Or use the AWS Console:
+  1. Go to EC2 > Instances
+  2. Select instance: ${aws_instance.chimera_access_test.id}
+  3. Click "Connect" > "Session Manager" > "Connect"
+
+  ONCE CONNECTED:
+  ---------------
+  1. Switch to ec2-user:
+     sudo su - ec2-user
+
+  2. Read the README:
+     cat ~/README.txt
+
+  3. Run the connection test:
+     ./test-chimera-connection.sh
+
+  This will test:
+  - Network connectivity to Chimera DB via TGW
+  - DNS resolution
+  - IAM role assumption
+  - RDS authentication token generation
+  - Database connection
+
+  DATABASE DETAILS:
+  -----------------
+  Endpoint: ${var.chimera_db_endpoint}
+  Database: ${var.chimera_database_name}
+  User: ${var.chimera_database_user}
+
+  CLEANUP:
+  --------
+  To remove this testing infrastructure when done:
+  1. Delete/comment out chimera_access_testing.tf
+  2. Remove these outputs from outputs.tf
+  3. Run: terraform plan && terraform apply
+
+  EOT
 }

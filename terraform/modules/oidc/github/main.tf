@@ -4,9 +4,22 @@
 # Reusable module for GitHub Actions OIDC authentication to AWS
 # Creates an OIDC provider and IAM role for GitHub Actions to assume
 
-# GitHub OIDC Provider
-resource "aws_iam_openid_connect_provider" "github" {
+# Try to find existing GitHub OIDC Provider
+data "aws_iam_openid_connect_provider" "github_existing" {
   url = "https://token.actions.githubusercontent.com"
+}
+
+# Local to determine if provider exists
+locals {
+  oidc_provider_exists = try(data.aws_iam_openid_connect_provider.github_existing.arn, null) != null
+  oidc_provider_arn    = local.oidc_provider_exists ? data.aws_iam_openid_connect_provider.github_existing.arn : aws_iam_openid_connect_provider.github[0].arn
+  oidc_provider_url    = "https://token.actions.githubusercontent.com"
+}
+
+# GitHub OIDC Provider - only create if it doesn't exist
+resource "aws_iam_openid_connect_provider" "github" {
+  count = local.oidc_provider_exists ? 0 : 1
+  url   = "https://token.actions.githubusercontent.com"
 
   client_id_list = [
     "sts.amazonaws.com"
@@ -15,10 +28,11 @@ resource "aws_iam_openid_connect_provider" "github" {
   # GitHub's OIDC thumbprints
   # These are GitHub's public certificate thumbprints and rarely change
   # Source: https://github.blog/changelog/2023-06-27-github-actions-update-on-oidc-integration-with-aws/
-  thumbprint_list = [
-    "6938fd4d98bab03faadb97b34396831e3780aea1",
-    "1c58a3a8518e8759bf075b76b750d4f2df264fcd"
-  ]
+  # comment out since no longer needed after discussing with the team
+  # thumbprint_list = [
+  #  "6938fd4d98bab03faadb97b34396831e3780aea1",
+  #  "1c58a3a8518e8759bf075b76b750d4f2df264fcd"
+  # ]
 
   tags = merge(var.common_tags, {
     Name    = "${var.name_prefix}-github-oidc"
@@ -36,7 +50,7 @@ resource "aws_iam_role" "github_actions" {
       {
         Effect = "Allow"
         Principal = {
-          Federated = aws_iam_openid_connect_provider.github.arn
+          Federated = local.oidc_provider_arn
         }
         Action = "sts:AssumeRoleWithWebIdentity"
         Condition = {
