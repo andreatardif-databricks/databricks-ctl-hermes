@@ -4,6 +4,8 @@ terraform {
     key            = "bootstrap/ctl-dev-github-actions/service-principal/terraform.tfstate"
     region         = "us-east-1"
     encrypt        = true
-    dynamodb_table = "terraform-lock-table" # Use pre-existing lock table (Same as Wakanda)
+    
+    # S3-native state locking (requires Terraform 1.9+ or OpenTofu 1.8+)
+    use_lockfile = true
   }
 }
