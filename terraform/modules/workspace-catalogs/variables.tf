@@ -32,11 +32,16 @@ variable "catalogs" {
 }
 
 variable "service_principal_grants" {
-  description = "List of service principals and their catalog grants"
+  description = "List of service principals and their catalog/schema grants"
   type = list(object({
     service_principal_application_id = string
     catalog_grants = optional(list(object({
       catalog_name = string
+      privileges   = list(string)
+    })), [])
+    schema_grants = optional(list(object({
+      catalog_name = string
+      schema_name  = string
       privileges   = list(string)
     })), [])
   }))
@@ -44,11 +49,16 @@ variable "service_principal_grants" {
 }
 
 variable "group_grants" {
-  description = "List of groups and their catalog grants"
+  description = "List of groups and their catalog/schema grants"
   type = list(object({
     group_principal_id = string
     catalog_grants = optional(list(object({
       catalog_name = string
+      privileges   = list(string)
+    })), [])
+    schema_grants = optional(list(object({
+      catalog_name = string
+      schema_name  = string
       privileges   = list(string)
     })), [])
   }))

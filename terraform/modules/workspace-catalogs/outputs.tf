@@ -24,8 +24,7 @@ output "catalog_grants_applied" {
   value       = keys(local.catalog_grants_by_catalog)
 }
 
-# Schema grants output removed as schema-level permissions are no longer used
-# output "schema_grants_applied" {
-#   description = "List of schemas that have grants applied"
-#   value       = keys(local.schema_grants_by_schema)
-# }
+output "schema_grants_applied" {
+  description = "List of schemas that have grants applied"
+  value       = keys(local.schema_grants_by_schema)
+}

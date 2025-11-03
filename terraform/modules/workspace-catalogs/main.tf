@@ -60,8 +60,38 @@ locals {
     } : catalog_name => grants
   }
 
-  # Schema grants removed - permissions inherited from catalog level
-  # Keeping this for potential future use if fine-grained schema permissions are needed
+  # Flatten schema grants for easier iteration
+  schema_grants_flat = flatten(concat(
+    # Service principal grants
+    [
+      for sp in var.service_principal_grants : [
+        for schema_grant in sp.schema_grants : {
+          key              = "${sp.service_principal_application_id}-${schema_grant.catalog_name}-${schema_grant.schema_name}"
+          schema_full_name = "${schema_grant.catalog_name}.${schema_grant.schema_name}"
+          principal        = sp.service_principal_application_id
+          privileges       = schema_grant.privileges
+        }
+      ]
+    ],
+    # Group grants
+    [
+      for group in var.group_grants : [
+        for schema_grant in group.schema_grants : {
+          key              = "${group.group_principal_id}-${schema_grant.catalog_name}-${schema_grant.schema_name}"
+          schema_full_name = "${schema_grant.catalog_name}.${schema_grant.schema_name}"
+          principal        = group.group_principal_id
+          privileges       = schema_grant.privileges
+        }
+      ]
+    ]
+  ))
+
+  # Group by schema full name
+  schema_grants_by_schema = {
+    for schema_name, grants in {
+      for grant in local.schema_grants_flat : grant.schema_full_name => grant...
+    } : schema_name => grants
+  }
 }
 
 # ==============================================================================
@@ -137,26 +167,22 @@ resource "databricks_grants" "catalog" {
 # ==============================================================================
 # GRANT SCHEMA PERMISSIONS
 # ==============================================================================
-# Schema-level grants removed - permissions are inherited from catalog level
-# This follows the pattern used in Wakanda where catalog-level permissions
-# are sufficient for most use cases
 
-# Uncomment below if you need fine-grained schema-level permissions:
-# resource "databricks_grants" "schema" {
-#   for_each = local.schema_grants_by_schema
-#
-#   schema = each.key
-#
-#   dynamic "grant" {
-#     for_each = each.value
-#     content {
-#       principal  = grant.value.principal
-#       privileges = grant.value.privileges
-#     }
-#   }
-#
-#   depends_on = [
-#     databricks_schema.main,
-#     databricks_grants.catalog
-#   ]
-# }
+resource "databricks_grants" "schema" {
+  for_each = local.schema_grants_by_schema
+
+  schema = each.key
+
+  dynamic "grant" {
+    for_each = each.value
+    content {
+      principal  = grant.value.principal
+      privileges = grant.value.privileges
+    }
+  }
+
+  depends_on = [
+    databricks_schema.main,
+    databricks_grants.catalog
+  ]
+}
