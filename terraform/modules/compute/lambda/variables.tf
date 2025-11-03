@@ -31,7 +31,7 @@ variable "common_tags" {
 variable "ecr_image_uri" {
   description = "Full Docker image URI from ECR (e.g., account.dkr.ecr.region.amazonaws.com/repo:tag). Use a placeholder initially if image doesn't exist yet."
   type        = string
-  default     = "public.ecr.aws/lambda/python:3.12"  # Default to AWS public Lambda Python image
+  default     = "public.ecr.aws/lambda/python:3.12" # Default to AWS public Lambda Python image
 }
 
 variable "lambda_timeout" {

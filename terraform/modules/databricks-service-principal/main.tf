@@ -52,8 +52,8 @@ locals {
 resource "databricks_obo_token" "this" {
   count = var.create_obo_token ? 1 : 0
 
-  application_id = databricks_service_principal.this.application_id
-  comment        = var.obo_token_comment
+  application_id   = databricks_service_principal.this.application_id
+  comment          = var.obo_token_comment
   lifetime_seconds = var.obo_token_lifetime_seconds
 
   depends_on = [
