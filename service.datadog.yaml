@@ -1,0 +1,26 @@
+    schema-version: v2.2
+    dd-service: dora metrics
+    team: v4c
+    lifecycle: dev
+    application: hermes
+    description: test job 
+    tier: "2"
+    type: web
+    contacts:
+    - type: slack
+    contact: https://datadogincidents.slack.com/archives/XXXXX
+    links:
+    - name: Common Operations
+    type: runbook
+    url: https://datadoghq.atlassian.net/wiki/
+    - name: Disabling Deployments
+    type: runbook
+    url: https://datadoghq.atlassian.net/wiki/
+    tags: []
+    integrations:
+    pagerduty:
+    service-url: https://datadog.pagerduty.com/service-directory/XXXXXXX
+  #  ci_pipeline:
+  # provider: github
+  # pipeline_id: CrisisTextLine/hermes/.github/workflows/lambda-build-push.yml
+   
