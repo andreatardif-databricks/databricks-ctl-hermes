@@ -24,14 +24,14 @@ module "chimera_test_ec2" {
   # User data - Chimera setup
   user_data_template_path = "${path.module}/user_data_chimera.sh"
   user_data_template_vars = {
-    chimera_account_id       = var.chimera_account_id
-    chimera_environment      = var.chimera_environment
-    chimera_db_endpoint      = var.chimera_db_endpoint
-    chimera_db_name          = var.chimera_db_name
-    chimera_db_user          = var.chimera_db_user
-    chimera_external_id      = var.chimera_external_id
-    cross_account_role_arn   = var.cross_account_role_arn
-    aws_region               = var.aws_region
+    chimera_account_id     = var.chimera_account_id
+    chimera_environment    = var.chimera_environment
+    chimera_db_endpoint    = var.chimera_db_endpoint
+    chimera_db_name        = var.chimera_db_name
+    chimera_db_user        = var.chimera_db_user
+    chimera_external_id    = var.chimera_external_id
+    cross_account_role_arn = var.cross_account_role_arn
+    aws_region             = var.aws_region
   }
 
   # Security group configuration
@@ -47,7 +47,7 @@ module "chimera_test_ec2" {
 
   # IAM configuration
   enable_ssm = true
-  
+
   # Custom IAM policy for Chimera cross-account access
   custom_iam_policy_json = jsonencode({
     Version = "2012-10-17"

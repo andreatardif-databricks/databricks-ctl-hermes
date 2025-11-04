@@ -2,6 +2,7 @@ from databricks.sdk.runtime import spark
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
+
 def find_all_taxis() -> DataFrame:
     return spark.read.table("samples.nyctaxi.trips")
 
@@ -12,6 +13,7 @@ def find_abc_users(spark: SparkSession, users_df: DataFrame) -> DataFrame:
         | F.col("name").startswith("B")
         | F.col("name").startswith("C")
     )
+
 
 def remove_non_word_characters(col):
     """

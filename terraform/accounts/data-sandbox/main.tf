@@ -59,6 +59,63 @@ module "redpanda_broker_to_ctl_external_contractors_peering" {
 }
 
 # ==============================================================================
+# VPC PEERING - Redpanda Broker to ctl-dev
+# ==============================================================================
+
+module "redpanda_broker_to_ctl_dev_peering" {
+  source = "../../modules/vpc-peering"
+
+  vpc_id        = "vpc-0f68c1756b53af891"
+  vpc_cidr      = "10.1.0.0/16"
+  peer_vpc_id   = "vpc-06bb6b96046657081"
+  peer_vpc_cidr = "10.171.0.0/16"
+  peer_owner_id = "135624721198" # ctl-databricks account for cross-account peering
+  peering_name  = "redpanda-broker-to-ctl-dev"
+  auto_accept   = false
+  requester_route_table_ids = [
+    "rtb-06241cf1c275edc5b",
+    "rtb-0d0c6630c752605f0",
+    "rtb-0c6424ca9fd144fa6",
+    "rtb-0daa038841b0fab42",
+    "rtb-0e0357c56f0bca15b",
+    "rtb-0a86cbafe087f12bf",
+    "rtb-0631a2e7eef742448",
+    "rtb-0200ce3c21b44ecdf",
+    "rtb-0bf2f6dab4b350d54",
+    "rtb-0c002019274b7565b",
+    "rtb-0345d9058d9faba28"
+  ]
+  accepter_route_table_ids = []
+
+  # Security group rules to allow ctl-dev to access Redpanda brokers
+  security_group_rules = [
+    {
+      security_group_id = "sg-03e04e65130ce4477"
+      type              = "ingress"
+      from_port         = 9092
+      to_port           = 9092
+      protocol          = "tcp"
+      cidr_blocks       = ["10.171.0.0/16"]
+      description       = "Allow ctl-dev to Redpanda broker on port 9092"
+    },
+    {
+      security_group_id = "sg-03e04e65130ce4477"
+      type              = "ingress"
+      from_port         = 8082
+      to_port           = 8082
+      protocol          = "tcp"
+      cidr_blocks       = ["10.171.0.0/16"]
+      description       = "Allow ctl-dev to Redpanda broker on port 8082"
+    }
+  ]
+
+  common_tags = {
+    Project     = "redpanda-broker-peering"
+    Environment = "data-sandbox"
+  }
+}
+
+# ==============================================================================
 # Chimera Cross-Account Database Access Infrastructure
 # This configuration sets up the necessary IAM infrastructure for secure
 # cross-account access to the Chimera database from the data-sandbox account.

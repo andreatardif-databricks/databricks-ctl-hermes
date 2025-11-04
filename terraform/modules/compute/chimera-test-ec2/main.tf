@@ -139,14 +139,14 @@ resource "aws_instance" "chimera_test" {
   }
 
   user_data = templatefile("${path.module}/user_data.sh", {
-    chimera_account_id       = var.chimera_account_id
-    chimera_environment      = var.chimera_environment
-    chimera_db_endpoint      = var.chimera_db_endpoint
-    chimera_db_name          = var.chimera_db_name
-    chimera_db_user          = var.chimera_db_user
-    chimera_external_id      = var.chimera_external_id
-    cross_account_role_arn   = var.cross_account_role_arn
-    aws_region               = var.aws_region
+    chimera_account_id     = var.chimera_account_id
+    chimera_environment    = var.chimera_environment
+    chimera_db_endpoint    = var.chimera_db_endpoint
+    chimera_db_name        = var.chimera_db_name
+    chimera_db_user        = var.chimera_db_user
+    chimera_external_id    = var.chimera_external_id
+    cross_account_role_arn = var.cross_account_role_arn
+    aws_region             = var.aws_region
   })
 
   metadata_options {

@@ -15,11 +15,11 @@ module "bastion" {
   subnet_id     = var.public_subnet_id
 
   # Instance configuration
-  instance_type        = "t3.micro"
-  key_name             = var.key_name
-  associate_public_ip  = true
-  root_volume_size     = 20
-  purpose              = "ssh-bastion"
+  instance_type       = "t3.micro"
+  key_name            = var.key_name
+  associate_public_ip = true
+  root_volume_size    = 20
+  purpose             = "ssh-bastion"
 
   # No user data needed for bastion
 
@@ -48,9 +48,9 @@ module "bastion" {
   }
 
   additional_tags = {
-    Workload      = "Bastion"
-    BackupPolicy  = "Daily"
-    CostCenter    = "Infrastructure"
+    Workload     = "Bastion"
+    BackupPolicy = "Daily"
+    CostCenter   = "Infrastructure"
   }
 }
 
@@ -73,7 +73,7 @@ variable "key_name" {
 variable "allowed_ssh_cidr_blocks" {
   description = "CIDR blocks allowed to SSH to bastion"
   type        = list(string)
-  default     = []  # Must be explicitly provided
+  default     = [] # Must be explicitly provided
 }
 
 # Outputs

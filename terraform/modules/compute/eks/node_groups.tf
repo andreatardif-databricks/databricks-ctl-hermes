@@ -29,7 +29,7 @@ resource "aws_launch_template" "node_group" {
   # Metadata options (IMDSv2 required for security)
   metadata_options {
     http_endpoint               = "enabled"
-    http_tokens                 = "required"  # Require IMDSv2
+    http_tokens                 = "required" # Require IMDSv2
     http_put_response_hop_limit = 1
     instance_metadata_tags      = "enabled"
   }
@@ -139,7 +139,7 @@ resource "aws_eks_node_group" "this" {
       Name = "${var.project_name}-${var.environment}-eks-${each.key}-ng"
       # Required for cluster autoscaler
       "k8s.io/cluster-autoscaler/${var.project_name}-${var.environment}-eks" = "owned"
-      "k8s.io/cluster-autoscaler/enabled"                                     = "true"
+      "k8s.io/cluster-autoscaler/enabled"                                    = "true"
     }
   )
 
