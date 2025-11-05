@@ -15,7 +15,7 @@ labels = ["hermes", "ctl-databricks", "ctl-external-contractors", "github"]
 
 create_aws_integration = true
 # IAM role created by terraform/bootstrap/ctl-databricks/spacelift.tf
-aws_role_arn           = "arn:aws:iam::135624721198:role/hermes-ctl-databricks-spacelift-deploy"
+aws_role_arn = "arn:aws:iam::135624721198:role/hermes-ctl-databricks-spacelift-deploy"
 
 # DataEng Spacelift space
 space_id = "hermes-01K70EXQZMX84E859QSVVS2TFW"

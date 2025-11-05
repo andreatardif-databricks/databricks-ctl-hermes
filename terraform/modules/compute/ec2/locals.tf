@@ -59,9 +59,9 @@ locals {
   )
 
   # AMI selection logic
-  use_custom_ami        = var.ami_id != null || var.ami_filter != null
-  ami_id                = var.ami_id != null ? var.ami_id : (var.ami_filter != null ? data.aws_ami.custom[0].id : data.aws_ami.amazon_linux_2023[0].id)
-  
+  use_custom_ami = var.ami_id != null || var.ami_filter != null
+  ami_id         = var.ami_id != null ? var.ami_id : (var.ami_filter != null ? data.aws_ami.custom[0].id : data.aws_ami.amazon_linux_2023[0].id)
+
   # Database connection flag
   enable_database_access = var.database_config != null
 }

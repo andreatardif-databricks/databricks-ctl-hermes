@@ -108,7 +108,7 @@ variable "enable_detailed_monitoring" {
 variable "ebs_optimized" {
   description = "Enable EBS optimization"
   type        = bool
-  default     = null  # Auto-determined based on instance type
+  default     = null # Auto-determined based on instance type
 }
 
 variable "root_volume_size" {

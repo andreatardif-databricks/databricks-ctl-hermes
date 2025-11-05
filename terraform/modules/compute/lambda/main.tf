@@ -75,11 +75,11 @@ resource "aws_iam_role_policy" "chimera_cdc_reader_custom" {
 resource "aws_lambda_function" "chimera_cdc_reader" {
   function_name = "${var.project_name}-${var.environment}-chimera-cdc-reader"
   role          = aws_iam_role.chimera_cdc_reader.arn
-  
+
   # Container image configuration
   package_type = "Image"
   image_uri    = var.ecr_image_uri
-  
+
   # Lambda configuration
   timeout     = var.lambda_timeout
   memory_size = var.lambda_memory_size
