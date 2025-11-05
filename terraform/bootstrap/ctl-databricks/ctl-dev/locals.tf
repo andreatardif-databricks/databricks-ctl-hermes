@@ -1,9 +1,9 @@
 # Local variables
 locals {
-  account_id    = data.aws_caller_identity.current.account_id
-  region        = data.aws_region.current.name
+  account_id     = data.aws_caller_identity.current.account_id
+  region         = data.aws_region.current.name
   workspace_name = var.workspace_name
-  
+
   name_prefix = "${var.workspace_name}-${local.region}-github-actions"
 
   common_tags = merge(var.common_tags, {
