@@ -23,6 +23,9 @@ targets:
     default: true
     workspace:
       host: https://dbc-e9387fef-8cf9.cloud.databricks.com
+    permissions:
+      - group_name: databricks-ctl-dev-us-east-1-data-eng
+        level: CAN_MANAGE
 
     presets:
       # Set dynamic_version: true on all artifacts of type "whl".
