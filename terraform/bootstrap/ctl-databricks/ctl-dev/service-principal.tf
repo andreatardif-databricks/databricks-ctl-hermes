@@ -14,7 +14,7 @@ module "github_actions_service_principal" {
   add_to_pat_group     = var.add_to_pat_group
   create_obo_token     = var.create_obo_token
   obo_token_comment    = var.obo_token_comment
-  allow_cluster_create = false  # DAB-only SP, no direct cluster access needed
+  allow_cluster_create = false # DAB-only SP, no direct cluster access needed
 
   # Not needed for GitHub Actions DAB deployments
   # databricks_access_control_rule_set = [

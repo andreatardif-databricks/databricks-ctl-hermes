@@ -45,15 +45,15 @@ output "github_actions_setup" {
   description = "Complete setup information for GitHub Actions"
   value = {
     # Databricks
-    databricks_host              = local.databricks_host
-    service_principal_id         = module.github_actions_service_principal.service_principal_id
-    service_principal_name       = module.github_actions_service_principal.display_name
-    
+    databricks_host        = local.databricks_host
+    service_principal_id   = module.github_actions_service_principal.service_principal_id
+    service_principal_name = module.github_actions_service_principal.display_name
+
     # AWS Secrets Manager
     aws_secret_name = module.databricks_credentials_secret.secret_name
     aws_secret_arn  = module.databricks_credentials_secret.secret_arn
     aws_region      = local.region
-    
+
     # GitHub Environment Variables (to be configured)
     github_env_vars = {
       DATABRICKS_SECRET_NAME = module.databricks_credentials_secret.secret_name
