@@ -43,10 +43,6 @@ module "catalogs" {
       
       # Catalog-level permissions
         catalog_grants = [
-        #   {
-        #     catalog_name = "ctl_dev_hermes"
-        #     privileges   = ["ALL_PRIVILEGES"]
-        #   },
           {
             catalog_name = "ctl_dev_landing"
             privileges   = ["ALL_PRIVILEGES"]
