@@ -14,10 +14,9 @@ terraform {
 provider "aws" {
   region = var.aws_region
   
-  # Assume role for ctl-databricks account deployment
-  assume_role {
-    role_arn = "arn:aws:iam::135624721198:role/hermes-ctl-databricks-spacelift-deploy"
-  }
+  # Role assumption is handled by Spacelift AWS integration
+  # The Spacelift AWS integration attachment already assumes the deployment role
+  # Adding assume_role here would cause a circular role assumption error
 
   default_tags {
     tags = var.common_tags
