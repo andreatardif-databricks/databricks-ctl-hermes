@@ -4,11 +4,6 @@
 # Creates a Databricks Service Principal with OBO token for GitHub Actions
 # in the ctl-dev workspace
 
-# Get the run_as service principal used in databricks.yml
-data "databricks_service_principal" "run_as_sp" {
-  display_name = "ctl-dev-us-east-1-github-actions"
-}
-
 module "github_actions_service_principal" {
   source = "../../../modules/databricks-service-principal"
 

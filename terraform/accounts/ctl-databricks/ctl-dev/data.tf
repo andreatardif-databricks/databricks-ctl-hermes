@@ -15,5 +15,5 @@ data "databricks_group" "data_eng" {
 
 # Get the run_as service principal used in databricks.yml
 data "databricks_service_principal" "run_as_sp" {
-  display_name = "ctl-external-contractors-us-east-1-github-actions"
+  display_name = "ctl-dev-us-east-1-github-actions"
 }
