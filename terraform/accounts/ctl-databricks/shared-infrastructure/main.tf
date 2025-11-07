@@ -6,7 +6,7 @@ module "redpanda_ingest_bucket" {
   source = "../../../modules/storage"
 
   bucket_name         = var.redpanda_bucket_name
-  enable_versioning   = false  # Disabled per DMS best practice
+  enable_versioning   = false # Disabled per DMS best practice
   sse_algorithm       = "AES256"
   block_public_access = true
 
