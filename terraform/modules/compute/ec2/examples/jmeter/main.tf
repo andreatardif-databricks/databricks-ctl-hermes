@@ -15,11 +15,11 @@ module "jmeter_ec2" {
   subnet_id     = var.public_subnet_id
 
   # Instance configuration
-  instance_type        = "t3.medium"
-  key_name             = var.key_name
-  associate_public_ip  = true
-  root_volume_size     = 30
-  purpose              = "load-testing"
+  instance_type       = "t3.medium"
+  key_name            = var.key_name
+  associate_public_ip = true
+  root_volume_size    = 30
+  purpose             = "load-testing"
 
   # User data - JMeter installation
   user_data_template_path = "${path.module}/user_data_jmeter.sh.tpl"
@@ -39,7 +39,7 @@ module "jmeter_ec2" {
       from_port   = 22
       to_port     = 22
       protocol    = "tcp"
-      cidr_blocks = ["10.0.0.0/8"]  # Restrict to corporate network
+      cidr_blocks = ["10.0.0.0/8"] # Restrict to corporate network
       description = "SSH access from corporate network"
     }
   ]
@@ -60,7 +60,7 @@ module "jmeter_ec2" {
   }
 
   additional_tags = {
-    Workload = "JMeter"
+    Workload   = "JMeter"
     CostCenter = "DataPlatform"
   }
 }

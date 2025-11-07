@@ -2,9 +2,11 @@
 # VPC Peering module for connecting Estuary VPC to other VPCs
 
 resource "aws_vpc_peering_connection" "this" {
-  vpc_id      = var.vpc_id
-  peer_vpc_id = var.peer_vpc_id
-  auto_accept = var.auto_accept
+  vpc_id        = var.vpc_id
+  peer_vpc_id   = var.peer_vpc_id
+  peer_owner_id = var.peer_owner_id
+  peer_region   = var.peer_region
+  auto_accept   = var.auto_accept
 
   tags = merge(var.common_tags, {
     Name = var.peering_name
@@ -44,4 +46,33 @@ resource "aws_route" "accepter" {
     aws_vpc_peering_connection.this,
     aws_vpc_peering_connection_accepter.this
   ]
+}
+
+resource "aws_vpc_peering_connection_options" "requester" {
+  # Only set options for same-account peering (auto_accept = true)
+  # For cross-account peering, options must be set AFTER manual acceptance
+  count = var.requester_allow_remote_dns_resolution && var.auto_accept ? 1 : 0
+
+  vpc_peering_connection_id = aws_vpc_peering_connection.this.id
+
+  requester {
+    allow_remote_vpc_dns_resolution = true
+  }
+
+  depends_on = [
+    aws_vpc_peering_connection_accepter.this
+  ]
+}
+
+# Security group rules for the peering connection
+resource "aws_security_group_rule" "this" {
+  count = length(var.security_group_rules)
+
+  type              = var.security_group_rules[count.index].type
+  from_port         = var.security_group_rules[count.index].from_port
+  to_port           = var.security_group_rules[count.index].to_port
+  protocol          = var.security_group_rules[count.index].protocol
+  security_group_id = var.security_group_rules[count.index].security_group_id
+  cidr_blocks       = var.security_group_rules[count.index].cidr_blocks
+  description       = var.security_group_rules[count.index].description
 }

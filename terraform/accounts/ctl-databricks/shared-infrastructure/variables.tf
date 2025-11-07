@@ -1,0 +1,42 @@
+# terraform/accounts/ctl-databricks/shared-infrastructure/variables.tf
+
+variable "aws_region" {
+  type        = string
+  description = "AWS region for resources"
+  default     = "us-east-1"
+}
+
+variable "redpanda_bucket_name" {
+  type        = string
+  description = "Name of the S3 bucket for Redpanda data ingestion"
+  default     = "data-sandbox-redpanda-ingest-raw"
+}
+
+variable "data_sandbox_account_id" {
+  type        = string
+  description = "AWS account ID for data-sandbox"
+  default     = "851725615284"
+}
+
+variable "redpanda_role_arn" {
+  type        = string
+  description = "ARN of the Redpanda IAM role in data-sandbox account"
+  default     = "arn:aws:iam::851725615284:role/redpanda-cloud-storage-manager-d3s1m116d6ke8a40a370"
+}
+
+variable "databricks_instance_profile_arn" {
+  type        = string
+  description = "ARN of the Databricks instance profile role for read access"
+  # This will need to be provided - can be from ctl-dev or ctl-external-contractors workspace
+  # Example: "arn:aws:iam::135624721198:role/databricks-instance-profile"
+}
+
+variable "common_tags" {
+  type        = map(string)
+  description = "Common tags to apply to all resources"
+  default = {
+    Project     = "hermes"
+    Environment = "ctl-databricks"
+    ManagedBy   = "terraform"
+  }
+}

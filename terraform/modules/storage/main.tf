@@ -1,87 +1,44 @@
-# terraform/accounts/modules/storage/main.tf
-# S3 storage module for Estuary data
+# terraform/modules/storage/main.tf
+# Generic S3 storage module for cross-account and single-account use cases
 
-# S3 bucket for Estuary data storage
-resource "aws_s3_bucket" "estuary_data_storage" {
-  bucket = "${var.project_name}-${var.environment}-estuary-data"
+# S3 bucket
+resource "aws_s3_bucket" "this" {
+  bucket = var.bucket_name
 
-  tags = merge(var.common_tags, {
-    Name    = "Estuary Data Storage"
-    Purpose = "estuary-data-storage"
-  })
+  tags = merge(var.common_tags, var.bucket_tags)
 }
 
-resource "aws_s3_bucket_versioning" "estuary_data_storage" {
-  bucket = aws_s3_bucket.estuary_data_storage.id
+resource "aws_s3_bucket_versioning" "this" {
+  bucket = aws_s3_bucket.this.id
+  
   versioning_configuration {
-    status = "Enabled"
+    status = var.enable_versioning ? "Enabled" : "Disabled"
   }
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "estuary_data_storage" {
-  bucket = aws_s3_bucket.estuary_data_storage.id
+resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
+  bucket = aws_s3_bucket.this.id
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm = var.sse_algorithm
     }
   }
 }
 
-resource "aws_s3_bucket_public_access_block" "estuary_data_storage" {
-  bucket = aws_s3_bucket.estuary_data_storage.id
+resource "aws_s3_bucket_public_access_block" "this" {
+  bucket = aws_s3_bucket.this.id
 
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
+  block_public_acls       = var.block_public_access
+  block_public_policy     = var.block_public_access
+  ignore_public_acls      = var.block_public_access
+  restrict_public_buckets = var.block_public_access
 }
 
-# S3 bucket policy for Estuary data-plane access
-resource "aws_s3_bucket_policy" "estuary_data_storage" {
-  bucket = aws_s3_bucket.estuary_data_storage.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "AllowUsersToAccessObjectsUnderPrefix"
-        Effect = "Allow"
-        Principal = {
-          AWS = [
-            var.estuary_data_plane_user_arn,
-            var.estuary_flow_user_arn
-          ]
-        }
-        Action = [
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:DeleteObject"
-        ]
-        Resource = "${aws_s3_bucket.estuary_data_storage.arn}/*"
-      },
-      {
-        Effect = "Allow"
-        Principal = {
-          AWS = [
-            var.estuary_data_plane_user_arn,
-            var.estuary_flow_user_arn
-          ]
-        }
-        Action   = "s3:ListBucket"
-        Resource = aws_s3_bucket.estuary_data_storage.arn
-      },
-      {
-        Effect = "Allow"
-        Principal = {
-          AWS = [
-            var.estuary_data_plane_user_arn,
-            var.estuary_flow_user_arn
-          ]
-        }
-        Action   = "s3:GetBucketPolicy"
-        Resource = aws_s3_bucket.estuary_data_storage.arn
-      }
-    ]
-  })
+# S3 bucket policy
+# Supports both single-account and cross-account access patterns
+resource "aws_s3_bucket_policy" "this" {
+  count  = var.bucket_policy != null ? 1 : 0
+  bucket = aws_s3_bucket.this.id
+  policy = var.bucket_policy
 }
