@@ -45,6 +45,6 @@ variable "common_tags" {
   type        = map(string)
   default = {
     ServiceDisplayName = "github-actions"
-    ManagedBy = "terraform"
+    ManagedBy          = "terraform"
   }
 }
