@@ -1,0 +1,112 @@
+name: Terraform Checks
+
+on:
+  pull_request:
+    paths:
+      - 'terraform/**/*.tf'
+      - 'terraform/**/*.tfvars'
+      - '.github/workflows/terraform-checks.yml'
+    branches:
+      - main
+
+jobs:
+  format-check:
+    name: Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.8.0
+
+      - name: Check Terraform formatting
+        id: fmt-check
+        run: |
+          echo "Checking Terraform formatting..."
+
+          # Run tofu fmt in check mode (doesn't modify files)
+          if ! tofu fmt -check -recursive terraform/; then
+            echo "❌ Formatting issues found!"
+            echo ""
+            echo "The following files need formatting:"
+            tofu fmt -check -recursive terraform/ 2>&1 | grep -E "\.tf(vars)?$" || true
+            echo ""
+            echo "To fix these issues locally, run:"
+            echo "  tofu fmt -recursive terraform/"
+            echo ""
+            exit 1
+          else
+            echo "✅ All files are properly formatted!"
+          fi
+
+      - name: Format check failed
+        if: failure()
+        run: |
+          echo "::error title=Terraform Formatting::Files are not properly formatted. Run 'tofu fmt -recursive terraform/' locally and commit the changes."
+
+  validate:
+    name: Validate Configuration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.8.0
+
+      - name: Find all Terraform directories
+        id: find-dirs
+        run: |
+          echo "Finding all directories with .tf files..."
+          # Find all directories containing .tf files
+          find terraform -name "*.tf" -type f -exec dirname {} \; | sort -u > /tmp/tf-dirs.txt
+          cat /tmp/tf-dirs.txt
+          echo "Found $(wc -l < /tmp/tf-dirs.txt) directories"
+
+      - name: Terraform Init and Validate
+        run: |
+          FAILED=0
+
+          while IFS= read -r dir; do
+            echo ""
+            echo "================================================"
+            echo "Validating: $dir"
+            echo "================================================"
+
+            cd "$GITHUB_WORKSPACE/$dir"
+
+            # Initialize without backend (for validation only)
+            if ! tofu init -backend=false; then
+              echo "❌ Init failed for $dir"
+              FAILED=1
+              continue
+            fi
+
+            # Validate the configuration
+            if ! tofu validate; then
+              echo "❌ Validation failed for $dir"
+              FAILED=1
+            else
+              echo "✅ Validation passed for $dir"
+            fi
+
+          done < /tmp/tf-dirs.txt
+
+          if [ $FAILED -eq 1 ]; then
+            echo ""
+            echo "::error title=Terraform Validation::One or more Terraform configurations failed validation. See logs above for details."
+            exit 1
+          fi
+
+          echo ""
+          echo "✅ All Terraform configurations are valid!"
+
+      - name: Validation summary
+        if: failure()
+        run: |
+          echo "::error title=Terraform Validation Failed::Please fix the validation errors above and push your changes."
