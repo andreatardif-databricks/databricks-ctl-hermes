@@ -13,7 +13,7 @@ terraform {
 
 provider "aws" {
   region = var.aws_region
-  
+
   # Role assumption is handled by Spacelift AWS integration
   # The Spacelift AWS integration attachment already assumes the deployment role
   # Adding assume_role here would cause a circular role assumption error
