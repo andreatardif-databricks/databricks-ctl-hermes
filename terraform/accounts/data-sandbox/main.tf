@@ -274,11 +274,8 @@ module "chimera_transit_gateway" {
 module "estuary_storage" {
   source = "../../modules/storage"
 
-  project_name                = var.project_name
-  environment                 = var.environment
-  estuary_data_plane_user_arn = var.estuary_data_plane_user_arn
-  estuary_flow_user_arn       = var.estuary_flow_user_arn
-  common_tags                 = var.common_tags
+  bucket_name = "${var.project_name}-${var.environment}-estuary-data"
+  common_tags = var.common_tags
 }
 
 # OIDC Module for Estuary web identity federation
