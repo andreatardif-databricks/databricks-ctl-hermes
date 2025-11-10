@@ -233,8 +233,6 @@ When secrets are deleted (e.g., during `terraform destroy`), they enter a recove
 
 ## Security Considerations
 
-### ✅ Best Practices Implemented
-
 1. **No Credentials in Terraform State**: While access keys technically exist in state, they're immediately stored in Secrets Manager
 2. **Least Privilege**: Users can be configured with minimal required permissions via inline policies
 3. **Audit Trail**: All secret access is logged in CloudTrail
@@ -273,25 +271,6 @@ For production environments, consider implementing credential rotation:
    - Rotates keys automatically
    - Updates Secrets Manager
    - Notifies on failure
-
-## Comparison: IAM User vs IAM Role
-
-### When to Use IAM User (This Module)
-
-✅ **Use IAM User when:**
-- Service doesn't support IAM role assumption (no STS support)
-- Running outside AWS (on-premises, other clouds)
-- Legacy application with hardcoded credential patterns
-- Third-party service requires static access keys
-
-### When to Use IAM Role
-
-✅ **Use IAM Role when:**
-- Running on AWS (EC2, ECS, Lambda, etc.)
-- Kubernetes with IRSA (IAM Roles for Service Accounts)
-- Modern application with AWS SDK support
-- Cross-account access patterns
-- **Recommended for most AWS workloads**
 
 ## Troubleshooting
 
