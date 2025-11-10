@@ -2,13 +2,13 @@
 
 > **Repository:** `hermes`  
 > **Implementation:** Using existing Hermes Terraform modules  
-> **Timeline:** 3-4 weeks (3 PRs + 2 week monitoring)
+> **Timeline:** 4-5 weeks (4 PRs + 2 week monitoring)
 
 ## Overview
 
-This document outlines the streamlined **3-PR strategy** to migrate Redpanda's S3 data ingestion from using a bucket in the **ctl-databricks** account to a new bucket in the **data-sandbox** account, with appropriate cross-account read permissions for external contractors.
+This document outlines the streamlined **4-PR strategy** to migrate Redpanda's S3 data ingestion from using a bucket in the **ctl-databricks** account to a new bucket in the **data-sandbox** account, with appropriate cross-account read permissions for external contractors.
 
-By leveraging existing Hermes infrastructure modules (`storage`, `iam/role`), we minimize implementation complexity and maximize code reuse.
+By leveraging existing Hermes infrastructure modules (`storage`), we minimize implementation complexity and maximize code reuse.
 
 ## Background
 
@@ -57,13 +57,13 @@ This migration leverages existing, battle-tested Hermes infrastructure modules:
 
 ---
 
-## Streamlined 3-PR Strategy
+## Streamlined 4-PR Strategy
 
-### PR 1: Create S3 Bucket and IAM Role in data-sandbox
+### PR 1: Create S3 Bucket in data-sandbox
 
 **Repository:** `hermes`
 
-**Objective:** Set up the new S3 bucket and IAM role in data-sandbox using existing Hermes modules with cross-account read access configured from the start.
+**Objective:** Set up the new S3 bucket in data-sandbox using existing Hermes storage module with cross-account read access configured for external contractors.
 
 **Implementation Location:**
 Add new resources to `hermes/terraform/accounts/data-sandbox/main.tf`
@@ -87,38 +87,11 @@ module "redpanda_ingest_bucket" {
   sse_algorithm       = "AES256"
   block_public_access = true
 
-  # Bucket policy with same-account write and cross-account read
+  # Bucket policy with cross-account read access for external contractors
+  # Note: Write access will be granted to Redpanda IAM role in PR 2
   bucket_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      # Allow Redpanda role to list bucket
-      {
-        Sid    = "AllowRedpandaListBucket"
-        Effect = "Allow"
-        Principal = {
-          AWS = aws_iam_role.redpanda_s3_ingest.arn
-        }
-        Action = [
-          "s3:ListBucket",
-          "s3:GetBucketLocation"
-        ]
-        Resource = "arn:aws:s3:::redpanda-ingest-raw"
-      },
-      # Allow Redpanda role to write objects
-      {
-        Sid    = "AllowRedpandaWriteObjects"
-        Effect = "Allow"
-        Principal = {
-          AWS = aws_iam_role.redpanda_s3_ingest.arn
-        }
-        Action = [
-          "s3:PutObject",
-          "s3:PutObjectTagging",
-          "s3:DeleteObject",
-          "s3:GetObject"
-        ]
-        Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
-      },
       # Allow external contractors instance profile to list bucket (cross-account)
       {
         Sid    = "AllowExternalContractorsListBucket"
@@ -152,10 +125,92 @@ module "redpanda_ingest_bucket" {
     Purpose = "redpanda-data-ingestion"
     Project = "redpanda"
   })
+
+  bucket_tags = {
+    Name        = "Redpanda Ingest Raw Bucket"
+    Description = "S3 bucket for Redpanda data ingestion from data-sandbox account"
+  }
 }
 ```
 
-2. **Add IAM Role for Redpanda:**
+2. **Add outputs to `hermes/terraform/accounts/data-sandbox/outputs.tf`:**
+
+```hcl
+# ==============================================================================
+# REDPANDA S3 INGESTION OUTPUTS
+# ==============================================================================
+
+output "redpanda_ingest_bucket_name" {
+  description = "Name of the Redpanda ingestion S3 bucket"
+  value       = module.redpanda_ingest_bucket.bucket_name
+}
+
+output "redpanda_ingest_bucket_arn" {
+  description = "ARN of the Redpanda ingestion S3 bucket"
+  value       = module.redpanda_ingest_bucket.bucket_arn
+}
+
+output "redpanda_ingest_bucket_id" {
+  description = "ID of the Redpanda ingestion S3 bucket"
+  value       = module.redpanda_ingest_bucket.bucket_id
+}
+
+output "redpanda_ingest_bucket_region" {
+  description = "AWS region where the Redpanda ingestion bucket is located"
+  value       = module.redpanda_ingest_bucket.bucket_region
+}
+```
+
+**Files to modify:**
+- `hermes/terraform/accounts/data-sandbox/main.tf` (add bucket resource)
+- `hermes/terraform/accounts/data-sandbox/outputs.tf` (add outputs)
+
+**Testing:**
+```bash
+cd hermes/terraform/accounts/data-sandbox
+tofu init
+tofu plan
+tofu apply
+
+# Capture outputs
+tofu output redpanda_ingest_bucket_name
+tofu output redpanda_ingest_bucket_arn
+```
+
+**Verification:**
+```bash
+# Verify bucket exists
+aws s3 ls s3://redpanda-ingest-raw/ --profile data-sandbox
+
+# Verify bucket policy
+aws s3api get-bucket-policy --bucket redpanda-ingest-raw --profile data-sandbox | jq .
+```
+
+**Success Criteria:**
+- [ ] S3 bucket created in data-sandbox account
+- [ ] Bucket policy includes cross-account read access for external contractors
+- [ ] Terraform apply succeeds with no errors
+- [ ] Outputs show correct ARNs
+- [ ] Documentation updated
+
+**Rollback Plan:**
+- Remove the bucket module from `main.tf`
+- Run `tofu apply` to destroy resources
+- No impact on existing production data flow
+
+---
+
+### PR 2: Create IAM Role for Redpanda
+
+**Repository:** `hermes`
+
+**Objective:** Create the IAM role for Redpanda S3 access and update the bucket policy to grant write permissions.
+
+**Changes:**
+
+**Changes:**
+
+1. **Add IAM Role for Redpanda in `hermes/terraform/accounts/data-sandbox/main.tf`:**
 
 ```hcl
 # IAM role for Redpanda S3 access
@@ -224,23 +279,50 @@ resource "aws_iam_role" "redpanda_s3_ingest" {
 }
 ```
 
+2. **Update the S3 bucket policy to grant write access to Redpanda role:**
+
+Update the `module "redpanda_ingest_bucket"` bucket_policy to add Redpanda write permissions:
+
+```hcl
+bucket_policy = jsonencode({
+  Version = "2012-10-17"
+  Statement = [
+    # Allow Redpanda role to list bucket
+    {
+      Sid    = "AllowRedpandaListBucket"
+      Effect = "Allow"
+      Principal = {
+        AWS = aws_iam_role.redpanda_s3_ingest.arn
+      }
+      Action = [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ]
+      Resource = "arn:aws:s3:::redpanda-ingest-raw"
+    },
+    # Allow Redpanda role to write objects
+    {
+      Sid    = "AllowRedpandaWriteObjects"
+      Effect = "Allow"
+      Principal = {
+        AWS = aws_iam_role.redpanda_s3_ingest.arn
+      }
+      Action = [
+        "s3:PutObject",
+        "s3:PutObjectTagging",
+        "s3:DeleteObject",
+        "s3:GetObject"
+      ]
+      Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+    },
+    # ... existing external contractors statements ...
+  ]
+})
+```
+
 3. **Add outputs to `hermes/terraform/accounts/data-sandbox/outputs.tf`:**
 
 ```hcl
-# ==============================================================================
-# REDPANDA S3 INGESTION OUTPUTS
-# ==============================================================================
-
-output "redpanda_ingest_bucket_name" {
-  description = "Name of the Redpanda ingestion S3 bucket"
-  value       = module.redpanda_ingest_bucket.bucket_name
-}
-
-output "redpanda_ingest_bucket_arn" {
-  description = "ARN of the Redpanda ingestion S3 bucket"
-  value       = module.redpanda_ingest_bucket.bucket_arn
-}
-
 output "redpanda_s3_role_arn" {
   description = "ARN of the IAM role for Redpanda S3 access"
   value       = aws_iam_role.redpanda_s3_ingest.arn
@@ -253,50 +335,33 @@ output "redpanda_s3_role_name" {
 ```
 
 **Files to modify:**
-- `hermes/terraform/accounts/data-sandbox/main.tf` (add bucket and role resources)
-- `hermes/terraform/accounts/data-sandbox/outputs.tf` (add outputs)
+- `hermes/terraform/accounts/data-sandbox/main.tf` (add IAM role and update bucket policy)
+- `hermes/terraform/accounts/data-sandbox/outputs.tf` (add role outputs)
 
 **Testing:**
 ```bash
 cd hermes/terraform/accounts/data-sandbox
-tofu init
 tofu plan
 tofu apply
 
-# Capture outputs
-tofu output redpanda_ingest_bucket_name
-tofu output redpanda_ingest_bucket_arn
+# Capture role ARN for Redpanda configuration
 tofu output redpanda_s3_role_arn
 ```
 
-**Verification:**
-```bash
-# Verify bucket exists
-aws s3 ls s3://redpanda-ingest-raw/ --profile data-sandbox
-
-# Verify bucket policy
-aws s3api get-bucket-policy --bucket redpanda-ingest-raw --profile data-sandbox | jq .
-
-# Verify IAM role
-aws iam get-role --role-name redpanda-s3-ingest-role --profile data-sandbox
-```
-
 **Success Criteria:**
-- [ ] S3 bucket created in data-sandbox account
 - [ ] IAM role created with correct trust policy
-- [ ] Bucket policy includes both Redpanda write and cross-account read access
-- [ ] Terraform apply succeeds with no errors
-- [ ] Outputs show correct ARNs
-- [ ] Documentation updated
+- [ ] Bucket policy updated with Redpanda write permissions
+- [ ] Terraform apply succeeds
+- [ ] Role ARN output available for Redpanda configuration
 
 **Rollback Plan:**
-- Remove the added resources from `main.tf`
-- Run `tofu apply` to destroy resources
-- No impact on existing production data flow
+- Remove the IAM role resource from `main.tf`
+- Revert bucket policy to previous version
+- Run `tofu apply`
 
 ---
 
-### PR 2: Configure Redpanda and Update Databricks
+### PR 3: Configure Redpanda and Update Databricks
 
 **Repositories:** Redpanda configuration + `wakanda`
 
@@ -394,13 +459,13 @@ print("Success:", len(response.get('Contents', [])), "objects found")
 
 ---
 
-### PR 3: Decommission Old S3 Bucket (Post-Migration)
+### PR 4: Decommission Old S3 Bucket (Post-Migration)
 
 **Repository:** `hermes`
 
 **Objective:** Clean up the old S3 bucket in ctl-databricks after successful migration and monitoring.
 
-**⚠️ Important:** Execute this PR only after PR 1-2 are complete and stable in production for at least 2 weeks.
+**⚠️ Important:** Execute this PR only after PR 1-3 are complete and stable in production for at least 2 weeks.
 
 **Changes:**
 
@@ -535,10 +600,13 @@ tofu apply  # Remove old bucket
 - ✅ **Potential Cost Savings:** No cross-account data transfer charges for writes
 
 ### Streamlined Implementation
-- ✅ **Only 3 PRs:** Reduced from 5 PRs by:
-  - Combining bucket creation with cross-account access setup (PR 1)
-  - Combining Redpanda + Databricks updates (PR 2)
-- ✅ **Faster Migration:** Fewer PRs means faster execution (3-4 weeks total)
+- ✅ **Only 4 PRs:** Separated for safety:
+  - PR 1: Create S3 bucket with cross-account read access
+  - PR 2: Create IAM role and grant write permissions
+  - PR 3: Configure Redpanda + Update Databricks
+  - PR 4: Cleanup old bucket
+- ✅ **Incremental Deployment:** Each PR is independently deployable and testable
+- ✅ **Faster Migration:** Clear separation of concerns (4-5 weeks total)
 - ✅ **Less Coordination:** Fewer handoffs between teams
 
 ---
@@ -547,11 +615,12 @@ tofu apply  # Remove old bucket
 
 | Phase | Duration | Notes |
 |-------|----------|-------|
-| PR 1: Infrastructure | 2-3 days | S3 bucket + IAM role in data-sandbox using existing modules |
-| PR 2: Configuration | 3-5 days | Redpanda + Databricks updates (needs team coordination) |
+| PR 1: S3 Bucket | 1-2 days | S3 bucket with cross-account read access |
+| PR 2: IAM Role | 1-2 days | Create role and grant write permissions |
+| PR 3: Configuration | 3-5 days | Redpanda + Databricks updates (needs team coordination) |
 | Monitoring Period | 2 weeks | Ensure stability before cleanup |
-| PR 3: Cleanup | 1-2 days | Remove old bucket from ctl-databricks |
-| **Total** | **3-4 weeks** | Including testing and monitoring |
+| PR 4: Cleanup | 1-2 days | Remove old bucket from ctl-databricks |
+| **Total** | **4-5 weeks** | Including testing and monitoring |
 
 ---
 
