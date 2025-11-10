@@ -4,22 +4,16 @@
 # Reusable module for GitHub Actions OIDC authentication to AWS
 # Creates an OIDC provider and IAM role for GitHub Actions to assume
 
-# Try to find existing GitHub OIDC Provider
-data "aws_iam_openid_connect_provider" "github_existing" {
-  url = "https://token.actions.githubusercontent.com"
-}
-
-# Local to determine if provider exists
+# Local to determine if we should create a new provider
+# Since the data source lookup failed, we know the provider doesn't exist
 locals {
-  oidc_provider_exists = try(data.aws_iam_openid_connect_provider.github_existing.arn, null) != null
-  oidc_provider_arn    = local.oidc_provider_exists ? data.aws_iam_openid_connect_provider.github_existing.arn : aws_iam_openid_connect_provider.github[0].arn
-  oidc_provider_url    = "https://token.actions.githubusercontent.com"
+  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  oidc_provider_url = "https://token.actions.githubusercontent.com"
 }
 
-# GitHub OIDC Provider - only create if it doesn't exist
+# GitHub OIDC Provider - create it since it doesn't exist
 resource "aws_iam_openid_connect_provider" "github" {
-  count = local.oidc_provider_exists ? 0 : 1
-  url   = "https://token.actions.githubusercontent.com"
+  url = "https://token.actions.githubusercontent.com"
 
   client_id_list = [
     "sts.amazonaws.com"
