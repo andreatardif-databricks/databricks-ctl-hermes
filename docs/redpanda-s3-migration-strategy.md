@@ -1,0 +1,629 @@
+# Redpanda S3 Bucket Migration Strategy
+
+> **Repository:** `hermes`  
+> **Implementation:** Using existing Hermes Terraform modules  
+> **Timeline:** 3-4 weeks (3 PRs + 2 week monitoring)
+
+## Overview
+
+This document outlines the streamlined **3-PR strategy** to migrate Redpanda's S3 data ingestion from using a bucket in the **ctl-databricks** account to a new bucket in the **data-sandbox** account, with appropriate cross-account read permissions for external contractors.
+
+By leveraging existing Hermes infrastructure modules (`storage`, `iam/role`), we minimize implementation complexity and maximize code reuse.
+
+## Background
+
+**Current State:**
+- S3 bucket: `data-sandbox-redpanda-ingest-raw` in ctl-databricks account (135624721198)
+- Redpanda role in data-sandbox (851725615284) writes to ctl-databricks bucket via cross-account access
+- Databricks workspaces (ctl-external-contractors) read from the bucket
+
+**Target State:**
+- New S3 bucket: `redpanda-ingest-raw` in data-sandbox account (851725615284) 
+- IAM role in data-sandbox for Redpanda with S3 read/write permissions
+- Redpanda broker uses this role (attached via IRSA or role chaining)
+- External contractor instance profile in ctl-databricks gets cross-account read access via bucket policy
+
+## AWS Accounts Reference
+
+| Account Name | Account ID | Purpose |
+|--------------|------------|---------|
+| data-sandbox | 851725615284 | Hosts Redpanda cluster and new S3 bucket |
+| ctl-databricks | 135624721198 | Hosts Databricks workspaces including ctl-external-contractors |
+
+## Key Resources
+
+| Resource | ARN/Identifier | Location |
+|----------|----------------|----------|
+| Redpanda existing role | `arn:aws:iam::851725615284:role/redpanda-cloud-storage-manager-d3s1m116d6ke8a40a370` | data-sandbox |
+| External contractors instance profile | `arn:aws:iam::135624721198:instance-profile/shared/ctl-external-research-us-east-1-base` | ctl-databricks |
+| Current S3 bucket | `data-sandbox-redpanda-ingest-raw` | ctl-databricks account |
+| New S3 bucket | `redpanda-ingest-raw` | data-sandbox account |
+
+## Existing Hermes Modules Used
+
+This migration leverages existing, battle-tested Hermes infrastructure modules:
+
+### Storage Module
+- **Path:** `hermes/terraform/modules/storage/`
+- **Features:** S3 bucket with versioning, encryption, public access block, and bucket policy support
+- **Used for:** Creating the new Redpanda ingestion bucket
+- **Example usage:** Already used for `estuary_storage` module in data-sandbox
+
+### IAM Role Resource
+- **Pattern:** Direct `aws_iam_role` resource with inline policies
+- **Features:** Flexible role creation with trust policies and inline policies
+- **Used for:** Creating the Redpanda S3 access role
+- **Example usage:** Similar pattern used in `chimera_iam` module
+
+---
+
+## Streamlined 3-PR Strategy
+
+### PR 1: Create S3 Bucket and IAM Role in data-sandbox
+
+**Repository:** `hermes`
+
+**Objective:** Set up the new S3 bucket and IAM role in data-sandbox using existing Hermes modules with cross-account read access configured from the start.
+
+**Implementation Location:**
+Add new resources to `hermes/terraform/accounts/data-sandbox/main.tf`
+
+**Changes:**
+
+1. **Add S3 Bucket using existing `storage` module:**
+
+```hcl
+# ==============================================================================
+# REDPANDA S3 INGESTION BUCKET
+# ==============================================================================
+# S3 bucket for Redpanda data ingestion with cross-account read access
+# for external contractors Databricks workspace
+
+module "redpanda_ingest_bucket" {
+  source = "../../modules/storage"
+
+  bucket_name         = "redpanda-ingest-raw"
+  enable_versioning   = false  # Match DMS pattern
+  sse_algorithm       = "AES256"
+  block_public_access = true
+
+  # Bucket policy with same-account write and cross-account read
+  bucket_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      # Allow Redpanda role to list bucket
+      {
+        Sid    = "AllowRedpandaListBucket"
+        Effect = "Allow"
+        Principal = {
+          AWS = aws_iam_role.redpanda_s3_ingest.arn
+        }
+        Action = [
+          "s3:ListBucket",
+          "s3:GetBucketLocation"
+        ]
+        Resource = "arn:aws:s3:::redpanda-ingest-raw"
+      },
+      # Allow Redpanda role to write objects
+      {
+        Sid    = "AllowRedpandaWriteObjects"
+        Effect = "Allow"
+        Principal = {
+          AWS = aws_iam_role.redpanda_s3_ingest.arn
+        }
+        Action = [
+          "s3:PutObject",
+          "s3:PutObjectTagging",
+          "s3:DeleteObject",
+          "s3:GetObject"
+        ]
+        Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+      },
+      # Allow external contractors instance profile to list bucket (cross-account)
+      {
+        Sid    = "AllowExternalContractorsListBucket"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:instance-profile/shared/ctl-external-research-us-east-1-base"
+        }
+        Action = [
+          "s3:ListBucket",
+          "s3:GetBucketLocation"
+        ]
+        Resource = "arn:aws:s3:::redpanda-ingest-raw"
+      },
+      # Allow external contractors instance profile to read objects (cross-account)
+      {
+        Sid    = "AllowExternalContractorsReadObjects"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:instance-profile/shared/ctl-external-research-us-east-1-base"
+        }
+        Action = [
+          "s3:GetObject",
+          "s3:GetObjectVersion"
+        ]
+        Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+      }
+    ]
+  })
+
+  common_tags = merge(var.common_tags, {
+    Purpose = "redpanda-data-ingestion"
+    Project = "redpanda"
+  })
+}
+```
+
+2. **Add IAM Role for Redpanda:**
+
+```hcl
+# IAM role for Redpanda S3 access
+resource "aws_iam_role" "redpanda_s3_ingest" {
+  name = "redpanda-s3-ingest-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      # Option 1: IRSA (EKS with OIDC) - Update with actual OIDC provider
+      # {
+      #   Effect = "Allow"
+      #   Principal = {
+      #     Federated = "arn:aws:iam::851725615284:oidc-provider/<YOUR_EKS_OIDC_PROVIDER>"
+      #   }
+      #   Action = "sts:AssumeRoleWithWebIdentity"
+      #   Condition = {
+      #     StringEquals = {
+      #       "<YOUR_EKS_OIDC_PROVIDER>:sub" = "system:serviceaccount:redpanda:redpanda-sa"
+      #     }
+      #   }
+      # },
+      # Option 2: Role chaining from existing Redpanda role
+      {
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::851725615284:role/redpanda-cloud-storage-manager-d3s1m116d6ke8a40a370"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+
+  inline_policy {
+    name = "s3-access"
+    policy = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Effect = "Allow"
+          Action = [
+            "s3:ListBucket",
+            "s3:GetBucketLocation"
+          ]
+          Resource = module.redpanda_ingest_bucket.bucket_arn
+        },
+        {
+          Effect = "Allow"
+          Action = [
+            "s3:PutObject",
+            "s3:PutObjectTagging",
+            "s3:DeleteObject",
+            "s3:GetObject"
+          ]
+          Resource = "${module.redpanda_ingest_bucket.bucket_arn}/*"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "redpanda-s3-ingest-role"
+    Purpose = "redpanda-s3-access"
+    Project = "redpanda"
+  })
+}
+```
+
+3. **Add outputs to `hermes/terraform/accounts/data-sandbox/outputs.tf`:**
+
+```hcl
+# ==============================================================================
+# REDPANDA S3 INGESTION OUTPUTS
+# ==============================================================================
+
+output "redpanda_ingest_bucket_name" {
+  description = "Name of the Redpanda ingestion S3 bucket"
+  value       = module.redpanda_ingest_bucket.bucket_name
+}
+
+output "redpanda_ingest_bucket_arn" {
+  description = "ARN of the Redpanda ingestion S3 bucket"
+  value       = module.redpanda_ingest_bucket.bucket_arn
+}
+
+output "redpanda_s3_role_arn" {
+  description = "ARN of the IAM role for Redpanda S3 access"
+  value       = aws_iam_role.redpanda_s3_ingest.arn
+}
+
+output "redpanda_s3_role_name" {
+  description = "Name of the IAM role for Redpanda S3 access"
+  value       = aws_iam_role.redpanda_s3_ingest.name
+}
+```
+
+**Files to modify:**
+- `hermes/terraform/accounts/data-sandbox/main.tf` (add bucket and role resources)
+- `hermes/terraform/accounts/data-sandbox/outputs.tf` (add outputs)
+
+**Testing:**
+```bash
+cd hermes/terraform/accounts/data-sandbox
+tofu init
+tofu plan
+tofu apply
+
+# Capture outputs
+tofu output redpanda_ingest_bucket_name
+tofu output redpanda_ingest_bucket_arn
+tofu output redpanda_s3_role_arn
+```
+
+**Verification:**
+```bash
+# Verify bucket exists
+aws s3 ls s3://redpanda-ingest-raw/ --profile data-sandbox
+
+# Verify bucket policy
+aws s3api get-bucket-policy --bucket redpanda-ingest-raw --profile data-sandbox | jq .
+
+# Verify IAM role
+aws iam get-role --role-name redpanda-s3-ingest-role --profile data-sandbox
+```
+
+**Success Criteria:**
+- [ ] S3 bucket created in data-sandbox account
+- [ ] IAM role created with correct trust policy
+- [ ] Bucket policy includes both Redpanda write and cross-account read access
+- [ ] Terraform apply succeeds with no errors
+- [ ] Outputs show correct ARNs
+- [ ] Documentation updated
+
+**Rollback Plan:**
+- Remove the added resources from `main.tf`
+- Run `tofu apply` to destroy resources
+- No impact on existing production data flow
+
+---
+
+### PR 2: Configure Redpanda and Update Databricks
+
+**Repositories:** Redpanda configuration + `wakanda`
+
+**Objective:** Update Redpanda to write to the new bucket and update Databricks to read from it.
+
+**Part A: Configure Redpanda (Coordinate with Redpanda Team)**
+
+1. **Update Redpanda Connect/Sink Connector configuration:**
+   - Bucket name: `redpanda-ingest-raw` (in data-sandbox account)
+   - Region: `us-east-1`
+   - Role ARN: Output from PR 1 (`redpanda_s3_role_arn`)
+
+2. **Configure role assumption:**
+   - **Option 1 (Recommended):** Use IRSA by annotating EKS service account
+   - **Option 2:** Configure role chaining from existing `redpanda-cloud-storage-manager` role
+
+3. **Deployment approach:**
+   - Test in dev/staging environment first
+   - Consider parallel writes to both buckets temporarily (if feasible)
+   - Deploy to production during maintenance window
+
+**Redpanda Configuration Example:**
+```yaml
+output:
+  aws_s3:
+    bucket: redpanda-ingest-raw
+    path: ${! timestamp_unix() }/data-${! uuid_v4() }.json
+    region: us-east-1
+    # Role ARN from PR 1 output
+    credentials:
+      role: arn:aws:iam::851725615284:role/redpanda-s3-ingest-role
+```
+
+**Part B: Update Databricks (wakanda repo)**
+
+1. **Identify affected notebooks/jobs:**
+   ```bash
+   cd wakanda
+   grep -r "data-sandbox-redpanda-ingest-raw" databricks-notebooks/
+   grep -r "data-sandbox-redpanda-ingest-raw" etl-jobs/
+   ```
+
+2. **Update S3 paths:**
+   - Replace old bucket: `s3://data-sandbox-redpanda-ingest-raw/` (in ctl-databricks)
+   - With new bucket: `s3://redpanda-ingest-raw/` (in data-sandbox, accessed cross-account)
+
+3. **Files to update in wakanda:**
+   - ETL job configurations in `wakanda/databricks-notebooks/`
+   - Job definitions in `wakanda/etl-jobs/`
+   - Any hardcoded bucket references
+   - Documentation in `wakanda/documentation/`
+
+**Testing Checklist:**
+
+**Redpanda Testing:**
+- [ ] Deploy to dev/staging first
+- [ ] Verify data writes to new bucket
+- [ ] Check IAM role assumption in CloudTrail
+- [ ] Validate data format and integrity
+- [ ] Monitor Redpanda logs for errors
+- [ ] CloudWatch metrics show successful writes
+
+**Databricks Testing:**
+- [ ] Test in external contractors dev workspace first
+- [ ] Verify cross-account read access works
+- [ ] Run integration tests on ETL jobs
+- [ ] Verify data processing completes successfully
+- [ ] Check for permission errors in Databricks logs
+
+**Testing Commands:**
+```python
+# Databricks notebook test
+import boto3
+s3 = boto3.client('s3', region_name='us-east-1')
+
+# Should list new bucket (cross-account)
+response = s3.list_objects_v2(Bucket='redpanda-ingest-raw', MaxKeys=5)
+print("Success:", len(response.get('Contents', [])), "objects found")
+```
+
+**Success Criteria:**
+- [ ] Redpanda writes data to new bucket successfully
+- [ ] Role assumption works (IRSA or role chaining)
+- [ ] Data format matches expected schema
+- [ ] Databricks can read from new bucket (cross-account)
+- [ ] All ETL jobs updated and tested
+- [ ] Integration tests pass
+- [ ] No errors in logs (Redpanda or Databricks)
+- [ ] Monitoring confirms end-to-end data flow
+
+**Rollback Plan:**
+- Revert Redpanda configuration to use old bucket
+- Revert Databricks S3 path changes
+- Old bucket remains accessible and functional
+
+---
+
+### PR 3: Decommission Old S3 Bucket (Post-Migration)
+
+**Repository:** `hermes`
+
+**Objective:** Clean up the old S3 bucket in ctl-databricks after successful migration and monitoring.
+
+**⚠️ Important:** Execute this PR only after PR 1-2 are complete and stable in production for at least 2 weeks.
+
+**Changes:**
+
+1. **Archive/backup data (if needed):**
+   ```bash
+   # Check for any recent data in old bucket
+   aws s3 ls s3://data-sandbox-redpanda-ingest-raw/ \
+     --profile databricks-workspace \
+     --recursive \
+     --human-readable \
+     --summarize
+   ```
+
+2. **Remove old bucket infrastructure:**
+   - Remove/comment out resources in `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/main.tf`
+   - The old `redpanda_ingest_bucket` module and related resources
+
+3. **Update documentation:**
+   - Update `hermes/docs/redpanda-cross-account-s3-ingestion.md` to reflect new architecture
+   - Remove references to old ctl-databricks bucket
+
+**Files to modify:**
+- `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/main.tf`
+- `hermes/docs/redpanda-cross-account-s3-ingestion.md`
+
+**Testing:**
+```bash
+# Verify no active access to old bucket (check CloudTrail)
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=ResourceName,AttributeValue=data-sandbox-redpanda-ingest-raw \
+  --profile databricks-workspace \
+  --start-time $(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%S) \
+  --max-results 100
+
+# Apply terraform changes
+cd hermes/terraform/accounts/ctl-databricks/shared-infrastructure
+tofu plan   # Review what will be destroyed
+tofu apply  # Remove old bucket
+```
+
+**Success Criteria:**
+- [ ] No active references to old bucket in any code
+- [ ] Data archived/backed up if required by retention policy
+- [ ] Old bucket removed from Terraform state
+- [ ] Documentation updated to reflect new architecture
+- [ ] Cost savings realized
+
+**Rollback Plan:**
+- If issues discovered, recreate old bucket from Terraform
+- Update references back if needed (though data may be lost)
+
+---
+
+## Architecture Diagrams
+
+### Current Architecture (Before Migration)
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ AWS Account: data-sandbox (851725615284)                       │
+│                                                                 │
+│  Redpanda Cluster (EKS)                                        │
+│  └── Role: redpanda-cloud-storage-manager                     │
+│      Writes to ────────────────────────────┐                  │
+└────────────────────────────────────────────┼──────────────────┘
+                                             │
+                      Cross-Account Write    │
+                                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ AWS Account: ctl-databricks (135624721198)                     │
+│                                                                 │
+│  S3 Bucket: data-sandbox-redpanda-ingest-raw                  │
+│  └── Bucket Policy:                                            │
+│      ├── Write: Redpanda role (cross-account)                 │
+│      └── Read: Databricks instance profiles                   │
+│                                                                 │
+│  Databricks Workspaces                                         │
+│  └── ctl-external-contractors workspace                       │
+│      └── Instance Profile                                     │
+│          └── Reads from S3 bucket                             │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Target Architecture (After Migration)
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ AWS Account: data-sandbox (851725615284)                       │
+│                                                                 │
+│  Redpanda Cluster (EKS)                                        │
+│  └── Role: redpanda-s3-ingest-role                            │
+│      │                                                          │
+│      └── Writes to ─────────┐                                 │
+│                              ▼                                  │
+│  S3 Bucket: redpanda-ingest-raw                               │
+│  (hermes/terraform/modules/storage)                           │
+│  └── Bucket Policy:                                            │
+│      ├── Read/Write: redpanda-s3-ingest-role (same account)   │
+│      └── Read: External contractors (cross-account) ──────────┤
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┼
+                                                                 │
+                      Cross-Account Read Only                   │
+                                                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ AWS Account: ctl-databricks (135624721198)                     │
+│                                                                 │
+│  Databricks Workspaces                                         │
+│  └── ctl-external-contractors workspace                       │
+│      └── Instance Profile: ctl-external-research-us-east-1-base│
+│          └── Reads from S3 (cross-account)                    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Key Improvement:** 
+- Data stays in the same account where it's produced (data-sandbox)
+- Simplified from cross-account write to same-account write
+- Only cross-account reads remain (unavoidable due to Databricks location)
+
+---
+
+## Benefits of This Approach
+
+### Using Existing Hermes Modules
+- ✅ **Proven Infrastructure:** Leverage battle-tested `storage` module
+- ✅ **Consistency:** Follow established patterns (e.g., `estuary_storage`, `chimera_iam`)
+- ✅ **Reduced Code:** No need to create new modules or duplicate logic
+- ✅ **Easier Maintenance:** Changes to storage patterns automatically apply
+
+### Simplified Architecture
+- ✅ **Single Account Storage:** Data stays where it's produced (data-sandbox)
+- ✅ **Reduced Complexity:** Eliminate cross-account writes, only cross-account reads remain
+- ✅ **Better Locality:** Redpanda and S3 bucket in same account
+- ✅ **Potential Cost Savings:** No cross-account data transfer charges for writes
+
+### Streamlined Implementation
+- ✅ **Only 3 PRs:** Reduced from 5 PRs by:
+  - Combining bucket creation with cross-account access setup (PR 1)
+  - Combining Redpanda + Databricks updates (PR 2)
+- ✅ **Faster Migration:** Fewer PRs means faster execution (3-4 weeks total)
+- ✅ **Less Coordination:** Fewer handoffs between teams
+
+---
+
+## Timeline Estimate
+
+| Phase | Duration | Notes |
+|-------|----------|-------|
+| PR 1: Infrastructure | 2-3 days | S3 bucket + IAM role in data-sandbox using existing modules |
+| PR 2: Configuration | 3-5 days | Redpanda + Databricks updates (needs team coordination) |
+| Monitoring Period | 2 weeks | Ensure stability before cleanup |
+| PR 3: Cleanup | 1-2 days | Remove old bucket from ctl-databricks |
+| **Total** | **3-4 weeks** | Including testing and monitoring |
+
+---
+
+## Risk Assessment
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Data loss during migration | High | Keep old bucket active; test thoroughly before cutover |
+| Downtime in data pipeline | High | Test in dev/staging; deploy during maintenance window |
+| Permission errors | Medium | Bucket policy includes cross-account from start; test extensively |
+| Cost increase | Low | Single-account storage should reduce costs |
+| Redpanda configuration issues | Medium | Test in staging; keep old config documented; have rollback ready |
+
+---
+
+## Prerequisites
+
+- [ ] Approval from Redpanda team
+- [ ] Approval from Data Engineering team
+- [ ] Approval from Security team (if required)
+- [ ] Access to data-sandbox AWS account
+- [ ] Access to ctl-databricks AWS account (for testing)
+- [ ] Access to Redpanda configuration
+- [ ] Access to Databricks workspace (ctl-external-contractors)
+- [ ] Confirm IRSA setup or role chaining mechanism for Redpanda
+
+---
+
+## Success Metrics
+
+- [ ] Zero data loss during migration
+- [ ] No increase in error rates
+- [ ] No downtime in data pipeline
+- [ ] Cost reduction from consolidated storage
+- [ ] All external contractors can access data
+- [ ] Successful decommission of old bucket
+
+---
+
+## Questions & Clarifications Needed
+
+1. **Redpanda Role Assumption:** Should we use IRSA (IAM Roles for Service Accounts) or role chaining from existing `redpanda-cloud-storage-manager` role?
+2. **Data Retention:** What is the retention policy for old bucket? Do we need to archive data before deletion?
+3. **Historical Data:** Should we copy existing data from old bucket to new bucket, or start fresh?
+4. **Maintenance Window:** What is the preferred maintenance window for PR 2 (Redpanda configuration update)?
+5. **Additional Consumers:** Are there other Databricks workspaces besides ctl-external-contractors that need access?
+6. **EKS OIDC Provider:** If using IRSA, what is the EKS OIDC provider ARN and service account details?
+
+---
+
+## Related Documentation
+
+- **Current Implementation:** [hermes/terraform/accounts/ctl-databricks/shared-infrastructure/](../terraform/accounts/ctl-databricks/shared-infrastructure/)
+- **Existing Redpanda Docs:** [hermes/docs/redpanda-cross-account-s3-ingestion.md](./redpanda-cross-account-s3-ingestion.md)
+- **Cross-Account Patterns:** [hermes/docs/cross-account-access.md](./cross-account-access.md)
+- **Storage Module:** [hermes/terraform/modules/storage/](../terraform/modules/storage/)
+- **External Contractors:** [wakanda/provisioning/workspaces/ctl-external/README.md](../../wakanda/provisioning/workspaces/ctl-external/README.md)
+
+---
+
+## Next Steps
+
+1. **Review this strategy** with Redpanda, Data Engineering, and DevOps teams
+2. **Answer clarification questions** above
+3. **Get stakeholder approvals** from all teams
+4. **Schedule maintenance windows** for PR 2
+5. **Begin PR 1** implementation when ready
+6. **Track progress** and document decisions
+
+---
+
+**Document Version:** 1.0  
+**Last Updated:** November 10, 2025  
+**Author:** DevOps Team  
+**Status:** Ready for Review
