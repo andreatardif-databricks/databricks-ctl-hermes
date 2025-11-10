@@ -463,7 +463,7 @@ module "redpanda_ingest_bucket" {
         Sid    = "AllowExternalContractorsListBucket"
         Effect = "Allow"
         Principal = {
-          AWS = "arn:aws:iam::135624721198:instance-profile/shared/ctl-external-research-us-east-1-base"
+          AWS = "arn:aws:iam::135624721198:role/ctl-external-contractors-us-east-1-limited-access"
         }
         Action = [
           "s3:ListBucket",
@@ -476,7 +476,7 @@ module "redpanda_ingest_bucket" {
         Sid    = "AllowExternalContractorsReadObjects"
         Effect = "Allow"
         Principal = {
-          AWS = "arn:aws:iam::135624721198:instance-profile/shared/ctl-external-research-us-east-1-base"
+          AWS = "arn:aws:iam::135624721198:role/ctl-external-contractors-us-east-1-limited-access"
         }
         Action = [
           "s3:GetObject",

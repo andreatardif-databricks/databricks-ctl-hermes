@@ -461,61 +461,121 @@ print("Success:", len(response.get('Contents', [])), "objects found")
 
 ### PR 4: Decommission Old S3 Bucket (Post-Migration)
 
-**Repository:** `hermes`
+**Repository:** `hermes`  
+**Status:** ✅ **IMPLEMENTED** - Lifecycle policy active
 
-**Objective:** Clean up the old S3 bucket in ctl-databricks after successful migration and monitoring.
+**Objective:** Prepare the old S3 bucket in ctl-databricks for decommissioning with automatic data expiration.
 
-**⚠️ Important:** Execute this PR only after PR 1-3 are complete and stable in production for at least 2 weeks.
+**⚠️ Important:** This PR implements a 90-day lifecycle expiration policy. The bucket will be completely decommissioned after the monitoring period and data expiration.
 
-**Changes:**
+**Implementation Summary:**
 
-1. **Archive/backup data (if needed):**
-   ```bash
-   # Check for any recent data in old bucket
-   aws s3 ls s3://data-sandbox-redpanda-ingest-raw/ \
-     --profile databricks-workspace \
-     --recursive \
-     --human-readable \
-     --summarize
+This PR adds deprecation warnings and a lifecycle policy to automatically expire old data after 90 days, facilitating a clean migration without manual intervention.
+
+**Changes Implemented:**
+
+1. **Added deprecation warnings** to `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/main.tf`:
+   ```hcl
+   # ==============================================================================
+   # DEPRECATED: Redpanda cross-account S3 bucket - SCHEDULED FOR DECOMMISSION
+   # ==============================================================================
+   # This bucket is being replaced by the bucket in the data-sandbox account.
+   # Migration Status: DEPRECATED - Redpanda now writes to data-sandbox bucket
+   # Decommission Date: TBD (after 90-day data retention period)
    ```
 
-2. **Remove old bucket infrastructure:**
-   - Remove/comment out resources in `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/main.tf`
-   - The old `redpanda_ingest_bucket` module and related resources
+2. **Added lifecycle expiration policy:**
+   ```hcl
+   resource "aws_s3_bucket_lifecycle_configuration" "redpanda_ingest_expiration" {
+     bucket = module.redpanda_ingest_bucket.bucket_id
 
-3. **Update documentation:**
-   - Update `hermes/docs/redpanda-cross-account-s3-ingestion.md` to reflect new architecture
-   - Remove references to old ctl-databricks bucket
+     rule {
+       id     = "expire-old-redpanda-data"
+       status = "Enabled"
 
-**Files to modify:**
-- `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/main.tf`
-- `hermes/docs/redpanda-cross-account-s3-ingestion.md`
+       expiration {
+         days = 90
+       }
+
+       filter {
+         prefix = ""
+       }
+     }
+   }
+   ```
+
+3. **Created decommission documentation:**
+   - Added `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/DECOMMISSION.md`
+   - Documents complete decommissioning process
+   - Includes pre-decommission checklist
+   - Provides monitoring commands and rollback plan
+
+**Files Modified:**
+- ✅ `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/main.tf`
+- ✅ `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/DECOMMISSION.md` (new)
+
+**Lifecycle Policy Benefits:**
+- ✅ Automatic data expiration after 90 days
+- ✅ No manual cleanup required
+- ✅ Prevents indefinite data accumulation
+- ✅ Ensures compliance with data retention policies
+- ✅ Provides time for validation and rollback if needed
+
+**Next Steps (After 90 Days + Monitoring):**
+
+1. **Monitor bucket access** (30+ days of zero activity required):
+   ```bash
+   # Check for any remaining objects
+   aws s3 ls s3://data-sandbox-redpanda-ingest-raw/ \
+     --profile ctl-databricks \
+     --recursive \
+     --summarize
+   
+   # Check CloudTrail for access patterns
+   aws cloudtrail lookup-events \
+     --lookup-attributes AttributeKey=ResourceName,AttributeValue=data-sandbox-redpanda-ingest-raw \
+     --profile ctl-databricks
+   ```
+
+2. **Final decommission** (see DECOMMISSION.md for complete steps):
+   - Remove module block from main.tf
+   - Remove lifecycle configuration resource
+   - Remove outputs from outputs.tf
+   - Clean up variables in variables.tf and terraform.tfvars
+   - Apply Terraform to delete bucket
+   - Update documentation
 
 **Testing:**
 ```bash
-# Verify no active access to old bucket (check CloudTrail)
-aws cloudtrail lookup-events \
-  --lookup-attributes AttributeKey=ResourceName,AttributeValue=data-sandbox-redpanda-ingest-raw \
-  --profile databricks-workspace \
-  --start-time $(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%S) \
-  --max-results 100
-
-# Apply terraform changes
+# Verify lifecycle policy is active
 cd hermes/terraform/accounts/ctl-databricks/shared-infrastructure
-tofu plan   # Review what will be destroyed
-tofu apply  # Remove old bucket
+terragrunt plan   # Should show lifecycle configuration
+terragrunt apply  # Apply the deprecation changes
+
+# Verify lifecycle policy in AWS
+aws s3api get-bucket-lifecycle-configuration \
+  --bucket data-sandbox-redpanda-ingest-raw \
+  --profile ctl-databricks
 ```
 
 **Success Criteria:**
-- [ ] No active references to old bucket in any code
-- [ ] Data archived/backed up if required by retention policy
-- [ ] Old bucket removed from Terraform state
-- [ ] Documentation updated to reflect new architecture
-- [ ] Cost savings realized
+- ✅ Deprecation warnings added to code
+- ✅ Lifecycle policy configured and active
+- ✅ Decommission documentation created
+- [ ] 90-day expiration period completed
+- [ ] 30+ days of zero bucket access confirmed
+- [ ] All objects automatically expired
+- [ ] Final infrastructure removal completed
 
 **Rollback Plan:**
-- If issues discovered, recreate old bucket from Terraform
-- Update references back if needed (though data may be lost)
+- Lifecycle policy can be disabled at any time
+- Bucket will remain available until explicitly deleted
+- See DECOMMISSION.md for detailed rollback procedures
+
+**Timeline:**
+- **Today:** Lifecycle policy activated
+- **+90 days:** All objects automatically expire
+- **+120 days:** Final decommission after monitoring period
 
 ---
 
