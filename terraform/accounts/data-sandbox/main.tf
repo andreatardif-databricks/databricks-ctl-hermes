@@ -443,16 +443,13 @@ module "jmeter_ec2" {
 # REDPANDA S3 INGESTION INFRASTRUCTURE
 # ==============================================================================
 
-# IAM role for Redpanda S3 access
-module "redpanda_s3_ingest_role" {
-  source = "../../modules/iam/role"
+# IAM user for Redpanda S3 access
+# Access keys are automatically stored in AWS Secrets Manager
+module "redpanda_s3_ingest_user" {
+  source = "../../modules/iam/user"
 
-  name = "redpanda-s3-ingest-role"
-
-  # Trust policy: Allow existing Redpanda role to assume this role (role chaining)
-  assumable_role_arns = [
-    "arn:aws:iam::851725615284:role/redpanda-cloud-storage-manager-d3s1m116d6ke8a40a370"
-  ]
+  name = "redpanda-s3-ingest"
+  path = "/service-accounts/"
 
   # Inline policy for S3 access
   inline_policies = {
@@ -481,8 +478,12 @@ module "redpanda_s3_ingest_role" {
     })
   }
 
+  # Secrets configuration
+  secret_path                    = "redpanda"
+  secret_recovery_window_in_days = 7
+
   tags = merge(var.common_tags, {
-    Name    = "redpanda-s3-ingest-role"
+    Name    = "redpanda-s3-ingest"
     Purpose = "redpanda-s3-access"
     Project = "redpanda"
   })

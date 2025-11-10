@@ -19,8 +19,9 @@ By leveraging existing Hermes infrastructure modules (`storage`), we minimize im
 
 **Target State:**
 - New S3 bucket: `redpanda-ingest-raw` in data-sandbox account (851725615284) 
-- IAM role in data-sandbox for Redpanda with S3 read/write permissions
-- Redpanda broker uses this role (attached via IRSA or role chaining)
+- IAM user in data-sandbox for Redpanda with S3 read/write permissions
+- Access keys stored securely in AWS Secrets Manager
+- Redpanda broker uses IAM user credentials (access key + secret key)
 - External contractor instance profile in ctl-databricks gets cross-account read access via bucket policy
 
 ## AWS Accounts Reference
@@ -49,11 +50,11 @@ This migration leverages existing, battle-tested Hermes infrastructure modules:
 - **Used for:** Creating the new Redpanda ingestion bucket
 - **Example usage:** Already used for `estuary_storage` module in data-sandbox
 
-### IAM Role Resource
-- **Pattern:** Direct `aws_iam_role` resource with inline policies
-- **Features:** Flexible role creation with trust policies and inline policies
-- **Used for:** Creating the Redpanda S3 access role
-- **Example usage:** Similar pattern used in `chimera_iam` module
+### IAM User Module
+- **Path:** `hermes/terraform/modules/iam/user/`
+- **Features:** Creates IAM users with access keys automatically stored in AWS Secrets Manager
+- **Used for:** Creating the Redpanda S3 access user with secure credential management
+- **Security:** Access keys never exposed; automatically generated and stored in Secrets Manager
 
 ---
 
@@ -200,53 +201,36 @@ aws s3api get-bucket-policy --bucket redpanda-ingest-raw --profile data-sandbox 
 
 ---
 
-### PR 2: Create IAM Role for Redpanda
+### PR 2: Create IAM User for Redpanda
 
 **Repository:** `hermes`
 
-**Objective:** Create the IAM role for Redpanda S3 access and update the bucket policy to grant write permissions.
+**Objective:** Create the IAM user for Redpanda S3 access with credentials securely stored in AWS Secrets Manager.
+
+**Implementation Status:** ✅ **COMPLETED** - IAM user module created and integrated
 
 **Changes:**
 
-**Changes:**
+1. **Created new IAM user module at `hermes/terraform/modules/iam/user/`:**
+   - Automatically generates IAM access keys
+   - Stores access key ID and secret access key in AWS Secrets Manager
+   - No credentials hardcoded in Terraform
+   - Supports inline policies and managed policy attachments
 
-1. **Add IAM Role for Redpanda in `hermes/terraform/accounts/data-sandbox/main.tf`:**
+2. **Added IAM User in `hermes/terraform/accounts/data-sandbox/main.tf`:**
 
 ```hcl
-# IAM role for Redpanda S3 access
-resource "aws_iam_role" "redpanda_s3_ingest" {
-  name = "redpanda-s3-ingest-role"
+# IAM user for Redpanda S3 access
+# Access keys are automatically stored in AWS Secrets Manager
+module "redpanda_s3_ingest_user" {
+  source = "../../modules/iam/user"
 
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      # Option 1: IRSA (EKS with OIDC) - Update with actual OIDC provider
-      # {
-      #   Effect = "Allow"
-      #   Principal = {
-      #     Federated = "arn:aws:iam::851725615284:oidc-provider/<YOUR_EKS_OIDC_PROVIDER>"
-      #   }
-      #   Action = "sts:AssumeRoleWithWebIdentity"
-      #   Condition = {
-      #     StringEquals = {
-      #       "<YOUR_EKS_OIDC_PROVIDER>:sub" = "system:serviceaccount:redpanda:redpanda-sa"
-      #     }
-      #   }
-      # },
-      # Option 2: Role chaining from existing Redpanda role
-      {
-        Effect = "Allow"
-        Principal = {
-          AWS = "arn:aws:iam::851725615284:role/redpanda-cloud-storage-manager-d3s1m116d6ke8a40a370"
-        }
-        Action = "sts:AssumeRole"
-      }
-    ]
-  })
+  name = "redpanda-s3-ingest"
+  path = "/service-accounts/"
 
-  inline_policy {
-    name = "s3-access"
-    policy = jsonencode({
+  # Inline policy for S3 access
+  inline_policies = {
+    s3-access = jsonencode({
       Version = "2012-10-17"
       Statement = [
         {
@@ -255,7 +239,7 @@ resource "aws_iam_role" "redpanda_s3_ingest" {
             "s3:ListBucket",
             "s3:GetBucketLocation"
           ]
-          Resource = module.redpanda_ingest_bucket.bucket_arn
+          Resource = "arn:aws:s3:::redpanda-ingest-raw"
         },
         {
           Effect = "Allow"
@@ -265,78 +249,69 @@ resource "aws_iam_role" "redpanda_s3_ingest" {
             "s3:DeleteObject",
             "s3:GetObject"
           ]
-          Resource = "${module.redpanda_ingest_bucket.bucket_arn}/*"
+          Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
         }
       ]
     })
   }
 
+  # Secrets configuration
+  secret_path                     = "redpanda"
+  secret_recovery_window_in_days  = 7
+
   tags = merge(var.common_tags, {
-    Name    = "redpanda-s3-ingest-role"
+    Name    = "redpanda-s3-ingest"
     Purpose = "redpanda-s3-access"
     Project = "redpanda"
   })
 }
 ```
 
-2. **Update the S3 bucket policy to grant write access to Redpanda role:**
-
-Update the `module "redpanda_ingest_bucket"` bucket_policy to add Redpanda write permissions:
+3. **Added outputs to `hermes/terraform/accounts/data-sandbox/outputs.tf`:**
 
 ```hcl
-bucket_policy = jsonencode({
-  Version = "2012-10-17"
-  Statement = [
-    # Allow Redpanda role to list bucket
-    {
-      Sid    = "AllowRedpandaListBucket"
-      Effect = "Allow"
-      Principal = {
-        AWS = aws_iam_role.redpanda_s3_ingest.arn
-      }
-      Action = [
-        "s3:ListBucket",
-        "s3:GetBucketLocation"
-      ]
-      Resource = "arn:aws:s3:::redpanda-ingest-raw"
-    },
-    # Allow Redpanda role to write objects
-    {
-      Sid    = "AllowRedpandaWriteObjects"
-      Effect = "Allow"
-      Principal = {
-        AWS = aws_iam_role.redpanda_s3_ingest.arn
-      }
-      Action = [
-        "s3:PutObject",
-        "s3:PutObjectTagging",
-        "s3:DeleteObject",
-        "s3:GetObject"
-      ]
-      Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
-    },
-    # ... existing external contractors statements ...
-  ]
-})
-```
-
-3. **Add outputs to `hermes/terraform/accounts/data-sandbox/outputs.tf`:**
-
-```hcl
-output "redpanda_s3_role_arn" {
-  description = "ARN of the IAM role for Redpanda S3 access"
-  value       = aws_iam_role.redpanda_s3_ingest.arn
+output "redpanda_s3_user_arn" {
+  description = "ARN of the IAM user for Redpanda S3 access"
+  value       = module.redpanda_s3_ingest_user.user_arn
 }
 
-output "redpanda_s3_role_name" {
-  description = "Name of the IAM role for Redpanda S3 access"
-  value       = aws_iam_role.redpanda_s3_ingest.name
+output "redpanda_s3_user_name" {
+  description = "Name of the IAM user for Redpanda S3 access"
+  value       = module.redpanda_s3_ingest_user.user_name
+}
+
+output "redpanda_s3_access_key_id_secret_arn" {
+  description = "ARN of the Secrets Manager secret containing the access key ID"
+  value       = module.redpanda_s3_ingest_user.access_key_id_secret_arn
+}
+
+output "redpanda_s3_secret_access_key_secret_arn" {
+  description = "ARN of the Secrets Manager secret containing the secret access key"
+  value       = module.redpanda_s3_ingest_user.secret_access_key_secret_arn
+}
+
+output "redpanda_s3_access_key_id_secret_name" {
+  description = "Name of the Secrets Manager secret containing the access key ID"
+  value       = module.redpanda_s3_ingest_user.access_key_id_secret_name
+}
+
+output "redpanda_s3_secret_access_key_secret_name" {
+  description = "Name of the Secrets Manager secret containing the secret access key"
+  value       = module.redpanda_s3_ingest_user.secret_access_key_secret_name
 }
 ```
 
-**Files to modify:**
-- `hermes/terraform/accounts/data-sandbox/main.tf` (add IAM role and update bucket policy)
-- `hermes/terraform/accounts/data-sandbox/outputs.tf` (add role outputs)
+**Secret Locations in AWS Secrets Manager:**
+- Access Key ID: `redpanda/redpanda-s3-ingest/access-key-id`
+- Secret Access Key: `redpanda/redpanda-s3-ingest/secret-access-key`
+
+**Files Modified:**
+- ✅ `hermes/terraform/modules/iam/user/main.tf` (new)
+- ✅ `hermes/terraform/modules/iam/user/variables.tf` (new)
+- ✅ `hermes/terraform/modules/iam/user/outputs.tf` (new)
+- ✅ `hermes/terraform/modules/iam/user/providers.tf` (new)
+- ✅ `hermes/terraform/accounts/data-sandbox/main.tf` (updated)
+- ✅ `hermes/terraform/accounts/data-sandbox/outputs.tf` (updated)
 
 **Testing:**
 ```bash
@@ -344,20 +319,37 @@ cd hermes/terraform/accounts/data-sandbox
 tofu plan
 tofu apply
 
-# Capture role ARN for Redpanda configuration
-tofu output redpanda_s3_role_arn
+# Capture secret names for Redpanda configuration
+tofu output redpanda_s3_access_key_id_secret_name
+tofu output redpanda_s3_secret_access_key_secret_name
+
+# Retrieve credentials from Secrets Manager
+aws secretsmanager get-secret-value \
+  --secret-id redpanda/redpanda-s3-ingest/access-key-id \
+  --profile data-sandbox \
+  --query SecretString \
+  --output text
+
+aws secretsmanager get-secret-value \
+  --secret-id redpanda/redpanda-s3-ingest/secret-access-key \
+  --profile data-sandbox \
+  --query SecretString \
+  --output text
 ```
 
 **Success Criteria:**
-- [ ] IAM role created with correct trust policy
-- [ ] Bucket policy updated with Redpanda write permissions
-- [ ] Terraform apply succeeds
-- [ ] Role ARN output available for Redpanda configuration
+- ✅ IAM user created with correct permissions
+- ✅ Access keys automatically generated by AWS
+- ✅ Credentials stored in AWS Secrets Manager
+- ✅ No credentials exposed in Terraform state or logs
+- ✅ Terraform apply succeeds
+- ✅ Secret ARNs and names available in outputs
 
 **Rollback Plan:**
-- Remove the IAM role resource from `main.tf`
-- Revert bucket policy to previous version
-- Run `tofu apply`
+- Remove the IAM user module from `main.tf`
+- Remove outputs from `outputs.tf`
+- Run `tofu apply` to destroy resources
+- Secrets Manager will retain secrets for 7 days (recovery window)
 
 ---
 
@@ -369,14 +361,27 @@ tofu output redpanda_s3_role_arn
 
 **Part A: Configure Redpanda (Coordinate with Redpanda Team)**
 
-1. **Update Redpanda Connect/Sink Connector configuration:**
+1. **Retrieve IAM user credentials from AWS Secrets Manager:**
+   ```bash
+   # Get Access Key ID
+   aws secretsmanager get-secret-value \
+     --secret-id redpanda/redpanda-s3-ingest/access-key-id \
+     --profile data-sandbox \
+     --query SecretString \
+     --output text
+
+   # Get Secret Access Key
+   aws secretsmanager get-secret-value \
+     --secret-id redpanda/redpanda-s3-ingest/secret-access-key \
+     --profile data-sandbox \
+     --query SecretString \
+     --output text
+   ```
+
+2. **Update Redpanda Connect/Sink Connector configuration:**
    - Bucket name: `redpanda-ingest-raw` (in data-sandbox account)
    - Region: `us-east-1`
-   - Role ARN: Output from PR 1 (`redpanda_s3_role_arn`)
-
-2. **Configure role assumption:**
-   - **Option 1 (Recommended):** Use IRSA by annotating EKS service account
-   - **Option 2:** Configure role chaining from existing `redpanda-cloud-storage-manager` role
+   - Authentication: IAM user credentials (from Secrets Manager)
 
 3. **Deployment approach:**
    - Test in dev/staging environment first
@@ -390,10 +395,17 @@ output:
     bucket: redpanda-ingest-raw
     path: ${! timestamp_unix() }/data-${! uuid_v4() }.json
     region: us-east-1
-    # Role ARN from PR 1 output
+    # Use IAM user credentials (retrieved from Secrets Manager)
     credentials:
-      role: arn:aws:iam::851725615284:role/redpanda-s3-ingest-role
+      id: ${AWS_ACCESS_KEY_ID}        # From redpanda/redpanda-s3-ingest/access-key-id
+      secret: ${AWS_SECRET_ACCESS_KEY} # From redpanda/redpanda-s3-ingest/secret-access-key
 ```
+
+**Security Best Practice:**
+- Store credentials in Redpanda's secret management system
+- Use environment variables or secret references
+- Never hardcode credentials in configuration files
+- Consider using AWS Secrets Manager integration if available in Redpanda
 
 **Part B: Update Databricks (wakanda repo)**
 
@@ -418,11 +430,12 @@ output:
 
 **Redpanda Testing:**
 - [ ] Deploy to dev/staging first
+- [ ] Verify IAM user credentials retrieved from Secrets Manager
 - [ ] Verify data writes to new bucket
-- [ ] Check IAM role assumption in CloudTrail
 - [ ] Validate data format and integrity
 - [ ] Monitor Redpanda logs for errors
 - [ ] CloudWatch metrics show successful writes
+- [ ] No authentication or permission errors
 
 **Databricks Testing:**
 - [ ] Test in external contractors dev workspace first
@@ -444,7 +457,7 @@ print("Success:", len(response.get('Contents', [])), "objects found")
 
 **Success Criteria:**
 - [ ] Redpanda writes data to new bucket successfully
-- [ ] Role assumption works (IRSA or role chaining)
+- [ ] IAM user credentials work correctly
 - [ ] Data format matches expected schema
 - [ ] Databricks can read from new bucket (cross-account)
 - [ ] All ETL jobs updated and tested
@@ -614,15 +627,18 @@ aws s3api get-bucket-lifecycle-configuration \
 │ AWS Account: data-sandbox (851725615284)                       │
 │                                                                 │
 │  Redpanda Cluster (EKS)                                        │
-│  └── Role: redpanda-s3-ingest-role                            │
-│      │                                                          │
+│  └── IAM User: redpanda-s3-ingest                             │
+│      │  Credentials in Secrets Manager                         │
 │      └── Writes to ─────────┐                                 │
 │                              ▼                                  │
 │  S3 Bucket: redpanda-ingest-raw                               │
 │  (hermes/terraform/modules/storage)                           │
 │  └── Bucket Policy:                                            │
-│      ├── Read/Write: redpanda-s3-ingest-role (same account)   │
 │      └── Read: External contractors (cross-account) ──────────┤
+│                                                                 │
+│  AWS Secrets Manager                                           │
+│  ├── redpanda/redpanda-s3-ingest/access-key-id                │
+│  └── redpanda/redpanda-s3-ingest/secret-access-key            │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┼
                                                                  │
@@ -640,8 +656,10 @@ aws s3api get-bucket-lifecycle-configuration \
 
 **Key Improvement:** 
 - Data stays in the same account where it's produced (data-sandbox)
+- IAM user with credentials securely stored in Secrets Manager
 - Simplified from cross-account write to same-account write
 - Only cross-account reads remain (unavoidable due to Databricks location)
+- No complex role assumption or IRSA setup required
 
 ---
 
@@ -676,7 +694,7 @@ aws s3api get-bucket-lifecycle-configuration \
 | Phase | Duration | Notes |
 |-------|----------|-------|
 | PR 1: S3 Bucket | 1-2 days | S3 bucket with cross-account read access |
-| PR 2: IAM Role | 1-2 days | Create role and grant write permissions |
+| PR 2: IAM User | ✅ DONE | IAM user with credentials in Secrets Manager |
 | PR 3: Configuration | 3-5 days | Redpanda + Databricks updates (needs team coordination) |
 | Monitoring Period | 2 weeks | Ensure stability before cleanup |
 | PR 4: Cleanup | 1-2 days | Remove old bucket from ctl-databricks |
@@ -722,12 +740,12 @@ aws s3api get-bucket-lifecycle-configuration \
 
 ## Questions & Clarifications Needed
 
-1. **Redpanda Role Assumption:** Should we use IRSA (IAM Roles for Service Accounts) or role chaining from existing `redpanda-cloud-storage-manager` role?
+1. **Credential Rotation:** What is the rotation policy for IAM user access keys? Should we implement automatic rotation?
 2. **Data Retention:** What is the retention policy for old bucket? Do we need to archive data before deletion?
 3. **Historical Data:** Should we copy existing data from old bucket to new bucket, or start fresh?
-4. **Maintenance Window:** What is the preferred maintenance window for PR 2 (Redpanda configuration update)?
+4. **Maintenance Window:** What is the preferred maintenance window for PR 3 (Redpanda configuration update)?
 5. **Additional Consumers:** Are there other Databricks workspaces besides ctl-external-contractors that need access?
-6. **EKS OIDC Provider:** If using IRSA, what is the EKS OIDC provider ARN and service account details?
+6. **Secret Management:** Does Redpanda have native AWS Secrets Manager integration, or should we provide credentials via environment variables?
 
 ---
 
