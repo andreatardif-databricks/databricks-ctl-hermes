@@ -438,3 +438,62 @@ module "jmeter_ec2" {
     Workload = "JMeter"
   }
 }
+
+# ==============================================================================
+# REDPANDA S3 INGESTION BUCKET
+# ==============================================================================
+# S3 bucket for Redpanda data ingestion with cross-account read access
+# for external contractors Databricks workspace
+
+module "redpanda_ingest_bucket" {
+  source = "../../modules/storage"
+
+  bucket_name         = "redpanda-ingest-raw"
+  enable_versioning   = false # Match DMS pattern
+  sse_algorithm       = "AES256"
+  block_public_access = true
+
+  # Bucket policy with cross-account read access for external contractors
+  # Note: Write access will be granted to Redpanda IAM role in a separate PR
+  bucket_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      # Allow external contractors instance profile to list bucket (cross-account)
+      {
+        Sid    = "AllowExternalContractorsListBucket"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:role/ctl-external-contractors-us-east-1-limited-access"
+        }
+        Action = [
+          "s3:ListBucket",
+          "s3:GetBucketLocation"
+        ]
+        Resource = "arn:aws:s3:::redpanda-ingest-raw"
+      },
+      # Allow external contractors instance profile to read objects (cross-account)
+      {
+        Sid    = "AllowExternalContractorsReadObjects"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:role/ctl-external-contractors-us-east-1-limited-access"
+        }
+        Action = [
+          "s3:GetObject",
+          "s3:GetObjectVersion"
+        ]
+        Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+      }
+    ]
+  })
+
+  common_tags = merge(var.common_tags, {
+    Purpose = "redpanda-data-ingestion"
+    Project = "redpanda"
+  })
+
+  bucket_tags = {
+    Name        = "Redpanda Ingest Raw Bucket"
+    Description = "S3 bucket for Redpanda data ingestion from data-sandbox account"
+  }
+}

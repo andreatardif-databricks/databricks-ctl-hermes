@@ -242,3 +242,27 @@ output "chimera_access_test_connection_info" {
 
   EOT
 }
+
+# ==============================================================================
+# REDPANDA S3 INGESTION OUTPUTS
+# ==============================================================================
+
+output "redpanda_ingest_bucket_name" {
+  description = "Name of the Redpanda ingestion S3 bucket"
+  value       = module.redpanda_ingest_bucket.bucket_name
+}
+
+output "redpanda_ingest_bucket_arn" {
+  description = "ARN of the Redpanda ingestion S3 bucket"
+  value       = module.redpanda_ingest_bucket.bucket_arn
+}
+
+output "redpanda_ingest_bucket_id" {
+  description = "ID of the Redpanda ingestion S3 bucket"
+  value       = module.redpanda_ingest_bucket.bucket_id
+}
+
+output "redpanda_ingest_bucket_region" {
+  description = "AWS region where the Redpanda ingestion bucket is located"
+  value       = module.redpanda_ingest_bucket.bucket_region
+}
