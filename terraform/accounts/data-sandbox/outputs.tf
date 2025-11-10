@@ -266,3 +266,13 @@ output "redpanda_ingest_bucket_region" {
   description = "AWS region where the Redpanda ingestion bucket is located"
   value       = module.redpanda_ingest_bucket.bucket_region
 }
+
+output "redpanda_s3_role_arn" {
+  description = "ARN of the IAM role for Redpanda S3 access"
+  value       = module.redpanda_s3_ingest_role.role_arn
+}
+
+output "redpanda_s3_role_name" {
+  description = "Name of the IAM role for Redpanda S3 access"
+  value       = module.redpanda_s3_ingest_role.role
+}
