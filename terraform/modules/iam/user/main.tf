@@ -31,12 +31,12 @@ resource "aws_iam_access_key" "this" {
 module "access_key_id_secret" {
   source = "../../aws-secret-manager"
 
-  secret_name         = "${var.secret_path}/${var.name}/access-key-id"
-  secret_description  = "Access Key ID for IAM user ${var.name}"
-  secret_value        = aws_iam_access_key.this.id
-  recovery_window_days = var.secret_recovery_window_in_days
+  secret_name           = "${var.secret_path}/${var.name}/access-key-id"
+  secret_description    = "Access Key ID for IAM user ${var.name}"
+  secret_value          = aws_iam_access_key.this.id
+  recovery_window_days  = var.secret_recovery_window_in_days
   ignore_secret_changes = false # Terraform manages this secret
-  purpose_tag         = "iam-access-key-id"
+  purpose_tag           = "iam-access-key-id"
 
   common_tags = merge(
     var.tags,
@@ -52,12 +52,12 @@ module "access_key_id_secret" {
 module "secret_access_key_secret" {
   source = "../../aws-secret-manager"
 
-  secret_name         = "${var.secret_path}/${var.name}/secret-access-key"
-  secret_description  = "Secret Access Key for IAM user ${var.name}"
-  secret_value        = aws_iam_access_key.this.secret
-  recovery_window_days = var.secret_recovery_window_in_days
+  secret_name           = "${var.secret_path}/${var.name}/secret-access-key"
+  secret_description    = "Secret Access Key for IAM user ${var.name}"
+  secret_value          = aws_iam_access_key.this.secret
+  recovery_window_days  = var.secret_recovery_window_in_days
   ignore_secret_changes = false # Terraform manages this secret
-  purpose_tag         = "iam-secret-access-key"
+  purpose_tag           = "iam-secret-access-key"
 
   common_tags = merge(
     var.tags,

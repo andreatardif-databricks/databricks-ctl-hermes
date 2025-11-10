@@ -479,8 +479,8 @@ module "redpanda_s3_ingest_user" {
   }
 
   # Secrets configuration
-  secret_path                     = "redpanda"
-  secret_recovery_window_in_days  = 7
+  secret_path                    = "redpanda"
+  secret_recovery_window_in_days = 7
 
   tags = merge(var.common_tags, {
     Name    = "redpanda-s3-ingest"
