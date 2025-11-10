@@ -440,11 +440,56 @@ module "jmeter_ec2" {
 }
 
 # ==============================================================================
-# REDPANDA S3 INGESTION BUCKET
+# REDPANDA S3 INGESTION INFRASTRUCTURE
 # ==============================================================================
+
+# IAM role for Redpanda S3 access
+module "redpanda_s3_ingest_role" {
+  source = "../../modules/iam/role"
+
+  name = "redpanda-s3-ingest-role"
+
+  # Trust policy: Allow existing Redpanda role to assume this role (role chaining)
+  assumable_role_arns = [
+    "arn:aws:iam::851725615284:role/redpanda-cloud-storage-manager-d3s1m116d6ke8a40a370"
+  ]
+
+  # Inline policy for S3 access
+  inline_policies = {
+    s3-access = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Effect = "Allow"
+          Action = [
+            "s3:ListBucket",
+            "s3:GetBucketLocation"
+          ]
+          Resource = "arn:aws:s3:::redpanda-ingest-raw"
+        },
+        {
+          Effect = "Allow"
+          Action = [
+            "s3:PutObject",
+            "s3:PutObjectTagging",
+            "s3:DeleteObject",
+            "s3:GetObject"
+          ]
+          Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "redpanda-s3-ingest-role"
+    Purpose = "redpanda-s3-access"
+    Project = "redpanda"
+  })
+}
+
 # S3 bucket for Redpanda data ingestion with cross-account read access
 # for external contractors Databricks workspace
-
 module "redpanda_ingest_bucket" {
   source = "../../modules/storage"
 
@@ -454,7 +499,7 @@ module "redpanda_ingest_bucket" {
   block_public_access = true
 
   # Bucket policy with cross-account read access for external contractors
-  # Note: Write access will be granted to Redpanda IAM role in a separate PR
+  # Note: Redpanda write access is granted via IAM role inline policy, not bucket policy
   bucket_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
