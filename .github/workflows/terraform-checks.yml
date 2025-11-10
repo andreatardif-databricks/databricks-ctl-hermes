@@ -1,0 +1,208 @@
+name: Terraform Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check-terraform-changes:
+    name: Check for Terraform Changes
+    runs-on: ubuntu-latest
+    outputs:
+      has_terraform_changes: ${{ steps.changes.outputs.terraform }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for Terraform file changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            terraform:
+              - 'terraform/**/*.tf'
+              - 'terraform/**/*.tfvars'
+              - '.github/workflows/terraform-checks.yml'
+
+  format-check:
+    name: Format Check
+    runs-on: ubuntu-latest
+    needs: check-terraform-changes
+    if: needs.check-terraform-changes.outputs.has_terraform_changes == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Fetch all history to compare with base branch
+
+      - name: Get changed Terraform files
+        id: changed-files
+        run: |
+          echo "Finding changed Terraform files..."
+
+          # Get the list of changed .tf and .tfvars files
+          git diff --name-only origin/${{ github.base_ref }}...HEAD | \
+            grep -E '\.tf(vars)?$' | \
+            grep '^terraform/' > /tmp/changed-tf-files.txt || true
+
+          if [ ! -s /tmp/changed-tf-files.txt ]; then
+            echo "No Terraform files changed in this PR"
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "Changed Terraform files:"
+            cat /tmp/changed-tf-files.txt
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup OpenTofu
+        if: steps.changed-files.outputs.has_changes == 'true'
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.8.0
+
+      - name: Check Terraform formatting
+        if: steps.changed-files.outputs.has_changes == 'true'
+        id: fmt-check
+        run: |
+          echo "Checking Terraform formatting for changed files..."
+
+          FAILED=0
+          FAILED_FILES=""
+
+          while IFS= read -r file; do
+            if [ -f "$file" ]; then
+              if ! tofu fmt -check "$file" > /dev/null 2>&1; then
+                echo "❌ Needs formatting: $file"
+                FAILED=1
+                FAILED_FILES="$FAILED_FILES\n  - $file"
+              else
+                echo "✅ Properly formatted: $file"
+              fi
+            fi
+          done < /tmp/changed-tf-files.txt
+
+          if [ $FAILED -eq 1 ]; then
+            echo ""
+            echo "❌ Formatting issues found!"
+            echo ""
+            echo "The following files need formatting:$FAILED_FILES"
+            echo ""
+            echo "To fix these issues locally, run:"
+            echo "  tofu fmt -recursive terraform/"
+            echo ""
+            echo "::error title=Terraform Formatting::Files are not properly formatted. Run 'tofu fmt -recursive terraform/' locally and commit the changes."
+            exit 1
+          else
+            echo ""
+            echo "✅ All changed files are properly formatted!"
+          fi
+
+  validate:
+    name: Validate Configuration
+    runs-on: ubuntu-latest
+    needs: check-terraform-changes
+    if: needs.check-terraform-changes.outputs.has_terraform_changes == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Fetch all history to compare with base branch
+
+      - name: Find changed Terraform directories
+        id: find-dirs
+        run: |
+          echo "Finding directories with changed Terraform files..."
+
+          # Get the list of changed .tf and .tfvars files
+          git diff --name-only origin/${{ github.base_ref }}...HEAD | \
+            grep -E '\.tf(vars)?$' | \
+            grep '^terraform/' > /tmp/changed-tf-files.txt || true
+
+          if [ ! -s /tmp/changed-tf-files.txt ]; then
+            echo "No Terraform files changed in this PR"
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "Changed Terraform files:"
+            cat /tmp/changed-tf-files.txt
+            echo ""
+
+            # Extract unique directories from changed files
+            cat /tmp/changed-tf-files.txt | xargs -n1 dirname | sort -u > /tmp/tf-dirs.txt
+
+            echo "Directories to validate:"
+            cat /tmp/tf-dirs.txt
+            echo ""
+            echo "Found $(wc -l < /tmp/tf-dirs.txt | tr -d ' ') directories to validate"
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup OpenTofu
+        if: steps.find-dirs.outputs.has_changes == 'true'
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.8.0
+
+      - name: Terraform Init and Validate
+        if: steps.find-dirs.outputs.has_changes == 'true'
+        run: |
+          FAILED=0
+          FAILED_DIRS=""
+
+          while IFS= read -r dir; do
+            echo ""
+            echo "================================================"
+            echo "Validating: $dir"
+            echo "================================================"
+
+            cd "$GITHUB_WORKSPACE/$dir"
+
+            # Initialize without backend (for validation only)
+            if ! tofu init -backend=false; then
+              echo "❌ Init failed for $dir"
+              FAILED=1
+              FAILED_DIRS="$FAILED_DIRS\n  - $dir (init failed)"
+              continue
+            fi
+
+            # Validate the configuration
+            if ! tofu validate; then
+              echo "❌ Validation failed for $dir"
+              FAILED=1
+              FAILED_DIRS="$FAILED_DIRS\n  - $dir (validation failed)"
+            else
+              echo "✅ Validation passed for $dir"
+            fi
+
+          done < /tmp/tf-dirs.txt
+
+          if [ $FAILED -eq 1 ]; then
+            echo ""
+            echo "❌ Validation failures:"
+            echo -e "$FAILED_DIRS"
+            echo ""
+            echo "::error title=Terraform Validation::One or more Terraform configurations failed validation. See logs above for details."
+            exit 1
+          fi
+
+          echo ""
+          echo "✅ All changed Terraform configurations are valid!"
+
+  terraform-checks-summary:
+    name: Terraform Checks Summary
+    runs-on: ubuntu-latest
+    needs: [check-terraform-changes, format-check, validate]
+    if: always()
+    steps:
+      - name: Summary
+        run: |
+          if [ "${{ needs.check-terraform-changes.outputs.has_terraform_changes }}" == "true" ]; then
+            if [ "${{ needs.format-check.result }}" == "success" ] && [ "${{ needs.validate.result }}" == "success" ]; then
+              echo "✅ All Terraform checks passed!"
+            else
+              echo "❌ Some Terraform checks failed"
+              exit 1
+            fi
+          else
+            echo "ℹ️ No Terraform files changed - checks skipped"
+          fi

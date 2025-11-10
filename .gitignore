@@ -30,13 +30,3 @@ __pycache__/
 
 # Lambda test outputs
 **/response.json
-
-# DABs
-.databricks/
-build/
-dist/
-__pycache__/
-*.egg-info
-.venv/
-scratch/**
-!scratch/README.md
