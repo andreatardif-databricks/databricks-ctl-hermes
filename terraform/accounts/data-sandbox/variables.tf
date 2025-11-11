@@ -71,6 +71,13 @@ variable "chimera_db_endpoint" {
   type        = string
   default     = "shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com"
 }
+
+variable "transit_gateway_route_table_id" {
+  description = "Transit Gateway Route Table ID for chimera connectivity (managed by shared-infra account). Set to null to skip route table association."
+  type        = string
+  default     = null
+}
+
 variable "estuary_external_id" {
   description = "External ID for Estuary cross-account role assumption"
   type        = string
