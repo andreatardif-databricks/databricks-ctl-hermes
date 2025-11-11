@@ -19,3 +19,4 @@ data "aws_route_tables" "estuary_vpc" {
 
   depends_on = [module.estuary_vpc]
 }
+

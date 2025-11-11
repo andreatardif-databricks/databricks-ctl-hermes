@@ -64,15 +64,21 @@ variable "enable_ipv6" {
 }
 
 variable "transit_gateway_default_route_table_association" {
-  description = "Whether to associate with the Transit Gateway default route table"
+  description = "Whether to associate with the Transit Gateway default route table (deprecated - use transit_gateway_route_table_id instead)"
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "transit_gateway_default_route_table_propagation" {
-  description = "Whether to propagate routes to the Transit Gateway default route table"
+  description = "Whether to propagate routes to the Transit Gateway default route table (deprecated)"
   type        = bool
-  default     = true
+  default     = false
+}
+
+variable "transit_gateway_route_table_id" {
+  description = "ID of the Transit Gateway route table to associate with this attachment. If not specified, the attachment will not be associated with any route table."
+  type        = string
+  default     = null
 }
 
 # Additional Custom Routes

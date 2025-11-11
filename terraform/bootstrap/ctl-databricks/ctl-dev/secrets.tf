@@ -9,5 +9,3 @@ data "aws_secretsmanager_secret" "databricks_config" {
 data "aws_secretsmanager_secret_version" "databricks_config" {
   secret_id = data.aws_secretsmanager_secret.databricks_config.id
 }
-
-

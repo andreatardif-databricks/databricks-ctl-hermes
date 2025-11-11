@@ -256,6 +256,11 @@ module "chimera_transit_gateway" {
   # Existing Transit Gateway (owned by shared-infra account)
   transit_gateway_id = "tgw-0249a7fee2d516c33"
 
+  # Transit Gateway Route Table (managed by shared-infra account)
+  # Configure via variable - contact shared-infra team for current route table ID
+  # Set to null to skip route table association
+  transit_gateway_route_table_id = var.transit_gateway_route_table_id
+
   # VPC Configuration
   vpc_id          = module.estuary_vpc.vpc_id
   subnet_ids      = module.estuary_vpc.private_subnet_ids
@@ -513,7 +518,8 @@ module "redpanda_ingest_bucket" {
         }
         Action = [
           "s3:ListBucket",
-          "s3:GetBucketLocation"
+          "s3:GetBucketLocation",
+          "s3:HeadBucket"
         ]
         Resource = "arn:aws:s3:::redpanda-ingest-raw"
       },
