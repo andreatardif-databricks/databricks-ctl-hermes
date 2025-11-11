@@ -518,7 +518,8 @@ module "redpanda_ingest_bucket" {
         }
         Action = [
           "s3:ListBucket",
-          "s3:GetBucketLocation"
+          "s3:GetBucketLocation",
+          "s3:HeadBucket"
         ]
         Resource = "arn:aws:s3:::redpanda-ingest-raw"
       },
