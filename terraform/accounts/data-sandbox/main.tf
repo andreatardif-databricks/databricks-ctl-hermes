@@ -383,6 +383,41 @@ module "chimera_cdc_reader_lambda" {
 }
 
 # ==============================================================================
+# LAMBDA - Chimera Database Query
+# ==============================================================================
+
+# Lambda function to query Chimera database and log results to CloudWatch
+module "chimera_query_lambda" {
+  source = "../../modules/lambda/chimera-query"
+
+  function_name = "${var.project_name}-${var.environment}-chimera-query"
+
+  # VPC Configuration - Lambda must be in VPC to reach Chimera via TGW
+  vpc_id     = module.estuary_vpc.vpc_id
+  subnet_ids = module.estuary_vpc.private_subnet_ids
+
+  # Database Configuration
+  db_host = var.chimera_db_endpoint
+  db_port = 5432
+  db_name = var.chimera_database_name
+  db_user = var.chimera_database_user
+
+  # Cross-Account Access
+  cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+  external_id            = var.chimera_external_id
+
+  # Lambda Configuration
+  runtime            = "python3.11"
+  timeout            = 60
+  memory_size        = 256
+  log_retention_days = 7
+
+  common_tags = merge(var.common_tags, {
+    Purpose = "chimera-database-query"
+  })
+}
+
+# ==============================================================================
 # EC2 INFRASTRUCTURE - JMeter Load Testing
 # ==============================================================================
 

@@ -296,3 +296,27 @@ output "redpanda_s3_secret_access_key_secret_name" {
   description = "Name of the Secrets Manager secret containing the secret access key"
   value       = module.redpanda_s3_ingest_user.secret_access_key_secret_name
 }
+
+# ==============================================================================
+# LAMBDA - CHIMERA QUERY
+# ==============================================================================
+
+output "chimera_query_lambda_arn" {
+  description = "ARN of the Chimera query Lambda function"
+  value       = module.chimera_query_lambda.lambda_function_arn
+}
+
+output "chimera_query_lambda_name" {
+  description = "Name of the Chimera query Lambda function"
+  value       = module.chimera_query_lambda.lambda_function_name
+}
+
+output "chimera_query_lambda_log_group" {
+  description = "CloudWatch Log Group for Chimera query Lambda"
+  value       = module.chimera_query_lambda.log_group_name
+}
+
+output "chimera_query_lambda_invoke_command" {
+  description = "AWS CLI command to invoke the Chimera query Lambda"
+  value       = module.chimera_query_lambda.invoke_command
+}
