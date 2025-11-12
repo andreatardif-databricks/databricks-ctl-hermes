@@ -63,10 +63,10 @@ module "schemas" {
 
   # Example: Create a schema and grant permissions
   schemas = {
-    "raw.alchemy" = {
+    "raw.chimera" = {
       catalog_name = "ctl_dev_raw"
       schema_name  = "chimera"
-      comment      = "Alchemy project schema"
+      comment      = "Chimera project schema"
     }
   }
 

@@ -57,12 +57,12 @@ module "schemas" {
 
   metastore_id = var.metastore_id
 
-  # Create alchemy schema
+  # Create chimera schema
   schemas = {
-    "v4c_raw.alchemy" = {
+    "v4c_raw.chimera" = {
       catalog_name = "ctl_external_contractors_v4c_raw"
       schema_name  = "chimera"
-      comment      = "Alchemy project schema"
+      comment      = "Chimera project schema"
     }
   }
 
