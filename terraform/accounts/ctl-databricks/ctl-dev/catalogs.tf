@@ -56,33 +56,33 @@ module "catalog_permissions" {
 # ==============================================================================
 # Uncomment and modify to create schemas in existing catalogs
 
-# module "schemas" {
-#   source = "../../../modules/databricks-schema"
-#
-#   metastore_id = var.metastore_id
-#
-#   # Example: Create a schema and grant permissions
-#   schemas = {
-#     "raw.alchemy" = {
-#       catalog_name = "ctl_dev_raw"
-#       schema_name  = "alchemy"
-#       comment      = "Alchemy project schema"
-#     }
-#   }
-#
-#   # Grant schema-level permissions
-#   service_principal_grants = [
-#     {
-#       service_principal_application_id = module.github_actions_service_principal.application_id
-#       schema_grants = [
-#         {
-#           catalog_name = "ctl_dev_raw"
-#           schema_name  = "alchemy"
-#           privileges   = ["ALL_PRIVILEGES"]
-#         }
-#       ]
-#     }
-#   ]
-#
-#   depends_on = [module.catalog_permissions]
-# }
+module "schemas" {
+  source = "../../../modules/databricks-schema"
+
+  metastore_id = var.metastore_id
+
+  # Example: Create a schema and grant permissions
+  schemas = {
+    "raw.alchemy" = {
+      catalog_name = "ctl_dev_raw"
+      schema_name  = "chimera"
+      comment      = "Alchemy project schema"
+    }
+  }
+
+  # Grant schema-level permissions
+  service_principal_grants = [
+    {
+      service_principal_application_id = module.github_actions_service_principal.application_id
+      schema_grants = [
+        {
+          catalog_name = "ctl_dev_raw"
+          schema_name  = "chimera"
+          privileges   = ["ALL_PRIVILEGES"]
+        }
+      ]
+    }
+  ]
+
+  depends_on = [module.catalog_permissions]
+}

@@ -61,7 +61,7 @@ module "schemas" {
   schemas = {
     "v4c_raw.alchemy" = {
       catalog_name = "ctl_external_contractors_v4c_raw"
-      schema_name  = "alchemy"
+      schema_name  = "chimera"
       comment      = "Alchemy project schema"
     }
   }
@@ -73,7 +73,7 @@ module "schemas" {
       schema_grants = [
         {
           catalog_name = "ctl_external_contractors_v4c_raw"
-          schema_name  = "alchemy"
+          schema_name  = "chimera"
           privileges   = ["ALL_PRIVILEGES"]
         }
       ]
