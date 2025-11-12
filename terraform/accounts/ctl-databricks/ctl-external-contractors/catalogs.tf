@@ -25,7 +25,7 @@ module "catalog_permissions" {
     {
       # GitHub Actions Service Principal for External Contractors
       service_principal_application_id = module.github_actions_service_principal.application_id
-      
+
       # Catalog-level permissions for V4C (Voice for Change) catalogs
       catalog_grants = [
         {
