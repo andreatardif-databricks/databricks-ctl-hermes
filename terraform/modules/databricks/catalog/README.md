@@ -14,7 +14,7 @@ This module creates Databricks catalogs and manages catalog-level permissions.
 
 ```hcl
 module "catalogs" {
-  source = "../../../modules/databricks-catalog"
+  source = "../../../modules/databricks/catalog"
 
   metastore_id   = var.metastore_id
   workspace_id   = var.workspace_id
@@ -72,7 +72,7 @@ module "catalogs" {
 
 ```hcl
 module "catalog_grants" {
-  source = "../../../modules/databricks-catalog"
+  source = "../../../modules/databricks/catalog"
 
   metastore_id   = var.metastore_id
   workspace_id   = var.workspace_id

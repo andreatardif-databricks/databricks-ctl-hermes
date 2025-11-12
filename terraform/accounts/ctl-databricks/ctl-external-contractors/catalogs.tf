@@ -2,7 +2,7 @@
 # CTL-EXTERNAL-CONTRACTORS CATALOG CONFIGURATION
 # ==============================================================================
 # Manages catalog permissions for external contractors workspace
-# Grants service principal access to Voice for Change (V4C) catalogs
+# Grants service principal access to ctl_external_contractors catalogs
 # Uses new databricks-catalog module
 
 # ==============================================================================
@@ -11,7 +11,7 @@
 # Catalogs are managed by Wakanda, commented out to avoid conflicts
 
 module "catalog_permissions" {
-  source = "../../../modules/databricks-catalog"
+  source = "../../../modules/databricks/catalog"
 
   metastore_id   = var.metastore_id
   workspace_id   = var.workspace_id
@@ -25,19 +25,43 @@ module "catalog_permissions" {
     {
       # GitHub Actions Service Principal for External Contractors
       service_principal_application_id = module.github_actions_service_principal.application_id
-
-      # Catalog-level permissions for V4C (Voice for Change) catalogs
+      
+      # Catalog-level permissions for ctl_external_contractors (Voice for Change) catalogs
       catalog_grants = [
         {
-          catalog_name = "ctl_external_contractors_v4c_bronze"
+          catalog_name = "ctl_external_contractors_bronze"
           privileges   = ["ALL_PRIVILEGES"]
         },
         {
-          catalog_name = "ctl_external_contractors_v4c_silver"
+          catalog_name = "ctl_external_contractors_silver"
           privileges   = ["ALL_PRIVILEGES"]
         },
         {
-          catalog_name = "ctl_external_contractors_v4c_raw"
+          catalog_name = "ctl_external_contractors_raw"
+          privileges   = ["ALL_PRIVILEGES"]
+        }
+      ]
+    }
+  ]
+
+  # Grant permissions to groups
+  group_grants = [
+    {
+      # Voice for Change (V4C) Group
+      group_name = data.databricks_group.data_eng.display_name
+      
+      # Catalog-level permissions for ctl_external_contractors catalogs
+      catalog_grants = [
+        {
+          catalog_name = "ctl_external_contractors_bronze"
+          privileges   = ["ALL_PRIVILEGES"]
+        },
+        {
+          catalog_name = "ctl_external_contractors_silver"
+          privileges   = ["ALL_PRIVILEGES"]
+        },
+        {
+          catalog_name = "ctl_external_contractors_raw"
           privileges   = ["ALL_PRIVILEGES"]
         }
       ]
@@ -50,35 +74,23 @@ module "catalog_permissions" {
 # ==============================================================================
 # SCHEMA CREATION AND PERMISSIONS
 # ==============================================================================
-# Create alchemy schema in existing V4C catalogs
+# Create alchemy schema in existing ctl_external_contractors catalogs
 
 module "schemas" {
-  source = "../../../modules/databricks-schema"
+  source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
 
   # Create chimera schema
   schemas = {
-    "v4c_raw.chimera" = {
-      catalog_name = "ctl_external_contractors_v4c_raw"
+    "ctl_external_contractors_raw.chimera" = {
+      catalog_name = "ctl_external_contractors_raw"
       schema_name  = "chimera"
       comment      = "Chimera project schema"
     }
   }
 
-  # Grant schema-level permissions
-  service_principal_grants = [
-    {
-      service_principal_application_id = module.github_actions_service_principal.application_id
-      schema_grants = [
-        {
-          catalog_name = "ctl_external_contractors_v4c_raw"
-          schema_name  = "chimera"
-          privileges   = ["ALL_PRIVILEGES"]
-        }
-      ]
-    }
-  ]
-
+  # No schema-level grants needed - ALL_PRIVILEGES on catalog cascades down
+  
   depends_on = [module.github_actions_service_principal]
 }

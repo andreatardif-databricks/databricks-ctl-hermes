@@ -15,7 +15,7 @@
 # Grant access to existing Wakanda catalogs
 
 module "catalog_permissions" {
-  source = "../../../modules/databricks-catalog"
+  source = "../../../modules/databricks/catalog"
 
   metastore_id   = var.metastore_id
   workspace_id   = var.workspace_id
@@ -48,6 +48,30 @@ module "catalog_permissions" {
     }
   ]
 
+  # Grant permissions to groups
+  group_grants = [
+    {
+      # Data Engineering Group
+      group_name = data.databricks_group.data_eng.display_name
+
+      # Catalog-level permissions for existing Wakanda catalogs
+      catalog_grants = [
+        {
+          catalog_name = "ctl_dev_raw"
+          privileges   = ["ALL_PRIVILEGES"]
+        },
+        {
+          catalog_name = "ctl_dev_bronze"
+          privileges   = ["ALL_PRIVILEGES"]
+        },
+        {
+          catalog_name = "ctl_dev_silver"
+          privileges   = ["ALL_PRIVILEGES"]
+        }
+      ]
+    }
+  ]
+
   depends_on = [module.github_actions_service_principal]
 }
 
@@ -57,7 +81,7 @@ module "catalog_permissions" {
 # Uncomment and modify to create schemas in existing catalogs
 
 module "schemas" {
-  source = "../../../modules/databricks-schema"
+  source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
 
@@ -70,19 +94,7 @@ module "schemas" {
     }
   }
 
-  # Grant schema-level permissions
-  service_principal_grants = [
-    {
-      service_principal_application_id = module.github_actions_service_principal.application_id
-      schema_grants = [
-        {
-          catalog_name = "ctl_dev_raw"
-          schema_name  = "chimera"
-          privileges   = ["ALL_PRIVILEGES"]
-        }
-      ]
-    }
-  ]
-
+  # No schema-level grants needed - ALL_PRIVILEGES on catalog cascades down
+  
   depends_on = [module.catalog_permissions]
 }

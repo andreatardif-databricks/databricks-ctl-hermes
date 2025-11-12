@@ -13,7 +13,7 @@ This module creates Databricks schemas and manages schema-level permissions.
 
 ```hcl
 module "schemas" {
-  source = "../../../modules/databricks-schema"
+  source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
 
@@ -80,7 +80,7 @@ module "schemas" {
 
 ```hcl
 module "schema_grants" {
-  source = "../../../modules/databricks-schema"
+  source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
 
@@ -108,7 +108,7 @@ module "schema_grants" {
 ```hcl
 # First create catalogs
 module "catalogs" {
-  source = "../../../modules/databricks-catalog"
+  source = "../../../modules/databricks/catalog"
 
   metastore_id   = var.metastore_id
   workspace_id   = var.workspace_id
@@ -136,7 +136,7 @@ module "catalogs" {
 
 # Then create schemas in the catalog
 module "schemas" {
-  source = "../../../modules/databricks-schema"
+  source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
 
