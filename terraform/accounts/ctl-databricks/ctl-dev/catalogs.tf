@@ -95,6 +95,6 @@ module "schemas" {
   }
 
   # No schema-level grants needed - ALL_PRIVILEGES on catalog cascades down
-  
+
   depends_on = [module.catalog_permissions]
 }

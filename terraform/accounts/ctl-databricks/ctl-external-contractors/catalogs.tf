@@ -25,7 +25,7 @@ module "catalog_permissions" {
     {
       # GitHub Actions Service Principal for External Contractors
       service_principal_application_id = module.github_actions_service_principal.application_id
-      
+
       # Catalog-level permissions for ctl_external_contractors (Voice for Change) catalogs
       catalog_grants = [
         {
@@ -49,7 +49,7 @@ module "catalog_permissions" {
     {
       # Voice for Change (V4C) Group
       group_name = data.databricks_group.data_eng.display_name
-      
+
       # Catalog-level permissions for ctl_external_contractors catalogs
       catalog_grants = [
         {
@@ -91,6 +91,6 @@ module "schemas" {
   }
 
   # No schema-level grants needed - ALL_PRIVILEGES on catalog cascades down
-  
+
   depends_on = [module.github_actions_service_principal]
 }
