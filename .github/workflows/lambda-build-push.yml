@@ -9,9 +9,8 @@ on:
       - 'lambdas/chimera-cdc-reader/**'
       - '.github/workflows/lambda-build-push.yml'
   pull_request:
-    paths:
-      - 'lambdas/chimera-cdc-reader/**'
-      - '.github/workflows/lambda-build-push.yml'
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       image_tag:
@@ -25,9 +24,30 @@ env:
   LAMBDA_DIR: lambdas/chimera-cdc-reader
 
 jobs:
+  check-lambda-changes:
+    name: Check for Lambda Changes
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    outputs:
+      has_lambda_changes: ${{ steps.changes.outputs.lambda }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for Lambda file changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            lambda:
+              - 'lambdas/chimera-cdc-reader/**'
+              - '.github/workflows/lambda-build-push.yml'
+
   build-and-push:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
+    needs: [check-lambda-changes]
+    if: always() && (github.event_name != 'pull_request' || needs.check-lambda-changes.outputs.has_lambda_changes == 'true')
     environment: data-sandbox  # Use the GitHub environment
     permissions:
       id-token: write  # Required for AWS OIDC
@@ -101,4 +121,23 @@ jobs:
             echo "✅ Lambda function updated successfully!"
           else
             echo "ℹ️  Lambda function does not exist yet. It will be created by Terraform."
+          fi
+
+  lambda-checks-summary:
+    name: Lambda Build Summary
+    runs-on: ubuntu-latest
+    needs: [check-lambda-changes, build-and-push]
+    if: always() && github.event_name == 'pull_request'
+    steps:
+      - name: Summary
+        run: |
+          if [ "${{ needs.check-lambda-changes.outputs.has_lambda_changes }}" == "true" ]; then
+            if [ "${{ needs.build-and-push.result }}" == "success" ]; then
+              echo "✅ Lambda build and tests passed!"
+            else
+              echo "❌ Lambda build or tests failed"
+              exit 1
+            fi
+          else
+            echo "ℹ️ No Lambda files changed - build skipped"
           fi

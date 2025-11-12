@@ -2,17 +2,34 @@ name: Terraform Checks
 
 on:
   pull_request:
-    paths:
-      - 'terraform/**/*.tf'
-      - 'terraform/**/*.tfvars'
-      - '.github/workflows/terraform-checks.yml'
     branches:
       - main
 
 jobs:
+  check-terraform-changes:
+    name: Check for Terraform Changes
+    runs-on: ubuntu-latest
+    outputs:
+      has_terraform_changes: ${{ steps.changes.outputs.terraform }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for Terraform file changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            terraform:
+              - 'terraform/**/*.tf'
+              - 'terraform/**/*.tfvars'
+              - '.github/workflows/terraform-checks.yml'
+
   format-check:
     name: Format Check
     runs-on: ubuntu-latest
+    needs: check-terraform-changes
+    if: needs.check-terraform-changes.outputs.has_terraform_changes == 'true'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -42,7 +59,7 @@ jobs:
         if: steps.changed-files.outputs.has_changes == 'true'
         uses: opentofu/setup-opentofu@v1
         with:
-          tofu_version: 1.8.0
+          tofu_version: 1.10.7
 
       - name: Check Terraform formatting
         if: steps.changed-files.outputs.has_changes == 'true'
@@ -84,6 +101,8 @@ jobs:
   validate:
     name: Validate Configuration
     runs-on: ubuntu-latest
+    needs: check-terraform-changes
+    if: needs.check-terraform-changes.outputs.has_terraform_changes == 'true'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -122,7 +141,7 @@ jobs:
         if: steps.find-dirs.outputs.has_changes == 'true'
         uses: opentofu/setup-opentofu@v1
         with:
-          tofu_version: 1.8.0
+          tofu_version: 1.10.7
 
       - name: Terraform Init and Validate
         if: steps.find-dirs.outputs.has_changes == 'true'
@@ -168,3 +187,22 @@ jobs:
 
           echo ""
           echo "✅ All changed Terraform configurations are valid!"
+
+  terraform-checks-summary:
+    name: Terraform Checks Summary
+    runs-on: ubuntu-latest
+    needs: [check-terraform-changes, format-check, validate]
+    if: always()
+    steps:
+      - name: Summary
+        run: |
+          if [ "${{ needs.check-terraform-changes.outputs.has_terraform_changes }}" == "true" ]; then
+            if [ "${{ needs.format-check.result }}" == "success" ] && [ "${{ needs.validate.result }}" == "success" ]; then
+              echo "✅ All Terraform checks passed!"
+            else
+              echo "❌ Some Terraform checks failed"
+              exit 1
+            fi
+          else
+            echo "ℹ️ No Terraform files changed - checks skipped"
+          fi

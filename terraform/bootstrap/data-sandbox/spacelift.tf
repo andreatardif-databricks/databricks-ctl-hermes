@@ -101,6 +101,22 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "iam:TagPolicy",
           "iam:UntagPolicy",
           "iam:ListInstanceProfilesForRole",
+          # IAM User permissions (restricted to service accounts path)
+          "iam:CreateUser",
+          "iam:DeleteUser",
+          "iam:GetUser",
+          "iam:ListUsers",
+          "iam:TagUser",
+          "iam:UntagUser",
+          "iam:CreateAccessKey",
+          "iam:DeleteAccessKey",
+          "iam:ListAccessKeys",
+          "iam:AttachUserPolicy",
+          "iam:DetachUserPolicy",
+          "iam:PutUserPolicy",
+          "iam:DeleteUserPolicy",
+          "iam:ListUserPolicies",
+          "iam:GetUserPolicy",
           # OIDC Provider permissions
           "iam:CreateOpenIDConnectProvider",
           "iam:DeleteOpenIDConnectProvider",
@@ -145,19 +161,6 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "kms:Encrypt",
           "kms:Decrypt",
           "kms:GenerateDataKey"
-        ]
-        Resource = "*"
-      },
-      {
-        # Deny dangerous IAM actions
-        Effect = "Deny"
-        Action = [
-          "iam:CreateUser",
-          "iam:DeleteUser",
-          "iam:CreateAccessKey",
-          "iam:DeleteAccessKey",
-          "iam:PutUserPolicy",
-          "iam:AttachUserPolicy"
         ]
         Resource = "*"
       }

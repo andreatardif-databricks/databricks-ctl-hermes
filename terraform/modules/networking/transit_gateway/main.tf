@@ -30,6 +30,16 @@ resource "aws_ec2_transit_gateway_vpc_attachment" "main" {
   })
 }
 
+# Transit Gateway Route Table Association
+# Associates the VPC attachment with a specific Transit Gateway route table
+# This enables the Transit Gateway to route traffic to/from this VPC
+resource "aws_ec2_transit_gateway_route_table_association" "main" {
+  count = var.transit_gateway_route_table_id != null ? 1 : 0
+
+  transit_gateway_attachment_id  = aws_ec2_transit_gateway_vpc_attachment.main.id
+  transit_gateway_route_table_id = var.transit_gateway_route_table_id
+}
+
 # Route to Chimera Dev VPC via Transit Gateway
 # Adds route to chimera-dev CIDR (10.23.0.0/16) through the Transit Gateway
 resource "aws_route" "to_chimera_dev" {

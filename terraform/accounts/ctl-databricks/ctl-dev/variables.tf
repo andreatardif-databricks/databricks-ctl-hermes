@@ -53,3 +53,4 @@ variable "metastore_id" {
   description = "Databricks metastore ID"
   type        = string
 }
+
