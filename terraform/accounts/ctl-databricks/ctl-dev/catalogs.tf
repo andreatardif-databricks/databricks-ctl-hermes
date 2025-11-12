@@ -1,39 +1,28 @@
 # ==============================================================================
 # CTL-DEV CATALOG CONFIGURATION
 # ==============================================================================
-# Creates Hermes-specific catalogs and manages permissions
+# Manages catalog and schema permissions using split modules
 # 
 # IMPORTANT NOTES:
-# 1. This creates NEW catalogs separate from Wakanda's catalogs
-# 2. To grant access to existing Wakanda catalogs, use catalogs = {}
-# 3. State is stored in: hermes-ctl-databricks-terraform-state bucket
-# 4. Wakanda catalogs are managed separately with their own state
+# 1. This grants access to existing Wakanda catalogs
+# 2. State is stored in: hermes-ctl-databricks-terraform-state bucket
+# 3. Wakanda catalogs are managed separately with their own state
+# 4. Uses new databricks-catalog and databricks-schema modules
 
-module "catalogs" {
-  source = "../../../modules/workspace-catalogs"
+# ==============================================================================
+# CATALOG PERMISSIONS
+# ==============================================================================
+# Grant access to existing Wakanda catalogs
+
+module "catalog_permissions" {
+  source = "../../../modules/databricks-catalog"
 
   metastore_id   = var.metastore_id
   workspace_id   = var.workspace_id
   workspace_name = var.workspace_name
 
-  # Define Hermes-specific catalogs to create
-  # Comment out if you only want to grant access to existing Wakanda catalogs
-#   catalogs = {
-#     hermes = {
-#       comment       = "Hermes/Chimera project catalog"
-#       force_destroy = false
-#       schemas = [
-#         {
-#           name    = "raw"
-#           comment = "Raw data from Chimera CDC"
-#         },
-#         {
-#           name    = "processed"
-#           comment = "Processed Chimera data"
-#         }
-#       ]
-#     }
-#   }
+  # Don't create new catalogs, just grant permissions to existing ones
+  catalogs = {}
 
   # Grant permissions to service principals
   service_principal_grants = [
@@ -41,26 +30,59 @@ module "catalogs" {
       # GitHub Actions Service Principal for Hermes
       service_principal_application_id = module.github_actions_service_principal.application_id
       
-      # Catalog-level permissions
-        catalog_grants = [
-          {
-            catalog_name = "ctl_dev_landing"
-            privileges   = ["ALL_PRIVILEGES"]
-          },
-          {
-            catalog_name = "ctl_dev_transformation"
-            privileges   = ["ALL_PRIVILEGES"]
-          },
-          {
-            catalog_name = "ctl_dev_presentation"
-            privileges   = ["ALL_PRIVILEGES"]
-          }
-        ]
-      
-      # Schema-level permissions - removed as catalog-level permissions are sufficient
-      # Permissions will be inherited from catalog level
+      # Catalog-level permissions for existing Wakanda catalogs
+      catalog_grants = [
+        {
+          catalog_name = "ctl_dev_raw"
+          privileges   = ["ALL_PRIVILEGES"]
+        },
+        {
+          catalog_name = "ctl_dev_bronze"
+          privileges   = ["ALL_PRIVILEGES"]
+        },
+        {
+          catalog_name = "ctl_dev_silver"
+          privileges   = ["ALL_PRIVILEGES"]
+        }
+      ]
     }
   ]
 
   depends_on = [module.github_actions_service_principal]
 }
+
+# ==============================================================================
+# SCHEMA CREATION AND PERMISSIONS (Example - Commented Out)
+# ==============================================================================
+# Uncomment and modify to create schemas in existing catalogs
+
+# module "schemas" {
+#   source = "../../../modules/databricks-schema"
+#
+#   metastore_id = var.metastore_id
+#
+#   # Example: Create a schema and grant permissions
+#   schemas = {
+#     "raw.alchemy" = {
+#       catalog_name = "ctl_dev_raw"
+#       schema_name  = "alchemy"
+#       comment      = "Alchemy project schema"
+#     }
+#   }
+#
+#   # Grant schema-level permissions
+#   service_principal_grants = [
+#     {
+#       service_principal_application_id = module.github_actions_service_principal.application_id
+#       schema_grants = [
+#         {
+#           catalog_name = "ctl_dev_raw"
+#           schema_name  = "alchemy"
+#           privileges   = ["ALL_PRIVILEGES"]
+#         }
+#       ]
+#     }
+#   ]
+#
+#   depends_on = [module.catalog_permissions]
+# }
