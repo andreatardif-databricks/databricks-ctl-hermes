@@ -29,7 +29,7 @@ module "catalog_permissions" {
     {
       # GitHub Actions Service Principal for Hermes
       service_principal_application_id = module.github_actions_service_principal.application_id
-      
+
       # Catalog-level permissions for existing Wakanda catalogs
       catalog_grants = [
         {

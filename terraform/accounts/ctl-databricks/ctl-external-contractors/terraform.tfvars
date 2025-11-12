@@ -7,4 +7,4 @@ obo_token_comment    = "GitHub Actions deployment token for ctl-external-contrac
 
 # Catalog configuration
 workspace_id = "3962263658962859"
-metastore_id = "898aaadd-cf61-4abd-94f5-d7174d6851d0" 
+metastore_id = "898aaadd-cf61-4abd-94f5-d7174d6851d0"
