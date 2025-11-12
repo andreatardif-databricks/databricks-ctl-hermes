@@ -48,7 +48,7 @@ module "catalog_permissions" {
   group_grants = [
     {
       # Voice for Change (V4C) Group
-      group_name = data.databricks_group.data_eng.display_name
+      group_principal_id = data.databricks_group.data_eng.id
 
       # Catalog-level permissions for ctl_external_contractors catalogs
       catalog_grants = [

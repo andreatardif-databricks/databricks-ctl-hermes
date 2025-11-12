@@ -52,7 +52,7 @@ module "catalog_permissions" {
   group_grants = [
     {
       # Data Engineering Group
-      group_name = data.databricks_group.data_eng.display_name
+      group_principal_id = data.databricks_group.data_eng.id
 
       # Catalog-level permissions for existing Wakanda catalogs
       catalog_grants = [
