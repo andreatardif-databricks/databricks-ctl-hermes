@@ -30,20 +30,34 @@ output "obo_token_id" {
 
 output "catalogs_created" {
   description = "Map of catalogs created"
-  value       = module.catalogs.catalogs_created
-}
-
-output "schemas_created" {
-  description = "Map of schemas created"
-  value       = module.catalogs.schemas_created
+  value       = module.catalog_permissions.catalogs_created
 }
 
 output "catalog_grants_applied" {
   description = "List of catalogs that have grants applied"
-  value       = module.catalogs.catalog_grants_applied
+  value       = module.catalog_permissions.catalog_grants_applied
 }
 
-output "schema_grants_applied" {
-  description = "List of schemas that have grants applied"
-  value       = module.catalogs.schema_grants_applied
+output "catalog_names" {
+  description = "Map of catalog keys to full catalog names"
+  value       = module.catalog_permissions.catalog_names
 }
+
+# ==============================================================================
+# SCHEMA OUTPUTS (Uncomment when schemas module is enabled)
+# ==============================================================================
+
+# output "schemas_created" {
+#   description = "Map of schemas created"
+#   value       = module.schemas.schemas_created
+# }
+
+# output "schema_grants_applied" {
+#   description = "List of schemas that have grants applied"
+#   value       = module.schemas.schema_grants_applied
+# }
+
+# output "schema_full_names" {
+#   description = "Map of schema keys to full schema names"
+#   value       = module.schemas.schema_full_names
+# }
