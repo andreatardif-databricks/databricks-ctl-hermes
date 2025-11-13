@@ -21,8 +21,18 @@ module "catalog_permissions" {
   workspace_id   = var.workspace_id
   workspace_name = var.workspace_name
 
-  # Don't create new catalogs, just grant permissions to existing ones
-  catalogs = {}
+  # Create catalogs for ctl-dev workspace
+  catalogs = {
+    "ctl_dev_raw" = {
+      comment = "Raw data catalog for CTL Dev workspace"
+    }
+    "ctl_dev_bronze" = {
+      comment = "Bronze layer catalog for CTL Dev workspace"
+    }
+    "ctl_dev_silver" = {
+      comment = "Silver layer catalog for CTL Dev workspace"
+    }
+  }
 
   # Grant permissions to service principals
   service_principal_grants = [
