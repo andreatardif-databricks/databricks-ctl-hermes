@@ -15,3 +15,13 @@ repos:
       - id: end-of-file-fixer
       - id: name-tests-test
       - id: no-commit-to-branch
+
+  - repo: local
+    hooks:
+      - id: tofu-fmt
+        name: Tofu FMT
+        entry: tofu fmt -recursive terraform
+        language: system
+        types: [terraform]
+        pass_filenames: false
+        files: ^terraform/
