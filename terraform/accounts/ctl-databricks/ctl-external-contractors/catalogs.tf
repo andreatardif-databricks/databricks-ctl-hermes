@@ -85,7 +85,7 @@ module "schemas" {
   schemas = {
     "ctl_external_contractors_raw.chimera" = {
       catalog_name = "ctl_external_contractors_raw"
-      schema_name  = "chimera"
+      schema_name  = "chimeradb"
       comment      = "Chimera project schema"
     }
   }
