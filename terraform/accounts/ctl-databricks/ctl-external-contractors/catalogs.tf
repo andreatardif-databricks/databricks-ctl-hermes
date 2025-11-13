@@ -26,7 +26,7 @@ module "catalog_permissions" {
       # GitHub Actions Service Principal for External Contractors
       service_principal_application_id = module.github_actions_service_principal.application_id
 
-      # Catalog-level permissions for ctl_external_contractors (Voice for Change) catalogs
+      # Catalog-level permissions for v4c catalogs
       catalog_grants = [
         {
           catalog_name = "ctl_external_contractors_bronze"
