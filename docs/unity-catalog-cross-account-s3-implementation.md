@@ -255,10 +255,12 @@ hermes Repository
 │           • Policy: S3 read access to redpanda bucket
 │
 ├── terraform/accounts/ctl-databricks/
-│   ├── shared/
-│   │   ├── backend.tf                               [❌ NEW]
-│   │   ├── providers.tf                             [❌ NEW]
-│   │   ├── variables.tf                             [❌ NEW]
+│   ├── shared-infrastructure/
+│   │   ├── backend.tf                               [✅ EXISTS]
+│   │   ├── providers.tf                             [✅ EXISTS]
+│   │   ├── variables.tf                             [🔄 UPDATE - STEP 2]
+│   │   │   └── Add databricks_account_id variable
+│   │   ├── main.tf                                  [✅ EXISTS]
 │   │   └── iam-uc-storage-credentials.tf            [❌ NEW - STEP 2]
 │   │       └── module "uc_storage_credential_redpanda"
 │   │           • Uses: terraform/modules/iam/role
@@ -482,96 +484,48 @@ aws iam get-role-policy \
 
 ### STEP 2: Create IAM Role in ctl-databricks Account
 
-**Files to Create:**
-1. `hermes/terraform/accounts/ctl-databricks/shared/backend.tf`
-2. `hermes/terraform/accounts/ctl-databricks/shared/providers.tf`
-3. `hermes/terraform/accounts/ctl-databricks/shared/variables.tf`
-4. `hermes/terraform/accounts/ctl-databricks/shared/iam-uc-storage-credentials.tf`
+**Directory**: `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/` (EXISTS)
 
-#### File 1: `backend.tf`
+**Files to Create/Update:**
+1. `variables.tf` (UPDATE - add databricks_account_id variable)
+2. `terraform.tfvars` (UPDATE - add databricks_account_id value)
+3. `iam-uc-storage-credentials.tf` (NEW)
 
-```hcl
-# terraform/accounts/ctl-databricks/shared/backend.tf
+#### File 1: Update `variables.tf`
 
-terraform {
-  backend "s3" {
-    bucket  = "hermes-ctl-databricks-terraform-state"
-    key     = "accounts/ctl-databricks/shared/terraform.tfstate"
-    region  = "us-east-1"
-    encrypt = true
-
-    # S3-native state locking (requires Terraform 1.9+ or OpenTofu 1.8+)
-    use_lockfile = true
-  }
-}
-```
-
-#### File 2: `providers.tf`
+Add this variable to the existing `variables.tf`:
 
 ```hcl
-# terraform/accounts/ctl-databricks/shared/providers.tf
-
-terraform {
-  required_version = ">= 1.8.0"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-  }
-}
-
-provider "aws" {
-  region = var.aws_region
-
-  default_tags {
-    tags = var.common_tags
-  }
-}
-```
-
-#### File 3: `variables.tf`
-
-```hcl
-# terraform/accounts/ctl-databricks/shared/variables.tf
-
-variable "aws_region" {
-  description = "AWS region"
-  type        = string
-  default     = "us-east-1"
-}
+# Add to terraform/accounts/ctl-databricks/shared-infrastructure/variables.tf
 
 variable "databricks_account_id" {
-  description = "Databricks account ID for External ID in trust policies"
   type        = string
+  description = "Databricks account ID for External ID in Unity Catalog trust policies"
   # Get this from: databricks account list --profile accounts
-}
-
-variable "common_tags" {
-  description = "Common tags to apply to all resources"
-  type        = map(string)
-  default = {
-    Project     = "hermes"
-    Environment = "shared"
-    ManagedBy   = "terraform"
-    Repository  = "hermes"
-  }
 }
 ```
 
-#### File 4: `iam-uc-storage-credentials.tf`
+#### File 2: Update `terraform.tfvars`
+
+Add this to the existing `terraform.tfvars`:
 
 ```hcl
-# terraform/accounts/ctl-databricks/shared/iam-uc-storage-credentials.tf
+# Add to terraform/accounts/ctl-databricks/shared-infrastructure/terraform.tfvars
+
+# TODO: Replace with your actual Databricks account ID
+# Get it from: databricks account list --profile accounts
+databricks_account_id = "12345678-1234-1234-1234-123456789012"
+```
+
+#### File 3: Create `iam-uc-storage-credentials.tf`
+
+```hcl
+# terraform/accounts/ctl-databricks/shared-infrastructure/iam-uc-storage-credentials.tf
 
 # ==============================================================================
 # UNITY CATALOG STORAGE CREDENTIAL IAM ROLES
 # ==============================================================================
 # IAM roles that Unity Catalog Master Role assumes for cross-account S3 access
-
-data "aws_caller_identity" "current" {}
-data "aws_region" "current" {}
 
 # ------------------------------------------------------------------------------
 # Storage Credential Role: Redpanda Cross-Account S3 Access
@@ -638,38 +592,18 @@ output "uc_storage_credential_redpanda_role_name" {
 }
 ```
 
-#### File 5: `terraform.tfvars`
-
-```hcl
-# terraform/accounts/ctl-databricks/shared/terraform.tfvars
-
-aws_region = "us-east-1"
-
-# TODO: Replace with your actual Databricks account ID
-# Get it from: databricks account list --profile accounts
-databricks_account_id = "12345678-1234-1234-1234-123456789012"
-
-common_tags = {
-  Project     = "hermes"
-  Environment = "shared"
-  ManagedBy   = "terraform"
-  Repository  = "hermes"
-  Team        = "data-engineering"
-}
-```
-
 **Deployment:**
 ```bash
-cd terraform/accounts/ctl-databricks/shared
+cd terraform/accounts/ctl-databricks/shared-infrastructure
 
-# Initialize backend
+# Initialize if needed (should already be initialized)
 tofu init
 
 # Plan changes
 tofu plan -out=tfplan
 
 # Review the plan carefully
-# Expected: +2 resources (IAM role + inline policy)
+# Expected: +1 resource (IAM role via module)
 
 # Apply
 tofu apply tfplan
@@ -723,11 +657,11 @@ unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 # ------------------------------------------------------------------------------
 
 # Reference the shared IAM role created in Step 2
-data "terraform_remote_state" "shared" {
+data "terraform_remote_state" "shared_infrastructure" {
   backend = "s3"
   config = {
     bucket = "hermes-ctl-databricks-terraform-state"
-    key    = "accounts/ctl-databricks/shared/terraform.tfstate"
+    key    = "accounts/ctl-databricks/shared-infrastructure/terraform.tfstate"
     region = "us-east-1"
   }
 }
@@ -751,7 +685,7 @@ resource "databricks_storage_credential" "redpanda_data_sandbox" {
 
   aws_iam_role {
     # This is the role in ctl-databricks that Unity Catalog will assume
-    role_arn = data.terraform_remote_state.shared.outputs.uc_storage_credential_redpanda_role_arn
+    role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_role_arn
   }
 
   # Set ownership to data engineering group
