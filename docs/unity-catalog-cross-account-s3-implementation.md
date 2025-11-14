@@ -238,40 +238,47 @@ Step 5: S3 Access
 └─────────────────────────────────────────────────────────────────────────────┘
 
 hermes Repository
+├── terraform/modules/iam/role/                       [✅ EXISTS]
+│   ├── main.tf                                       [✅ REUSABLE MODULE]
+│   │   └── Reusable IAM role module with:
+│   │       • assumable_role_arns for trust policies
+│   │       • inline_policies for role-specific permissions
+│   │       • assume_role_policy_json for custom trust policies
+│   ├── variables.tf
+│   └── outputs.tf
+│
 ├── terraform/accounts/data-sandbox/
-│   ├── main.tf                                    [✅ EXISTS]
-│   │   └── S3 bucket: redpanda-ingest-raw
-│   │       • Bucket policy allows ctl-databricks instance profiles
-│   │
-│   └── iam-databricks-uc.tf                       [❌ NEW - STEP 1]
-│       └── IAM Role: databricks-uc-redpanda-s3-read
+│   └── main.tf                                       [🔄 UPDATE - STEP 1]
+│       └── module "databricks_uc_redpanda_role"
+│           • Uses: terraform/modules/iam/role
 │           • Trust: ctl-databricks storage credential role
 │           • Policy: S3 read access to redpanda bucket
 │
 ├── terraform/accounts/ctl-databricks/
 │   ├── shared/
-│   │   ├── backend.tf                             [❌ NEW]
-│   │   ├── providers.tf                           [❌ NEW]
-│   │   ├── variables.tf                           [❌ NEW]
-│   │   └── iam-uc-storage-credentials.tf          [❌ NEW - STEP 2]
-│   │       └── IAM Role: databricks-uc-storage-credential-redpanda
+│   │   ├── backend.tf                               [❌ NEW]
+│   │   ├── providers.tf                             [❌ NEW]
+│   │   ├── variables.tf                             [❌ NEW]
+│   │   └── iam-uc-storage-credentials.tf            [❌ NEW - STEP 2]
+│   │       └── module "uc_storage_credential_redpanda"
+│   │           • Uses: terraform/modules/iam/role
 │   │           • Trust: Unity Catalog Master Role
 │   │           • Policy: AssumeRole to data-sandbox
 │   │
 │   └── ctl-dev/
-│       ├── main.tf                                [✅ EXISTS]
-│       ├── unity-catalog.tf                       [❌ NEW - STEP 3 & 4]
+│       ├── main.tf                                  [✅ EXISTS]
+│       ├── unity-catalog.tf                         [❌ NEW - STEP 3 & 4]
 │       │   ├── Storage Credential: redpanda-data-sandbox-read
 │       │   ├── External Location: redpanda-ingest-raw
 │       │   └── Grants: READ_FILES to data-eng group
 │       │
-│       └── providers.tf                           [✅ EXISTS]
+│       └── providers.tf                             [✅ EXISTS]
 │           └── Databricks provider (workspace-level)
 
 terraform-root-module Repository
 └── modules/shared/ctl-databricks/us-east-1/
     └── iam/
-        └── redpanda-cross-account-s3.tf           [✅ EXISTS]
+        └── redpanda-cross-account-s3.tf             [✅ EXISTS]
             └── IAM Policy: cross-account-redpanda-data-sandbox-read
                 • Used by instance profiles (classic compute)
                 • Separate from UC storage credentials
@@ -361,9 +368,11 @@ rm test_providers.tf .terraform.lock.hcl
 
 ### STEP 1: Create IAM Role in data-sandbox Account
 
-**File**: `hermes/terraform/accounts/data-sandbox/iam-databricks-uc.tf` (NEW)
+**File**: `hermes/terraform/accounts/data-sandbox/main.tf` (UPDATE)
 
-**Purpose**: Create the IAM role in data-sandbox that grants S3 read access to the redpanda bucket.
+**Purpose**: Use existing IAM role module to create a role in data-sandbox that grants S3 read access to the redpanda bucket.
+
+Add this to the end of `main.tf`:
 
 ```hcl
 # ==============================================================================
@@ -371,21 +380,42 @@ rm test_providers.tf .terraform.lock.hcl
 # ==============================================================================
 # IAM role in data-sandbox that Unity Catalog can assume for S3 access
 
-resource "aws_iam_role" "databricks_uc_redpanda_read" {
-  name        = "databricks-uc-redpanda-s3-read"
-  description = "Allows Databricks Unity Catalog to read from redpanda-ingest-raw bucket via role chaining"
+module "databricks_uc_redpanda_role" {
+  source = "../../modules/iam/role"
 
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Principal = {
-        # Allow the ctl-databricks storage credential role to assume this role
-        AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
-      }
-      Action = "sts:AssumeRole"
-    }]
-  })
+  name = "databricks-uc-redpanda-s3-read"
+
+  # Allow the ctl-databricks storage credential role to assume this role
+  assumable_role_arns = [
+    "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
+  ]
+
+  # Inline policy for S3 read access to redpanda bucket
+  inline_policies = {
+    redpanda-s3-read-access = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid    = "ListRedpandaBucket"
+          Effect = "Allow"
+          Action = [
+            "s3:ListBucket",
+            "s3:GetBucketLocation"
+          ]
+          Resource = "arn:aws:s3:::redpanda-ingest-raw"
+        },
+        {
+          Sid    = "ReadRedpandaObjects"
+          Effect = "Allow"
+          Action = [
+            "s3:GetObject",
+            "s3:GetObjectVersion"
+          ]
+          Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+        }
+      ]
+    })
+  }
 
   tags = merge(var.common_tags, {
     Name        = "databricks-uc-redpanda-s3-read"
@@ -395,46 +425,16 @@ resource "aws_iam_role" "databricks_uc_redpanda_read" {
   })
 }
 
-# Attach policy for S3 read access to redpanda bucket
-resource "aws_iam_role_policy" "databricks_uc_redpanda_s3_access" {
-  name = "redpanda-s3-read-access"
-  role = aws_iam_role.databricks_uc_redpanda_read.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "ListRedpandaBucket"
-        Effect = "Allow"
-        Action = [
-          "s3:ListBucket",
-          "s3:GetBucketLocation"
-        ]
-        Resource = "arn:aws:s3:::redpanda-ingest-raw"
-      },
-      {
-        Sid    = "ReadRedpandaObjects"
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:GetObjectVersion"
-        ]
-        Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
-      }
-    ]
-  })
-}
-
 output "databricks_uc_redpanda_role_arn" {
   description = "ARN of the IAM role for Unity Catalog to access redpanda bucket"
-  value       = aws_iam_role.databricks_uc_redpanda_read.arn
+  value       = module.databricks_uc_redpanda_role.role_arn
   
   # This will be: arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read
 }
 
 output "databricks_uc_redpanda_role_name" {
   description = "Name of the IAM role for Unity Catalog to access redpanda bucket"
-  value       = aws_iam_role.databricks_uc_redpanda_read.name
+  value       = module.databricks_uc_redpanda_role.role
 }
 ```
 
@@ -577,11 +577,13 @@ data "aws_region" "current" {}
 # Storage Credential Role: Redpanda Cross-Account S3 Access
 # ------------------------------------------------------------------------------
 
-resource "aws_iam_role" "uc_storage_credential_redpanda" {
-  name        = "databricks-uc-storage-credential-redpanda"
-  description = "Unity Catalog storage credential for cross-account redpanda S3 access"
+module "uc_storage_credential_redpanda" {
+  source = "../../../modules/iam/role"
 
-  assume_role_policy = jsonencode({
+  name = "databricks-uc-storage-credential-redpanda"
+
+  # Custom trust policy for Unity Catalog Master Role with ExternalId condition
+  assume_role_policy_json = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect = "Allow"
@@ -599,26 +601,23 @@ resource "aws_iam_role" "uc_storage_credential_redpanda" {
     }]
   })
 
+  # Inline policy: Allow this role to assume the data-sandbox S3 access role
+  inline_policies = {
+    assume-data-sandbox-redpanda-role = jsonencode({
+      Version = "2012-10-17"
+      Statement = [{
+        Effect = "Allow"
+        Action = "sts:AssumeRole"
+        # ARN of the role created in STEP 1
+        Resource = "arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read"
+      }]
+    })
+  }
+
   tags = merge(var.common_tags, {
     Name    = "databricks-uc-storage-credential-redpanda"
     Purpose = "unity-catalog-storage-credential"
     Project = "redpanda"
-  })
-}
-
-# Policy: Allow this role to assume the data-sandbox S3 access role
-resource "aws_iam_role_policy" "uc_assume_data_sandbox_role" {
-  name = "assume-data-sandbox-redpanda-role"
-  role = aws_iam_role.uc_storage_credential_redpanda.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = "sts:AssumeRole"
-      # ARN of the role created in STEP 1
-      Resource = "arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read"
-    }]
   })
 }
 
@@ -628,14 +627,14 @@ resource "aws_iam_role_policy" "uc_assume_data_sandbox_role" {
 
 output "uc_storage_credential_redpanda_role_arn" {
   description = "ARN of the Unity Catalog storage credential role for redpanda"
-  value       = aws_iam_role.uc_storage_credential_redpanda.arn
+  value       = module.uc_storage_credential_redpanda.role_arn
   
   # This will be: arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda
 }
 
 output "uc_storage_credential_redpanda_role_name" {
   description = "Name of the Unity Catalog storage credential role for redpanda"
-  value       = aws_iam_role.uc_storage_credential_redpanda.name
+  value       = module.uc_storage_credential_redpanda.role
 }
 ```
 
