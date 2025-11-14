@@ -53,6 +53,11 @@ resource "spacelift_stack" "shared_infrastructure" {
   branch       = var.branch
   project_root = var.project_root
 
+  # Track changes to shared modules
+  additional_project_globs = [
+    "terraform/modules/**"
+  ]
+
   # Administrative settings
   administrative = false
   autodeploy     = var.autodeploy
