@@ -1,8 +1,8 @@
 # Unity Catalog Cross-Account S3 Access Implementation Plan
 **Epic**: Enable Databricks Serverless Compute to Access redpanda-ingest-raw Bucket  
 **Jira**: DATA-1532  
-**Target**: ctl-dev workspace → data-sandbox S3 bucket  
-**Date**: November 13, 2025
+**Target**: ctl-dev + ctl-external-contractors workspaces → data-sandbox S3 bucket  
+**Date**: November 14, 2025
 ---
 ## Table of Contents
 1. [Overview](#overview)
@@ -15,9 +15,9 @@
 ---
 ## Overview
 ### Problem Statement
-Databricks serverless compute in the `ctl-dev` workspace cannot access the `redpanda-ingest-raw` S3 bucket in the data-sandbox account (851725615284). Traditional instance profiles don't work with serverless compute - we need Unity Catalog storage credentials and external locations.
+Databricks serverless compute in the `ctl-dev` and `ctl-external-contractors` workspaces cannot access the `redpanda-ingest-raw` S3 bucket in the data-sandbox account (851725615284). Traditional instance profiles don't work with serverless compute - we need Unity Catalog storage credentials and external locations.
 ### Solution Architecture
-Implement a **role chaining pattern** where Unity Catalog assumes a role in ctl-databricks account, which then assumes a role in data-sandbox account to access S3.
+Implement a **role chaining pattern** where Unity Catalog assumes a role in ctl-databricks account, which then assumes a role in data-sandbox account to access S3. **Both workspaces will share the same IAM role infrastructure** but maintain separate storage credentials and external locations for workspace isolation.
 ### Accounts Involved
 - **data-sandbox** (851725615284): Owns `redpanda-ingest-raw` S3 bucket
 - **ctl-databricks** (135624721198): Hosts Databricks workspace data plane
@@ -100,25 +100,24 @@ Implement a **role chaining pattern** where Unity Catalog assumes a role in ctl-
 │  ctl-databricks Account (135624721198)                                      │
 │                                                                              │
 │  ┌────────────────────────────────────────────────────────────────────┐    │
-│  │ ctl-dev Databricks Workspace                                       │    │
+│  │ ctl-dev Workspace                    ctl-external-contractors      │    │
 │  │                                                                      │    │
-│  │  ┌──────────────────────────────────────────────────────────┐      │    │
-│  │  │ Serverless Compute                                       │      │    │
-│  │  │                                                           │      │    │
-│  │  │  Unity Catalog Storage Credential:                       │      │    │
-│  │  │  "redpanda-data-sandbox-read"                            │      │    │
-│  │  │                                                           │      │    │
-│  │  │  External Location:                                      │      │    │
-│  │  │  s3://redpanda-ingest-raw/                               │      │    │
-│  │  │                                                           │      │    │
-│  │  │  spark.read.format("delta")                              │      │    │
-│  │  │    .load("s3://redpanda-ingest-raw/data/")               │      │    │
-│  │  └──────────────────────────────────────────────────────────┘      │    │
-│  │                                                                      │    │
-│  └────────────────────────────────────────────────────────────────────┘    │
-│                                                                              │
+│  │  ┌───────────────────────────┐    ┌────────────────────────────┐  │    │
+│  │  │ Serverless Compute        │    │ Serverless Compute         │  │    │
+│  │  │                           │    │                            │  │    │
+│  │  │ Storage Credential:       │    │ Storage Credential:        │  │    │
+│  │  │ "redpanda-data-sandbox"   │    │ "redpanda-data-sandbox"    │  │    │
+│  │  │                           │    │                            │  │    │
+│  │  │ External Location:        │    │ External Location:         │  │    │
+│  │  │ s3://redpanda-ingest-raw/ │    │ s3://redpanda-ingest-raw/  │  │    │
+│  │  └───────────────────────────┘    └────────────────────────────┘  │    │
+│  │                 │                              │                    │    │
+│  │                 └──────────────┬───────────────┘                    │    │
+│  │                                │ Both reference same IAM role       │    │
+│  └────────────────────────────────┼──────────────────────────────────┘    │
+│                                   │                                         │
 │  ┌────────────────────────────────────────────────────────────────────┐    │
-│  │ IAM Role (Storage Credential)                                      │    │
+│  │ IAM Role (Shared Storage Credential)                              │    │
 │  │ databricks-uc-storage-credential-redpanda                          │    │
 │  │                                                                      │    │
 │  │ Trust Policy: Allow UC Master Role to assume                       │    │
@@ -153,7 +152,46 @@ Implement a **role chaining pattern** where Unity Catalog assumes a role in ctl-
 │  └────────────────────────────────────────────────────────────────────┘    │
 │                                                                              │
 └─────────────────────────────────────────────────────────────────────────────┘
-✅ Solution: Role chaining works with serverless compute
+✅ Solution: Role chaining works with serverless compute (shared IAM infra, separate workspace resources)
+```
+
+---
+
+### Multi-Workspace Architecture Benefits
+
+**Key Design Decision: Shared IAM Infrastructure**
+
+```
+Unity Catalog Master Role (Databricks AWS Account)
+         │
+         │ Both workspaces share this authentication path
+         ▼
+IAM Role: databricks-uc-storage-credential-redpanda (ctl-databricks)
+         │
+         │ Single IAM role serves both workspaces
+         ▼
+IAM Role: databricks-uc-redpanda-s3-read (data-sandbox)
+         │
+         ▼
+    S3 Bucket: redpanda-ingest-raw
+
+Workspace-Specific Resources (Databricks):
+├── ctl-dev
+│   ├── Storage Credential: "redpanda-data-sandbox-read" → references shared IAM role
+│   └── External Location: "redpanda-ingest-raw"
+└── ctl-external-contractors
+    ├── Storage Credential: "redpanda-data-sandbox-read" → references shared IAM role
+    └── External Location: "redpanda-ingest-raw"
+```
+
+**Benefits:**
+- ✅ **Minimal Infrastructure**: Only 2 IAM roles for unlimited workspaces
+- ✅ **Workspace Isolation**: Each workspace has independent storage credentials/locations
+- ✅ **Easier Governance**: Single IAM trust chain to audit and manage
+- ✅ **Cost Efficient**: No duplication of IAM resources
+- ✅ **Scalable**: Adding new workspaces requires only Databricks-side resources (2 min operation)
+
+---
 ```
 ---
 
@@ -216,6 +254,7 @@ Step 5: S3 Access
 └──────────────────────────────────────────────────────────┘
 ⏱️  Total time: < 100ms (cached credentials last 1 hour)
 🔒 Security: Each role has minimal permissions, credentials auto-rotate
+🏢 Multi-Workspace: Same IAM chain serves both ctl-dev and ctl-external-contractors
 ```
 ---
 ### Repository Structure Diagram
@@ -252,16 +291,23 @@ hermes Repository
 │   │           • Uses: terraform/modules/iam/role
 │   │           • Trust: Unity Catalog Master Role
 │   │           • Policy: AssumeRole to data-sandbox
+│   │           • SHARED by both workspaces
 │   │
-│   └── ctl-dev/
+│   ├── ctl-dev/
+│   │   ├── main.tf                                  [✅ EXISTS]
+│   │   ├── unity-catalog.tf                         [❌ NEW - STEP 3 & 4]
+│   │   │   ├── Storage Credential: redpanda-data-sandbox-read
+│   │   │   ├── External Location: redpanda-ingest-raw
+│   │   │   └── Grants: READ_FILES to data-eng group
+│   │   └── providers.tf                             [✅ EXISTS]
+│   │
+│   └── ctl-external-contractors/
 │       ├── main.tf                                  [✅ EXISTS]
-│       ├── unity-catalog.tf                         [❌ NEW - STEP 3 & 4]
+│       ├── unity-catalog.tf                         [❌ NEW - STEP 5 & 6]
 │       │   ├── Storage Credential: redpanda-data-sandbox-read
 │       │   ├── External Location: redpanda-ingest-raw
-│       │   └── Grants: READ_FILES to data-eng group
-│       │
+│       │   └── Grants: READ_FILES to contractors group
 │       └── providers.tf                             [✅ EXISTS]
-│           └── Databricks provider (workspace-level)
 terraform-root-module Repository
 └── modules/shared/ctl-databricks/us-east-1/
     └── iam/
@@ -669,6 +715,239 @@ databricks external-locations validate \
 ## Testing & Validation
 ### Test 1: Validate IAM Role Chain
 ```bash
+```
+
+**Verification:**
+```bash
+# List external locations
+databricks external-locations list \
+  --profile ctl-dev \
+  | grep redpanda-ingest-raw
+
+# Get details
+databricks external-locations get redpanda-ingest-raw \
+  --profile ctl-dev \
+  --output json | jq
+
+# Test access (validate external location)
+databricks external-locations validate \
+  --name redpanda-ingest-raw \
+  --profile ctl-dev
+```
+
+---
+
+### STEP 5: Create Storage Credential in ctl-external-contractors
+
+**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity-catalog.tf` (NEW)
+
+**Purpose**: Create workspace-specific storage credential and external location for ctl-external-contractors workspace, **reusing the same IAM role from Step 2**.
+
+**Note**: First, update the data sources to add the contractors group reference.
+
+**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/data.tf` (UPDATE)
+
+Add this data source if not already present:
+
+```hcl
+# Add to existing data.tf
+data "databricks_group" "contractors" {
+  display_name = "databricks-ctl-external-contractors-us-east-1-external-contractors"
+}
+```
+
+**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity-catalog.tf` (NEW)
+
+```hcl
+# ==============================================================================
+# UNITY CATALOG RESOURCES - CTL-EXTERNAL-CONTRACTORS WORKSPACE
+# ==============================================================================
+# Storage credentials and external locations for cross-account S3 access
+
+# ------------------------------------------------------------------------------
+# Data Sources
+# ------------------------------------------------------------------------------
+
+# Reference the shared IAM role created in Step 2 (same as ctl-dev)
+data "terraform_remote_state" "shared_infrastructure" {
+  backend = "s3"
+  config = {
+    bucket = "hermes-ctl-databricks-terraform-state"
+    key    = "accounts/ctl-databricks/shared-infrastructure/terraform.tfstate"
+    region = "us-east-1"
+  }
+}
+
+# Reference existing Databricks groups
+data "databricks_group" "contractors" {
+  display_name = "databricks-ctl-external-contractors-us-east-1-external-contractors"
+}
+
+data "databricks_service_principal" "run_as_sp" {
+  display_name = "ctl-external-contractors-us-east-1-github-actions"
+}
+
+# ------------------------------------------------------------------------------
+# Storage Credential (references SAME IAM role as ctl-dev)
+# ------------------------------------------------------------------------------
+
+resource "databricks_storage_credential" "redpanda_data_sandbox" {
+  name    = "redpanda-data-sandbox-read"
+  comment = "Cross-account read access to redpanda-ingest-raw bucket in data-sandbox (851725615284)"
+
+  aws_iam_role {
+    # Same IAM role as ctl-dev workspace - shared infrastructure
+    role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_role_arn
+  }
+
+  # Set ownership to contractors group
+  owner = data.databricks_group.contractors.display_name
+
+  # Prevent accidental deletion
+  force_destroy = false
+}
+
+# Grant permissions on the storage credential
+resource "databricks_grants" "storage_credential_grants" {
+  storage_credential = databricks_storage_credential.redpanda_data_sandbox.id
+
+  # Allow contractors group to create external locations
+  grant {
+    principal  = data.databricks_group.contractors.display_name
+    privileges = ["CREATE_EXTERNAL_LOCATION"]
+  }
+
+  # Allow service principal to read (for jobs)
+  grant {
+    principal  = data.databricks_service_principal.run_as_sp.display_name
+    privileges = ["READ_FILES"]
+  }
+}
+```
+
+**Verification:**
+```bash
+# Verify storage credential was created
+databricks storage-credentials list \
+  --profile ctl-external-contractors \
+  | grep redpanda-data-sandbox-read
+
+# Get details
+databricks storage-credentials get redpanda-data-sandbox-read \
+  --profile ctl-external-contractors \
+  --output json | jq
+```
+
+---
+
+### STEP 6: Create External Location in ctl-external-contractors
+
+**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity-catalog.tf` (APPEND)
+
+Add this to the end of the file created in Step 5:
+
+```hcl
+# ------------------------------------------------------------------------------
+# External Location
+# ------------------------------------------------------------------------------
+
+resource "databricks_external_location" "redpanda_ingest_raw" {
+  name = "redpanda-ingest-raw"
+  url  = "s3://redpanda-ingest-raw/"
+
+  credential_name = databricks_storage_credential.redpanda_data_sandbox.name
+  comment         = "Redpanda data ingestion from data-sandbox account - serverless accessible"
+
+  # Set ownership to contractors group
+  owner = data.databricks_group.contractors.display_name
+
+  # Prevent accidental deletion
+  force_destroy = false
+
+  # Depends on storage credential
+  depends_on = [databricks_storage_credential.redpanda_data_sandbox]
+}
+
+# Grant permissions on the external location
+resource "databricks_grants" "redpanda_location_grants" {
+  external_location = databricks_external_location.redpanda_ingest_raw.id
+
+  # Grant read access to contractors group
+  grant {
+    principal  = data.databricks_group.contractors.display_name
+    privileges = ["READ_FILES", "BROWSE"]
+  }
+
+  # Grant read access to the service principal for jobs
+  grant {
+    principal  = data.databricks_service_principal.run_as_sp.display_name
+    privileges = ["READ_FILES", "BROWSE"]
+  }
+}
+
+# ------------------------------------------------------------------------------
+# Optional: Create External Volume for easier access
+# ------------------------------------------------------------------------------
+
+# Uncomment if you want to create a volume in a catalog
+# Note: Requires catalog and schema to exist first
+
+# resource "databricks_volume" "redpanda_raw" {
+#   name             = "redpanda_raw"
+#   catalog_name     = "landing"     # Adjust to your catalog name
+#   schema_name      = "redpanda"    # Adjust to your schema name
+#   volume_type      = "EXTERNAL"
+#   storage_location = databricks_external_location.redpanda_ingest_raw.url
+#   comment          = "External volume for redpanda raw data - serverless accessible"
+#   
+#   owner = data.databricks_group.contractors.display_name
+# }
+
+# ------------------------------------------------------------------------------
+# Outputs
+# ------------------------------------------------------------------------------
+
+output "storage_credential_name" {
+  description = "Name of the storage credential for redpanda cross-account access"
+  value       = databricks_storage_credential.redpanda_data_sandbox.name
+}
+
+output "external_location_name" {
+  description = "Name of the external location for redpanda bucket"
+  value       = databricks_external_location.redpanda_ingest_raw.name
+}
+
+output "external_location_url" {
+  description = "URL of the external location"
+  value       = databricks_external_location.redpanda_ingest_raw.url
+}
+```
+
+**Verification:**
+```bash
+# List external locations
+databricks external-locations list \
+  --profile ctl-external-contractors \
+  | grep redpanda-ingest-raw
+
+# Get details
+databricks external-locations get redpanda-ingest-raw \
+  --profile ctl-external-contractors \
+  --output json | jq
+
+# Test access (validate external location)
+databricks external-locations validate \
+  --name redpanda-ingest-raw \
+  --profile ctl-external-contractors
+```
+
+---
+
+## Testing & Validation
+
+### Test 1: Validate IAM Role Chain
+
+```bash
 # Script to test the complete role chain
 cat > test_role_chain.sh <<'EOF'
 #!/bin/bash
@@ -852,10 +1131,18 @@ aws iam get-role \
 - [AWS SSO Dual Config Setup](./aws-sso-dual-config.md)
 ---
 ## Summary
-This implementation plan provides a complete, production-ready approach to enabling Databricks serverless compute to access cross-account S3 data using Unity Catalog. The role chaining pattern ensures security, maintainability, and scalability as your data platform grows.
+This implementation plan provides a complete, production-ready approach to enabling Databricks serverless compute to access cross-account S3 data using Unity Catalog. The role chaining pattern with shared IAM infrastructure ensures security, maintainability, and scalability as your data platform grows.
 **Key Takeaways**:
-1. **4 steps** to implement: 2 IAM roles + 1 storage credential + 1 external location
+1. **6 steps** to implement: 2 IAM roles (shared) + 4 Databricks resources (2 per workspace)
 2. **Role chaining** enables secure cross-account access without instance profiles
 3. **Unity Catalog** makes the solution serverless-compatible
-4. **hermes repository** is the right place for this infrastructure (future-proofing)
-5. **Testing** is built-in at every step with verification commands
+4. **Shared IAM infrastructure** minimizes maintenance overhead while maintaining workspace isolation
+5. **Scalable design** - adding new workspaces only requires Databricks-side resources (Steps 5-6 pattern)
+6. **hermes repository** is the right place for this infrastructure (future-proofing)
+7. **Testing** is built-in at every step with verification commands
+
+**Resource Summary:**
+- AWS IAM Roles: 2 (shared across both workspaces)
+- Databricks Storage Credentials: 2 (1 per workspace)
+- Databricks External Locations: 2 (1 per workspace)
+- **Total**: 6 resources to enable serverless S3 access for 2 workspaces
