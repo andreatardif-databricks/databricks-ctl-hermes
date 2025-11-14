@@ -259,6 +259,379 @@ Step 5: S3 Access
 
 ---
 
+## Cross-Workspace Impact Assessment
+
+### Overview: Shared Metastore Architecture
+
+All CTL Databricks workspaces (ctl-dev, ctl-prod, ctl-datascience, ctl-external-contractors) share a **single Unity Catalog metastore** (`898aaadd-cf61-4abd-94f5-d7174d6851d0`, named `us-east-1`). This shared architecture has important implications for permission management and resource isolation.
+
+### Metastore-Level Permissions: Understanding the Limitation
+
+#### 🚨 **Critical Constraint: Cannot Scope to Individual Workspaces**
+
+When granting `CREATE_STORAGE_CREDENTIAL` and `CREATE_EXTERNAL_LOCATION` permissions, they **must be granted at the metastore level**, not at the workspace level. This is a fundamental limitation of Unity Catalog's permission model.
+
+**Why this limitation exists:**
+- Storage credentials and external locations are **metastore-scoped objects**, not workspace-scoped objects
+- Unity Catalog has three permission levels:
+  1. **Metastore level** → Applies to all attached workspaces (our scenario)
+  2. **Catalog level** → Applies within a specific catalog
+  3. **Schema/Table level** → Fine-grained object permissions
+- Storage credentials exist at Level 1, so permissions must be granted at Level 1
+
+#### What This Means in Practice
+
+When we execute:
+```sql
+GRANT CREATE_STORAGE_CREDENTIAL ON METASTORE TO `b65862f3-146a-4247-80ba-ba2d4f14d5ee`;
+GRANT CREATE_EXTERNAL_LOCATION ON METASTORE TO `b65862f3-146a-4247-80ba-ba2d4f14d5ee`;
+```
+
+**Effect across ALL workspaces:**
+| Workspace | Service Principal Has Permission | Can Create Resources | Can Access Data |
+|-----------|----------------------------------|---------------------|-----------------|
+| ctl-dev | ✅ Yes (intended) | ✅ Yes | ⚠️ Only if IAM roles allow |
+| ctl-prod | ✅ Yes (side effect) | ✅ Yes | ❌ No (different IAM roles) |
+| ctl-datascience | ✅ Yes (side effect) | ✅ Yes | ❌ No (different IAM roles) |
+| ctl-external-contractors | ✅ Yes (intended) | ✅ Yes | ⚠️ Only if IAM roles allow |
+
+**Important:** Having permission to **create** storage credentials ≠ having permission to **access data**. Data access is controlled by IAM roles, not Databricks permissions.
+
+### Impact Assessment Results
+
+#### Existing Resources in Production Workspaces
+
+**ctl-prod workspace existing resources:**
+```json
+Storage Credentials:
+1. "898aaadd-cf61-4abd-94f5-d7174d6851d0-data-access-config-1675120019643"
+   → Role: arn:aws:iam::135624721198:role/databricks-metastore-access
+   → Owner: ramos@crisistextline.org
+
+2. "db_s3_credentials_databricks-s3-ingest-95c8d"
+   → Role: arn:aws:iam::135624721198:role/databricks-s3-ingest-95c8d-db_s3_iam
+   → Owner: dberry@crisistextline.org
+
+3. "us-east-1-databricks-metastore-access"
+   → Role: arn:aws:iam::135624721198:role/us-east-1-databricks-metastore-access
+   → Owner: devops+ctl.databricks@crisistextline.org
+
+External Locations:
+1. "db_s3_external_databricks-s3-ingest-95c8d"
+   → URL: s3://golden-record-test/
+   → Owner: dberry@crisistextline.org
+
+2. "metastore_default_location"
+   → URL: s3://ctl-databricks-metastore-us-east-1/898aaadd-cf61-4abd-94f5-d7174d6851d0
+   → Owner: epd-admin
+```
+
+**ctl-datascience workspace existing resources:**
+```json
+Storage Credentials: (Identical to ctl-prod - shared metastore)
+1. "898aaadd-cf61-4abd-94f5-d7174d6851d0-data-access-config-1675120019643"
+2. "db_s3_credentials_databricks-s3-ingest-95c8d"
+3. "us-east-1-databricks-metastore-access"
+
+External Locations: (Identical to ctl-prod - shared metastore)
+1. "db_s3_external_databricks-s3-ingest-95c8d" → s3://golden-record-test/
+2. "metastore_default_location" → s3://ctl-databricks-metastore-us-east-1/...
+```
+
+#### Conflict Analysis
+
+| Check | ctl-dev | ctl-prod | ctl-datascience | ctl-external-contractors | Status |
+|-------|---------|----------|-----------------|--------------------------|--------|
+| **Name Conflicts** |
+| Storage credential `redpanda-data-sandbox-read` | Will create | ❌ None | ❌ None | Will create | ✅ SAFE |
+| External location `redpanda-ingest-raw` | Will create | ❌ None | ❌ None | Will create | ✅ SAFE |
+| **S3 Path Conflicts** |
+| Existing paths | N/A | `s3://golden-record-test/`<br>`s3://ctl-databricks-metastore-us-east-1/` | Same as prod | N/A | ✅ SAFE |
+| New path | `s3://redpanda-ingest-raw/` | N/A | N/A | `s3://redpanda-ingest-raw/` | ✅ SAFE |
+| **IAM Role Conflicts** |
+| Existing roles | N/A | `databricks-metastore-access`<br>`databricks-s3-ingest-95c8d-db_s3_iam`<br>`us-east-1-databricks-metastore-access` | Same as prod | N/A | ✅ SAFE |
+| New role | `databricks-uc-storage-credential-redpanda` | N/A | N/A | N/A | ✅ SAFE |
+
+**Verdict: ✅ ZERO CONFLICTS DETECTED**
+
+### Risk Analysis & Mitigation Strategies
+
+#### Risk Level: 🟢 LOW
+
+**Why the risk is low:**
+
+1. **Permissions ≠ Access**
+   - Service principal can CREATE resources in any workspace
+   - But CANNOT ACCESS DATA without corresponding IAM roles
+   - IAM roles are the actual security boundary
+
+2. **Practical Isolation via Infrastructure-as-Code**
+   - Only `ctl-dev` Terraform code uses `ctl-dev-us-east-1-github-actions` token
+   - Only `ctl-prod` Terraform would use `ctl-prod-*` token (different credential)
+   - Each workspace's Terraform state is isolated
+   - GitHub Actions workflows are repository/branch scoped
+
+3. **Resource Ownership Tracking**
+   - Every storage credential has an `owner` field (group-based)
+   - Every external location has an `owner` field (group-based)
+   - Audit logs track which service principal created what resource
+
+4. **IAM Role Boundaries**
+   - Creating a storage credential pointing to `databricks-uc-storage-credential-redpanda` doesn't grant S3 access
+   - The IAM trust policy only allows Unity Catalog Master Role to assume it
+   - The IAM role chain enforces cross-account boundaries at AWS level
+
+#### Mitigation Safeguards
+
+##### 1. Service Principal Naming Convention ✅
+```
+ctl-dev-us-east-1-github-actions          → For ctl-dev workspace
+ctl-prod-us-east-1-github-actions         → For ctl-prod workspace
+ctl-datascience-us-east-1-github-actions  → For datascience workspace
+```
+Naming clearly indicates intended workspace scope.
+
+##### 2. Credential Isolation ✅
+- `ctl-dev` service principal token → AWS Secrets Manager → Only ctl-dev deployments
+- `ctl-prod` service principal token → AWS Secrets Manager → Only ctl-prod deployments
+- Physical separation of credentials prevents cross-workspace deployments
+
+##### 3. Infrastructure-as-Code Boundaries ✅
+```
+hermes/terraform/accounts/ctl-databricks/
+├── ctl-dev/
+│   ├── unity-catalog.tf         → Uses ctl-dev service principal
+│   └── providers.tf             → Configured for ctl-dev
+├── ctl-prod/
+│   ├── (no unity-catalog.tf)    → Would use ctl-prod service principal
+│   └── providers.tf             → Configured for ctl-prod
+└── ctl-datascience/
+    ├── (no unity-catalog.tf)    → Would use datascience service principal
+    └── providers.tf             → Configured for datascience
+```
+
+##### 4. Audit Logging & Monitoring ✅
+
+**Query to monitor unexpected resource creation:**
+```sql
+-- Run in Databricks SQL Editor
+SELECT 
+  event_date,
+  event_time,
+  workspace_id,
+  user_identity.email as actor,
+  service_principal_name,
+  action_name,
+  request_params.name as resource_name,
+  request_params.url as s3_url,
+  response.status_code
+FROM system.access.audit
+WHERE action_name IN ('createStorageCredential', 'createExternalLocation')
+  AND service_principal_name = 'ctl-dev-us-east-1-github-actions'
+  AND event_date >= current_date() - INTERVAL '30' DAY
+ORDER BY event_time DESC;
+```
+
+**Alert on unexpected workspace:**
+```sql
+-- Set up alert to notify if resources created in wrong workspace
+SELECT 
+  event_time,
+  workspace_id,
+  service_principal_name,
+  action_name,
+  request_params.name as resource_name
+FROM system.access.audit
+WHERE action_name IN ('createStorageCredential', 'createExternalLocation')
+  AND service_principal_name = 'ctl-dev-us-east-1-github-actions'
+  -- ctl-dev workspace ID (get from: databricks workspace current --profile ctl-dev)
+  AND workspace_id NOT IN ('<ctl-dev-workspace-id>', '<ctl-external-contractors-workspace-id>')
+  AND event_date >= current_date()
+ORDER BY event_time DESC;
+```
+
+##### 5. Resource Ownership & Governance ✅
+
+**Ownership assignment in Terraform:**
+```hcl
+# ctl-dev workspace
+resource "databricks_storage_credential" "redpanda_data_sandbox" {
+  name  = "redpanda-data-sandbox-read"
+  owner = data.databricks_group.data_eng.display_name  # Group-based ownership
+  # ...
+}
+
+# ctl-external-contractors workspace
+resource "databricks_storage_credential" "redpanda_data_sandbox" {
+  name  = "redpanda-data-sandbox-read"
+  owner = data.databricks_group.contractors.display_name  # Different group
+  # ...
+}
+```
+
+**Benefits of group ownership:**
+- Clear accountability per workspace
+- Group members can manage the resource
+- Easy to identify which workspace "owns" the resource
+- Ownership visible in Unity Catalog UI
+
+##### 6. Blast Radius Limitation ✅
+
+**What could go wrong?**
+```
+Scenario: Service principal accidentally creates storage credential in ctl-prod
+
+✅ Can create: Yes (has permission)
+❌ Can access S3: No (IAM role trust policy prevents this)
+❌ Can disrupt prod: No (doesn't affect existing resources)
+✅ Can be revoked: Yes (delete the misplaced resource immediately)
+✅ Audit trail: Yes (full record of who created what, when)
+```
+
+**Worst-case impact:**
+- An extra (unused) storage credential in the wrong workspace
+- No data access granted
+- No existing workloads affected
+- Simple cleanup: `DROP STORAGE CREDENTIAL`
+
+### Why This Design Is Acceptable
+
+#### Comparison with Alternative Approaches
+
+| Approach | Pros | Cons | Recommendation |
+|----------|------|------|----------------|
+| **Current: Metastore-level permissions** | ✅ Follows Databricks best practices<br>✅ Enables automation<br>✅ Low operational overhead<br>✅ IAM controls actual access | ⚠️ Service principal can create in any workspace<br>⚠️ Requires discipline in IaC | ✅ **RECOMMENDED** |
+| **Alternative: User-based OAuth** | ✅ Human approval required<br>✅ No metastore permissions needed | ❌ Manual intervention for every deploy<br>❌ Not suitable for CI/CD<br>❌ User must be online | ❌ Not scalable |
+| **Alternative: Workspace admins only** | ✅ Maximum control | ❌ Defeats purpose of service principals<br>❌ Manual toil<br>❌ No automation | ❌ Against best practices |
+
+#### Defense-in-Depth Security Model
+
+```
+Layer 1: Databricks Permissions (Metastore Level)
+├── Service principal CAN create storage credentials
+└── Service principal CAN create external locations
+
+Layer 2: IAM Trust Policies (AWS Account Level)
+├── Only Unity Catalog Master Role can assume storage credential role
+├── Only storage credential role can assume S3 access role
+└── Only S3 access role can read from specific bucket
+
+Layer 3: S3 Bucket Policies (Data Level)
+├── Bucket policy restricts access to specific IAM roles
+└── No public access
+
+Layer 4: Operational Controls
+├── Infrastructure-as-Code limits blast radius
+├── Credential isolation per workspace
+├── Audit logging provides visibility
+└── Resource ownership enables governance
+
+✅ Even if Layer 1 is "wide open", Layers 2-4 provide robust protection
+```
+
+### Impact Summary
+
+#### What Changes Across All Workspaces
+
+| Workspace | Metastore Permissions | Storage Credentials | External Locations | S3 Access | Impact |
+|-----------|----------------------|---------------------|-------------------|-----------|--------|
+| **ctl-dev** | ⚠️ Service principal gains CREATE permissions | ✅ Will create `redpanda-data-sandbox-read` | ✅ Will create `redpanda-ingest-raw` | ✅ Gains access via IAM roles | 🎯 **TARGET** |
+| **ctl-prod** | ⚠️ Service principal gains CREATE permissions | ➖ No changes planned | ➖ No changes planned | ➖ No access (no IAM roles) | 🟢 **NO IMPACT** |
+| **ctl-datascience** | ⚠️ Service principal gains CREATE permissions | ➖ No changes planned | ➖ No changes planned | ➖ No access (no IAM roles) | 🟢 **NO IMPACT** |
+| **ctl-external-contractors** | ⚠️ Service principal gains CREATE permissions | ✅ Will create `redpanda-data-sandbox-read` | ✅ Will create `redpanda-ingest-raw` | ✅ Gains access via IAM roles | 🎯 **TARGET** |
+
+#### Downtime & Disruption Assessment
+
+| Workspace | Planned Changes | Downtime Required | Existing Workload Impact |
+|-----------|----------------|-------------------|-------------------------|
+| ctl-dev | Create 2 new resources | ❌ No | ✅ Zero (purely additive) |
+| ctl-prod | None | ❌ No | ✅ Zero |
+| ctl-datascience | None | ❌ No | ✅ Zero |
+| ctl-external-contractors | Create 2 new resources | ❌ No | ✅ Zero (purely additive) |
+
+**Total system downtime: 0 minutes**
+**Total production impact: Zero**
+
+### Monitoring & Validation Post-Deployment
+
+#### Immediate Validation
+
+```bash
+# 1. Verify no unexpected storage credentials created
+databricks --profile ctl-prod workspace current
+databricks --profile ctl-prod storage-credentials list | grep redpanda
+# Expected: No results (redpanda credential should NOT exist in prod)
+
+databricks --profile ctl-datascience workspace current
+databricks --profile ctl-datascience storage-credentials list | grep redpanda
+# Expected: No results (redpanda credential should NOT exist in datascience)
+
+# 2. Verify expected resources exist
+databricks --profile ctl-dev storage-credentials list | grep redpanda
+# Expected: 1 result (redpanda-data-sandbox-read)
+
+databricks --profile ctl-external-contractors storage-credentials list | grep redpanda
+# Expected: 1 result (redpanda-data-sandbox-read)
+```
+
+#### 30-Day Audit Check
+
+```sql
+-- Run 30 days after deployment
+-- Verify service principal only created resources in intended workspaces
+SELECT 
+  workspace_id,
+  COUNT(*) as resource_count,
+  COLLECT_SET(request_params.name) as resource_names
+FROM system.access.audit
+WHERE service_principal_name = 'ctl-dev-us-east-1-github-actions'
+  AND action_name IN ('createStorageCredential', 'createExternalLocation')
+  AND event_date >= '<deployment_date>'
+GROUP BY workspace_id
+ORDER BY workspace_id;
+
+-- Expected result: Only ctl-dev and ctl-external-contractors workspace IDs
+```
+
+### Rollback Impact Assessment
+
+If rollback is needed, the impact remains zero across all workspaces:
+
+```bash
+# Rollback steps
+cd hermes/terraform/accounts/ctl-databricks/ctl-dev
+tofu destroy -target=databricks_external_location.redpanda_ingest_raw
+tofu destroy -target=databricks_storage_credential.redpanda_data_sandbox
+
+cd ../ctl-external-contractors
+tofu destroy -target=databricks_external_location.redpanda_ingest_raw
+tofu destroy -target=databricks_storage_credential.redpanda_data_sandbox
+
+# Impact on other workspaces during rollback:
+# ctl-prod: Zero
+# ctl-datascience: Zero
+```
+
+### Conclusion: Risk Acceptance Statement
+
+**This implementation is SAFE to proceed because:**
+
+1. ✅ **Zero conflicts** with existing resources in prod/datascience workspaces
+2. ✅ **Zero downtime** required for any workspace
+3. ✅ **Zero impact** on existing workloads
+4. ✅ **Metastore-level permissions** are mitigated by IAM role boundaries
+5. ✅ **Multiple layers of defense** prevent unauthorized data access
+6. ✅ **Full audit trail** provides visibility and accountability
+7. ✅ **Instant rollback** capability with no risk to other workspaces
+
+**The theoretical risk** (service principal can create resources in any workspace) **is acceptable** because:
+- The blast radius is limited to resource creation, not data access
+- IAM policies enforce the actual security boundaries
+- Operational practices (IaC, credential isolation) prevent misuse
+- Audit logs provide detection and accountability
+
+---
+
 ### Repository Structure Diagram
 
 ```text

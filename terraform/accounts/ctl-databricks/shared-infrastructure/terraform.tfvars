@@ -7,7 +7,7 @@ databricks_instance_profile_arn = "arn:aws:iam::135624721198:role/ctl-external-c
 
 # Databricks account ID for Unity Catalog External ID
 # Get this from: databricks account list --profile accounts
-databricks_account_id = "PLACEHOLDER_DATABRICKS_ACCOUNT_ID"
+databricks_account_id = "2d75495c-f726-4a26-92a0-4d969b1874be"
 
 # Common tags
 common_tags = {
