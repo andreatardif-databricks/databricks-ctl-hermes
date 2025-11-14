@@ -107,3 +107,53 @@ module "redpanda_ingest_bucket" {
     SourceAccount = var.data_sandbox_account_id
   }
 }
+
+# ==============================================================================
+# UNITY CATALOG STORAGE CREDENTIAL IAM ROLES
+# ==============================================================================
+# IAM roles that Unity Catalog Master Role assumes for cross-account S3 access
+
+# Storage Credential Role: Redpanda Cross-Account S3 Access
+module "uc_storage_credential_redpanda" {
+  source = "../../../modules/iam/role"
+
+  name = "databricks-uc-storage-credential-redpanda"
+
+  # Custom trust policy for Unity Catalog Master Role with ExternalId condition
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        # Databricks Unity Catalog Master Role (us-east-1)
+        AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+      }
+      Action = "sts:AssumeRole"
+      Condition = {
+        StringEquals = {
+          # External ID is your Databricks account ID
+          "sts:ExternalId" = var.databricks_account_id
+        }
+      }
+    }]
+  })
+
+  # Inline policy: Allow this role to assume the data-sandbox S3 access role
+  inline_policies = {
+    assume-data-sandbox-redpanda-role = jsonencode({
+      Version = "2012-10-17"
+      Statement = [{
+        Effect = "Allow"
+        Action = "sts:AssumeRole"
+        # ARN of the role created in STEP 1
+        Resource = "arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read"
+      }]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "databricks-uc-storage-credential-redpanda"
+    Purpose = "unity-catalog-storage-credential"
+    Project = "redpanda"
+  })
+}
