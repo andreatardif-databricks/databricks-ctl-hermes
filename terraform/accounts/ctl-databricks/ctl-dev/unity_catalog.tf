@@ -126,8 +126,8 @@ module "redpanda_storage_credential" {
 
   # Grant permissions
   grants = {
-    (data.databricks_group.data_eng.display_name)              = ["CREATE_EXTERNAL_LOCATION"]
-    (data.databricks_service_principal.run_as_sp.display_name) = ["READ_FILES"]
+    (data.databricks_group.data_eng.display_name)                = ["CREATE_EXTERNAL_LOCATION"]
+    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES"]
   }
 }
 
@@ -152,8 +152,8 @@ module "redpanda_external_location" {
 
   # Grant permissions
   grants = {
-    (data.databricks_group.data_eng.display_name)              = ["READ_FILES", "BROWSE"]
-    (data.databricks_service_principal.run_as_sp.display_name) = ["READ_FILES", "BROWSE"]
+    (data.databricks_group.data_eng.display_name)                = ["READ_FILES", "BROWSE"]
+    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES", "BROWSE"]
   }
 
   depends_on = [module.redpanda_storage_credential]
