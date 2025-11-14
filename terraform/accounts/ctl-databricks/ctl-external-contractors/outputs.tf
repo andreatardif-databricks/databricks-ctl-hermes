@@ -44,15 +44,20 @@ output "schema_full_names" {
 }
 
 # ==============================================================================
-# CATALOG OUTPUTS (Commented out - catalogs managed by Wakanda)
+# CATALOG OUTPUTS
 # ==============================================================================
 
-# output "catalogs_created" {
-#   description = "Map of catalogs created"
-#   value       = module.catalog_permissions.catalogs_created
-# }
+output "catalogs_created" {
+  description = "Map of catalogs created (empty - catalogs managed by Wakanda)"
+  value       = module.catalog_creation_and_permissions.catalogs_created
+}
 
-# output "catalog_grants_applied" {
-#   description = "List of catalogs that have grants applied"
-#   value       = module.catalog_permissions.catalog_grants_applied
-# }
+output "catalog_grants_applied" {
+  description = "List of catalogs that have grants applied"
+  value       = module.catalog_creation_and_permissions.catalog_grants_applied
+}
+
+output "catalog_names" {
+  description = "Map of catalog keys to full catalog names"
+  value       = module.catalog_creation_and_permissions.catalog_names
+}
