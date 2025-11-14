@@ -42,3 +42,15 @@ variable "obo_token_comment" {
   type        = string
   description = "Comment for the OBO token"
 }
+
+# Catalog-related variables
+variable "workspace_id" {
+  description = "Databricks workspace ID"
+  type        = string
+}
+
+variable "metastore_id" {
+  description = "Databricks metastore ID"
+  type        = string
+}
+
