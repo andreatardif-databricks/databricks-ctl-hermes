@@ -191,15 +191,15 @@ Workspace-Specific Resources (Databricks):
 - ✅ **Cost Efficient**: No duplication of IAM resources
 - ✅ **Scalable**: Adding new workspaces requires only Databricks-side resources (2 min operation)
 
----
 ```
+
 ---
 
 ### Role Chaining Flow Diagram
 
 **How Role Chaining Works**: When a Databricks serverless job needs to read from the `redpanda-ingest-raw` bucket, Unity Catalog orchestrates a secure two-hop authentication chain. First, Unity Catalog's master role (in Databricks' own AWS account) assumes the storage credential role in the ctl-databricks account using a trusted external ID condition. This first role has no direct S3 permissions—its sole purpose is to assume a second role in the data-sandbox account. Once that second role is assumed, it provides the actual S3 read permissions needed to access the bucket. The entire process happens transparently in under 100ms, with temporary credentials cached for up to an hour for performance. This pattern follows AWS security best practices by implementing least-privilege access at each hop: Unity Catalog can only assume the storage credential role, the storage credential role can only assume the S3 access role, and the S3 access role can only read from the specific redpanda bucket. No single role has excessive permissions, and credentials automatically rotate as they expire.
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                         Cross-Account Access Flow                            │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -256,9 +256,12 @@ Step 5: S3 Access
 🔒 Security: Each role has minimal permissions, credentials auto-rotate
 🏢 Multi-Workspace: Same IAM chain serves both ctl-dev and ctl-external-contractors
 ```
+
 ---
+
 ### Repository Structure Diagram
-```
+
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                          Repository Responsibilities                         │
 └─────────────────────────────────────────────────────────────────────────────┘
