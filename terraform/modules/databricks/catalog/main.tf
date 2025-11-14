@@ -78,7 +78,7 @@ resource "databricks_workspace_binding" "main" {
 resource "databricks_grants" "catalog" {
   for_each = local.catalog_grants_by_catalog
 
-  catalog = each.key
+  catalog = "${local.catalog_workspace_name}_${each.key}"
 
   dynamic "grant" {
     for_each = each.value
