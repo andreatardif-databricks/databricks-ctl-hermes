@@ -22,15 +22,15 @@ locals {
 
   # Define permission matrix for catalogs (catalog -> principal -> role)
   dev_catalog_permissions = {
-    "ctl_dev_raw" = {
+    "raw" = {
       "sp:github-actions-hermes" = "admin"
       "group:data_eng"           = "admin"
     }
-    "ctl_dev_bronze" = {
+    "bronze" = {
       "sp:github-actions-hermes" = "admin"
       "group:data_eng"           = "admin"
     }
-    "ctl_dev_silver" = {
+    "silver" = {
       "sp:github-actions-hermes" = "admin"
       "group:data_eng"           = "admin"
     }
@@ -51,13 +51,13 @@ module "catalog_creation_and_permissions" {
 
   # Create catalogs for ctl-dev workspace
   catalogs = {
-    "ctl_dev_raw" = {
+    "raw" = {
       comment = "Raw data catalog for CTL Dev workspace"
     }
-    "ctl_dev_bronze" = {
+    "bronze" = {
       comment = "Bronze layer catalog for CTL Dev workspace"
     }
-    "ctl_dev_silver" = {
+    "silver" = {
       comment = "Silver layer catalog for CTL Dev workspace"
     }
   }

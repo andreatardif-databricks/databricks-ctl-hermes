@@ -18,15 +18,15 @@ locals {
 
   # Define permission matrix for external contractors catalogs
   external_contractors_catalog_permissions = {
-    "ctl_external_contractors_v4c_raw" = {
+    "v4c_raw" = {
       "sp:github-actions-hermes"   = "admin"
       "group:external_contractors" = "admin"
     }
-    "ctl_external_contractors_v4c_bronze" = {
+    "v4c_bronze" = {
       "sp:github-actions-hermes"   = "admin"
       "group:external_contractors" = "admin"
     }
-    "ctl_external_contractors_v4c_silver" = {
+    "v4c_silver" = {
       "sp:github-actions-hermes"   = "admin"
       "group:external_contractors" = "admin"
     }
