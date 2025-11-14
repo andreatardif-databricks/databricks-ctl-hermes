@@ -32,7 +32,7 @@ variable "catalogs" {
 
 variable "permission_roles" {
   description = "Reusable permission role definitions with catalog privileges"
-  type = map(list(string))
+  type        = map(list(string))
   default = {
     admin      = ["ALL_PRIVILEGES"]
     read_write = ["USE_CATALOG", "USE_SCHEMA", "SELECT", "MODIFY", "CREATE"]
