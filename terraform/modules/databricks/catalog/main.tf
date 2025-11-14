@@ -16,36 +16,25 @@ locals {
   # Normalize workspace name for catalog naming (replace hyphens with underscores)
   catalog_workspace_name = replace(var.workspace_name, "-", "_")
 
-  # Flatten catalog grants for easier iteration
-  catalog_grants_flat = flatten(concat(
-    # Service principal grants
-    [
-      for sp in var.service_principal_grants : [
-        for catalog_grant in sp.catalog_grants : {
-          key          = "${sp.service_principal_application_id}-${catalog_grant.catalog_name}"
-          catalog_name = catalog_grant.catalog_name
-          principal    = sp.service_principal_application_id
-          privileges   = catalog_grant.privileges
-        }
-      ]
-    ],
-    # Group grants
-    [
-      for group in var.group_grants : [
-        for catalog_grant in group.catalog_grants : {
-          key          = "${group.group_principal_id}-${catalog_grant.catalog_name}"
-          catalog_name = catalog_grant.catalog_name
-          principal    = group.group_principal_id
-          privileges   = catalog_grant.privileges
-        }
-      ]
+  # ==============================================================================
+  # ROLE-BASED GRANTS (from permission matrix)
+  # ==============================================================================
+  role_based_grants = flatten([
+    for catalog_name, principals in var.catalog_permissions : [
+      for principal_key, role_name in principals : {
+        key          = "${principal_key}-${catalog_name}"
+        catalog_name = catalog_name
+        principal    = var.principals[principal_key]
+        privileges   = var.permission_roles[role_name]
+      }
+      if length(var.permission_roles[role_name]) > 0
     ]
-  ))
+  ])
 
-  # Group by catalog name
+  # Group by catalog name for databricks_grants resource
   catalog_grants_by_catalog = {
     for catalog_name, grants in {
-      for grant in local.catalog_grants_flat : grant.catalog_name => grant...
+      for grant in local.role_based_grants : grant.catalog_name => grant...
     } : catalog_name => grants
   }
 }

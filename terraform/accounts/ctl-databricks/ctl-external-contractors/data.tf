@@ -9,7 +9,7 @@ data "aws_secretsmanager_secret_version" "databricks_config" {
   secret_id = data.aws_secretsmanager_secret.databricks_config.id
 }
 
-data "databricks_group" "data_eng" {
+data "databricks_group" "external_contractors" {
   display_name = "databricks-ctl-external-contractors-us-east-1-v4c"
 }
 

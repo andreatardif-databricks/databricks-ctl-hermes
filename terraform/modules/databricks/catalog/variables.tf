@@ -26,26 +26,37 @@ variable "catalogs" {
   default = {}
 }
 
-variable "service_principal_grants" {
-  description = "List of service principals and their catalog grants"
-  type = list(object({
-    service_principal_application_id = string
-    catalog_grants = optional(list(object({
-      catalog_name = string
-      privileges   = list(string)
-    })), [])
-  }))
-  default = []
+# ==============================================================================
+# ROLE-BASED PERMISSION VARIABLES
+# ==============================================================================
+
+variable "permission_roles" {
+  description = "Reusable permission role definitions with catalog privileges"
+  type = map(list(string))
+  default = {
+    admin      = ["ALL_PRIVILEGES"]
+    read_write = ["USE_CATALOG", "USE_SCHEMA", "SELECT", "MODIFY", "CREATE"]
+    read_only  = ["USE_CATALOG", "USE_SCHEMA", "SELECT"]
+    etl        = ["USE_CATALOG", "USE_SCHEMA", "SELECT", "MODIFY", "CREATE", "EXECUTE"]
+  }
 }
 
-variable "group_grants" {
-  description = "List of groups and their catalog grants"
-  type = list(object({
-    group_principal_id = string
-    catalog_grants = optional(list(object({
-      catalog_name = string
-      privileges   = list(string)
-    })), [])
-  }))
-  default = []
+variable "principals" {
+  description = "Map of principal keys to their resolved IDs (e.g., 'sp:github-actions' = 'abc-123-def')"
+  type        = map(string)
+  default     = {}
+}
+
+variable "catalog_permissions" {
+  description = "Permission matrix: catalog_name -> principal_key -> role_name"
+  type        = map(map(string))
+  default     = {}
+  # Example:
+  # {
+  #   "ctl_dev_raw" = {
+  #     "sp:github-actions" = "admin"
+  #     "group:data_eng"    = "admin"
+  #     "group:analysts"    = "read_only"
+  #   }
+  # }
 }

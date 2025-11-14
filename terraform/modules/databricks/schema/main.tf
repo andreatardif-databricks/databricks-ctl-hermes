@@ -13,36 +13,25 @@ terraform {
 }
 
 locals {
-  # Flatten schema grants for easier iteration
-  schema_grants_flat = flatten(concat(
-    # Service principal grants
-    [
-      for sp in var.service_principal_grants : [
-        for schema_grant in sp.schema_grants : {
-          key              = "${sp.service_principal_application_id}-${schema_grant.catalog_name}-${schema_grant.schema_name}"
-          schema_full_name = "${schema_grant.catalog_name}.${schema_grant.schema_name}"
-          principal        = sp.service_principal_application_id
-          privileges       = schema_grant.privileges
-        }
-      ]
-    ],
-    # Group grants
-    [
-      for group in var.group_grants : [
-        for schema_grant in group.schema_grants : {
-          key              = "${group.group_principal_id}-${schema_grant.catalog_name}-${schema_grant.schema_name}"
-          schema_full_name = "${schema_grant.catalog_name}.${schema_grant.schema_name}"
-          principal        = group.group_principal_id
-          privileges       = schema_grant.privileges
-        }
-      ]
+  # ==============================================================================
+  # ROLE-BASED GRANTS (from permission matrix)
+  # ==============================================================================
+  role_based_grants = flatten([
+    for schema_full_name, principals in var.schema_permissions : [
+      for principal_key, role_name in principals : {
+        key              = "${principal_key}-${schema_full_name}"
+        schema_full_name = schema_full_name
+        principal        = var.principals[principal_key]
+        privileges       = var.permission_roles[role_name]
+      }
+      if length(var.permission_roles[role_name]) > 0
     ]
-  ))
+  ])
 
-  # Group by schema full name
+  # Group by schema full name for databricks_grants resource
   schema_grants_by_schema = {
     for schema_name, grants in {
-      for grant in local.schema_grants_flat : grant.schema_full_name => grant...
+      for grant in local.role_based_grants : grant.schema_full_name => grant...
     } : schema_name => grants
   }
 }
