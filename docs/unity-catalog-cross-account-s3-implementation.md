@@ -440,28 +440,6 @@ output "databricks_uc_redpanda_role_name" {
 }
 ```
 
-**Deployment:**
-```bash
-cd terraform/accounts/data-sandbox
-
-# Initialize if needed
-tofu init
-
-# Plan changes
-tofu plan -out=tfplan
-
-# Review the plan carefully
-# Expected: +2 resources (IAM role + inline policy)
-
-# Apply
-tofu apply tfplan
-
-# Verify role was created
-aws iam get-role \
-  --role-name databricks-uc-redpanda-s3-read \
-  --profile data-sandbox-sso-administrator-access
-```
-
 **Verification:**
 ```bash
 # Check role trust policy
@@ -592,28 +570,6 @@ output "uc_storage_credential_redpanda_role_name" {
 }
 ```
 
-**Deployment:**
-```bash
-cd terraform/accounts/ctl-databricks/shared-infrastructure
-
-# Initialize if needed (should already be initialized)
-tofu init
-
-# Plan changes
-tofu plan -out=tfplan
-
-# Review the plan carefully
-# Expected: +1 resource (IAM role via module)
-
-# Apply
-tofu apply tfplan
-
-# Verify role was created
-aws iam get-role \
-  --role-name databricks-uc-storage-credential-redpanda \
-  --profile ctl-databricks-sso-administrator-access
-```
-
 **Verification:**
 ```bash
 # Test the role chain manually
@@ -713,23 +669,6 @@ resource "databricks_grants" "storage_credential_grants" {
 }
 ```
 
-**Deployment:**
-```bash
-cd terraform/accounts/ctl-databricks/ctl-dev
-
-# Plan changes (storage credential only)
-tofu plan -target=databricks_storage_credential.redpanda_data_sandbox -out=tfplan
-
-# Review the plan
-# Expected: +1 resource (storage credential)
-
-# Apply storage credential first
-tofu apply tfplan
-
-# Verify in Databricks UI
-# Navigate to: Data > Storage Credentials > redpanda-data-sandbox-read
-```
-
 **Verification:**
 ```bash
 # Verify storage credential was created
@@ -826,23 +765,6 @@ output "external_location_url" {
   description = "URL of the external location"
   value       = databricks_external_location.redpanda_ingest_raw.url
 }
-```
-
-**Deployment:**
-```bash
-cd terraform/accounts/ctl-databricks/ctl-dev
-
-# Plan changes (external location)
-tofu plan -out=tfplan
-
-# Review the plan
-# Expected: +2 resources (external location + grants)
-
-# Apply
-tofu apply tfplan
-
-# Verify in Databricks UI
-# Navigate to: Data > External Locations > redpanda-ingest-raw
 ```
 
 **Verification:**
@@ -1122,19 +1044,3 @@ This implementation plan provides a complete, production-ready approach to enabl
 3. **Unity Catalog** makes the solution serverless-compatible
 4. **hermes repository** is the right place for this infrastructure (future-proofing)
 5. **Testing** is built-in at every step with verification commands
-
-**Next Steps**:
-1. Get Databricks account ID
-2. Review and approve this plan
-3. Create Jira ticket for tracking
-4. Execute Step 1 (data-sandbox IAM role)
-5. Execute Steps 2-4 sequentially
-6. Validate with test job
-7. Roll out to other workspaces
-
----
-
-**Questions or Issues?**  
-Contact: Data Engineering Team  
-Slack: #data-engineering  
-Jira: DATA-1532
