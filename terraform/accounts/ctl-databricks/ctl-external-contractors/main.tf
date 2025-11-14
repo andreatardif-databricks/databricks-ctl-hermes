@@ -1,7 +1,7 @@
 # ==============================================================================
-# CTL-EXTERNAL-CONTRACTORS DEVELOPMENT SERVICE PRINCIPAL
+# CTL-EXTERNAL-CONTRACTORS GITHUB ACTIONS SERVICE PRINCIPAL
 # ==============================================================================
-# Creates a Databricks Service Principal with OBO token for DEVELOPMENT
+# Creates a Databricks Service Principal with OBO token for GitHub Actions
 # in the ctl-external-contractors workspace
 
 module "github_actions_service_principal" {
@@ -18,7 +18,7 @@ module "github_actions_service_principal" {
     {
       permission = "roles/servicePrincipal.user"
       principals = [
-        data.databricks_group.external_contractors.acl_principal_id,
+        data.databricks_group.data_eng.acl_principal_id,
         data.databricks_service_principal.run_as_sp.acl_principal_id
       ]
     }

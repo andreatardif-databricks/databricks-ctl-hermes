@@ -4,7 +4,3 @@ region               = "us-east-1"
 add_to_pat_group     = true
 create_obo_token     = true
 obo_token_comment    = "GitHub Actions deployment token for ctl-external-contractors"
-
-# Catalog configuration
-workspace_id = "3962263658962859"
-metastore_id = "898aaadd-cf61-4abd-94f5-d7174d6851d0"
