@@ -25,9 +25,9 @@ locals {
         key          = "${principal_key}-${catalog_name}"
         catalog_name = catalog_name
         principal    = var.principals[principal_key]
-        privileges   = var.permission_roles[role_name].catalog_privileges
+        privileges   = var.permission_roles[role_name]
       }
-      if length(var.permission_roles[role_name].catalog_privileges) > 0
+      if length(var.permission_roles[role_name]) > 0
     ]
   ])
 
