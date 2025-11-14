@@ -301,14 +301,19 @@ output "redpanda_s3_secret_access_key_secret_name" {
 # DATABRICKS UNITY CATALOG CROSS-ACCOUNT S3 ACCESS OUTPUTS
 # ==============================================================================
 
-output "databricks_uc_redpanda_role_arn" {
-  description = "ARN of the IAM role for Unity Catalog to access redpanda bucket"
-  value       = module.databricks_uc_redpanda_role.role_arn
+# Note: The intermediate IAM role is no longer needed with Unity Catalog's direct S3 access pattern.
+# Unity Catalog storage credentials access S3 directly via the role in ctl-databricks account
+# (databricks-uc-storage-credential-redpanda) which has direct S3 permissions and is allowed
+# by the bucket policy.
 
-  # This will be: arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read
-}
+# output "databricks_uc_redpanda_role_arn" {
+#   description = "ARN of the IAM role for Unity Catalog to access redpanda bucket"
+#   value       = module.databricks_uc_redpanda_role.role_arn
+#
+#   # This will be: arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read
+# }
 
-output "databricks_uc_redpanda_role_name" {
-  description = "Name of the IAM role for Unity Catalog to access redpanda bucket"
-  value       = module.databricks_uc_redpanda_role.role
-}
+# output "databricks_uc_redpanda_role_name" {
+#   description = "Name of the IAM role for Unity Catalog to access redpanda bucket"
+#   value       = module.databricks_uc_redpanda_role.role
+# }
