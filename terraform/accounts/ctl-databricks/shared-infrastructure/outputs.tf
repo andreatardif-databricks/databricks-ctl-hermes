@@ -19,3 +19,19 @@ output "bucket_region" {
   description = "The AWS region where the bucket is located"
   value       = module.redpanda_ingest_bucket.bucket_region
 }
+
+# ==============================================================================
+# UNITY CATALOG STORAGE CREDENTIAL OUTPUTS
+# ==============================================================================
+
+output "uc_storage_credential_redpanda_role_arn" {
+  description = "ARN of the Unity Catalog storage credential role for redpanda"
+  value       = module.uc_storage_credential_redpanda.role_arn
+
+  # This will be: arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda
+}
+
+output "uc_storage_credential_redpanda_role_name" {
+  description = "Name of the Unity Catalog storage credential role for redpanda"
+  value       = module.uc_storage_credential_redpanda.role
+}

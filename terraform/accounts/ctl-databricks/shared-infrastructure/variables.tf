@@ -31,6 +31,12 @@ variable "databricks_instance_profile_arn" {
   # Example: "arn:aws:iam::135624721198:role/databricks-instance-profile"
 }
 
+variable "databricks_account_id" {
+  type        = string
+  description = "Databricks account ID for External ID in Unity Catalog trust policies"
+  # Get this from: databricks account list --profile accounts
+}
+
 variable "common_tags" {
   type        = map(string)
   description = "Common tags to apply to all resources"
