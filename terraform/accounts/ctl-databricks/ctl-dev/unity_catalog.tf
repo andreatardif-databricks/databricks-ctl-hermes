@@ -17,7 +17,7 @@
 locals {
   databricks_principals = {
     "sp:github-actions-hermes" = module.github_actions_service_principal.application_id
-    "group:data_eng"           = data.databricks_group.data_eng.id
+    "group:data_eng"           = data.databricks_group.data_eng.display_name
   }
 
   # Define permission matrix for catalogs (catalog -> principal -> role)
