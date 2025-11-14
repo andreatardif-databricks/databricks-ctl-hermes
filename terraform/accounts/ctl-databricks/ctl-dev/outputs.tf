@@ -61,3 +61,32 @@ output "catalog_names" {
 #   description = "Map of schema keys to full schema names"
 #   value       = module.schemas.schema_full_names
 # }
+
+# ==============================================================================
+# STORAGE CREDENTIAL AND EXTERNAL LOCATION OUTPUTS
+# ==============================================================================
+
+output "storage_credential_name" {
+  description = "Name of the storage credential for redpanda cross-account access"
+  value       = module.redpanda_storage_credential.name
+}
+
+output "storage_credential_id" {
+  description = "ID of the storage credential for redpanda cross-account access"
+  value       = module.redpanda_storage_credential.id
+}
+
+output "external_location_name" {
+  description = "Name of the external location for redpanda bucket"
+  value       = module.redpanda_external_location.name
+}
+
+output "external_location_url" {
+  description = "URL of the external location"
+  value       = module.redpanda_external_location.url
+}
+
+output "external_location_id" {
+  description = "ID of the external location"
+  value       = module.redpanda_external_location.id
+}
