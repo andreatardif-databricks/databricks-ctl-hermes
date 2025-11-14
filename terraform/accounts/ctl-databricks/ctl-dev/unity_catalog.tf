@@ -52,13 +52,13 @@ module "catalog_creation_and_permissions" {
   # Create catalogs for ctl-dev workspace
   catalogs = {
     "raw" = {
-      comment = "Raw data catalog for CTL Dev workspace"
+      comment = "Raw data catalog for ctl-dev workspace"
     }
     "bronze" = {
-      comment = "Bronze layer catalog for CTL Dev workspace"
+      comment = "Bronze layer catalog for ctl-dev workspace"
     }
     "silver" = {
-      comment = "Silver layer catalog for CTL Dev workspace"
+      comment = "Silver layer catalog for ctl-dev workspace"
     }
   }
 
