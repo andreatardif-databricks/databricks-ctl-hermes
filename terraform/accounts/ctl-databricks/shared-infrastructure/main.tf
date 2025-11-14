@@ -138,16 +138,32 @@ module "uc_storage_credential_redpanda" {
     }]
   })
 
-  # Inline policy: Allow this role to assume the data-sandbox S3 access role
+  # Inline policy: Direct S3 read access to redpanda bucket in data-sandbox
+  # NOTE: Unity Catalog storage credentials do NOT support role chaining.
+  # The role must have direct S3 permissions, not just AssumeRole permissions.
   inline_policies = {
-    assume-data-sandbox-redpanda-role = jsonencode({
+    redpanda-s3-read-access = jsonencode({
       Version = "2012-10-17"
-      Statement = [{
-        Effect = "Allow"
-        Action = "sts:AssumeRole"
-        # ARN of the role created in STEP 1
-        Resource = "arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read"
-      }]
+      Statement = [
+        {
+          Sid    = "ListRedpandaBucket"
+          Effect = "Allow"
+          Action = [
+            "s3:ListBucket",
+            "s3:GetBucketLocation"
+          ]
+          Resource = "arn:aws:s3:::redpanda-ingest-raw"
+        },
+        {
+          Sid    = "ReadRedpandaObjects"
+          Effect = "Allow"
+          Action = [
+            "s3:GetObject",
+            "s3:GetObjectVersion"
+          ]
+          Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+        }
+      ]
     })
   }
 

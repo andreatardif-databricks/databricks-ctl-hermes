@@ -504,7 +504,7 @@ module "redpanda_ingest_bucket" {
   sse_algorithm       = "AES256"
   block_public_access = true
 
-  # Bucket policy with cross-account read access for external contractors
+  # Bucket policy with cross-account read access for external contractors and Unity Catalog
   # Note: Redpanda write access is granted via IAM role inline policy, not bucket policy
   bucket_policy = jsonencode({
     Version = "2012-10-17"
@@ -534,6 +534,32 @@ module "redpanda_ingest_bucket" {
           "s3:GetObjectVersion"
         ]
         Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+      },
+      # Allow Unity Catalog storage credential role to list bucket (cross-account)
+      {
+        Sid    = "AllowUnityCatalogListBucket"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
+        }
+        Action = [
+          "s3:ListBucket",
+          "s3:GetBucketLocation"
+        ]
+        Resource = "arn:aws:s3:::redpanda-ingest-raw"
+      },
+      # Allow Unity Catalog storage credential role to read objects (cross-account)
+      {
+        Sid    = "AllowUnityCatalogReadObjects"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
+        }
+        Action = [
+          "s3:GetObject",
+          "s3:GetObjectVersion"
+        ]
+        Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
       }
     ]
   })
@@ -550,51 +576,55 @@ module "redpanda_ingest_bucket" {
 }
 
 # ==============================================================================
-# DATABRICKS UNITY CATALOG CROSS-ACCOUNT S3 ACCESS
+# DATABRICKS UNITY CATALOG CROSS-ACCOUNT S3 ACCESS - NO LONGER NEEDED
 # ==============================================================================
-# IAM role in data-sandbox that Unity Catalog can assume for S3 access
+# NOTE: Unity Catalog storage credentials do NOT support role chaining.
+# The storage credential role in ctl-databricks now has direct S3 permissions
+# and the bucket policy allows that role to access the bucket directly.
+# This intermediate role in data-sandbox is no longer required.
+# Commenting out but keeping for reference in case we need to rollback.
 
-module "databricks_uc_redpanda_role" {
-  source = "../../modules/iam/role"
-
-  name = "databricks-uc-redpanda-s3-read"
-
-  # Allow the ctl-databricks storage credential role to assume this role
-  assumable_role_arns = [
-    "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
-  ]
-
-  # Inline policy for S3 read access to redpanda bucket
-  inline_policies = {
-    redpanda-s3-read-access = jsonencode({
-      Version = "2012-10-17"
-      Statement = [
-        {
-          Sid    = "ListRedpandaBucket"
-          Effect = "Allow"
-          Action = [
-            "s3:ListBucket",
-            "s3:GetBucketLocation"
-          ]
-          Resource = "arn:aws:s3:::redpanda-ingest-raw"
-        },
-        {
-          Sid    = "ReadRedpandaObjects"
-          Effect = "Allow"
-          Action = [
-            "s3:GetObject",
-            "s3:GetObjectVersion"
-          ]
-          Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
-        }
-      ]
-    })
-  }
-
-  tags = merge(var.common_tags, {
-    Name        = "databricks-uc-redpanda-s3-read"
-    Purpose     = "unity-catalog-cross-account-s3"
-    Project     = "redpanda"
-    Environment = "data-sandbox"
-  })
-}
+# module "databricks_uc_redpanda_role" {
+#   source = "../../modules/iam/role"
+#
+#   name = "databricks-uc-redpanda-s3-read"
+#
+#   # Allow the ctl-databricks storage credential role to assume this role
+#   assumable_role_arns = [
+#     "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
+#   ]
+#
+#   # Inline policy for S3 read access to redpanda bucket
+#   inline_policies = {
+#     redpanda-s3-read-access = jsonencode({
+#       Version = "2012-10-17"
+#       Statement = [
+#         {
+#           Sid    = "ListRedpandaBucket"
+#           Effect = "Allow"
+#           Action = [
+#             "s3:ListBucket",
+#             "s3:GetBucketLocation"
+#           ]
+#           Resource = "arn:aws:s3:::redpanda-ingest-raw"
+#         },
+#         {
+#           Sid    = "ReadRedpandaObjects"
+#           Effect = "Allow"
+#           Action = [
+#             "s3:GetObject",
+#             "s3:GetObjectVersion"
+#           ]
+#           Resource = "arn:aws:s3:::redpanda-ingest-raw/*"
+#         }
+#       ]
+#     })
+#   }
+#
+#   tags = merge(var.common_tags, {
+#     Name        = "databricks-uc-redpanda-s3-read"
+#     Purpose     = "unity-catalog-cross-account-s3"
+#     Project     = "redpanda"
+#     Environment = "data-sandbox"
+#   })
+# }
