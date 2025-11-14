@@ -296,3 +296,19 @@ output "redpanda_s3_secret_access_key_secret_name" {
   description = "Name of the Secrets Manager secret containing the secret access key"
   value       = module.redpanda_s3_ingest_user.secret_access_key_secret_name
 }
+
+# ==============================================================================
+# DATABRICKS UNITY CATALOG CROSS-ACCOUNT S3 ACCESS OUTPUTS
+# ==============================================================================
+
+output "databricks_uc_redpanda_role_arn" {
+  description = "ARN of the IAM role for Unity Catalog to access redpanda bucket"
+  value       = module.databricks_uc_redpanda_role.role_arn
+
+  # This will be: arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read
+}
+
+output "databricks_uc_redpanda_role_name" {
+  description = "Name of the IAM role for Unity Catalog to access redpanda bucket"
+  value       = module.databricks_uc_redpanda_role.role
+}
