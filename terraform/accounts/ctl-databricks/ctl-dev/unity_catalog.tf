@@ -150,6 +150,9 @@ module "redpanda_external_location" {
   # Prevent accidental deletion
   force_destroy = false
 
+  # Skip validation since this is read-only access (role lacks s3:PutObject permission)
+  skip_validation = true
+
   # Grant permissions
   grants = {
     (data.databricks_group.data_eng.display_name)                = ["READ_FILES", "BROWSE"]
