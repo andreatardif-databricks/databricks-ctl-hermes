@@ -17,3 +17,13 @@ data "databricks_group" "data_eng" {
 data "databricks_service_principal" "run_as_sp" {
   display_name = "ctl-external-contractors-us-east-1-github-actions"
 }
+
+# Reference the shared IAM role created in shared-infrastructure
+data "terraform_remote_state" "shared_infrastructure" {
+  backend = "s3"
+  config = {
+    bucket = "hermes-ctl-databricks-terraform-state"
+    key    = "accounts/ctl-databricks/shared-infrastructure/terraform.tfstate"
+    region = "us-east-1"
+  }
+}

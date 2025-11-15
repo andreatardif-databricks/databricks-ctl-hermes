@@ -761,23 +761,81 @@ rm test_providers.tf .terraform.lock.hcl
 ```
 ---
 ## Implementation Steps
-### STEP 1: Create IAM Role in data-sandbox Account
-**File**: `hermes/terraform/accounts/data-sandbox/main.tf` (UPDATE)
-**Purpose**: Use existing IAM role module to create a role in data-sandbox that grants S3 read access to the redpanda bucket.
-Add this to the end of `main.tf`:
+
+### STEP 1: Update S3 Bucket Policy in data-sandbox Account ✅ ALREADY IMPLEMENTED
+
+**File**: `hermes/terraform/accounts/data-sandbox/main.tf` (ALREADY UPDATED)
+
+**Status**: The S3 bucket policy has already been updated to grant the Unity Catalog storage credential role **direct access** to the redpanda bucket. No additional IAM role is needed in data-sandbox because Unity Catalog storage credentials do NOT support role chaining.
+
+**Current Implementation:**
+
+The `redpanda_ingest_bucket` module in `data-sandbox/main.tf` includes a bucket policy with these statements:
+- `AllowUnityCatalogListBucket` - allows `arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda` to list bucket
+- `AllowUnityCatalogReadObjects` - allows the same role to read objects
+
+**Key Architecture Decision**: Direct S3 access via bucket policy instead of role chaining, because Unity Catalog storage credentials require the assumed role to have direct S3 permissions.
+
+**Verification:**
+
+```bash
+# Check bucket policy includes Unity Catalog role
+aws s3api get-bucket-policy \
+  --bucket redpanda-ingest-raw \
+  --profile data-sandbox-sso-administrator-access \
+  --query 'Policy' \
+  --output text | jq '.Statement[] | select(.Sid | contains("UnityCatalog"))'
+```
+
+---
+
+### STEP 2: Create IAM Role in ctl-databricks Account ✅ ALREADY IMPLEMENTED
+
+**Directory**: `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/` (EXISTS)
+
+**Status**: The IAM role has already been created in `shared-infrastructure/main.tf` with:
+1. Trust policy allowing Unity Catalog Master Role to assume it (with ExternalId condition)
+2. **Self-assuming trust policy** (required by Unity Catalog for validation)
+3. Direct S3 read permissions via inline policy (no role chaining)
+
+**Current Implementation:**
+
+The role is defined in `shared-infrastructure/main.tf` with the module:
+
 ```hcl
-# ==============================================================================
-# DATABRICKS UNITY CATALOG CROSS-ACCOUNT S3 ACCESS
-# ==============================================================================
-# IAM role in data-sandbox that Unity Catalog can assume for S3 access
-module "databricks_uc_redpanda_role" {
-  source = "../../modules/iam/role"
-  name = "databricks-uc-redpanda-s3-read"
-  # Allow the ctl-databricks storage credential role to assume this role
-  assumable_role_arns = [
-    "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
-  ]
-  # Inline policy for S3 read access to redpanda bucket
+module "uc_storage_credential_redpanda" {
+  source = "../../../modules/iam/role"
+  name = "databricks-uc-storage-credential-redpanda"
+  
+  # Trust policy with TWO statements:
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # 1. Allow Unity Catalog Master Role to assume this role
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+        }
+        Action = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            "sts:ExternalId" = var.databricks_account_id
+          }
+        }
+      },
+      {
+        # 2. Allow the role to assume itself (REQUIRED by Unity Catalog for validation)
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+  
+  # Direct S3 read permissions (NO role chaining)
   inline_policies = {
     redpanda-s3-read-access = jsonencode({
       Version = "2012-10-17"
@@ -803,251 +861,159 @@ module "databricks_uc_redpanda_role" {
       ]
     })
   }
-  tags = merge(var.common_tags, {
-    Name        = "databricks-uc-redpanda-s3-read"
-    Purpose     = "unity-catalog-cross-account-s3"
-    Project     = "redpanda"
-    Environment = "data-sandbox"
-  })
-}
-output "databricks_uc_redpanda_role_arn" {
-  description = "ARN of the IAM role for Unity Catalog to access redpanda bucket"
-  value       = module.databricks_uc_redpanda_role.role_arn
-  
-  # This will be: arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read
-}
-output "databricks_uc_redpanda_role_name" {
-  description = "Name of the IAM role for Unity Catalog to access redpanda bucket"
-  value       = module.databricks_uc_redpanda_role.role
 }
 ```
+
+**Key Implementation Details:**
+
+1. **Self-Assuming Trust Policy**: The role includes a trust policy statement allowing itself to assume itself. This is required by Unity Catalog for credential validation.
+
+2. **Direct S3 Access**: The inline policy grants direct S3 read permissions. Unity Catalog storage credentials do NOT support role chaining, so the role must have direct access permissions.
+
+3. **Shared Infrastructure**: This role is shared by both `ctl-dev` and `ctl-external-contractors` workspaces, simplifying infrastructure management.
+
+4. **Variables Already Set**: The `terraform.tfvars` file already contains the correct `databricks_account_id` value.
+
 **Verification:**
+
 ```bash
-# Check role trust policy
+# Check role exists and has correct trust policy
 aws iam get-role \
-  --role-name databricks-uc-redpanda-s3-read \
-  --profile data-sandbox-sso-administrator-access \
+  --role-name databricks-uc-storage-credential-redpanda \
+  --profile ctl-databricks-sso-administrator-access \
   --query 'Role.AssumeRolePolicyDocument' \
   --output json | jq
-# Check inline policy
+
+# Verify self-assuming statement exists
+aws iam get-role \
+  --role-name databricks-uc-storage-credential-redpanda \
+  --profile ctl-databricks-sso-administrator-access \
+  --query 'Role.AssumeRolePolicyDocument.Statement[?Principal.AWS==`arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda`]' \
+  --output json | jq
+
+# Check inline S3 permissions
+aws iam list-role-policies \
+  --role-name databricks-uc-storage-credential-redpanda \
+  --profile ctl-databricks-sso-administrator-access
+
 aws iam get-role-policy \
-  --role-name databricks-uc-redpanda-s3-read \
+  --role-name databricks-uc-storage-credential-redpanda \
   --policy-name redpanda-s3-read-access \
-  --profile data-sandbox-sso-administrator-access \
+  --profile ctl-databricks-sso-administrator-access \
   --query 'PolicyDocument' \
   --output json | jq
 ```
+
 ---
-### STEP 2: Create IAM Role in ctl-databricks Account
-**Directory**: `hermes/terraform/accounts/ctl-databricks/shared-infrastructure/` (EXISTS)
-**Files to Create/Update:**
-1. `variables.tf` (UPDATE - add databricks_account_id variable)
-2. `terraform.tfvars` (UPDATE - add databricks_account_id value)
-3. `iam-uc-storage-credentials.tf` (NEW)
-#### File 1: Update `variables.tf`
-Add this variable to the existing `variables.tf`:
+
+### STEP 3: Create Storage Credential in ctl-dev Workspace ✅ ALREADY IMPLEMENTED
+
+**File**: `hermes/terraform/accounts/ctl-databricks/ctl-dev/unity_catalog.tf` (EXISTS)
+
+**Status**: The storage credential has already been created using the `databricks/storage-credential` module.
+
+**Current Implementation:**
+
+The `unity_catalog.tf` file includes:
+
 ```hcl
-# Add to terraform/accounts/ctl-databricks/shared-infrastructure/variables.tf
-variable "databricks_account_id" {
-  type        = string
-  description = "Databricks account ID for External ID in Unity Catalog trust policies"
-  # Get this from: databricks account list --profile accounts
-}
-```
-#### File 2: Update `terraform.tfvars`
-Add this to the existing `terraform.tfvars`:
-```hcl
-# Add to terraform/accounts/ctl-databricks/shared-infrastructure/terraform.tfvars
-# TODO: Replace with your actual Databricks account ID
-# Get it from: databricks account list --profile accounts
-databricks_account_id = "12345678-1234-1234-1234-123456789012"
-```
-#### File 3: Create `iam-uc-storage-credentials.tf`
-```hcl
-# terraform/accounts/ctl-databricks/shared-infrastructure/iam-uc-storage-credentials.tf
-# ==============================================================================
-# UNITY CATALOG STORAGE CREDENTIAL IAM ROLES
-# ==============================================================================
-# IAM roles that Unity Catalog Master Role assumes for cross-account S3 access
-# ------------------------------------------------------------------------------
-# Storage Credential Role: Redpanda Cross-Account S3 Access
-# ------------------------------------------------------------------------------
-module "uc_storage_credential_redpanda" {
-  source = "../../../modules/iam/role"
-  name = "databricks-uc-storage-credential-redpanda"
-  # Custom trust policy for Unity Catalog Master Role with ExternalId condition
-  assume_role_policy_json = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Principal = {
-        # Databricks Unity Catalog Master Role (us-east-1)
-        AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
-      }
-      Action = "sts:AssumeRole"
-      Condition = {
-        StringEquals = {
-          # External ID is your Databricks account ID
-          "sts:ExternalId" = var.databricks_account_id
-        }
-      }
-    }]
-  })
-  # Inline policy: Allow this role to assume the data-sandbox S3 access role
-  inline_policies = {
-    assume-data-sandbox-redpanda-role = jsonencode({
-      Version = "2012-10-17"
-      Statement = [{
-        Effect = "Allow"
-        Action = "sts:AssumeRole"
-        # ARN of the role created in STEP 1
-        Resource = "arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read"
-      }]
-    })
-  }
-  tags = merge(var.common_tags, {
-    Name    = "databricks-uc-storage-credential-redpanda"
-    Purpose = "unity-catalog-storage-credential"
-    Project = "redpanda"
-  })
-}
-# ------------------------------------------------------------------------------
-# Outputs
-# ------------------------------------------------------------------------------
-output "uc_storage_credential_redpanda_role_arn" {
-  description = "ARN of the Unity Catalog storage credential role for redpanda"
-  value       = module.uc_storage_credential_redpanda.role_arn
-  
-  # This will be: arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda
-}
-output "uc_storage_credential_redpanda_role_name" {
-  description = "Name of the Unity Catalog storage credential role for redpanda"
-  value       = module.uc_storage_credential_redpanda.role
-}
-```
-**Verification:**
-```bash
-# Test the role chain manually
-# Step 1: Assume the ctl-databricks role
-TEMP_CREDS=$(aws sts assume-role \
-  --role-arn "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda" \
-  --role-session-name "test-session" \
-  --external-id "YOUR_DATABRICKS_ACCOUNT_ID" \
-  --profile ctl-databricks-sso-administrator-access)
-# Step 2: Use those creds to assume the data-sandbox role
-export AWS_ACCESS_KEY_ID=$(echo $TEMP_CREDS | jq -r '.Credentials.AccessKeyId')
-export AWS_SECRET_ACCESS_KEY=$(echo $TEMP_CREDS | jq -r '.Credentials.SecretAccessKey')
-export AWS_SESSION_TOKEN=$(echo $TEMP_CREDS | jq -r '.Credentials.SessionToken')
-aws sts assume-role \
-  --role-arn "arn:aws:iam::851725615284:role/databricks-uc-redpanda-s3-read" \
-  --role-session-name "test-session-2"
-# Step 3: Test S3 access
-aws s3 ls s3://redpanda-ingest-raw/ --profile data-sandbox-sso-administrator-access
-# Clean up
-unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
-```
----
-### STEP 3: Create Storage Credential in Unity Catalog
-**File**: `hermes/terraform/accounts/ctl-databricks/ctl-dev/unity-catalog.tf` (NEW)
-```hcl
-# ==============================================================================
-# UNITY CATALOG RESOURCES - CTL-DEV WORKSPACE
-# ==============================================================================
-# Storage credentials and external locations for cross-account S3 access
-# ------------------------------------------------------------------------------
-# Data Sources
-# ------------------------------------------------------------------------------
-# Reference the shared IAM role created in Step 2
-data "terraform_remote_state" "shared_infrastructure" {
-  backend = "s3"
-  config = {
-    bucket = "hermes-ctl-databricks-terraform-state"
-    key    = "accounts/ctl-databricks/shared-infrastructure/terraform.tfstate"
-    region = "us-east-1"
-  }
-}
-# Reference existing Databricks groups
-data "databricks_group" "data_eng" {
-  display_name = "databricks-ctl-dev-us-east-1-data-eng"
-}
-data "databricks_service_principal" "run_as_sp" {
-  display_name = "ctl-dev-us-east-1-github-actions"
-}
-# ------------------------------------------------------------------------------
-# Storage Credential
-# ------------------------------------------------------------------------------
-resource "databricks_storage_credential" "redpanda_data_sandbox" {
+module "redpanda_storage_credential" {
+  source = "../../../modules/databricks/storage-credential"
+
   name    = "redpanda-data-sandbox-read"
   comment = "Cross-account read access to redpanda-ingest-raw bucket in data-sandbox (851725615284)"
-  aws_iam_role {
-    # This is the role in ctl-databricks that Unity Catalog will assume
-    role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_role_arn
-  }
+
+  # Reference the IAM role from shared infrastructure
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_role_arn
+
   # Set ownership to data engineering group
   owner = data.databricks_group.data_eng.display_name
+
   # Prevent accidental deletion
   force_destroy = false
-}
-# Grant permissions on the storage credential
-resource "databricks_grants" "storage_credential_grants" {
-  storage_credential = databricks_storage_credential.redpanda_data_sandbox.id
-  # Allow data engineering group to create external locations
-  grant {
-    principal  = data.databricks_group.data_eng.display_name
-    privileges = ["CREATE_EXTERNAL_LOCATION"]
-  }
-  # Allow service principal to read (for jobs)
-  grant {
-    principal  = data.databricks_service_principal.run_as_sp.display_name
-    privileges = ["READ_FILES"]
+
+  # Grant permissions
+  grants = {
+    (data.databricks_group.data_eng.display_name)                = ["CREATE_EXTERNAL_LOCATION"]
+    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES"]
   }
 }
 ```
+
 **Verification:**
+
 ```bash
-# Verify storage credential was created
+# Verify storage credential exists
 databricks storage-credentials list \
   --profile ctl-dev \
   | grep redpanda-data-sandbox-read
+
 # Get details
 databricks storage-credentials get redpanda-data-sandbox-read \
   --profile ctl-dev \
   --output json | jq
 ```
+
 ---
-### STEP 4: Create External Location
-**File**: `hermes/terraform/accounts/ctl-databricks/ctl-dev/unity-catalog.tf` (APPEND)
-Add this to the end of the file created in Step 3:
+
+### STEP 4: Create External Location in ctl-dev Workspace ✅ ALREADY IMPLEMENTED
+
+**File**: `hermes/terraform/accounts/ctl-databricks/ctl-dev/unity_catalog.tf` (EXISTS)
+
+**Status**: The external location has already been created using the `databricks/external-location` module.
+
+**Current Implementation:**
+
 ```hcl
-# ------------------------------------------------------------------------------
-# External Location
-# ------------------------------------------------------------------------------
-resource "databricks_external_location" "redpanda_ingest_raw" {
-  name = "redpanda-ingest-raw"
-  url  = "s3://redpanda-ingest-raw/"
-  credential_name = databricks_storage_credential.redpanda_data_sandbox.name
+module "redpanda_external_location" {
+  source = "../../../modules/databricks/external-location"
+
+  name            = "redpanda-ingest-raw"
+  url             = "s3://redpanda-ingest-raw/"
+  credential_name = module.redpanda_storage_credential.name
   comment         = "Redpanda data ingestion from data-sandbox account - serverless accessible"
+
   # Set ownership to data engineering group
   owner = data.databricks_group.data_eng.display_name
+
   # Prevent accidental deletion
   force_destroy = false
-  # Depends on storage credential
-  depends_on = [databricks_storage_credential.redpanda_data_sandbox]
-}
-# Grant permissions on the external location
-resource "databricks_grants" "redpanda_location_grants" {
-  external_location = databricks_external_location.redpanda_ingest_raw.id
-  # Grant read access to data engineering group
-  grant {
-    principal  = data.databricks_group.data_eng.display_name
-    privileges = ["READ_FILES", "BROWSE"]
+
+  # Skip validation since this is read-only access (role lacks s3:PutObject permission)
+  skip_validation = true
+
+  # Grant permissions
+  grants = {
+    (data.databricks_group.data_eng.display_name)                = ["READ_FILES", "BROWSE"]
+    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES", "BROWSE"]
   }
-  # Grant read access to the service principal for jobs
-  grant {
-    principal  = data.databricks_service_principal.run_as_sp.display_name
-    privileges = ["READ_FILES", "BROWSE"]
-  }
+
+  depends_on = [module.redpanda_storage_credential]
 }
+```
+
+**Verification:**
+
+```bash
+# List external locations
+databricks external-locations list \
+  --profile ctl-dev \
+  | grep redpanda-ingest-raw
+
+# Get details
+databricks external-locations get redpanda-ingest-raw \
+  --profile ctl-dev \
+  --output json | jq
+
+# Test access (validate external location)
+databricks external-locations validate \
+  --name redpanda-ingest-raw \
+  --profile ctl-dev
+```
+
+---
+
+### STEP 5: Create Storage Credential in ctl-external-contractors Workspace ✅ NEWLY IMPLEMENTED
 # ------------------------------------------------------------------------------
 # Optional: Create External Volume for easier access
 # ------------------------------------------------------------------------------
@@ -1120,97 +1086,47 @@ databricks external-locations validate \
 
 ---
 
-### STEP 5: Create Storage Credential in ctl-external-contractors
+### STEP 5: Create Storage Credential in ctl-external-contractors ✅ NEWLY IMPLEMENTED
 
-**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity-catalog.tf` (NEW)
+**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity_catalog.tf` (CREATED)
 
-**Purpose**: Create workspace-specific storage credential and external location for ctl-external-contractors workspace, **reusing the same IAM role from Step 2**.
+**Status**: The storage credential has been created in this branch using the `databricks/storage-credential` module, **reusing the same IAM role from Step 2**.
 
-**Note**: First, update the data sources to add the contractors group reference.
+**Implementation:**
 
-**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/data.tf` (UPDATE)
-
-Add this data source if not already present:
-
-```hcl
-# Add to existing data.tf
-data "databricks_group" "contractors" {
-  display_name = "databricks-ctl-external-contractors-us-east-1-external-contractors"
-}
-```
-
-**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity-catalog.tf` (NEW)
+1. Updated `data.tf` to add the shared infrastructure remote state reference
+2. Created `unity_catalog.tf` with the storage credential module
 
 ```hcl
-# ==============================================================================
-# UNITY CATALOG RESOURCES - CTL-EXTERNAL-CONTRACTORS WORKSPACE
-# ==============================================================================
-# Storage credentials and external locations for cross-account S3 access
+module "redpanda_storage_credential" {
+  source = "../../../modules/databricks/storage-credential"
 
-# ------------------------------------------------------------------------------
-# Data Sources
-# ------------------------------------------------------------------------------
-
-# Reference the shared IAM role created in Step 2 (same as ctl-dev)
-data "terraform_remote_state" "shared_infrastructure" {
-  backend = "s3"
-  config = {
-    bucket = "hermes-ctl-databricks-terraform-state"
-    key    = "accounts/ctl-databricks/shared-infrastructure/terraform.tfstate"
-    region = "us-east-1"
-  }
-}
-
-# Reference existing Databricks groups
-data "databricks_group" "contractors" {
-  display_name = "databricks-ctl-external-contractors-us-east-1-external-contractors"
-}
-
-data "databricks_service_principal" "run_as_sp" {
-  display_name = "ctl-external-contractors-us-east-1-github-actions"
-}
-
-# ------------------------------------------------------------------------------
-# Storage Credential (references SAME IAM role as ctl-dev)
-# ------------------------------------------------------------------------------
-
-resource "databricks_storage_credential" "redpanda_data_sandbox" {
   name    = "redpanda-data-sandbox-read"
   comment = "Cross-account read access to redpanda-ingest-raw bucket in data-sandbox (851725615284)"
 
-  aws_iam_role {
-    # Same IAM role as ctl-dev workspace - shared infrastructure
-    role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_role_arn
-  }
+  # Reference the SAME IAM role from shared infrastructure (shared across workspaces)
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_role_arn
 
-  # Set ownership to contractors group
-  owner = data.databricks_group.contractors.display_name
+  # Set ownership to the contractors group for this workspace
+  owner = data.databricks_group.data_eng.display_name
 
   # Prevent accidental deletion
   force_destroy = false
-}
 
-# Grant permissions on the storage credential
-resource "databricks_grants" "storage_credential_grants" {
-  storage_credential = databricks_storage_credential.redpanda_data_sandbox.id
-
-  # Allow contractors group to create external locations
-  grant {
-    principal  = data.databricks_group.contractors.display_name
-    privileges = ["CREATE_EXTERNAL_LOCATION"]
-  }
-
-  # Allow service principal to read (for jobs)
-  grant {
-    principal  = data.databricks_service_principal.run_as_sp.display_name
-    privileges = ["READ_FILES"]
+  # Grant permissions
+  grants = {
+    (data.databricks_group.data_eng.display_name)                = ["CREATE_EXTERNAL_LOCATION"]
+    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES"]
   }
 }
 ```
 
+**Note**: The existing data source `data.databricks_group.data_eng` references the group `databricks-ctl-external-contractors-us-east-1-v4c`, which is the correct contractors group for this workspace.
+
 **Verification:**
+
 ```bash
-# Verify storage credential was created
+# Verify storage credential was created (after terraform apply)
 databricks storage-credentials list \
   --profile ctl-external-contractors \
   | grep redpanda-data-sandbox-read
@@ -1223,82 +1139,83 @@ databricks storage-credentials get redpanda-data-sandbox-read \
 
 ---
 
-### STEP 6: Create External Location in ctl-external-contractors
+### STEP 6: Create External Location in ctl-external-contractors ✅ NEWLY IMPLEMENTED
 
-**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity-catalog.tf` (APPEND)
+**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity_catalog.tf` (CREATED)
 
-Add this to the end of the file created in Step 5:
+**Status**: The external location has been created in this branch using the `databricks/external-location` module.
+
+**Implementation:**
 
 ```hcl
-# ------------------------------------------------------------------------------
-# External Location
-# ------------------------------------------------------------------------------
+module "redpanda_external_location" {
+  source = "../../../modules/databricks/external-location"
 
-resource "databricks_external_location" "redpanda_ingest_raw" {
-  name = "redpanda-ingest-raw"
-  url  = "s3://redpanda-ingest-raw/"
-
-  credential_name = databricks_storage_credential.redpanda_data_sandbox.name
+  name            = "redpanda-ingest-raw"
+  url             = "s3://redpanda-ingest-raw/"
+  credential_name = module.redpanda_storage_credential.name
   comment         = "Redpanda data ingestion from data-sandbox account - serverless accessible"
 
-  # Set ownership to contractors group
-  owner = data.databricks_group.contractors.display_name
+  # Set ownership to the contractors group for this workspace
+  owner = data.databricks_group.data_eng.display_name
 
   # Prevent accidental deletion
   force_destroy = false
 
-  # Depends on storage credential
-  depends_on = [databricks_storage_credential.redpanda_data_sandbox]
-}
+  # Skip validation since this is read-only access (role lacks s3:PutObject permission)
+  skip_validation = true
 
-# Grant permissions on the external location
-resource "databricks_grants" "redpanda_location_grants" {
-  external_location = databricks_external_location.redpanda_ingest_raw.id
-
-  # Grant read access to contractors group
-  grant {
-    principal  = data.databricks_group.contractors.display_name
-    privileges = ["READ_FILES", "BROWSE"]
+  # Grant permissions
+  grants = {
+    (data.databricks_group.data_eng.display_name)                = ["READ_FILES", "BROWSE"]
+    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES", "BROWSE"]
   }
 
-  # Grant read access to the service principal for jobs
-  grant {
-    principal  = data.databricks_service_principal.run_as_sp.display_name
-    privileges = ["READ_FILES", "BROWSE"]
-  }
+  depends_on = [module.redpanda_storage_credential]
 }
+```
 
-# ------------------------------------------------------------------------------
-# Optional: Create External Volume for easier access
-# ------------------------------------------------------------------------------
+**Verification:**
 
-# Uncomment if you want to create a volume in a catalog
-# Note: Requires catalog and schema to exist first
+```bash
+# List external locations (after terraform apply)
+databricks external-locations list \
+  --profile ctl-external-contractors \
+  | grep redpanda-ingest-raw
 
-# resource "databricks_volume" "redpanda_raw" {
-#   name             = "redpanda_raw"
-#   catalog_name     = "landing"     # Adjust to your catalog name
-#   schema_name      = "redpanda"    # Adjust to your schema name
-#   volume_type      = "EXTERNAL"
-#   storage_location = databricks_external_location.redpanda_ingest_raw.url
-#   comment          = "External volume for redpanda raw data - serverless accessible"
-#   
-#   owner = data.databricks_group.contractors.display_name
-# }
+# Get details
+databricks external-locations get redpanda-ingest-raw \
+  --profile ctl-external-contractors \
+  --output json | jq
 
-# ------------------------------------------------------------------------------
-# Outputs
-# ------------------------------------------------------------------------------
+# Test access (validate external location)
+databricks external-locations validate \
+  --name redpanda-ingest-raw \
+  --profile ctl-external-contractors
+```
 
-output "storage_credential_name" {
-  description = "Name of the storage credential for redpanda cross-account access"
-  value       = databricks_storage_credential.redpanda_data_sandbox.name
-}
+---
 
-output "external_location_name" {
-  description = "Name of the external location for redpanda bucket"
-  value       = databricks_external_location.redpanda_ingest_raw.name
-}
+## Implementation Summary
+
+### What Was Already Implemented ✅
+
+1. **S3 Bucket Policy** (data-sandbox) - Grants Unity Catalog role direct access to `redpanda-ingest-raw` bucket
+2. **IAM Role** (ctl-databricks shared-infrastructure) - Storage credential role with self-assuming trust policy and direct S3 permissions
+3. **Storage Credential** (ctl-dev) - References shared IAM role
+4. **External Location** (ctl-dev) - Points to `s3://redpanda-ingest-raw/`
+
+### What Was Implemented in This Branch 🆕
+
+5. **Storage Credential** (ctl-external-contractors) - References same shared IAM role
+6. **External Location** (ctl-external-contractors) - Points to `s3://redpanda-ingest-raw/`
+
+### Key Architecture Points
+
+- **No Role Chaining**: Uses direct S3 access via bucket policy (Unity Catalog storage credentials don't support role chaining)
+- **Self-Assuming Role**: The IAM role includes a trust policy allowing itself to assume itself (required by Unity Catalog)
+- **Shared IAM Infrastructure**: Both workspaces use the same IAM role, simplifying management
+- **Workspace Isolation**: Each workspace has separate storage credentials and external locations with workspace-specific ownership
 
 output "external_location_url" {
   description = "URL of the external location"
