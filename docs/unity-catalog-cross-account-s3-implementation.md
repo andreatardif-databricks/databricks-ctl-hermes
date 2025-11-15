@@ -17,7 +17,14 @@
 ### Problem Statement
 Databricks serverless compute in the `ctl-dev` and `ctl-external-contractors` workspaces cannot access the `redpanda-ingest-raw` S3 bucket in the data-sandbox account (851725615284). Traditional instance profiles don't work with serverless compute - we need Unity Catalog storage credentials and external locations.
 ### Solution Architecture
-Implement a **role chaining pattern** where Unity Catalog assumes a role in ctl-databricks account, which then assumes a role in data-sandbox account to access S3. **Both workspaces will share the same IAM role infrastructure** but maintain separate storage credentials and external locations for workspace isolation.
+Implement a **direct S3 access pattern** where Unity Catalog assumes a role in ctl-databricks account that has **direct S3 read permissions** granted via the S3 bucket policy in data-sandbox. This single-hop approach (no role chaining) is required because Unity Catalog storage credentials do NOT support role chaining. **Both workspaces will share the same IAM role infrastructure** but maintain separate storage credentials and external locations for workspace isolation.
+
+**Key Design Points:**
+- ✅ **Direct S3 Access**: IAM role has inline S3 permissions + bucket policy grants access
+- ✅ **Self-Assuming Role**: Trust policy allows the role to assume itself (required by Unity Catalog for validation)
+- ✅ **Single-Hop Authentication**: Simpler and faster than role chaining
+- ✅ **Shared IAM Role**: One role serves both workspaces, workspace isolation via separate storage credentials
+
 ### Accounts Involved
 - **data-sandbox** (851725615284): Owns `redpanda-ingest-raw` S3 bucket
 - **ctl-databricks** (135624721198): Hosts Databricks workspace data plane
@@ -666,7 +673,7 @@ hermes Repository
 │   │   ├── main.tf                                  [✅ UPDATED]
 │   │   └── module "uc_storage_credential_redpanda"
 │   │       • Uses: terraform/modules/iam/role
-│   │       • Trust: Unity Catalog Master Role
+│   │       • Trust: Unity Catalog Master Role + Self-Assuming
 │   │       • Policy: Direct S3 read access to redpanda bucket
 │   │       • SHARED by both workspaces
 │   │
@@ -683,7 +690,9 @@ hermes Repository
 │   │
 │   └── ctl-external-contractors/
 │       ├── main.tf                                  [✅ EXISTS]
-│       ├── unity_catalog.tf                         [❌ TODO - STEP 6]
+│       ├── data.tf                                  [✅ UPDATED]
+│       │   └── Added shared_infrastructure remote state
+│       ├── unity_catalog.tf                         [✅ CREATED]
 │       │   ├── module "redpanda_storage_credential"
 │       │   │   • Storage Credential: redpanda-data-sandbox-read
 │       │   │   • References shared IAM role
@@ -700,8 +709,8 @@ terraform-root-module Repository
                 • Separate from UC storage credentials
 Legend:
 [✅ EXISTS]   - Already implemented and deployed
-[✅ UPDATED]  - Updated in this PR
-[❌ TODO]     - Needs to be created (future work)
+[✅ UPDATED]  - Updated in this PR/branch
+[✅ CREATED]  - Created in this PR/branch
 ```
 ---
 ## Prerequisites
