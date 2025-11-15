@@ -120,22 +120,33 @@ module "uc_storage_credential_redpanda" {
   name = "databricks-uc-storage-credential-redpanda"
 
   # Custom trust policy for Unity Catalog Master Role with ExternalId condition
+  # Unity Catalog requires the role to be self-assuming for credential validation
   assume_role_policy_json = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Principal = {
-        # Databricks Unity Catalog Master Role (us-east-1)
-        AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
-      }
-      Action = "sts:AssumeRole"
-      Condition = {
-        StringEquals = {
-          # External ID is your Databricks account ID
-          "sts:ExternalId" = var.databricks_account_id
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          # Databricks Unity Catalog Master Role (us-east-1)
+          AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
         }
+        Action = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            # External ID is your Databricks account ID
+            "sts:ExternalId" = var.databricks_account_id
+          }
+        }
+      },
+      {
+        # Allow the role to assume itself (required by Unity Catalog for validation)
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda"
+        }
+        Action = "sts:AssumeRole"
       }
-    }]
+    ]
   })
 
   # Inline policy: Direct S3 read access to redpanda bucket in data-sandbox
