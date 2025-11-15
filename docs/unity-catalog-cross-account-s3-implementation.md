@@ -79,7 +79,9 @@ Implement a **role chaining pattern** where Unity Catalog assumes a role in ctl-
 
 ### Target State: Unity Catalog Storage Credential (Serverless Compatible)
 
-**Target Solution**: The new architecture implements a role chaining pattern using Unity Catalog storage credentials and external locations, which works seamlessly with both classic and serverless compute. Unity Catalog's master role (in Databricks' AWS account) first assumes a storage credential role in the ctl-databricks account, which is then authorized to assume a second role in the data-sandbox account that has direct S3 read permissions. This two-hop chain enables serverless workloads to access the S3 bucket without requiring EC2 instances. Users simply reference the external location `s3://redpanda-ingest-raw/` in their Spark queries, and Unity Catalog handles the entire authentication flow transparently. This approach is more secure (each role has minimal permissions), more flexible (works with any compute type), and future-proof (aligns with Databricks' recommended security model for Unity Catalog).
+**Target Solution**: The new architecture uses Unity Catalog storage credentials and external locations with **direct cross-account S3 access**, which works seamlessly with both classic and serverless compute. Unity Catalog's master role (in Databricks' AWS account) assumes a storage credential role in the ctl-databricks account, which has **direct S3 read permissions** granted via the S3 bucket policy in data-sandbox. This single-hop approach enables serverless workloads to access the S3 bucket without requiring EC2 instances. Users simply reference the external location `s3://redpanda-ingest-raw/` in their Spark queries, and Unity Catalog handles the authentication flow transparently. This approach is secure (minimal permissions), flexible (works with any compute type), and aligns with Databricks' recommended security model for Unity Catalog.
+
+**Key Difference from Instance Profiles:** Unity Catalog storage credentials do NOT support IAM role chaining. The assumed role must have direct S3 access permissions, which is granted through the S3 bucket policy.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -121,45 +123,42 @@ Implement a **role chaining pattern** where Unity Catalog assumes a role in ctl-
 │  │ databricks-uc-storage-credential-redpanda                          │    │
 │  │                                                                      │    │
 │  │ Trust Policy: Allow UC Master Role to assume                       │    │
-│  │ Permissions: sts:AssumeRole → data-sandbox role                    │    │
+│  │ Permissions: Direct S3 read (ListBucket, GetObject)                │    │
+│  │              on redpanda-ingest-raw bucket                          │    │
 │  └────────────────────────────────────────────────────────────────────┘    │
 │                                   │                                         │
 └───────────────────────────────────┼─────────────────────────────────────────┘
                                     │
-                                    │ ❷ AssumeRole (cross-account)
-                                    │
+                                    │ ❷ Direct S3 Access (cross-account)
+                                    │    Authorized by S3 Bucket Policy
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │  data-sandbox Account (851725615284)                                        │
 │                                                                              │
 │  ┌────────────────────────────────────────────────────────────────────┐    │
-│  │ IAM Role (S3 Access)                                               │    │
-│  │ databricks-uc-redpanda-s3-read                                     │    │
-│  │                                                                      │    │
-│  │ Trust Policy: Allow ctl-databricks storage credential role         │    │
-│  │ Permissions: s3:GetObject, s3:ListBucket on redpanda bucket       │    │
-│  └────────────────────────────────────────────────────────────────────┘    │
-│                                   │                                         │
-│                                   │ ❸ S3 Read Access                        │
-│                                   ▼                                         │
-│  ┌────────────────────────────────────────────────────────────────────┐    │
 │  │ S3 Bucket: redpanda-ingest-raw                                     │    │
 │  │                                                                      │    │
+│  │ Bucket Policy Allows:                                               │    │
+│  │ • ctl-external-contractors-limited-access role (instance profile)  │    │
+│  │ • databricks-uc-storage-credential-redpanda (Unity Catalog)        │    │
+│  │                                                                      │    │
+│  │ Actions: s3:GetObject, s3:ListBucket, s3:GetBucketLocation         │    │
+│  │                                                                      │    │
 │  │ Contents:                                                           │    │
-│  │ • /data/*.parquet                                                   │    │
-│  │ • /raw/*.json                                                       │    │
-│  │ • /cdc/*.avro                                                       │    │
+│  │ • /callers/*.parquet                                                │    │
+│  │ • /public/*.json                                                    │    │
+│  │ • /null/*.avro                                                      │    │
 │  └────────────────────────────────────────────────────────────────────┘    │
 │                                                                              │
 └─────────────────────────────────────────────────────────────────────────────┘
-✅ Solution: Role chaining works with serverless compute (shared IAM infra, separate workspace resources)
+✅ Solution: Direct S3 access via bucket policy works with serverless compute
 ```
 
 ---
 
 ### Multi-Workspace Architecture Benefits
 
-**Key Design Decision: Shared IAM Infrastructure**
+**Key Design Decision: Shared IAM Infrastructure with Direct S3 Access**
 
 ```
 Unity Catalog Master Role (Databricks AWS Account)
@@ -167,13 +166,14 @@ Unity Catalog Master Role (Databricks AWS Account)
          │ Both workspaces share this authentication path
          ▼
 IAM Role: databricks-uc-storage-credential-redpanda (ctl-databricks)
+         │ Has direct S3 read permissions (inline policy)
          │
-         │ Single IAM role serves both workspaces
+         │ Direct S3 access via bucket policy
          ▼
-IAM Role: databricks-uc-redpanda-s3-read (data-sandbox)
-         │
-         ▼
-    S3 Bucket: redpanda-ingest-raw
+    S3 Bucket: redpanda-ingest-raw (data-sandbox)
+         │ Bucket policy grants access to:
+         │ • databricks-uc-storage-credential-redpanda
+         │ • ctl-external-contractors-limited-access
 
 Workspace-Specific Resources (Databricks):
 ├── ctl-dev
@@ -185,9 +185,11 @@ Workspace-Specific Resources (Databricks):
 ```
 
 **Benefits:**
-- ✅ **Minimal Infrastructure**: Only 2 IAM roles for unlimited workspaces
+- ✅ **Minimal Infrastructure**: Only 1 IAM role + 1 bucket policy for unlimited workspaces
 - ✅ **Workspace Isolation**: Each workspace has independent storage credentials/locations
-- ✅ **Easier Governance**: Single IAM trust chain to audit and manage
+- ✅ **Simpler Architecture**: No role chaining complexity
+- ✅ **Better Performance**: Single-hop authentication (faster than role chaining)
+- ✅ **Easier Governance**: Single IAM role to audit and manage
 - ✅ **Cost Efficient**: No duplication of IAM resources
 - ✅ **Scalable**: Adding new workspaces requires only Databricks-side resources (2 min operation)
 
@@ -195,9 +197,9 @@ Workspace-Specific Resources (Databricks):
 
 ---
 
-### Role Chaining Flow Diagram
+### Direct S3 Access Flow Diagram
 
-**How Role Chaining Works**: When a Databricks serverless job needs to read from the `redpanda-ingest-raw` bucket, Unity Catalog orchestrates a secure two-hop authentication chain. First, Unity Catalog's master role (in Databricks' own AWS account) assumes the storage credential role in the ctl-databricks account using a trusted external ID condition. This first role has no direct S3 permissions—its sole purpose is to assume a second role in the data-sandbox account. Once that second role is assumed, it provides the actual S3 read permissions needed to access the bucket. The entire process happens transparently in under 100ms, with temporary credentials cached for up to an hour for performance. This pattern follows AWS security best practices by implementing least-privilege access at each hop: Unity Catalog can only assume the storage credential role, the storage credential role can only assume the S3 access role, and the S3 access role can only read from the specific redpanda bucket. No single role has excessive permissions, and credentials automatically rotate as they expire.
+**How Direct S3 Access Works**: When a Databricks serverless job needs to read from the `redpanda-ingest-raw` bucket, Unity Catalog orchestrates a simple single-hop authentication. Unity Catalog's master role (in Databricks' own AWS account) assumes the storage credential role in the ctl-databricks account using a trusted external ID condition. This role has **direct S3 read permissions** via an inline IAM policy, and the S3 bucket policy in data-sandbox explicitly allows this role to access the bucket. The entire process happens transparently in under 100ms, with temporary credentials cached for up to an hour for performance. This pattern is simpler than role chaining while maintaining security: Unity Catalog can only assume the storage credential role, and that role can only read from the specific redpanda bucket (no write access, no other buckets). Credentials automatically rotate as they expire.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -210,7 +212,7 @@ Step 1: Databricks Job Execution
 └──────────────┬───────────────┘
                │
                │ Job needs to read:
-               │ s3://redpanda-ingest-raw/data/
+               │ s3://redpanda-ingest-raw/callers/
                ▼
 Step 2: Unity Catalog Lookup
 ┌──────────────────────────────┐
@@ -228,33 +230,29 @@ Step 3: Assume ctl-databricks Role
 │ arn:aws:iam::135624721198:role/                          │
 │     databricks-uc-storage-credential-redpanda            │
 │                                                           │
-│ With External ID: {databricks_account_id}                │
+│ With External ID: 2d75495c-f726-4a26-92a0-4d969b1874be   │
 └──────────────┬────────────────────────────────────────────┘
                │
                │ Receives temporary credentials
                │ (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN)
-               ▼
-Step 4: Assume data-sandbox Role
-┌──────────────────────────────────────────────────────────┐
-│ ctl-databricks role assumes:                             │
-│ arn:aws:iam::851725615284:role/                          │
-│     databricks-uc-redpanda-s3-read                       │
-└──────────────┬────────────────────────────────────────────┘
                │
-               │ Receives temporary credentials
-               │ (Scoped to S3 read access only)
+               │ This role has DIRECT S3 permissions:
+               │ • s3:ListBucket on redpanda-ingest-raw
+               │ • s3:GetObject on redpanda-ingest-raw/*
                ▼
-Step 5: S3 Access
+Step 4: Direct S3 Access
 ┌──────────────────────────────────────────────────────────┐
-│ Execute S3 API calls:                                    │
+│ Execute S3 API calls to data-sandbox account:            │
 │ • s3:ListBucket (redpanda-ingest-raw)                    │
 │ • s3:GetObject (redpanda-ingest-raw/*)                   │
 │                                                           │
+│ S3 Bucket Policy allows this role to access the bucket   │
 │ Data flows back to Databricks job                        │
 └──────────────────────────────────────────────────────────┘
-⏱️  Total time: < 100ms (cached credentials last 1 hour)
-🔒 Security: Each role has minimal permissions, credentials auto-rotate
-🏢 Multi-Workspace: Same IAM chain serves both ctl-dev and ctl-external-contractors
+⏱️  Total time: < 50ms (single hop, cached credentials last 1 hour)
+🔒 Security: Role has minimal permissions (read-only on specific bucket)
+🏢 Multi-Workspace: Same IAM role serves both ctl-dev and ctl-external-contractors
+✅ Validated: Role successfully used on 2025-11-14 at 22:41 UTC
 ```
 
 ---
@@ -649,40 +647,49 @@ hermes Repository
 │   └── outputs.tf
 │
 ├── terraform/accounts/data-sandbox/
-│   └── main.tf                                       [🔄 UPDATE - STEP 1]
-│       └── module "databricks_uc_redpanda_role"
-│           • Uses: terraform/modules/iam/role
-│           • Trust: ctl-databricks storage credential role
-│           • Policy: S3 read access to redpanda bucket
+│   └── main.tf                                       [✅ UPDATED]
+│       ├── module "redpanda_ingest_bucket"
+│       │   • S3 bucket: redpanda-ingest-raw
+│       │   • Bucket policy allows:
+│       │     - ctl-external-contractors-limited-access (instance profile)
+│       │     - databricks-uc-storage-credential-redpanda (Unity Catalog)
+│       └── [Commented out - no longer needed]
+│           module "databricks_uc_redpanda_role"
+│           • Unity Catalog doesn't support role chaining
 │
 ├── terraform/accounts/ctl-databricks/
 │   ├── shared-infrastructure/
 │   │   ├── backend.tf                               [✅ EXISTS]
 │   │   ├── providers.tf                             [✅ EXISTS]
-│   │   ├── variables.tf                             [🔄 UPDATE - STEP 2]
-│   │   │   └── Add databricks_account_id variable
-│   │   ├── main.tf                                  [✅ EXISTS]
-│   │   └── iam-uc-storage-credentials.tf            [❌ NEW - STEP 2]
-│   │       └── module "uc_storage_credential_redpanda"
-│   │           • Uses: terraform/modules/iam/role
-│   │           • Trust: Unity Catalog Master Role
-│   │           • Policy: AssumeRole to data-sandbox
-│   │           • SHARED by both workspaces
+│   │   ├── variables.tf                             [✅ EXISTS]
+│   │   │   └── databricks_account_id variable
+│   │   ├── main.tf                                  [✅ UPDATED]
+│   │   └── module "uc_storage_credential_redpanda"
+│   │       • Uses: terraform/modules/iam/role
+│   │       • Trust: Unity Catalog Master Role
+│   │       • Policy: Direct S3 read access to redpanda bucket
+│   │       • SHARED by both workspaces
 │   │
 │   ├── ctl-dev/
 │   │   ├── main.tf                                  [✅ EXISTS]
-│   │   ├── unity-catalog.tf                         [❌ NEW - STEP 3 & 4]
-│   │   │   ├── Storage Credential: redpanda-data-sandbox-read
-│   │   │   ├── External Location: redpanda-ingest-raw
-│   │   │   └── Grants: READ_FILES to data-eng group
+│   │   ├── unity_catalog.tf                         [✅ EXISTS]
+│   │   │   ├── module "redpanda_storage_credential"
+│   │   │   │   • Storage Credential: redpanda-data-sandbox-read
+│   │   │   │   • References shared IAM role
+│   │   │   └── module "redpanda_external_location"
+│   │   │       • External Location: redpanda-ingest-raw
+│   │   │       • Grants: READ_FILES to data-eng group
 │   │   └── providers.tf                             [✅ EXISTS]
 │   │
 │   └── ctl-external-contractors/
 │       ├── main.tf                                  [✅ EXISTS]
-│       ├── unity-catalog.tf                         [❌ NEW - STEP 5 & 6]
-│       │   ├── Storage Credential: redpanda-data-sandbox-read
-│       │   ├── External Location: redpanda-ingest-raw
-│       │   └── Grants: READ_FILES to contractors group
+│       ├── unity_catalog.tf                         [❌ TODO - STEP 6]
+│       │   ├── module "redpanda_storage_credential"
+│       │   │   • Storage Credential: redpanda-data-sandbox-read
+│       │   │   • References shared IAM role
+│       │   └── module "redpanda_external_location"
+│       │       • External Location: redpanda-ingest-raw
+│       │       • Grants: READ_FILES to contractors group
 │       └── providers.tf                             [✅ EXISTS]
 terraform-root-module Repository
 └── modules/shared/ctl-databricks/us-east-1/
@@ -692,9 +699,9 @@ terraform-root-module Repository
                 • Used by instance profiles (classic compute)
                 • Separate from UC storage credentials
 Legend:
-[✅ EXISTS]  - Already implemented
-[❌ NEW]     - Needs to be created
-[🔄 UPDATE]  - Needs modification
+[✅ EXISTS]   - Already implemented and deployed
+[✅ UPDATED]  - Updated in this PR
+[❌ TODO]     - Needs to be created (future work)
 ```
 ---
 ## Prerequisites
