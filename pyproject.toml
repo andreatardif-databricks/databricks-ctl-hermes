@@ -2,6 +2,7 @@
 name = "hermes"
 version = "0.0.1"
 authors = [{ name = "aschnorr@crisistextline.org" }]
+# IMPORTANT: Updated target-version in [tool.ruff] to match this project's requirement
 requires-python = ">=3.12,<3.13"
 
 [dependency-groups]
@@ -19,7 +20,7 @@ dev = [
     "databricks-sdk>=0.68.0",
     "chispa>=0.11.1",
     "pre-commit>=4.3.0",
-    "ruff>=0.14.2",
+    "ruff>=0.14.2", # Ruff is already included here!
 ]
 
 [tool.pytest.ini_options]
@@ -37,3 +38,58 @@ packages = ["src/hermes"]
 
 [project.scripts]
 main = "hermes.main:main"
+
+---
+# 🚀 Ruff Linting and Formatting Configuration
+
+[tool.ruff]
+# Set target-version to match project requirement (>=3.12,<3.13)
+target-version = "py312" 
+
+# Set the preferred line length (Black's default)
+line-length = 88 
+
+# Directories to exclude
+exclude = [
+    ".git",
+    "__pycache__",
+    "venv",
+    "build",
+    "dist",
+    "docs", 
+    "migrations"
+]
+
+[tool.ruff.lint]
+# Comprehensive rule set for Data Engineering:
+# E, W, F: Core style and logic checks (replaces Flake8)
+# I: Import sorting (isort)
+# UP: Modern Python usage (pyupgrade)
+# B: Bugbear (common bugs)
+# S: Security checks (bandit)
+# PD: Pandas checks (critical for performance/safety)
+# T20: Disallow print statements
+select = [
+    "E", "W", "F", 
+    "I", 
+    "UP", 
+    "B", 
+    "S", 
+    "PD", 
+    "T20", 
+    "C4", 
+    "TID",
+    "A",
+]
+
+# Ignore E501 (line too long) as it's handled by the 'ruff format' step
+ignore = ["E501"] 
+
+[tool.ruff.lint.isort]
+# Ensure imports are sorted correctly
+case-sensitive = true
+
+[tool.ruff.format]
+# Enable Ruff's formatter to enforce consistent style (replaces Black)
+quote-style = "double"
+indent-style = "space"

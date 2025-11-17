@@ -1,26 +1,22 @@
-    schema-version: v2.2
-    dd-service: dora metrics
-    team: v4c
-    lifecycle: dev
-    application: hermes
-    description: test job 
-    tier: "2"
-    type: web
-    contacts:
-    - type: slack
-    contact: https://datadogincidents.slack.com/archives/XXXXX
-    links:
-    - name: Common Operations
-    type: runbook
-    url: https://datadoghq.atlassian.net/wiki/
-    - name: Disabling Deployments
-    type: runbook
-    url: https://datadoghq.atlassian.net/wiki/
-    tags: []
-    integrations:
-    pagerduty:
-    service-url: https://datadog.pagerduty.com/service-directory/XXXXXXX
-  #  ci_pipeline:
-  # provider: github
-  # pipeline_id: CrisisTextLine/hermes/.github/workflows/lambda-build-push.yml
-   
+schema-version: v2.2
+kind: service
+metadata:
+  name: hermes
+  display-name: Hermes
+  description: >
+    Hermes service responsible for data processing and deployment on Databricks.
+  tags:
+    - team:platform
+    - repo:CrisisTextLine/hermes
+    - pipeline:databrick.yml
+spec:
+  owner: platform-team
+  type: application
+  lifecycle: production
+  links:
+    - name: GitHub Repository
+      type: repo
+      url: https://github.com/CrisisTextLine/hermes
+    - name: CI/CD Workflow
+      type: pipeline
+      url: https://github.com/CrisisTextLine/hermes/actions/workflows/databrick.yml

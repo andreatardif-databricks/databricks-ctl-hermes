@@ -23,17 +23,14 @@ env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: hermes-data-sandbox-chimera-cdc-reader
   LAMBDA_DIR: lambdas/chimera-cdc-reader
-  DATADOG_SITE: datadoghq.com
-  DATADOG_SERVICE: chimera
-  DATADOG_PIPELINE_ID: CrisisTextLine/hermes/.github/workflows/lambda-build-push.yml
 
 jobs:
   build-and-push:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
-    environment: data-sandbox
+    environment: data-sandbox  # Use the GitHub environment
     permissions:
-      id-token: write
+      id-token: write  # Required for AWS OIDC
       contents: read
 
     steps:
@@ -43,7 +40,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.GH_AWS_ROLE }}
+          role-to-assume: ${{ vars.GH_AWS_ROLE }}  # Use environment variable
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: GitHubActions-LambdaBuild
 
@@ -78,7 +75,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           platforms: linux/amd64
-          provenance: false
+          provenance: false  # Disable OCI format for Lambda compatibility
 
       - name: Image Summary
         if: github.event_name != 'pull_request'
@@ -87,176 +84,22 @@ jobs:
           echo "📦 Repository: ${{ env.ECR_REPOSITORY }}"
           echo "🏷️  Tag: ${{ steps.image-tag.outputs.tag }}"
           echo "🔗 Image URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.image-tag.outputs.tag }}"
-
+          
       - name: Update Lambda function (if exists)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        id: update-lambda
         run: |
-          set -e
           FUNCTION_NAME="hermes-data-sandbox-chimera-cdc-reader"
           IMAGE_URI="${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.image-tag.outputs.tag }}"
-
+          
+          # Check if Lambda function exists
           if aws lambda get-function --function-name $FUNCTION_NAME 2>/dev/null; then
             echo "Updating Lambda function with new image..."
             aws lambda update-function-code \
               --function-name $FUNCTION_NAME \
               --image-uri $IMAGE_URI
-
-            echo "lambda_updated=true" >> $GITHUB_OUTPUT
+            
             echo "✅ Lambda function updated successfully!"
           else
-            echo "lambda_updated=false" >> $GITHUB_OUTPUT
             echo "ℹ️  Lambda function does not exist yet. It will be created by Terraform."
-
-      - name: Notify Datadog of deployment
-        if: github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.update-lambda.outputs.lambda_updated == 'true')
-        env:
-          DD_API_KEY: ${{ secrets.DATADOG_CI_HERMES }}
-          DATADOG_SITE: ${{ env.DATADOG_SITE }}
-          SERVICE: ${{ env.DATADOG_SERVICE }}
-          ENVIRONMENT: prod
-          PIPELINE_ID: ${{ env.DATADOG_PIPELINE_ID }}
-        run: |
-          if [ -z "$DD_API_KEY" ]; then
-            echo "DATADOG API key not found in secrets. Skipping deployment notification."
-            exit 0
           fi
-
-          # Choose a sensible VERSION: for PRs use image tag, otherwise use commit SHA
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            VERSION="${{ steps.image-tag.outputs.tag }}"
-          else
-            VERSION="${{ github.sha }}"
-          fi
-
-          TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          PAYLOAD=$(cat <<EOF
-{
-  "service": "${SERVICE}",
-  "env": "${ENVIRONMENT}",
-  "version": "${VERSION}",
-  "pipeline_id": "${PIPELINE_ID}",
-  "timestamp": "${TIMESTAMP}"
-}
-EOF
-)
-          echo "Sending deployment event to Datadog site: https://${DATADOG_SITE}"
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST "https://api.${DATADOG_SITE}/api/v2/deployments" \
-            -H "DD-API-KEY: ${DD_API_KEY}" \
-            -H "Content-Type: application/json" \
-            -d "${PAYLOAD}")
-
-          if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
-            echo "✅ Datadog deployment event sent (HTTP $HTTP_CODE)"
-          else
-            echo "❌ Failed to send Datadog deployment event (HTTP $HTTP_CODE)"
-            exit 1
-          fi
-
-
-
-# name: Build and Push Lambda Docker Image
-
-# on:
-#   push:
-#     branches:
-#       - main
-#       - feature/aws-native-sol
-#     paths:
-#       - 'lambdas/chimera-cdc-reader/**'
-#       - '.github/workflows/lambda-build-push.yml'
-#   pull_request:
-#     paths:
-#       - 'lambdas/chimera-cdc-reader/**'
-#       - '.github/workflows/lambda-build-push.yml'
-#   workflow_dispatch:
-#     inputs:
-#       image_tag:
-#         description: 'Image tag to build'
-#         required: false
-#         default: 'latest'
-
-# env:
-#   AWS_REGION: us-east-1
-#   ECR_REPOSITORY: hermes-data-sandbox-chimera-cdc-reader
-#   LAMBDA_DIR: lambdas/chimera-cdc-reader
-
-# jobs:
-#   build-and-push:
-#     name: Build and Push to ECR
-#     runs-on: ubuntu-latest
-#     environment: data-sandbox  # Use the GitHub environment
-#     permissions:
-#       id-token: write  # Required for AWS OIDC
-#       contents: read
-
-#     steps:
-#       - name: Checkout code
-#         uses: actions/checkout@v4
-
-#       - name: Configure AWS credentials
-#         uses: aws-actions/configure-aws-credentials@v4
-#         with:
-#           role-to-assume: ${{ vars.GH_AWS_ROLE }}  # Use environment variable
-#           aws-region: ${{ env.AWS_REGION }}
-#           role-session-name: GitHubActions-LambdaBuild
-
-#       - name: Login to Amazon ECR
-#         id: login-ecr
-#         uses: aws-actions/amazon-ecr-login@v2
-
-#       - name: Set up Docker Buildx
-#         uses: docker/setup-buildx-action@v3
-
-#       - name: Generate image tag
-#         id: image-tag
-#         run: |
-#           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-#             IMAGE_TAG="${{ github.event.inputs.image_tag }}"
-#           elif [ "${{ github.event_name }}" == "pull_request" ]; then
-#             IMAGE_TAG="pr-${{ github.event.pull_request.number }}"
-#           else
-#             IMAGE_TAG="v$(date +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
-#           fi
-#           echo "tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
-#           echo "Building image with tag: ${IMAGE_TAG}"
-
-#       - name: Build and push Docker image
-#         uses: docker/build-push-action@v5
-#         with:
-#           context: ./${{ env.LAMBDA_DIR }}
-#           push: ${{ github.event_name != 'pull_request' }}
-#           tags: |
-#             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.image-tag.outputs.tag }}
-#             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
-#           cache-from: type=gha
-#           cache-to: type=gha,mode=max
-#           platforms: linux/amd64
-#           provenance: false  # Disable OCI format for Lambda compatibility
-
-#       - name: Image Summary
-#         if: github.event_name != 'pull_request'
-#         run: |
-#           echo "✅ Image pushed successfully!"
-#           echo "📦 Repository: ${{ env.ECR_REPOSITORY }}"
-#           echo "🏷️  Tag: ${{ steps.image-tag.outputs.tag }}"
-#           echo "🔗 Image URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.image-tag.outputs.tag }}"
-          
-#       - name: Update Lambda function (if exists)
-#         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-#         run: |
-#           FUNCTION_NAME="hermes-data-sandbox-chimera-cdc-reader"
-#           IMAGE_URI="${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.image-tag.outputs.tag }}"
-          
-#           # Check if Lambda function exists
-#           if aws lambda get-function --function-name $FUNCTION_NAME 2>/dev/null; then
-#             echo "Updating Lambda function with new image..."
-#             aws lambda update-function-code \
-#               --function-name $FUNCTION_NAME \
-#               --image-uri $IMAGE_URI
-            
-#             echo "✅ Lambda function updated successfully!"
-#           else
-#             echo "ℹ️  Lambda function does not exist yet. It will be created by Terraform."
-#           fi
 
