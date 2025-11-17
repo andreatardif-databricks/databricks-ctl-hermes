@@ -543,7 +543,7 @@ Layer 4: Operational Controls
 | **ctl-dev** | ⚠️ Service principal gains CREATE permissions | ✅ Will create `redpanda-data-sandbox-read` | ✅ Will create `redpanda-ingest-raw` | ✅ Gains access via IAM roles | 🎯 **TARGET** |
 | **ctl-prod** | ⚠️ Service principal gains CREATE permissions | ➖ No changes planned | ➖ No changes planned | ➖ No access (no IAM roles) | 🟢 **NO IMPACT** |
 | **ctl-datascience** | ⚠️ Service principal gains CREATE permissions | ➖ No changes planned | ➖ No changes planned | ➖ No access (no IAM roles) | 🟢 **NO IMPACT** |
-| **ctl-external-contractors** | ⚠️ Service principal gains CREATE permissions | ✅ Will create `redpanda-data-sandbox-read` | ✅ Will create `redpanda-ingest-raw` | ✅ Gains access via IAM roles | 🎯 **TARGET** |
+| **ctl-external-contractors** | ⚠️ Service principal gains CREATE permissions | ➖ Uses shared `redpanda-data-sandbox-read` | ➖ Uses shared `redpanda-ingest-raw` | ✅ Gains access via grant | 🎯 **TARGET** |
 
 #### Downtime & Disruption Assessment
 
@@ -552,7 +552,7 @@ Layer 4: Operational Controls
 | ctl-dev | Create 2 new resources | ❌ No | ✅ Zero (purely additive) |
 | ctl-prod | None | ❌ No | ✅ Zero |
 | ctl-datascience | None | ❌ No | ✅ Zero |
-| ctl-external-contractors | Create 2 new resources | ❌ No | ✅ Zero (purely additive) |
+| ctl-external-contractors | Add 1 grant resource | ❌ No | ✅ Zero (purely additive) |
 
 **Total system downtime: 0 minutes**
 **Total production impact: Zero**
@@ -571,12 +571,8 @@ databricks --profile ctl-datascience workspace current
 databricks --profile ctl-datascience storage-credentials list | grep redpanda
 # Expected: No results (redpanda credential should NOT exist in datascience)
 
-# 2. Verify expected resources exist
-databricks --profile ctl-dev storage-credentials list | grep redpanda
-# Expected: 1 result (redpanda-data-sandbox-read)
-
-databricks --profile ctl-external-contractors storage-credentials list | grep redpanda
-# Expected: 1 result (redpanda-data-sandbox-read)
+# Note: ctl-external-contractors uses the shared credential from ctl-dev
+# No new credential should be created there
 ```
 
 #### 30-Day Audit Check
@@ -691,14 +687,9 @@ hermes Repository
 │   └── ctl-external-contractors/
 │       ├── main.tf                                  [✅ EXISTS]
 │       ├── data.tf                                  [✅ UPDATED]
-│       │   └── Added shared_infrastructure remote state
+│       │   └── Added shared_infrastructure remote state reference
 │       ├── unity_catalog.tf                         [✅ CREATED]
-│       │   ├── module "redpanda_storage_credential"
-│       │   │   • Storage Credential: redpanda-data-sandbox-read
-│       │   │   • References shared IAM role
-│       │   └── module "redpanda_external_location"
-│       │       • External Location: redpanda-ingest-raw
-│       │       • Grants: READ_FILES to contractors group
+│       │   └── Added databricks_grants resource for READ FILES permission
 │       └── providers.tf                             [✅ EXISTS]
 terraform-root-module Repository
 └── modules/shared/ctl-databricks/us-east-1/
@@ -1095,112 +1086,39 @@ databricks external-locations validate \
 
 ---
 
-### STEP 5: Create Storage Credential in ctl-external-contractors ✅ NEWLY IMPLEMENTED
+### STEP 5: Grant Permissions on Shared External Location in ctl-external-contractors ✅ NEWLY IMPLEMENTED
 
 **File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity_catalog.tf` (CREATED)
 
-**Status**: The storage credential has been created in this branch using the `databricks/storage-credential` module, **reusing the same IAM role from Step 2**.
+**Status**: Added a `databricks_grants` resource to grant `READ FILES` permission to the service principal on the shared external location. The storage credential and external location are already created in `ctl-dev` and shared via the metastore.
 
 **Implementation:**
 
-1. Updated `data.tf` to add the shared infrastructure remote state reference
-2. Created `unity_catalog.tf` with the storage credential module
+Since the storage credential (`redpanda-data-sandbox-read`) and external location (`redpanda-ingest-raw`) are metastore-level resources created in `ctl-dev`, they are automatically available in `ctl-external-contractors`. However, permissions must be granted explicitly in each workspace.
 
 ```hcl
-module "redpanda_storage_credential" {
-  source = "../../../modules/databricks/storage-credential"
-
-  name    = "redpanda-data-sandbox-read"
-  comment = "Cross-account read access to redpanda-ingest-raw bucket in data-sandbox (851725615284)"
-
-  # Reference the SAME IAM role from shared infrastructure (shared across workspaces)
-  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_role_arn
-
-  # Set ownership to the contractors group for this workspace
-  owner = data.databricks_group.data_eng.display_name
-
-  # Prevent accidental deletion
-  force_destroy = false
-
-  # Grant permissions
-  grants = {
-    (data.databricks_group.data_eng.display_name)                = ["CREATE_EXTERNAL_LOCATION"]
-    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES"]
+# Grant READ FILES permission on the shared external location to the service principal
+resource "databricks_grants" "redpanda_external_location_read" {
+  external_location = data.databricks_external_location.cross_account_redpanda.id
+  grant {
+    principal  = data.databricks_service_principal.run_as_sp.id
+    privileges = ["READ FILES"]
   }
 }
 ```
 
-**Note**: The existing data source `data.databricks_group.data_eng` references the group `databricks-ctl-external-contractors-us-east-1-v4c`, which is the correct contractors group for this workspace.
+**Key Points:**
+- No new storage credential or external location created in `ctl-external-contractors`
+- Uses existing data sources that reference the shared resources from `ctl-dev`
+- Grants are workspace-specific, so this permission is needed in `ctl-external-contractors` even though the resource is shared
 
 **Verification:**
 
 ```bash
-# Verify storage credential was created (after terraform apply)
-databricks storage-credentials list \
-  --profile ctl-external-contractors \
-  | grep redpanda-data-sandbox-read
-
-# Get details
-databricks storage-credentials get redpanda-data-sandbox-read \
-  --profile ctl-external-contractors \
-  --output json | jq
-```
-
----
-
-### STEP 6: Create External Location in ctl-external-contractors ✅ NEWLY IMPLEMENTED
-
-**File**: `hermes/terraform/accounts/ctl-databricks/ctl-external-contractors/unity_catalog.tf` (CREATED)
-
-**Status**: The external location has been created in this branch using the `databricks/external-location` module.
-
-**Implementation:**
-
-```hcl
-module "redpanda_external_location" {
-  source = "../../../modules/databricks/external-location"
-
-  name            = "redpanda-ingest-raw"
-  url             = "s3://redpanda-ingest-raw/"
-  credential_name = module.redpanda_storage_credential.name
-  comment         = "Redpanda data ingestion from data-sandbox account - serverless accessible"
-
-  # Set ownership to the contractors group for this workspace
-  owner = data.databricks_group.data_eng.display_name
-
-  # Prevent accidental deletion
-  force_destroy = false
-
-  # Skip validation since this is read-only access (role lacks s3:PutObject permission)
-  skip_validation = true
-
-  # Grant permissions
-  grants = {
-    (data.databricks_group.data_eng.display_name)                = ["READ_FILES", "BROWSE"]
-    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES", "BROWSE"]
-  }
-
-  depends_on = [module.redpanda_storage_credential]
-}
-```
-
-**Verification:**
-
-```bash
-# List external locations (after terraform apply)
-databricks external-locations list \
-  --profile ctl-external-contractors \
-  | grep redpanda-ingest-raw
-
-# Get details
+# Check that the grant was applied
 databricks external-locations get redpanda-ingest-raw \
   --profile ctl-external-contractors \
-  --output json | jq
-
-# Test access (validate external location)
-databricks external-locations validate \
-  --name redpanda-ingest-raw \
-  --profile ctl-external-contractors
+  --output json | jq '.grants'
 ```
 
 ---
@@ -1216,8 +1134,7 @@ databricks external-locations validate \
 
 ### What Was Implemented in This Branch 🆕
 
-5. **Storage Credential** (ctl-external-contractors) - References same shared IAM role
-6. **External Location** (ctl-external-contractors) - Points to `s3://redpanda-ingest-raw/`
+5. **Grant on Shared External Location** (ctl-external-contractors) - Added `databricks_grants` resource to grant `READ FILES` permission to the service principal on the existing shared external location
 
 ### Key Architecture Points
 
@@ -1392,16 +1309,19 @@ databricks jobs list --profile ctl-dev | grep redpanda
 # Step 2: Remove grants first
 cd terraform/accounts/ctl-databricks/ctl-dev
 tofu destroy -target=databricks_grants.redpanda_location_grants
+cd ../ctl-external-contractors
+tofu destroy -target=databricks_grants.redpanda_external_location_read
 # Step 3: Remove external location
+cd ../ctl-dev
 tofu destroy -target=databricks_external_location.redpanda_ingest_raw
 # Step 4: Verify no other storage credentials use the IAM role
 databricks storage-credentials list --profile ctl-dev
 # Step 5: Remove storage credential
 tofu destroy -target=databricks_storage_credential.redpanda_data_sandbox
 # Step 6: Remove IAM roles (reverse order)
-cd terraform/accounts/ctl-databricks/shared
+cd ../shared-infrastructure
 tofu destroy
-cd terraform/accounts/data-sandbox
+cd ../../../data-sandbox
 tofu destroy -target=aws_iam_role_policy.databricks_uc_redpanda_s3_access
 tofu destroy -target=aws_iam_role.databricks_uc_redpanda_read
 ```
@@ -1442,16 +1362,17 @@ aws iam get-role \
 ## Summary
 This implementation plan provides a complete, production-ready approach to enabling Databricks serverless compute to access cross-account S3 data using Unity Catalog. The role chaining pattern with shared IAM infrastructure ensures security, maintainability, and scalability as your data platform grows.
 **Key Takeaways**:
-1. **6 steps** to implement: 2 IAM roles (shared) + 4 Databricks resources (2 per workspace)
-2. **Role chaining** enables secure cross-account access without instance profiles
+1. **5 steps** to implement: 2 IAM roles (shared) + 3 Databricks resources (1 per workspace for ctl-dev, 1 grant for ctl-external-contractors)
+2. **Direct S3 access** enables secure cross-account access without instance profiles
 3. **Unity Catalog** makes the solution serverless-compatible
 4. **Shared IAM infrastructure** minimizes maintenance overhead while maintaining workspace isolation
-5. **Scalable design** - adding new workspaces only requires Databricks-side resources (Steps 5-6 pattern)
+5. **Scalable design** - adding new workspaces only requires granting permissions on shared resources
 6. **hermes repository** is the right place for this infrastructure (future-proofing)
 7. **Testing** is built-in at every step with verification commands
 
 **Resource Summary:**
 - AWS IAM Roles: 2 (shared across both workspaces)
-- Databricks Storage Credentials: 2 (1 per workspace)
-- Databricks External Locations: 2 (1 per workspace)
-- **Total**: 6 resources to enable serverless S3 access for 2 workspaces
+- Databricks Storage Credentials: 1 (in ctl-dev)
+- Databricks External Locations: 1 (in ctl-dev)
+- Databricks Grants: 1 (in ctl-external-contractors)
+- **Total**: 5 resources to enable serverless S3 access for 2 workspaces
