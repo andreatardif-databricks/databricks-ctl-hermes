@@ -27,3 +27,13 @@ data "terraform_remote_state" "shared_infrastructure" {
     region = "us-east-1"
   }
 }
+
+# Reference shared storage credential from ctl-dev
+data "databricks_storage_credential" "cross_account_redpanda" {
+  name = "redpanda-data-sandbox-read"
+}
+
+# Reference shared external location from ctl-dev
+data "databricks_external_location" "cross_account_redpanda" {
+  name = "redpanda-ingest-raw"
+}
