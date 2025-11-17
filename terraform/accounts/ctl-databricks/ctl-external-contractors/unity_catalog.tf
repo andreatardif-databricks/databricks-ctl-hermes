@@ -14,7 +14,7 @@
 resource "databricks_grants" "redpanda_external_location_read" {
   external_location = data.databricks_external_location.cross_account_redpanda.id
   grant {
-    principal  = data.databricks_service_principal.run_as_sp.id
+    principal  = data.databricks_service_principal.run_as_sp.application_id
     privileges = ["READ FILES"]
   }
 }
