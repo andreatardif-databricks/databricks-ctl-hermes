@@ -37,12 +37,6 @@ variable "databricks_account_id" {
   # Get this from: databricks account list --profile accounts
 }
 
-variable "admin_role_arns" {
-  type        = list(string)
-  description = "ARNs of admin IAM roles that need read access to backup buckets"
-  default     = []
-}
-
 variable "common_tags" {
   type        = map(string)
   description = "Common tags to apply to all resources"
