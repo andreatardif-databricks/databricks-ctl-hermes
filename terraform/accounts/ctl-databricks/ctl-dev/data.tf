@@ -15,7 +15,7 @@ data "databricks_group" "data_eng" {
 
 # Get the run_as service principal used in databricks.yml
 data "databricks_service_principal" "run_as_sp" {
-  display_name = "${var.workspace_name}-${var.region}-${var.service_display_name}"
+  application_id = module.github_actions_service_principal.application_id
 }
 
 # Reference the shared IAM role created in shared-infrastructure
