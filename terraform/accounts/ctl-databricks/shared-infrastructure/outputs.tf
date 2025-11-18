@@ -35,3 +35,17 @@ output "uc_storage_credential_redpanda_role_name" {
   description = "Name of the Unity Catalog storage credential role for redpanda"
   value       = module.uc_storage_credential_redpanda.role
 }
+
+# ==============================================================================
+# RESEARCH & IMPACT BACKUP STORAGE OUTPUTS
+# ==============================================================================
+
+output "research_impact_backup_bucket_name" {
+  description = "The name of the Research & Impact backup S3 bucket"
+  value       = module.research_impact_backup_bucket.bucket_name
+}
+
+output "research_impact_backup_bucket_arn" {
+  description = "The ARN of the Research & Impact backup S3 bucket"
+  value       = module.research_impact_backup_bucket.bucket_arn
+}
