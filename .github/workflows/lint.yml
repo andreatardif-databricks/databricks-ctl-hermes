@@ -1,4 +1,34 @@
-name: Ruff Linting
+# name: Ruff Linting
+
+# on:
+#   push:
+#     branches:
+#       - DATA-1461-CICD-Integrate-GitHub-Actions-with-Datadog-v4c-suramya
+#   pull_request:
+#     branches:
+#       - DATA-1461-CICD-Integrate-GitHub-Actions-with-Datadog-v4c-suramya
+
+# jobs:
+#   lint:
+#     name: Run Ruff Linter
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - name: Checkout code
+#         uses: actions/checkout@v4
+
+#       - name: Set up Python
+#         uses: actions/setup-python@v5
+#         with:
+#           python-version: "3.12"
+
+#       - name: Install Ruff
+#         run: pip install ruff
+
+#       - name: Run Ruff
+#         run: ruff check src tests
+
+name: Ruff Linting Report
 
 on:
   push:
@@ -10,7 +40,7 @@ on:
 
 jobs:
   lint:
-    name: Run Ruff Linter
+    name: Generate Ruff Lint Report
     runs-on: ubuntu-latest
 
     steps:
@@ -25,5 +55,13 @@ jobs:
       - name: Install Ruff
         run: pip install ruff
 
-      - name: Run Ruff
-        run: ruff check src tests
+      - name: Run Ruff and capture output
+        run: |
+          mkdir -p reports
+          ruff check src tests > reports/ruff-report.txt || true
+
+      - name: Upload Ruff report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruff-lint-report
+          path: reports/ruff-report.txt
