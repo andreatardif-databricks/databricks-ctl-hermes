@@ -10,6 +10,10 @@ terraform {
       source  = "databricks/databricks"
       version = "~> 1.0"
     }
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
   }
 }
 
@@ -61,6 +65,15 @@ resource "databricks_obo_token" "this" {
   ]
 }
 
+# Store OBO token in AWS Secrets Manager (optional)
+resource "aws_secretsmanager_secret_version" "obo_token" {
+  count = var.secret_manager_arn_for_sp_token != "" && var.create_obo_token ? 1 : 0
+
+  secret_id     = var.secret_manager_arn_for_sp_token
+  secret_string = databricks_obo_token.this[0].token_value
+}
+
+# Access Control Rules for the Service Principal
 resource "databricks_access_control_rule_set" "service_principal_rule_set" {
   count = length(local.all_access_control_rules) > 0 ? 1 : 0
   name  = "accounts/${var.databricks_account_id}/servicePrincipals/${databricks_service_principal.this.application_id}/ruleSets/default"

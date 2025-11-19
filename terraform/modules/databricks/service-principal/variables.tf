@@ -2,15 +2,25 @@
 # DATABRICKS SERVICE PRINCIPAL MODULE VARIABLES
 # ==============================================================================
 
-variable "application_id" {
-  description = "Application ID (UUID) for the service principal. If not provided, Databricks will generate one."
-  type        = string
-  default     = null
-}
-
 variable "service_display_name" {
   description = "Service display name for the service principal."
   type        = string
+}
+
+variable "workspace_name" {
+  description = "Workspace name for can-use-pat group lookup."
+  type        = string
+}
+
+variable "region" {
+  description = "Region for workspace/service principal naming."
+  type        = string
+}
+
+variable "allow_cluster_create" {
+  description = "Whether to allow unrestricted cluster creation for the service principal."
+  type        = bool
+  default     = true
 }
 
 variable "add_to_pat_group" {
@@ -42,10 +52,10 @@ variable "obo_token_lifetime_seconds" {
   }
 }
 
-variable "workspace_access" {
-  description = "List of workspace permission levels to grant to the service principal. Example: ['CAN_USE']"
-  type        = list(string)
-  default     = null
+variable "secret_manager_arn_for_sp_token" {
+  description = "ARN of the AWS Secret Manager secret where the service principal OBO token should be saved. If empty, token will not be stored in Secrets Manager."
+  type        = string
+  default     = ""
 }
 
 variable "databricks_account_id" {
@@ -65,22 +75,6 @@ variable "databricks_access_control_rule_set" {
 
 variable "grant_current_user_user_role" {
   description = "Whether to grant the current user 'servicePrincipal.user' role on the service principal"
-  type        = bool
-  default     = true
-}
-
-variable "workspace_name" {
-  description = "Workspace name for can-use-pat group lookup."
-  type        = string
-}
-
-variable "region" {
-  description = "Region for workspace/service principal naming."
-  type        = string
-}
-
-variable "allow_cluster_create" {
-  description = "Whether to allow unrestricted cluster creation for the service principal."
   type        = bool
   default     = true
 }
