@@ -157,6 +157,7 @@ module "redpanda_external_location" {
   grants = {
     (data.databricks_group.data_eng.display_name)                = ["READ_FILES", "BROWSE"]
     (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES", "BROWSE"]
+    "ctl-external-contractors-us-east-1-hermes-development"      = ["READ_FILES", "BROWSE"]
   }
 
   depends_on = [module.redpanda_storage_credential]
