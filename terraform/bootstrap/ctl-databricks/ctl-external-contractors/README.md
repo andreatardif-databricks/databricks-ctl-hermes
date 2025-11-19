@@ -175,7 +175,7 @@ terraform apply
 
 ### databricks-service-principal
 
-**Location**: `terraform/modules/databricks-service-principal/`
+**Location**: `terraform/modules/databricks/service-principal/`
 
 **Purpose**: Creates Databricks service principal with OBO token
 
@@ -271,7 +271,7 @@ terraform apply
 ## Related Documentation
 
 - [Parent Bootstrap](../README.md) - Bootstrap infrastructure setup
-- [Databricks Service Principal Module](../../modules/databricks-service-principal/)
+- [Databricks Service Principal Module](../../modules/databricks/service-principal/)
 - [AWS Secrets Manager Module](../../modules/aws-secret-manager/)
 
 ## File Structure
