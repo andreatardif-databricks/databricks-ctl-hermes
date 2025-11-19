@@ -5,7 +5,7 @@
 # in the ctl-external-contractors workspace
 
 module "github_actions_service_principal" {
-  source = "../../../modules/databricks-service-principal"
+  source = "../../../modules/databricks/service-principal"
 
   service_display_name = var.service_display_name
   workspace_name       = var.workspace_name
