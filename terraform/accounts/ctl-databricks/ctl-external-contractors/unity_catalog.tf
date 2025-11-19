@@ -68,13 +68,10 @@ module "schemas" {
 # CROSS-ACCOUNT S3 ACCESS - EXTERNAL LOCATION
 # ==============================================================================
 # External location for redpanda-ingest-raw bucket
-# (Managed in ctl-dev workspace, referenced here for shared access)
-
-# Grant READ FILES permission on the shared external location to the service principal
-resource "databricks_grants" "redpanda_external_location_read" {
-  external_location = data.databricks_external_location.cross_account_redpanda.id
-  grant {
-    principal  = data.databricks_service_principal.run_as_sp.application_id
-    privileges = ["READ FILES"]
-  }
-}
+# (Managed in ctl-dev workspace, including ALL grants to avoid state conflicts)
+#
+# IMPORTANT: Do NOT add a separate databricks_grants resource here!
+# The databricks_grants resource uses PUT API (replaces all grants), not PATCH.
+# Multiple Terraform states managing the same resource will overwrite each other.
+# All grants for this external location are managed in ctl-dev/unity_catalog.tf
+# where the external location is created.
