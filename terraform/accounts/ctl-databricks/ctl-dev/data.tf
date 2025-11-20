@@ -18,6 +18,18 @@ data "databricks_service_principal" "run_as_sp" {
   application_id = module.github_actions_service_principal.application_id
 }
 
+# Get the external contractors service principal for cross-workspace permissions
+# Service principals are workspace-scoped, so we fetch the application_id from
+# ctl-external-contractors Terraform state and use it for permission grants
+data "terraform_remote_state" "ctl_external_contractors" {
+  backend = "s3"
+  config = {
+    bucket = "hermes-ctl-databricks-terraform-state"
+    key    = "accounts/ctl-databricks/ctl-external-contractors/terraform.tfstate"
+    region = "us-east-1"
+  }
+}
+
 # Reference the shared IAM role created in shared-infrastructure
 data "terraform_remote_state" "shared_infrastructure" {
   backend = "s3"
