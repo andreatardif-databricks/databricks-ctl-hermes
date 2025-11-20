@@ -153,11 +153,15 @@ module "redpanda_external_location" {
   # Skip validation since this is read-only access (role lacks s3:PutObject permission)
   skip_validation = true
 
-  # Grant permissions
+  # Grant permissions to all workspace principals that need access
+  # IMPORTANT: All grants for this external location MUST be managed here to avoid
+  # Terraform state conflicts. The databricks_grants resource uses PUT API (replaces
+  # all grants), not PATCH. Multiple Terraform states managing the same resource
+  # will overwrite each other's grants on every apply.
   grants = {
-    (data.databricks_group.data_eng.display_name)                = ["READ_FILES", "BROWSE"]
-    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES", "BROWSE"]
-    "ctl-external-contractors-us-east-1-hermes-development"      = ["READ_FILES", "BROWSE"]
+    (data.databricks_group.data_eng.display_name)                                 = ["READ_FILES", "BROWSE"]
+    (data.databricks_service_principal.run_as_sp.application_id)                  = ["READ_FILES", "BROWSE"]
+    (data.terraform_remote_state.ctl_external_contractors.outputs.application_id) = ["READ_FILES", "BROWSE"]
   }
 
   depends_on = [module.redpanda_storage_credential]
