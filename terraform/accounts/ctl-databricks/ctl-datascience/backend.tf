@@ -12,7 +12,3 @@ terraform {
     use_lockfile = true
   }
 }
-# NOTE:
-# - Spacelift will assume the deployment role via its AWS integration
-# - Local users will use their SSO credentials (read-only recommended)
-# - Only Spacelift should run 'tofu apply' (controlled via IAM permissions)
