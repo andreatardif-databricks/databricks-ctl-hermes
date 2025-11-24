@@ -55,11 +55,6 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
         Action = [
           # S3 permissions
           "s3:*",
-          # DynamoDB permissions (for Terraform state locking)
-          "dynamodb:PutItem",
-          "dynamodb:GetItem",
-          "dynamodb:DeleteItem",
-          "dynamodb:DescribeTable",
           # EC2 permissions
           "ec2:*",
           # ECS permissions
