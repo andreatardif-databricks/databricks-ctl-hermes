@@ -75,7 +75,7 @@ module "research_impact_backup_bucket" {
 
   common_tags = var.common_tags
   bucket_tags = {
-    Name    = "Research & Impact Workspace Backup"
+    Name    = "Research and Impact Workspace Backup"
     Purpose = "databricks-workspace-backup"
     Team    = "research-impact"
   }
