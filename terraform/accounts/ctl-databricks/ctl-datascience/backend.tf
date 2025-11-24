@@ -1,6 +1,5 @@
-# Backend configuration for Terraform state
-# State is stored in S3 with S3-native locking (no DynamoDB needed)
-# Spacelift uses the deployment role, local users use their SSO credentials
+# terraform/accounts/ctl-databricks/research-impact-backup/backend.tf
+
 terraform {
   backend "s3" {
     bucket  = "hermes-ctl-databricks-terraform-state"
