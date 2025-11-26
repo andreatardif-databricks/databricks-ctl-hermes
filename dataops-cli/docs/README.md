@@ -11,16 +11,28 @@ A Go-based CLI tool for validating Databricks workspace tokens stored in AWS Sec
 - Databricks profiles configured in `~/.databrickscfg`
 
 ### Build from Source
+
+**Important Note**: The compiled binary is not included in version control. All developers must build the binary locally after cloning the repository.
+
 ```bash
-git clone https://github.com/CrisisTextLine/dataops-cli.git
+# Clone the hermes repository
+git clone https://github.com/CrisisTextLine/hermes.git
+cd hermes
+
+# Navigate to dataops-cli directory
 cd dataops-cli
+
+# Build the binary using Make (recommended)
+make build
+
+# OR build manually with Go
 go build -o dataops-cli main.go
 ```
 
 ### Install Globally
 ```bash
 # Build the binary
-go build -o dataops-cli main.go
+make build
 
 # Create ~/bin directory if it doesn't exist
 mkdir -p ~/bin
@@ -29,7 +41,12 @@ mkdir -p ~/bin
 cp dataops-cli ~/bin/
 chmod +x ~/bin/dataops-cli
 
-# Add ~/bin to your PATH (add to ~/.zshrc or ~/.bashrc)
+# Add ~/bin to your PATH if not already present
+# For bash users:
+echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+
+# For zsh users:
 echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
 source ~/.zshrc
 ```
@@ -501,6 +518,10 @@ dataops-cli --debug workspace-token validate --secret-name databricks/workspace-
 
 ### Building
 ```bash
+# Using Make (recommended)
+make build
+
+# OR using Go directly
 go build -o dataops-cli main.go
 ```
 
@@ -508,6 +529,48 @@ go build -o dataops-cli main.go
 ```bash
 go test ./...
 ```
+
+### Local Development Setup
+
+When working on dataops-cli within the hermes monorepo:
+
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/CrisisTextLine/hermes.git
+   cd hermes
+   ```
+
+2. **Switch to your development branch**:
+   ```bash
+   git checkout -b your-feature-branch
+   ```
+
+3. **Navigate to dataops-cli**:
+   ```bash
+   cd dataops-cli
+   ```
+
+4. **Install Go dependencies**:
+   ```bash
+   go mod download
+   ```
+
+5. **Build and test**:
+   ```bash
+   make build
+   ./dataops-cli --version
+   ```
+
+6. **Make changes and rebuild**:
+   ```bash
+   # After making code changes
+   make build
+   
+   # Run tests
+   go test ./...
+   ```
+
+**Note**: The `dataops-cli` binary is gitignored. Each developer builds their own binary locally.
 
 ## Contributing
 
