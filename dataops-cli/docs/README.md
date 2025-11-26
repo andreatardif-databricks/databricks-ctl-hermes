@@ -6,7 +6,6 @@ A command-line toolbox for managing Databricks resources, AWS services, and Priv
 
 - [Quick Start](#quick-start)
 - [Available Commands](#available-commands)
-- [Configuration](#configuration)
 - [Common Workflows](#common-workflows)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
@@ -105,51 +104,50 @@ dataops-cli workspace-token validate \
 
 ---
 
-#### `service-principal report`
+#### `databricks service-principal report`
 
 Generate a comprehensive audit report for a Databricks service principal, including permissions, jobs, clusters, Unity Catalog grants, and secret scope access.
 
 ```bash
 # By application ID
-dataops-cli service-principal report \
+dataops-cli databricks service-principal report \
   --application-id a1b2c3d4-e5f6-7890-abcd-ef1234567890 \
-  --databricks-profile ctl-dev
+  --profile ctl-dev
 
 # By display name
-dataops-cli service-principal report \
+dataops-cli databricks service-principal report \
   --display-name "my-service-principal" \
-  --databricks-profile ctl-dev
+  --profile ctl-dev
 
-# Specific sections only
-dataops-cli service-principal report \
+# JSON output
+dataops-cli databricks service-principal report \
   --display-name "my-service-principal" \
-  --databricks-profile ctl-dev \
-  --sections basic,jobs,clusters
+  --profile ctl-dev \
+  --output json
 ```
 
 **Flags:**
 - `--application-id` - Service principal UUID (mutually exclusive with `--display-name`)
 - `--display-name` - Service principal name (mutually exclusive with `--application-id`)
-- `--databricks-profile` - Databricks profile from `~/.databrickscfg` (required)
-- `--sections` - Comma-separated sections: `basic`, `permissions`, `jobs`, `clusters`, `secrets` (default: all)
+- `--profile, -p` - Databricks profile from `~/.databrickscfg` (required)
 
 **Use Case:** Audit service principal permissions before decommissioning or troubleshooting access issues.
 
 ---
 
-#### `cluster report`
+#### `databricks cluster report`
 
 List all clusters created with a specific cluster policy, including custom tags.
 
 ```bash
-dataops-cli cluster report \
+dataops-cli databricks cluster report \
   --policy-id 1234567890ABCDEF \
-  --databricks-profile ctl-dev
+  --profile ctl-dev
 ```
 
 **Flags:**
 - `--policy-id` - Cluster policy ID (required)
-- `--databricks-profile` - Databricks profile from `~/.databrickscfg` (required)
+- `--profile, -p` - Databricks profile from `~/.databrickscfg` (required)
 
 **Use Case:** Track cluster usage and compliance with organizational policies.
 
@@ -216,61 +214,6 @@ dataops-cli version
 dataops-cli version --output json
 ```
 
-## Configuration
-
-### Databricks Configuration (`~/.databrickscfg`)
-
-Configure Databricks workspace profiles:
-
-```ini
-[ctl-dev]
-host      = https://dbc-abc123-def.cloud.databricks.com/
-auth_type = databricks-cli
-
-[ctl-prod]
-host      = https://dbc-xyz789-ghi.cloud.databricks.com/
-auth_type = databricks-cli
-
-[ctl-external-contractors]
-host      = https://dbc-54cc3f2b-a776.cloud.databricks.com/
-auth_type = databricks-cli
-```
-
-**Setup:**
-```bash
-# Authenticate for each profile
-databricks auth login --profile ctl-dev
-databricks auth login --profile ctl-prod
-```
-
-### AWS Configuration (`~/.aws/config`)
-
-Configure AWS SSO profiles:
-
-```ini
-[profile ctl-databricks-dev-rw]
-sso_start_url = https://crisis-text-line.awsapps.com/start
-sso_region = us-east-1
-sso_account_id = 135624721198
-sso_role_name = DatabricksDevReadWrite
-region = us-east-1
-output = json
-
-[profile ctl-databricks-prod-rw]
-sso_start_url = https://crisis-text-line.awsapps.com/start
-sso_region = us-east-1
-sso_account_id = 987654321098
-sso_role_name = DatabricksProductionReadWrite
-region = us-east-1
-output = json
-```
-
-**Setup:**
-```bash
-# Login to AWS SSO
-aws sso login --profile ctl-databricks-dev-rw
-```
-
 ## Common Workflows
 
 ### Validating Tokens Before Terraform Apply
@@ -289,14 +232,14 @@ terraform apply
 
 ```bash
 # Generate full report
-dataops-cli service-principal report \
+dataops-cli databricks service-principal report \
   --display-name "terraform-service-principal" \
-  --databricks-profile ctl-prod
+  --profile ctl-prod
 
 # Export to JSON for documentation
-dataops-cli service-principal report \
+dataops-cli databricks service-principal report \
   --display-name "terraform-service-principal" \
-  --databricks-profile ctl-prod \
+  --profile ctl-prod \
   --output json > sp-audit-$(date +%Y%m%d).json
 ```
 
@@ -314,9 +257,9 @@ dataops-cli private-ai compare --environments ctl-dev,ctl-prod
 
 ```bash
 # Find all clusters using a specific policy
-dataops-cli cluster report \
+dataops-cli databricks cluster report \
   --policy-id 1234567890ABCDEF \
-  --databricks-profile ctl-dev \
+  --profile ctl-dev \
   --output json | jq '.clusters[] | select(.state == "RUNNING")'
 ```
 
@@ -369,8 +312,9 @@ dataops-cli --debug workspace-token validate \
 View command-specific help:
 ```bash
 dataops-cli --help
+dataops-cli databricks --help
+dataops-cli databricks service-principal report --help
 dataops-cli workspace-token --help
-dataops-cli service-principal report --help
 ```
 
 ## Development
