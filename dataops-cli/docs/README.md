@@ -1,204 +1,124 @@
 # DataOps CLI
 
-A Go-based CLI tool for validating Databricks workspace tokens stored in AWS Secrets Manager. This tool helps automate token validation workflows to prevent Spacelift plan failures due to invalid or expired tokens.
+A command-line toolbox for managing Databricks resources, AWS services, and Private AI deployments. This CLI streamlines common DataOps workflows including token validation, service principal auditing, cluster management, and deployment health monitoring.
 
-## Installation
+## Table of Contents
+
+- [Quick Start](#quick-start)
+- [Available Commands](#available-commands)
+- [Configuration](#configuration)
+- [Common Workflows](#common-workflows)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+
+## Quick Start
 
 ### Prerequisites
-- Go 1.23+ installed
-- Databricks CLI installed (`pip install databricks-cli`)
-- AWS CLI configured with appropriate profiles
-- Databricks profiles configured in `~/.databrickscfg`
 
-### Build from Source
+Before using dataops-cli, ensure you have:
 
-**Important Note**: The compiled binary is not included in version control. All developers must build the binary locally after cloning the repository.
+- **Go 1.23+** - For building the binary
+- **Databricks CLI** - `pip install databricks-cli`
+- **AWS CLI** - Configured with SSO profiles
+- **Configuration Files**:
+  - `~/.databrickscfg` - Databricks workspace profiles
+  - `~/.aws/config` - AWS SSO profiles
+
+### Installation
+
+The compiled binary is **not** included in version control. You must build it locally:
 
 ```bash
 # Clone the hermes repository
 git clone https://github.com/CrisisTextLine/hermes.git
-cd hermes
+cd hermes/dataops-cli
 
-# Navigate to dataops-cli directory
-cd dataops-cli
-
-# Build the binary using Make (recommended)
-make build
-
-# OR build manually with Go
-go build -o dataops-cli main.go
-```
-
-### Install Globally
-```bash
 # Build the binary
 make build
 
-# Create ~/bin directory if it doesn't exist
-mkdir -p ~/bin
+# Verify installation
+./dataops-cli --version
+```
 
-# Copy binary to ~/bin
+### Optional: Install Globally
+
+To use `dataops-cli` from anywhere:
+
+```bash
+# Copy to your local bin
+mkdir -p ~/bin
 cp dataops-cli ~/bin/
 chmod +x ~/bin/dataops-cli
 
-# Add ~/bin to your PATH if not already present
-# For bash users:
-echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
+# Add to PATH (if not already present)
+# For bash:
+echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
 
-# For zsh users:
-echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
-```
+# For zsh:
+echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 
-### Verify Installation
-```bash
+# Verify
 dataops-cli --version
-dataops-cli --help
 ```
 
-The DataOps CLI provides robust validation for Databricks workspace tokens stored in AWS Secrets Manager. This tool automatically determines the appropriate Databricks profile from the workspace host and validates that stored tokens are functional, helping detect expired, revoked, or out-of-sync tokens before they cause deployment failures.
+## Available Commands
 
-## Architecture
+### Global Flags
 
-### High-Level Architecture
+All commands support these flags:
 
-```mermaid
-graph TD
-    User[User] -->|Runs Command| CLI[DataOps CLI (Cobra)]
-    CLI -->|Parses Flags| CMD[Command Handler]
-    CMD -->|Init Client| Client[Databricks Client]
-    CMD -->|Execute Logic| Service[Service Layer]
-    Service -->|API Calls| Databricks[Databricks API]
-    Service -->|Return Data| CMD
-    CMD -->|Format Output| Output[Console/JSON]
+- `--debug, -d` - Enable detailed debug logging
+- `--output, -o` - Output format: `text` or `json` (default: `text`)
+- `--verbose, -v` - Enable verbose output
+- `--help, -h` - Show help information
+
+### Databricks Commands
+
+#### `databricks login`
+
+Authenticate with a Databricks workspace.
+
+```bash
+dataops-cli databricks login --profile ctl-dev
 ```
 
-### Service Principal Report Flow
+**Flags:**
+- `--profile` - Databricks profile name from `~/.databrickscfg` (required)
 
-The Service Principal Report command uses parallel execution to efficiently gather data from multiple Databricks APIs.
+---
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant CMD as Command (cmd/)
-    participant SP as ServicePrincipal (services/databricks)
-    participant Parallel as ParallelExecutor (services/util)
-    participant API as Databricks API
+#### `workspace-token validate`
 
-    User->>CMD: service-principal report
-    CMD->>SP: GetServicePrincipalReport()
-    
-    par Fetch Data
-        SP->>API: Get SP Details (SCIM)
-        SP->>API: List Groups
-        SP->>API: List Entitlements
-        SP->>API: List Jobs
-        SP->>API: List Clusters
-        SP->>API: List Secret Scopes
-    end
+Validate that a Databricks token stored in AWS Secrets Manager is valid and working. Automatically discovers the correct Databricks profile from the workspace host.
 
-    SP->>SP: getCatalogGrants()
-    SP->>API: List Catalogs
-    SP->>SP: Filter Catalogs (Profile Match)
-    
-    loop Parallel Execution (Catalogs)
-        SP->>Parallel: Execute(Catalogs)
-        Parallel->>API: Get Catalog Permissions
-        Parallel->>API: List Schemas
-        
-        loop Parallel Execution (Schemas)
-            Parallel->>API: Get Schema Permissions
-        end
-    end
-
-    Parallel-->>SP: Return Grants
-    SP-->>CMD: Return Complete Report
-    CMD->>User: Print Report (Text/JSON)
-```
-
-### Project Structure
-
-```
-dataops-cli/
-│
-├── cmd/                          # CLI Commands (Cobra)
-│   ├── root.go                   # Root command & global flags
-│   ├── service-principal-report.go # Service principal report command
-│   ├── workspace-token-validate.go # Workspace token validate command
-│   └── version.go                # Version command
-│
-├── services/
-│   ├── aws/                      # AWS service integrations
-│   │   ├── client.go             # AWS SDK client & profiles
-│   │   ├── profiles.go           # AWS profile management
-│   │   └── secrets.go            # Secrets Manager operations
-│   │
-│   ├── databricks/               # Databricks service integrations
-│   │   ├── auth.go               # Authentication & token retrieval
-│   │   ├── client.go             # HTTP client for API calls
-│   │   ├── config.go             # Databricks config parsing & profile lookup
-│   │   ├── service_principal.go  # Service principal reporting logic
-│   │   └── validator.go          # Token validation
-│   │
-│   └── util/                     # Utility functions
-│       ├── errors.go             # Custom error types and handling
-│       ├── output.go             # Formatted output (emoji, colors)
-│       └── parallel.go           # Parallel execution utilities
-│
-├── main.go                       # Application entry point
-├── go.mod                        # Go module definition
-└── docs/README.md                # This file
-```
-
-## Features
-
-### ✅ Implemented
-- **AWS SSO Authentication**: Automatic SSO login before AWS operations
-- **Automatic Profile Discovery**: Determines Databricks profile from workspace host in AWS secret
-- **Token Validation**: Validates that stored tokens work against Databricks API
-- **Service Principal Reporting**: Comprehensive reports on service principals including permissions, jobs, clusters, and secret scopes
-    - **Parallel Execution**: Optimized performance using concurrent API calls
-    - **Smart Filtering**: Automatically filters catalogs based on profile name
-- **AWS Integration**: Full Secrets Manager support with SSO authentication
-- **Databricks Integration**: Authentication via databricks-cli with token caching
-- **Multiple Output Formats**: Text and JSON output support
-- **Comprehensive Error Handling**: Detailed error messages with suggestions
-- **Token Caching**: In-memory caching of Databricks tokens (5-minute expiry)
-- **Debug Mode**: Detailed logging for troubleshooting
-
-### 🚧 Planned Features
-- **Token Update**: Automated token rotation (planned for future release)
-- **Batch Operations**: Validate multiple tokens at once
-- **Token Inventory**: List all tokens and their expiry status
-- **Slack/Email Notifications**: Alert on token expiry or validation failures
-
-## Usage Examples
-
-### Validate Workspace Token
 ```bash
 dataops-cli workspace-token validate \
   --secret-name databricks/workspace-tf-tokens/ctl-dev-us-east-1 \
   --aws-profile ctl-databricks-dev-rw
 ```
 
-### Service Principal Report
+**Flags:**
+- `--secret-name` - AWS Secrets Manager secret name (required)
+- `--aws-profile` - AWS profile from `~/.aws/config` (required)
+
+**Use Case:** Verify tokens before Terraform runs to prevent deployment failures.
+
+---
+
+#### `service-principal report`
+
+Generate a comprehensive audit report for a Databricks service principal, including permissions, jobs, clusters, Unity Catalog grants, and secret scope access.
+
 ```bash
-# Report by application ID
+# By application ID
 dataops-cli service-principal report \
   --application-id a1b2c3d4-e5f6-7890-abcd-ef1234567890 \
   --databricks-profile ctl-dev
 
-# Report by display name
+# By display name
 dataops-cli service-principal report \
   --display-name "my-service-principal" \
   --databricks-profile ctl-dev
-
-# JSON output
-dataops-cli service-principal report \
-  --application-id a1b2c3d4-e5f6-7890-abcd-ef1234567890 \
-  --databricks-profile ctl-dev \
-  --output json
 
 # Specific sections only
 dataops-cli service-principal report \
@@ -207,167 +127,125 @@ dataops-cli service-principal report \
   --sections basic,jobs,clusters
 ```
 
-### JSON Output
+**Flags:**
+- `--application-id` - Service principal UUID (mutually exclusive with `--display-name`)
+- `--display-name` - Service principal name (mutually exclusive with `--application-id`)
+- `--databricks-profile` - Databricks profile from `~/.databrickscfg` (required)
+- `--sections` - Comma-separated sections: `basic`, `permissions`, `jobs`, `clusters`, `secrets` (default: all)
+
+**Use Case:** Audit service principal permissions before decommissioning or troubleshooting access issues.
+
+---
+
+#### `cluster report`
+
+List all clusters created with a specific cluster policy, including custom tags.
+
 ```bash
-dataops-cli workspace-token validate \
-  --secret-name databricks/workspace-tf-tokens/ctl-dev-us-east-1 \
-  --aws-profile ctl-databricks-dev-rw \
+dataops-cli cluster report \
+  --policy-id 1234567890ABCDEF \
+  --databricks-profile ctl-dev
+```
+
+**Flags:**
+- `--policy-id` - Cluster policy ID (required)
+- `--databricks-profile` - Databricks profile from `~/.databrickscfg` (required)
+
+**Use Case:** Track cluster usage and compliance with organizational policies.
+
+---
+
+### Private AI Commands
+
+#### `private-ai health`
+
+Generate a comprehensive health report for a Private AI ECS deployment, including service status, task health, load balancer checks, and configuration validation.
+
+```bash
+dataops-cli private-ai health \
+  --environment ctl-dev
+
+# JSON output for programmatic parsing
+dataops-cli private-ai health \
+  --environment ctl-prod \
   --output json
 ```
 
-### Debug Mode
-```bash
-dataops-cli --debug workspace-token validate \
-  --secret-name databricks/workspace-tf-tokens/ctl-dev-us-east-1 \
-  --aws-profile ctl-databricks-dev-rw
-```
+**Flags:**
+- `--environment` - Environment name: `ctl-dev`, `ctl-prod`, or `ctl-external-contractors` (required)
+- `--aws-profile` - AWS profile (optional, overrides environment default)
+- `--region` - AWS region (default: `us-east-1`)
 
-## Command Reference
+**Use Case:** Quickly diagnose deployment issues or verify post-deployment health.
 
-### Global Flags
-- `--debug, -d`: Enable debug output with detailed logging
-- `--output, -o string`: Output format: text or json (default "text")
-- `--verbose, -v`: Enable verbose output
-- `--help, -h`: Show help information
-- `--version`: Show version information
+---
 
-### Workspace Token Commands
+#### `private-ai compare`
 
-#### `workspace-token validate`
-Validate a Databricks workspace token stored in AWS Secrets Manager and verify that the token actually works against the Databricks API. The command automatically determines the Databricks profile by looking up the workspace host from the AWS secret in your ~/.databrickscfg file.
+Compare Private AI configurations across multiple environments to identify discrepancies.
 
 ```bash
-dataops-cli workspace-token validate \
-  --secret-name <secret-name> \
-  --aws-profile <aws-profile>
+dataops-cli private-ai compare \
+  --environments ctl-dev,ctl-prod
+
+# With custom AWS profile
+dataops-cli private-ai compare \
+  --environments ctl-dev,ctl-external-contractors \
+  --aws-profile my-custom-profile
 ```
 
 **Flags:**
-- `--secret-name`: AWS Secrets Manager secret name (required)
-- `--aws-profile`: AWS profile name from ~/.aws/config (required)
+- `--environments` - Comma-separated environment names (required)
+- `--aws-profile` - AWS profile (optional)
+- `--region` - AWS region (default: `us-east-1`)
 
-**Example Output:**
-```bash
-🚀 Step 0: Checking AWS authentication
-✅ Already authenticated with AWS
-🚀 Step 1: Getting AWS secret
-✅ Retrieved AWS secret
-  Workspace Host: https://dbc-e9387fef-8cf9.cloud.databricks.com
-🚀 Step 2: Finding Databricks profile
-✅ Found Databricks profile: ctl-dev
-🚀 Step 3: Validating stored token
-✅ ✅ Stored token is VALID
-ℹ️ Validation Summary:
-  Databricks Profile   : ctl-dev
-  AWS Profile          : ctl-databricks-dev-rw
-  Secret Name          : databricks/workspace-tf-tokens/ctl-dev-us-east-1
-  Workspace Host       : https://dbc-e9387fef-8cf9.cloud.databricks.com
-  Stored Token Status  : Valid
-  Status               : Token is working and can be used for API access
-✅ Token validation completed successfully!
-```
+**Use Case:** Ensure configuration parity across environments or validate promotion changes.
 
-### Service Principal Commands
+---
 
-#### `service-principal report`
-Generate a comprehensive report for a Databricks service principal including basic details, permissions, jobs, clusters, and secret scope access. The service principal can be identified by either its application ID (UUID) or display name.
+### Utility Commands
+
+#### `version`
+
+Display version information.
 
 ```bash
-# By application ID
-dataops-cli service-principal report \
-  --application-id <application-id> \
-  --databricks-profile <databricks-profile>
+dataops-cli version
 
-# By display name
-dataops-cli service-principal report \
-  --display-name <display-name> \
-  --databricks-profile <databricks-profile>
-```
-
-**Flags:**
-- `--application-id`: Application ID (UUID) of the service principal (mutually exclusive with `--display-name`)
-- `--display-name`: Display name of the service principal (mutually exclusive with `--application-id`)
-- `--databricks-profile`: Databricks profile name from ~/.databrickscfg (required)
-- `--sections`: Comma-separated list of sections to include: `basic`, `permissions`, `jobs`, `clusters`, `secrets` (default: all)
-
-**Example Output:**
-```bash
-═══════════════════════════════════════════════
-  Service Principal Report
-═══════════════════════════════════════════════
-
-🚀 Step 1: Loading Databricks profile
-✅ Loaded Databricks profile: ctl-dev
-  Workspace Host       : https://dbc-xxx.cloud.databricks.com
-───────────────────────────────────────────────
-
-🚀 Step 2: Connecting to Databricks
-✅ Connected to Databricks workspace
-───────────────────────────────────────────────
-
-🚀 Step 3: Gathering service principal information
-Looking up by Application ID: a1b2c3d4-e5f6-7890-abcd-ef1234567890
-✅ Report generated successfully
-───────────────────────────────────────────────
-
-▶ SERVICE PRINCIPAL DETAILS
-───────────────────────────────────────────────
-  ID                   : 123456789
-  Application ID       : a1b2c3d4-e5f6-7890-abcd-ef1234567890
-  Display Name         : my-service-principal
-  Active               : true
-  Workspace Host       : https://dbc-xxx.cloud.databricks.com
-  Report Generated     : 2025-11-20T02:58:13Z
-
-▶ JOBS (2)
-───────────────────────────────────────────────
-  • Daily ETL Pipeline
-  • Data Quality Check
-
-▶ CLUSTERS (1)
-───────────────────────────────────────────────
-  • Analytics Cluster (RUNNING)
-    ID: 0123-456789-abc123
-
-▶ SECRET SCOPES (2)
-───────────────────────────────────────────────
-  • production-secrets (READ)
-  • api-keys (MANAGE)
-
-▶ CATALOGS (2)
-───────────────────────────────────────────────
-  • ctl_dev_bronze
-    Privileges: ALL_PRIVILEGES
-  • ctl_dev_silver
-    Privileges: SELECT, USE_CATALOG
-
-▶ SCHEMAS (1)
-───────────────────────────────────────────────
-  • ctl_dev_bronze.raw
-    Privileges: SELECT, USE_SCHEMA
-
-✅ Service principal report completed successfully!
+# JSON format
+dataops-cli version --output json
 ```
 
 ## Configuration
 
 ### Databricks Configuration (`~/.databrickscfg`)
 
+Configure Databricks workspace profiles:
+
 ```ini
 [ctl-dev]
 host      = https://dbc-abc123-def.cloud.databricks.com/
 auth_type = databricks-cli
 
-[ctl-external-contractors]
-host      = https://dbc-54cc3f2b-a776.cloud.databricks.com/
-auth_type = databricks-cli
-
 [ctl-prod]
 host      = https://dbc-xyz789-ghi.cloud.databricks.com/
 auth_type = databricks-cli
+
+[ctl-external-contractors]
+host      = https://dbc-54cc3f2b-a776.cloud.databricks.com/
+auth_type = databricks-cli
+```
+
+**Setup:**
+```bash
+# Authenticate for each profile
+databricks auth login --profile ctl-dev
+databricks auth login --profile ctl-prod
 ```
 
 ### AWS Configuration (`~/.aws/config`)
+
+Configure AWS SSO profiles:
 
 ```ini
 [profile ctl-databricks-dev-rw]
@@ -377,264 +255,236 @@ sso_account_id = 135624721198
 sso_role_name = DatabricksDevReadWrite
 region = us-east-1
 output = json
+
+[profile ctl-databricks-prod-rw]
+sso_start_url = https://crisis-text-line.awsapps.com/start
+sso_region = us-east-1
+sso_account_id = 987654321098
+sso_role_name = DatabricksProductionReadWrite
+region = us-east-1
+output = json
 ```
 
-## Secret Formats Supported
-
-The CLI supports multiple Databricks secret formats in AWS Secrets Manager:
-
-### Workspace Token Format
-```json
-{
-  "workspace_host": "https://dbc-xxx.cloud.databricks.com",
-  "workspace_token": "dapi..."
-}
+**Setup:**
+```bash
+# Login to AWS SSO
+aws sso login --profile ctl-databricks-dev-rw
 ```
 
-### Service Principal Format
-```json
-{
-  "host": "https://dbc-xxx.cloud.databricks.com",
-  "token": "dapid...",
-  "application_id": "xxx-xxx-xxx"
-}
+## Common Workflows
+
+### Validating Tokens Before Terraform Apply
+
+```bash
+# Check if the token is valid
+dataops-cli workspace-token validate \
+  --secret-name databricks/workspace-tf-tokens/ctl-dev-us-east-1 \
+  --aws-profile ctl-databricks-dev-rw
+
+# If valid, proceed with Terraform
+terraform apply
 ```
 
-## Data Flow
+### Auditing Service Principal Permissions
 
-### Token Validate Flow
+```bash
+# Generate full report
+dataops-cli service-principal report \
+  --display-name "terraform-service-principal" \
+  --databricks-profile ctl-prod
 
-```
-┌─────────┐
-│  User   │
-└────┬────┘
-     │
-     │ dataops-cli workspace-token validate \
-     │   --secret-name databricks/workspace-tf-tokens/ctl-dev-us-east-1 \
-     │   --aws-profile ctl-databricks-dev-rw
-     │
-     ▼
-┌────────────────────────────────────────────────────────────┐
-│  cmd/workspace-token-validate.go                           │
-│  • Parse flags                                             │
-│  • Validate required parameters                            │
-└────┬───────────────────────────────────────────────────────┘
-     │
-     ▼
-┌────────────────────────────────────────────────────────────┐
-│  Step 0: Check AWS Authentication                          │
-│  • Run 'aws sts get-caller-identity --profile <aws-profile>'│
-│  • If fails, run 'aws sso login --profile <aws-profile>'   │
-│  • Handle browser-based authentication if needed           │
-└────┬───────────────────────────────────────────────────────┘
-     │
-     ▼
-┌────────────────────────────────────────────────────────────┐
-│  Step 1: Get AWS Secret                                     │
-│  • Connect to AWS Secrets Manager                           │
-│  • Retrieve secret by name                                  │
-│  • Extract workspace_host and token                         │
-└────┬───────────────────────────────────────────────────────┘
-     │
-     ▼
-┌────────────────────────────────────────────────────────────┐
-│  Step 2: Find Databricks Profile                           │
-│  • Parse ~/.databrickscfg                                   │
-│  • Match workspace_host to profile                          │
-│  • Return profile name                                      │
-└────┬───────────────────────────────────────────────────────┘
-     │
-     ▼
-┌────────────────────────────────────────────────────────────┐
-│  Step 3: Validate Stored Token                             │
-│  • Make API call to Databricks                             │
-│  • Verify token works against workspace                    │
-│  • Report validation status                                │
-└────────────────────────────────────────────────────────────┘
+# Export to JSON for documentation
+dataops-cli service-principal report \
+  --display-name "terraform-service-principal" \
+  --databricks-profile ctl-prod \
+  --output json > sp-audit-$(date +%Y%m%d).json
 ```
 
-## Error Handling
+### Checking Private AI Deployment Health
 
-The CLI provides comprehensive error handling with actionable suggestions:
+```bash
+# Quick health check
+dataops-cli private-ai health --environment ctl-prod
 
-### Authentication Errors
-```
-❌ Failed to get Databricks token: authentication failed for profile "ctl-dev"
-Suggestion: Run 'databricks auth login --profile ctl-dev' to authenticate
-```
-
-### Invalid Tokens
-```
-❌ Stored token is INVALID: [AUTH] token is invalid or expired
-Suggestion: The token may have expired or been revoked. Generate a new token.
+# Compare environments after deployment
+dataops-cli private-ai compare --environments ctl-dev,ctl-prod
 ```
 
-### AWS Errors
-```
-❌ Failed to get AWS secret: operation error Secrets Manager: GetSecretValue
-Suggestion: Verify the secret exists and you have permissions
-```
+### Listing Clusters by Policy
 
-## Security Considerations
-
-- **Token Handling**: Tokens are never logged or persisted to disk
-- **Memory Safety**: Sensitive data is cleared from memory after use
-- **Secure Comparison**: Constant-time comparison prevents timing attacks
-- **AWS Credentials**: Uses AWS SDK credential chain (SSO, environment, etc.)
-- **Databricks Auth**: Leverages official databricks-cli authentication
+```bash
+# Find all clusters using a specific policy
+dataops-cli cluster report \
+  --policy-id 1234567890ABCDEF \
+  --databricks-profile ctl-dev \
+  --output json | jq '.clusters[] | select(.state == "RUNNING")'
+```
 
 ## Troubleshooting
 
 ### Common Issues
 
 #### "databricks CLI not found"
+
+Install the Databricks CLI:
 ```bash
 pip install databricks-cli
 ```
 
-#### "Invalid access token" in Spacelift
-The token in AWS Secrets Manager has expired. Use `dataops-cli workspace-token validate` to verify, then update the secret with a valid token.
+#### "AWS authentication failed"
 
-#### "Profile not configured"
-Add the profile to `~/.databrickscfg`:
-```ini
-[profile-name]
-host = https://dbc-xxx.cloud.databricks.com
-auth_type = databricks-cli
-```
-
-#### AWS SSO Issues
+Login to AWS SSO:
 ```bash
 aws sso login --profile your-profile
 ```
 
-### Debug Mode
-Use `--debug` flag for detailed logging:
+#### "Profile not configured"
+
+Add the profile to `~/.databrickscfg`:
 ```bash
-dataops-cli --debug workspace-token validate --secret-name databricks/workspace-tf-tokens/ctl-dev-us-east-1 --aws-profile ctl-databricks-dev-rw
+databricks auth login --profile profile-name
+```
+
+#### "Invalid access token"
+
+The token may have expired. Validate it:
+```bash
+dataops-cli workspace-token validate \
+  --secret-name your-secret-name \
+  --aws-profile your-aws-profile
+```
+
+### Debug Mode
+
+Enable detailed logging for troubleshooting:
+
+```bash
+dataops-cli --debug workspace-token validate \
+  --secret-name databricks/workspace-tf-tokens/ctl-dev-us-east-1 \
+  --aws-profile ctl-databricks-dev-rw
+```
+
+### Getting Help
+
+View command-specific help:
+```bash
+dataops-cli --help
+dataops-cli workspace-token --help
+dataops-cli service-principal report --help
 ```
 
 ## Development
 
-### Building
+### Project Structure
+
+```
+dataops-cli/
+├── cmd/                       # CLI commands (Cobra)
+│   ├── root.go               # Root command & global flags
+│   ├── auth.go               # Databricks authentication
+│   ├── workspace-token-validate.go
+│   ├── service-principal-report.go
+│   ├── cluster-report.go
+│   ├── private-ai.go
+│   ├── private-ai-health.go
+│   ├── private-ai-compare.go
+│   └── version.go
+├── services/
+│   ├── aws/                  # AWS SDK integrations
+│   ├── databricks/           # Databricks API client
+│   ├── privateai/            # Private AI health checks
+│   └── util/                 # Utilities (output, errors, parallel)
+├── main.go
+├── go.mod
+├── Makefile
+└── docs/README.md
+```
+
+### Building from Source
+
 ```bash
 # Using Make (recommended)
 make build
 
-# OR using Go directly
+# Or with Go directly
 go build -o dataops-cli main.go
 ```
 
-### Testing
+### Running Tests
+
 ```bash
+# Run all tests
 go test ./...
+
+# Run tests with coverage
+go test -cover ./...
+
+# Run specific package tests
+go test ./services/databricks/
 ```
 
-### Local Development Setup
+### Local Development Workflow
 
-When working on dataops-cli within the hermes monorepo:
-
-1. **Clone the repository**:
+1. **Clone and setup**:
    ```bash
    git clone https://github.com/CrisisTextLine/hermes.git
-   cd hermes
+   cd hermes/dataops-cli
    ```
 
-2. **Switch to your development branch**:
+2. **Create a feature branch**:
    ```bash
-   git checkout -b your-feature-branch
+   git checkout -b feature/your-feature-name
    ```
 
-3. **Navigate to dataops-cli**:
-   ```bash
-   cd dataops-cli
-   ```
-
-4. **Install Go dependencies**:
+3. **Install dependencies**:
    ```bash
    go mod download
    ```
 
-5. **Build and test**:
+4. **Make changes and build**:
    ```bash
-   make build
-   ./dataops-cli --version
-   ```
-
-6. **Make changes and rebuild**:
-   ```bash
-   # After making code changes
+   # Edit code
    make build
    
-   # Run tests
+   # Test your changes
+   ./dataops-cli your-command --help
+   ```
+
+5. **Run tests**:
+   ```bash
    go test ./...
    ```
 
-**Note**: The `dataops-cli` binary is gitignored. Each developer builds their own binary locally.
+6. **Commit and push**:
+   ```bash
+   git add .
+   git commit -m "Description of changes"
+   git push origin feature/your-feature-name
+   ```
 
-## Contributing
+### Adding a New Command
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests
-5. Run `go test ./...`
-6. Submit a pull request
+1. Create a new file in `cmd/` (e.g., `cmd/my-command.go`)
+2. Define the command using Cobra
+3. Register it with `rootCmd.AddCommand()` in the `init()` function
+4. Add service logic in `services/`
+5. Add tests
+6. Update this README
 
-## License
+## Security Considerations
 
-[To be determined]
+- **Tokens are never logged** - Sensitive data is masked in output
+- **Memory safety** - Tokens are cleared from memory after use
+- **AWS credential chain** - Uses standard AWS SDK authentication
+- **No token persistence** - Tokens are retrieved on-demand via Databricks CLI
 
-## Implementation Details
+## Support
 
-### ✅ Completed Phases
-
-#### Phase 1: Foundation & Configuration
-- ✅ Go module with required dependencies (AWS SDK v2, Cobra, etc.)
-- ✅ Configuration parsers for `~/.databrickscfg` and `~/.aws/config`
-- ✅ Utility package with formatted output, error handling, and emoji support
-- ✅ Unit tests for service packages
-
-#### Phase 2: Databricks Integration  
-- ✅ Authentication via databricks-cli with token caching (5-minute expiry)
-- ✅ HTTP client wrapper for API calls with timeout handling
-- ✅ Token validation using Databricks SCIM API endpoints
-- ✅ Unit tests for Databricks operations
-
-#### Phase 3: AWS Integration
-- ✅ AWS SDK v2 client with profile support and SSO authentication
-- ✅ Secrets Manager read operations with JSON parsing
-- ✅ Support for both workspace token and service principal secret formats
-- ✅ Unit tests for AWS operations
-
-#### Phase 4: CLI Commands
-- ✅ `dataops-cli workspace-token validate` - Validates workspace tokens with comprehensive checking
-- ✅ AWS authentication check (SSO login if needed)
-- ✅ Automatic Databricks profile discovery from workspace host
-- ✅ Root command with global flags (--debug, --output, --verbose)
-- ✅ Version command with build information and JSON support
-- ✅ Comprehensive help documentation and error messages
-
-### 🚧 Planned Features
-- **Token Update**: Automated token rotation and secret updates
-- **Batch Operations**: Validate multiple tokens in a single command
-- **Token Inventory**: List all tokens and their validation status
-- **Notifications**: Slack/email alerts for token expiry or validation failures
-- **Configuration File**: Support for `.dataops-cli.yaml` config file
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests
-5. Run `go test ./...`
-6. Submit a pull request
-
-## License
-
-[To be determined]
+For issues or questions:
+1. Check the [Troubleshooting](#troubleshooting) section
+2. Use `--debug` flag for detailed error information
+3. Contact the DataOps team
 
 ---
 
-**Note**: This is a living document and will be updated as the project evolves.
+**Note**: This tool is part of the hermes monorepo. The compiled binary is excluded from version control - all developers must build locally.
