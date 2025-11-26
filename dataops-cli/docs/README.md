@@ -75,14 +75,17 @@ All commands support these flags:
 
 #### `databricks login`
 
-Authenticate with a Databricks workspace.
+Authenticate with a Databricks workspace using the Databricks CLI.
 
 ```bash
 dataops-cli databricks login --profile ctl-dev
+
+# Or using short flag
+dataops-cli databricks login -p ctl-dev
 ```
 
 **Flags:**
-- `--profile` - Databricks profile name from `~/.databrickscfg` (required)
+- `--profile, -p` - Databricks profile name from `~/.databrickscfg` (required)
 
 ---
 
@@ -137,19 +140,40 @@ dataops-cli databricks service-principal report \
 
 #### `databricks cluster report`
 
-List all clusters created with a specific cluster policy, including custom tags.
+List all clusters created with a specific cluster policy, including custom tags and optionally AWS costs.
 
 ```bash
+# By policy name
+dataops-cli databricks cluster report \
+  --policy-name "my-policy" \
+  --profile ctl-dev
+
+# By policy ID
 dataops-cli databricks cluster report \
   --policy-id 1234567890ABCDEF \
   --profile ctl-dev
+
+# Include terminated clusters
+dataops-cli databricks cluster report \
+  --policy-name "my-policy" \
+  --profile ctl-dev \
+  --include-terminated
+
+# Include AWS costs
+dataops-cli databricks cluster report \
+  --policy-name "my-policy" \
+  --profile ctl-dev \
+  --aws-profile my-aws-profile
 ```
 
 **Flags:**
-- `--policy-id` - Cluster policy ID (required)
+- `--policy-name` - Cluster policy name (mutually exclusive with `--policy-id`)
+- `--policy-id` - Cluster policy ID (mutually exclusive with `--policy-name`)
 - `--profile, -p` - Databricks profile from `~/.databrickscfg` (required)
+- `--aws-profile` - AWS profile for fetching EC2 costs (optional)
+- `--include-terminated` - Include terminated clusters in report (default: false)
 
-**Use Case:** Track cluster usage and compliance with organizational policies.
+**Use Case:** Track cluster usage, compliance with organizational policies, and monitor costs.
 
 ---
 
@@ -167,12 +191,17 @@ dataops-cli private-ai health \
 dataops-cli private-ai health \
   --environment ctl-prod \
   --output json
+
+# With custom AWS profile
+dataops-cli private-ai health \
+  --environment ctl-dev \
+  --aws-profile my-profile
 ```
 
 **Flags:**
-- `--environment` - Environment name: `ctl-dev`, `ctl-prod`, or `ctl-external-contractors` (required)
-- `--aws-profile` - AWS profile (optional, overrides environment default)
-- `--region` - AWS region (default: `us-east-1`)
+- `--environment, -e` - Environment name: `ctl-dev`, `ctl-prod`, or `ctl-external-contractors` (required)
+- `--aws-profile, -p` - AWS profile (optional, overrides environment default)
+- `--region, -r` - AWS region (default: `us-east-1`)
 
 **Use Case:** Quickly diagnose deployment issues or verify post-deployment health.
 
@@ -186,16 +215,20 @@ Compare Private AI configurations across multiple environments to identify discr
 dataops-cli private-ai compare \
   --environments ctl-dev,ctl-prod
 
+# Compare all three environments
+dataops-cli private-ai compare \
+  --environments ctl-dev,ctl-prod,ctl-external-contractors
+
 # With custom AWS profile
 dataops-cli private-ai compare \
-  --environments ctl-dev,ctl-external-contractors \
+  --environments ctl-dev,ctl-prod \
   --aws-profile my-custom-profile
 ```
 
 **Flags:**
-- `--environments` - Comma-separated environment names (required)
-- `--aws-profile` - AWS profile (optional)
-- `--region` - AWS region (default: `us-east-1`)
+- `--environments, -e` - Comma-separated environment names (required)
+- `--aws-profile, -p` - AWS profile (optional)
+- `--region, -r` - AWS region (default: `us-east-1`)
 
 **Use Case:** Ensure configuration parity across environments or validate promotion changes.
 
@@ -258,7 +291,12 @@ dataops-cli private-ai compare --environments ctl-dev,ctl-prod
 ```bash
 # Find all clusters using a specific policy
 dataops-cli databricks cluster report \
-  --policy-id 1234567890ABCDEF \
+  --policy-name "my-policy" \
+  --profile ctl-dev
+
+# Filter running clusters with jq
+dataops-cli databricks cluster report \
+  --policy-name "my-policy" \
   --profile ctl-dev \
   --output json | jq '.clusters[] | select(.state == "RUNNING")'
 ```
