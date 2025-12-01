@@ -17,7 +17,7 @@ This Terraform configuration provisions an S3 bucket for storing weekly backups 
 ## Permissions
 
 - **Databricks Instance Profile**: Read/write access for backup jobs
-  - `arn:aws:iam::135624721198:role/ctl-external-contractors-us-east-1-limited-access`
+  - `arn:aws:iam::135624721198:instance-profile/shared/ctl-datascience-us-east-1-base`
 
 ## Backup Process
 
