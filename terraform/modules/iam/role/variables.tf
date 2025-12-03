@@ -29,9 +29,9 @@ variable "assumable_role_arns" {
 }
 
 variable "policy_arns" {
-  description = "Set of IAM policy ARNs to attach to the role"
-  type        = set(string)
-  default     = []
+  description = "Map of policy names to IAM policy ARNs to attach to the role. Use map with static keys to support unknown values."
+  type        = map(string)
+  default     = {}
 }
 
 variable "inline_policies" {
