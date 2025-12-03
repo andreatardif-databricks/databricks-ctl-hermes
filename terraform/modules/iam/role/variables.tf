@@ -1,12 +1,25 @@
 variable "name" {
-  description = "IAM role name"
+  description = "IAM role name. Required when create_role is true."
   type        = string
+  default     = null
 }
 
 variable "path" {
   description = "The path to the role. For more information about paths, see IAM Identifiers in the IAM User Guide. Example: /cicd/"
   type        = string
   default     = "/"
+}
+
+variable "create_role" {
+  description = "Whether to create a new IAM role. If false, use existing_role_name to attach policies to an existing role."
+  type        = bool
+  default     = true
+}
+
+variable "existing_role_name" {
+  description = "Name of an existing IAM role to attach policies to. Only used when create_role is false."
+  type        = string
+  default     = null
 }
 
 variable "assumable_role_arns" {

@@ -1,4 +1,10 @@
+locals {
+  role_name = var.create_role ? aws_iam_role.this[0].name : var.existing_role_name
+}
+
 data "aws_iam_policy_document" "assume_role" {
+  count = var.create_role ? 1 : 0
+
   source_policy_documents = var.assume_role_policy_json != null ? [var.assume_role_policy_json] : []
 
   dynamic "statement" {
@@ -15,17 +21,19 @@ data "aws_iam_policy_document" "assume_role" {
 }
 
 resource "aws_iam_role" "this" {
+  count = var.create_role ? 1 : 0
+
   name = var.name
   path = var.path
 
-  assume_role_policy = data.aws_iam_policy_document.assume_role.json
+  assume_role_policy = data.aws_iam_policy_document.assume_role[0].json
   tags               = var.tags
 }
 
 resource "aws_iam_role_policy_attachment" "attachments" {
   for_each = var.policy_arns
 
-  role       = aws_iam_role.this.name
+  role       = local.role_name
   policy_arn = each.value
 }
 
@@ -33,13 +41,13 @@ resource "aws_iam_role_policy" "inline" {
   for_each = var.inline_policies
 
   name   = each.key
-  role   = aws_iam_role.this.id
+  role   = local.role_name
   policy = each.value
 }
 
 resource "aws_iam_instance_profile" "this" {
-  count = var.instance_profile ? 1 : 0
+  count = var.create_role && var.instance_profile ? 1 : 0
 
-  name = aws_iam_role.this.name
-  role = aws_iam_role.this.name
+  name = aws_iam_role.this[0].name
+  role = aws_iam_role.this[0].name
 }

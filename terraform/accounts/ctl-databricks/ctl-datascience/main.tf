@@ -7,7 +7,7 @@ locals {
 }
 
 # S3 bucket for weekly backups of Research & Impact team workspace
-module "research_impact_backup_bucket" {
+module "research_impact_backup_s3_bucket" {
   source = "../../../modules/storage"
 
   bucket_name         = var.bucket_name
@@ -36,11 +36,10 @@ module "research_impact_backup_bucket" {
     }
   ]
 
-  # Bucket policy for Databricks write access
+  # Bucket policy to enforce secure transport only
   bucket_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      # Enforce HTTPS-only access
       {
         Sid       = "DenyInsecureTransport"
         Effect    = "Deny"
@@ -55,25 +54,6 @@ module "research_impact_backup_bucket" {
             "aws:SecureTransport" = "false"
           }
         }
-      },
-      # Allow Databricks instance profile to write backups
-      {
-        Sid    = "AllowDatabricksBackupWrite"
-        Effect = "Allow"
-        Principal = {
-          AWS = var.databricks_instance_profile_arn
-        }
-        Action = [
-          "s3:ListBucket",
-          "s3:GetBucketLocation",
-          "s3:PutObject",
-          "s3:GetObject",
-          "s3:DeleteObject"
-        ]
-        Resource = [
-          "arn:aws:s3:::${var.bucket_name}",
-          "arn:aws:s3:::${var.bucket_name}/*"
-        ]
       }
     ]
   })
@@ -86,9 +66,15 @@ module "research_impact_backup_bucket" {
   }
 }
 
-# IAM inline policy for Databricks instance profile role
-locals {
-  research_impact_backup_policy = jsonencode({
+# IAM policy defining permissions for Research & Impact backup bucket access
+module "research_impact_backup_access_policy" {
+  source = "../../../modules/iam/policy"
+
+  name        = "research-impact-backup-s3-access"
+  description = "Grants access to Research & Impact workspace backup S3 bucket"
+  path        = "/databricks/"
+
+  policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
@@ -98,7 +84,7 @@ locals {
           "s3:ListBucket",
           "s3:GetBucketLocation"
         ]
-        Resource = module.research_impact_backup_bucket.bucket_arn
+        Resource = module.research_impact_backup_s3_bucket.bucket_arn
       },
       {
         Sid    = "AllowS3ObjectAccess"
@@ -109,16 +95,25 @@ locals {
           "s3:DeleteObject",
           "s3:PutObjectAcl"
         ]
-        Resource = "${module.research_impact_backup_bucket.bucket_arn}/*"
+        Resource = "${module.research_impact_backup_s3_bucket.bucket_arn}/*"
       }
     ]
   })
+
+  tags = merge(
+    var.common_tags,
+    {
+      Name    = "research-impact-backup-s3-access"
+      Purpose = "databricks-backup-access"
+    }
+  )
 }
 
-# Attach inline policy to Databricks role
-resource "aws_iam_role_policy" "inline" {
-  name   = "research-impact-backup-s3-access"
-  role   = local.instance_profile_role_name
-  policy = local.research_impact_backup_policy
-}
+# Attach backup access policy to Databricks instance profile role
+module "attach_backup_policy_to_databricks_role" {
+  source = "../../../modules/iam/role"
 
+  create_role        = false
+  existing_role_name = local.instance_profile_role_name
+  policy_arns        = toset([module.research_impact_backup_access_policy.arn])
+}
