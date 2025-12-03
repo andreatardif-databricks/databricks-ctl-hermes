@@ -6,6 +6,12 @@ locals {
   instance_profile_role_name = element(split("/", var.databricks_instance_profile_arn), length(split("/", var.databricks_instance_profile_arn)) - 1)
 }
 
+# Prevent bucket recreation - update state mapping only
+moved {
+  from = module.backup_s3_bucket
+  to   = module.research_impact_backup_s3_bucket
+}
+
 # S3 bucket for weekly backups of Research & Impact team workspace
 module "research_impact_backup_s3_bucket" {
   source = "../../../modules/storage"
