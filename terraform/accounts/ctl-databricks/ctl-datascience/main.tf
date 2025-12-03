@@ -86,12 +86,9 @@ module "research_impact_backup_bucket" {
   }
 }
 
-# IAM policy to grant the instance profile role access to the S3 bucket
-resource "aws_iam_role_policy" "databricks_backup_s3_access" {
-  name = "research-impact-backup-s3-access"
-  role = local.instance_profile_role_name
-
-  policy = jsonencode({
+# IAM inline policy for Databricks instance profile role
+locals {
+  research_impact_backup_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
@@ -116,5 +113,12 @@ resource "aws_iam_role_policy" "databricks_backup_s3_access" {
       }
     ]
   })
+}
+
+# Attach inline policy to Databricks role
+resource "aws_iam_role_policy" "inline" {
+  name   = "research-impact-backup-s3-access"
+  role   = local.instance_profile_role_name
+  policy = local.research_impact_backup_policy
 }
 

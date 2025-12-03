@@ -22,6 +22,6 @@ output "instance_profile_role_name" {
 
 output "iam_policy_id" {
   description = "The ID of the IAM policy attached to the instance profile role"
-  value       = aws_iam_role_policy.databricks_backup_s3_access.id
+  value       = aws_iam_role_policy.inline.id
 }
 
