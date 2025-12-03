@@ -1,6 +1,11 @@
 # terraform/accounts/ctl-databricks/research-impact-backup/main.tf
 # Research & Impact team workspace backup infrastructure
 
+# Extract role name from instance profile ARN
+locals {
+  instance_profile_role_name = element(split("/", var.databricks_instance_profile_arn), length(split("/", var.databricks_instance_profile_arn)) - 1)
+}
+
 # S3 bucket for weekly backups of Research & Impact team workspace
 module "research_impact_backup_bucket" {
   source = "../../../modules/storage"
@@ -80,3 +85,36 @@ module "research_impact_backup_bucket" {
     Team    = "research-impact"
   }
 }
+
+# IAM policy to grant the instance profile role access to the S3 bucket
+resource "aws_iam_role_policy" "databricks_backup_s3_access" {
+  name = "research-impact-backup-s3-access"
+  role = local.instance_profile_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowS3BucketAccess"
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket",
+          "s3:GetBucketLocation"
+        ]
+        Resource = module.research_impact_backup_bucket.bucket_arn
+      },
+      {
+        Sid    = "AllowS3ObjectAccess"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject",
+          "s3:PutObjectAcl"
+        ]
+        Resource = "${module.research_impact_backup_bucket.bucket_arn}/*"
+      }
+    ]
+  })
+}
+
