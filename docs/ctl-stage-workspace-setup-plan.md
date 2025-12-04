@@ -27,11 +27,11 @@ graph TB
 
     subgraph "us-staging AWS Account (092841053073)"
         subgraph "us-east-1"
-            VPC[VPC<br/>10.xxx.0.0/16]
+            VPC[VPC<br/>10.180.0.0/16]
             S3_ROOT[S3: Workspace Root Storage]
-            S3_META[S3: Metastore Bucket]
-            IAM_CROSS[IAM: Cross-Account Role]
-            IAM_META[IAM: Metastore Access Role]
+            S3_DATA[S3: ctl-stage Data Buckets]
+            IAM_CROSS[IAM: Cross-Account Role<br/>for Databricks]
+            IAM_STORAGE[IAM: Storage Credential Role<br/>for Unity Catalog]
 
             subgraph "Private Subnets"
                 CLUSTER[Databricks Clusters]
@@ -41,7 +41,9 @@ graph TB
 
     subgraph "ctl-databricks AWS Account (135624721198)"
         SECRETS[AWS Secrets Manager<br/>Databricks Credentials]
-        STATE[S3: Terraform State<br/>hermes-ctl-databricks-terraform-state]
+        STATE[S3: Terraform State]
+        METASTORE[Unity Catalog Metastore<br/>us-east-1]
+        S3_META[S3: Metastore Bucket<br/>ctl-databricks-metastore-us-east-1]
     end
 
     subgraph "Spacelift"
@@ -49,11 +51,45 @@ graph TB
     end
 
     DCP -->|Manages Workspace| VPC
-    DCP -->|Unity Catalog| S3_META
+    DCP -->|Manages| METASTORE
+    METASTORE -->|Storage Credential| IAM_STORAGE
+    IAM_STORAGE -->|Cross-Account Access| S3_DATA
     IAM_CROSS -->|Trust| DCP
     STACK -->|Deploys to| VPC
     STACK -->|Reads secrets| SECRETS
-    CLUSTER -->|Stores data| S3_ROOT
+    CLUSTER -->|Stores data| S3_DATA
+```
+
+### Unity Catalog Cross-Account Architecture
+
+```mermaid
+graph LR
+    subgraph "ctl-databricks (135624721198)"
+        META[Metastore: us-east-1]
+        META_BUCKET[S3: Metastore Root]
+        STORAGE_CRED[Storage Credential:<br/>ctl-stage-data-access]
+    end
+
+    subgraph "us-staging (092841053073)"
+        IAM_ROLE[IAM Role:<br/>ctl-stage-unity-catalog-access]
+        S3_RAW[S3: ctl-stage-raw]
+        S3_BRONZE[S3: ctl-stage-bronze]
+        S3_SILVER[S3: ctl-stage-silver]
+
+        EXT_RAW[External Location:<br/>ctl-stage-raw]
+        EXT_BRONZE[External Location:<br/>ctl-stage-bronze]
+        EXT_SILVER[External Location:<br/>ctl-stage-silver]
+    end
+
+    META --> STORAGE_CRED
+    STORAGE_CRED -->|Assumes| IAM_ROLE
+    IAM_ROLE -->|Read/Write| S3_RAW
+    IAM_ROLE -->|Read/Write| S3_BRONZE
+    IAM_ROLE -->|Read/Write| S3_SILVER
+
+    EXT_RAW --> S3_RAW
+    EXT_BRONZE --> S3_BRONZE
+    EXT_SILVER --> S3_SILVER
 ```
 
 ### Cross-Account Trust Relationship
@@ -662,105 +698,337 @@ resource "databricks_mws_workspaces" "ctl_stage" {
 
 **Estimated Effort: 0.5-1 day**
 
-#### Decision: New Metastore vs. Shared Metastore
+#### Decision: Shared Metastore from ctl-databricks (Recommended)
+
+For compliance and centralized governance, we will use the **existing us-east-1 metastore** in ctl-databricks rather than creating a new one. This approach provides:
+
+| Benefit | Description |
+|---------|-------------|
+| **Centralized Governance** | Single point of control for data access policies |
+| **Compliance** | Consistent audit trail across all workspaces |
+| **Data Sharing** | Easy to share data between ctl-stage and other workspaces |
+| **Finer Control** | Manage permissions from ctl-databricks account |
+
+#### How Cross-Account Unity Catalog Works
 
 ```mermaid
-graph TD
-    subgraph "Option A: New Metastore (Recommended)"
-        META_NEW[New Metastore in us-staging]
-        BUCKET_NEW[S3 Bucket in us-staging]
-        IAM_NEW[IAM Role in us-staging]
+sequenceDiagram
+    participant WS as ctl-stage Workspace
+    participant META as Metastore (ctl-databricks)
+    participant SC as Storage Credential
+    participant IAM as IAM Role (us-staging)
+    participant S3 as S3 Bucket (us-staging)
 
-        META_NEW --> BUCKET_NEW
-        META_NEW --> IAM_NEW
-    end
-
-    subgraph "Option B: Shared Metastore"
-        META_EXIST[Existing us-east-1 Metastore]
-        STORAGE_CRED[Storage Credential<br/>Cross-Account Role]
-        EXT_LOC[External Locations<br/>in us-staging S3]
-
-        META_EXIST --> STORAGE_CRED
-        STORAGE_CRED --> EXT_LOC
-    end
+    Note over WS,S3: Query Execution Flow
+    WS->>META: 1. Query table in ctl_stage_raw catalog
+    META->>META: 2. Lookup external location for table
+    META->>SC: 3. Get storage credential for location
+    SC->>IAM: 4. Assume cross-account IAM role
+    IAM->>S3: 5. Generate temporary S3 credentials
+    S3-->>WS: 6. Return data to workspace
 ```
 
-| Aspect | New Metastore | Shared Metastore |
-|--------|---------------|------------------|
-| Data Isolation | Complete isolation | Shared governance |
-| Complexity | More setup | Less setup |
-| Cross-account Access | Not needed | Required |
-| Delta Sharing | Independent | Shared recipients |
-| **Recommendation** | **For staging** | For dev/test |
+#### Step 1: Create IAM Role in us-staging for Unity Catalog
 
-#### New Metastore Configuration (Recommended)
+This role will be assumed by Unity Catalog to access S3 buckets in the us-staging account.
 
 ```hcl
-# unity_catalog.tf
+# In terraform/accounts/us-staging/ctl-stage/iam_unity_catalog.tf
 
-# Create new metastore for ctl-stage
-resource "databricks_metastore" "ctl_stage" {
-  provider      = databricks.mws
-  name          = "ctl-stage-metastore"
-  region        = "us-east-1"
-  storage_root  = "s3://${aws_s3_bucket.metastore.id}/metastore"
-  owner         = "data-engineering"
+# IAM role that Unity Catalog will assume to access us-staging S3 buckets
+resource "aws_iam_role" "unity_catalog_access" {
+  name = "ctl-stage-unity-catalog-access"
 
-  delta_sharing_scope                               = "INTERNAL"
-  delta_sharing_recipient_token_lifetime_in_seconds = 3600
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          # Unity Catalog's AWS account for us-east-1
+          AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+        }
+        Action = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            "sts:ExternalId" = var.databricks_account_id
+          }
+        }
+      },
+      {
+        # Self-assume for credential regeneration
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::092841053073:root"
+        }
+        Action = "sts:AssumeRole"
+        Condition = {
+          ArnEquals = {
+            "aws:PrincipalArn" = "arn:aws:iam::092841053073:role/ctl-stage-unity-catalog-access"
+          }
+        }
+      }
+    ]
+  })
+
+  tags = {
+    Name    = "ctl-stage-unity-catalog-access"
+    Purpose = "Unity Catalog cross-account access from ctl-databricks"
+  }
 }
 
-# Configure metastore data access
-resource "databricks_metastore_data_access" "this" {
-  provider     = databricks.mws
-  metastore_id = databricks_metastore.ctl_stage.id
-  name         = "ctl-stage-metastore-access"
+# Policy granting access to ctl-stage data buckets
+resource "aws_iam_role_policy" "unity_catalog_s3_access" {
+  name = "ctl-stage-unity-catalog-s3-access"
+  role = aws_iam_role.unity_catalog_access.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:ListBucket",
+          "s3:GetBucketLocation"
+        ]
+        Resource = [
+          aws_s3_bucket.ctl_stage_raw.arn,
+          "${aws_s3_bucket.ctl_stage_raw.arn}/*",
+          aws_s3_bucket.ctl_stage_bronze.arn,
+          "${aws_s3_bucket.ctl_stage_bronze.arn}/*",
+          aws_s3_bucket.ctl_stage_silver.arn,
+          "${aws_s3_bucket.ctl_stage_silver.arn}/*"
+        ]
+      },
+      {
+        # Required for Unity Catalog credential vending
+        Effect = "Allow"
+        Action = [
+          "sts:AssumeRole"
+        ]
+        Resource = [
+          "arn:aws:iam::092841053073:role/ctl-stage-unity-catalog-access"
+        ]
+      }
+    ]
+  })
+}
+```
+
+#### Step 2: Create S3 Buckets for Data Storage in us-staging
+
+```hcl
+# In terraform/accounts/us-staging/ctl-stage/s3_data.tf
+
+locals {
+  data_buckets = ["raw", "bronze", "silver"]
+}
+
+resource "aws_s3_bucket" "ctl_stage_raw" {
+  bucket = "ctl-stage-raw-${data.aws_caller_identity.current.account_id}"
+
+  tags = {
+    Name        = "ctl-stage-raw"
+    Environment = "staging"
+    Layer       = "raw"
+  }
+}
+
+resource "aws_s3_bucket" "ctl_stage_bronze" {
+  bucket = "ctl-stage-bronze-${data.aws_caller_identity.current.account_id}"
+
+  tags = {
+    Name        = "ctl-stage-bronze"
+    Environment = "staging"
+    Layer       = "bronze"
+  }
+}
+
+resource "aws_s3_bucket" "ctl_stage_silver" {
+  bucket = "ctl-stage-silver-${data.aws_caller_identity.current.account_id}"
+
+  tags = {
+    Name        = "ctl-stage-silver"
+    Environment = "staging"
+    Layer       = "silver"
+  }
+}
+
+# Enable versioning for data protection
+resource "aws_s3_bucket_versioning" "data_buckets" {
+  for_each = toset(["ctl_stage_raw", "ctl_stage_bronze", "ctl_stage_silver"])
+
+  bucket = aws_s3_bucket[each.key].id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+# Server-side encryption with KMS
+resource "aws_s3_bucket_server_side_encryption_configuration" "data_buckets" {
+  for_each = toset(["ctl_stage_raw", "ctl_stage_bronze", "ctl_stage_silver"])
+
+  bucket = aws_s3_bucket[each.key].id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.data_encryption.arn
+    }
+  }
+}
+```
+
+#### Step 3: Create Storage Credential in Unity Catalog (ctl-databricks)
+
+This is created in the ctl-databricks account's terraform, pointing to the us-staging IAM role.
+
+```hcl
+# In terraform/accounts/ctl-databricks/shared-infrastructure/unity_catalog_ctl_stage.tf
+
+# Storage credential for accessing us-staging S3 buckets
+resource "databricks_storage_credential" "ctl_stage_access" {
+  name    = "ctl-stage-data-access"
+  comment = "Cross-account access to ctl-stage data buckets in us-staging"
 
   aws_iam_role {
-    role_arn = aws_iam_role.unity_catalog_metastore.arn
+    role_arn = "arn:aws:iam::092841053073:role/ctl-stage-unity-catalog-access"
   }
 
-  is_default = true
+  owner = "data-engineering"
 }
 
-# Assign metastore to workspace
-resource "databricks_metastore_assignment" "this" {
-  provider             = databricks.mws
-  workspace_id         = databricks_mws_workspaces.ctl_stage.workspace_id
-  metastore_id         = databricks_metastore.ctl_stage.id
-  default_catalog_name = "main"
+# Grant usage to the ctl-stage workspace
+resource "databricks_grants" "storage_credential_ctl_stage" {
+  storage_credential = databricks_storage_credential.ctl_stage_access.id
+
+  grant {
+    principal  = "data-engineering"
+    privileges = ["ALL_PRIVILEGES"]
+  }
+}
+```
+
+#### Step 4: Create External Locations for Data Buckets
+
+```hcl
+# In terraform/accounts/ctl-databricks/shared-infrastructure/unity_catalog_ctl_stage.tf
+
+# External location for raw data
+resource "databricks_external_location" "ctl_stage_raw" {
+  name            = "ctl-stage-raw"
+  url             = "s3://ctl-stage-raw-092841053073/"
+  credential_name = databricks_storage_credential.ctl_stage_access.name
+  comment         = "Raw data layer for ctl-stage workspace"
+  owner           = "data-engineering"
 }
 
-# Create catalogs using existing module
-module "catalog_raw" {
+# External location for bronze data
+resource "databricks_external_location" "ctl_stage_bronze" {
+  name            = "ctl-stage-bronze"
+  url             = "s3://ctl-stage-bronze-092841053073/"
+  credential_name = databricks_storage_credential.ctl_stage_access.name
+  comment         = "Bronze data layer for ctl-stage workspace"
+  owner           = "data-engineering"
+}
+
+# External location for silver data
+resource "databricks_external_location" "ctl_stage_silver" {
+  name            = "ctl-stage-silver"
+  url             = "s3://ctl-stage-silver-092841053073/"
+  credential_name = databricks_storage_credential.ctl_stage_access.name
+  comment         = "Silver data layer for ctl-stage workspace"
+  owner           = "data-engineering"
+}
+
+# Grant permissions on external locations
+resource "databricks_grants" "external_locations_ctl_stage" {
+  for_each = toset(["ctl_stage_raw", "ctl_stage_bronze", "ctl_stage_silver"])
+
+  external_location = databricks_external_location[each.key].id
+
+  grant {
+    principal  = "data-engineering"
+    privileges = ["ALL_PRIVILEGES"]
+  }
+}
+```
+
+#### Step 5: Create Catalogs with Managed Locations
+
+```hcl
+# In terraform/accounts/ctl-databricks/shared-infrastructure/unity_catalog_ctl_stage.tf
+
+# Assign existing metastore to ctl-stage workspace
+resource "databricks_metastore_assignment" "ctl_stage" {
+  workspace_id         = data.databricks_mws_workspaces.ctl_stage.workspace_id
+  metastore_id         = data.databricks_metastore.us_east_1.id
+  default_catalog_name = "ctl_stage_raw"
+}
+
+# Create catalogs using existing hermes module
+module "catalog_ctl_stage_raw" {
   source = "../../../modules/databricks/catalog"
 
-  providers = {
-    databricks = databricks.workspace
-  }
-
-  catalog_name = "ctl_stage_raw"
-  comment      = "Raw data catalog for ctl-stage"
-  owner        = "data-engineering"
+  catalog_name     = "ctl_stage_raw"
+  comment          = "Raw data catalog for ctl-stage - data stored in us-staging account"
+  owner            = "data-engineering"
+  storage_root     = databricks_external_location.ctl_stage_raw.url
+  isolation_mode   = "ISOLATED"
 
   permissions = {
     "data-engineering" = "ALL_PRIVILEGES"
     "data-science"     = "USE_CATALOG"
   }
 
-  depends_on = [databricks_metastore_assignment.this]
+  depends_on = [databricks_metastore_assignment.ctl_stage]
 }
 
-module "catalog_bronze" {
+module "catalog_ctl_stage_bronze" {
   source = "../../../modules/databricks/catalog"
-  # ... similar configuration
+
+  catalog_name     = "ctl_stage_bronze"
+  comment          = "Bronze data catalog for ctl-stage"
+  owner            = "data-engineering"
+  storage_root     = databricks_external_location.ctl_stage_bronze.url
+  isolation_mode   = "ISOLATED"
+
+  permissions = {
+    "data-engineering" = "ALL_PRIVILEGES"
+    "data-science"     = "USE_CATALOG"
+  }
+
+  depends_on = [databricks_metastore_assignment.ctl_stage]
 }
 
-module "catalog_silver" {
+module "catalog_ctl_stage_silver" {
   source = "../../../modules/databricks/catalog"
-  # ... similar configuration
+
+  catalog_name     = "ctl_stage_silver"
+  comment          = "Silver data catalog for ctl-stage"
+  owner            = "data-engineering"
+  storage_root     = databricks_external_location.ctl_stage_silver.url
+  isolation_mode   = "ISOLATED"
+
+  permissions = {
+    "data-engineering" = "ALL_PRIVILEGES"
+    "data-science"     = "READ_ONLY"
+  }
+
+  depends_on = [databricks_metastore_assignment.ctl_stage]
 }
 ```
+
+#### Key Points About This Architecture
+
+1. **Metastore stays in ctl-databricks**: The us-east-1 metastore remains the central governance point
+2. **Data lives in us-staging**: All table data is stored in S3 buckets within the us-staging account
+3. **Cross-account IAM**: Unity Catalog assumes an IAM role in us-staging to access data
+4. **External Locations**: Map S3 paths in us-staging to Unity Catalog
+5. **Catalog Isolation**: Each catalog uses `ISOLATED` mode for workspace-level access control
 
 ---
 
