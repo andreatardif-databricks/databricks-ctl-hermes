@@ -112,6 +112,7 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
           "kms:CreateAlias",
           "kms:DeleteAlias",
           "kms:DescribeKey",
+          "kms:Decrypt",
           "kms:GetKeyPolicy",
           "kms:PutKeyPolicy",
           "kms:ListAliases",
