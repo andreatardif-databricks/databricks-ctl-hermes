@@ -1,19 +1,25 @@
-# ML Team Serving Endpoint Access Architecture
+# Serving Endpoint API Access Architecture
 
 ## Overview
 
-This document describes the current architecture for providing ML Team with programmatic access to Databricks serving endpoints in the ctl-datascience workspace. The solution uses a Databricks Service Principal with an OBO (On-Behalf-Of) token for authentication.
+This document describes the architecture for providing programmatic access to Databricks serving endpoints in the ctl-datascience workspace. The solution uses Databricks Service Principals with OBO (On-Behalf-Of) tokens for authentication, implemented in a scalable pattern that makes it easy to add new service principals.
 
-## Required Endpoints
+## Current Configuration
 
-The ML Team requires access to the following serving endpoints:
+### Service Principal: `guided_simulations`
 
-1. `conversation_monitoring` - https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/conversation_monitoring/invocations
-2. `summary` - https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/summary/invocations
-3. `texter_simulator` - https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator/invocations
-4. `message_monitoring` - https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/message_monitoring/invocations
-5. `texter_simulator_training` - https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator_training/invocations
-6. `texter_simulator_staging` - https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator_staging/invocations
+The `guided_simulations` service principal has access to the following serving endpoints:
+
+| Endpoint | URL |
+|----------|-----|
+| `conversation_monitoring` | https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/conversation_monitoring/invocations |
+| `summary` | https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/summary/invocations |
+| `texter_simulator` | https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator/invocations |
+| `message_monitoring` | https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/message_monitoring/invocations |
+| `texter_simulator_training` | https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator_training/invocations |
+| `texter_simulator_staging` | https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator_staging/invocations |
+
+**Token Location:** `/databricks/ctl-datascience/guided_simulations/token` in AWS Secrets Manager
 
 ## Authentication Method: Service Principal OBO Token
 
@@ -24,8 +30,22 @@ An **OBO (On-Behalf-Of) Token** is a Databricks Personal Access Token (PAT) that
 **Token Format:**
 ```
 dapi[32-35 hexadecimal characters]
-Example: dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX (placeholder - not a real token)
+Example: dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 ```
+
+### How to Retrieve the Token
+
+**AWS CLI:**
+```bash
+aws --profile <your-profile> secretsmanager get-secret-value \
+  --secret-id "/databricks/ctl-datascience/guided_simulations/token" \
+  --query 'SecretString' --output text
+```
+
+**AWS Console:**
+1. Go to AWS Secrets Manager in the shared-infra account (135624721198)
+2. Search for `/databricks/ctl-datascience/guided_simulations/token`
+3. Click "Retrieve secret value"
 
 ### How OBO Tokens Provide Endpoint Access
 
@@ -35,12 +55,11 @@ Example: dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX (placeholder - not a real token)
 │                   (ctl-datascience)                                  │
 │                                                                      │
 │  ┌────────────────────────────────────────────────────────────┐    │
-│  │ Service Principal: ctl-datascience-us-east-1-ml-team-      │    │
-│  │                    api-access                               │    │
+│  │ Service Principal: guided_simulations                       │    │
 │  │                                                             │    │
 │  │ Properties:                                                 │    │
 │  │ • application_id: <uuid>                                   │    │
-│  │ • Member of: ctl-datascience-us-east-1-can-use-pat group   │    │
+│  │ • Member of: databricks-ctl-datascience-us-east-1-can-use-pat │ │
 │  │ • OBO Token Generated: dapi[...]                           │    │
 │  └────────────────────────────────────────────────────────────┘    │
 │                           │                                         │
@@ -115,14 +134,18 @@ The OBO token provides scoped access through multiple layers:
 │                         HERMES REPOSITORY                            │
 │                    (Infrastructure as Code)                          │
 │                                                                      │
-│  terraform/accounts/ctl-databricks/ctl-datascience-ml-api/         │
-│  ├── main.tf              (Service Principal + Permissions)         │
+│  terraform/accounts/ctl-databricks/ctl-datascience/                │
+│  ├── main.tf              (Service Principals + Permissions)        │
+│  ├── data.tf              (Databricks data sources)                 │
 │  ├── providers.tf         (Databricks & AWS providers)              │
-│  ├── variables.tf         (Configuration parameters)                │
+│  ├── variables.tf         (serving_endpoint_access map)             │
 │  ├── outputs.tf           (Service principal details)               │
-│  └── terraform.tfvars     (Environment-specific values)             │
+│  └── terraform.tfvars     (Configuration values)                    │
 │                                                                      │
-│  Uses Module: terraform/modules/databricks/service-principal        │
+│  Modules Used:                                                       │
+│  • terraform/modules/databricks/service-principal                   │
+│  • terraform/modules/databricks/serving-endpoint                    │
+│  • terraform/modules/aws-secret-manager                             │
 └─────────────────────────────────────────────────────────────────────┘
                               │
                               │ terraform apply
@@ -134,8 +157,8 @@ The OBO token provides scoped access through multiple layers:
 │                   dbc-6dca8e8f-4084.cloud.databricks.com            │
 │                                                                      │
 │  Resources Created:                                                  │
-│  • Service Principal: ctl-datascience-us-east-1-ml-team-api-access │
-│  • Group Membership: ctl-datascience-us-east-1-can-use-pat         │
+│  • Service Principal: guided_simulations                            │
+│  • Group Membership: databricks-ctl-datascience-us-east-1-can-use-pat │
 │  • OBO Token: dapi[32chars]                                        │
 │  • Permissions: CAN_QUERY on 6 serving endpoints                   │
 └─────────────────────────────────────────────────────────────────────┘
@@ -144,18 +167,18 @@ The OBO token provides scoped access through multiple layers:
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    AWS SECRETS MANAGER                               │
-│                    (ctl-databricks account: 135624721198)           │
+│                    (shared-infra account: 135624721198)             │
 │                                                                      │
-│  Secret: /databricks/ctl-datascience/ml-team-api-access/token      │
+│  Secret: /databricks/ctl-datascience/guided_simulations/token      │
 │  Value: dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                       │
 │  Type: SecureString                                                  │
-│  Tags: { Purpose: "ml-team-api-access", Team: "ml-team" }          │
+│  Tags: { Purpose: "serving-endpoint-api-access" }                   │
 └─────────────────────────────────────────────────────────────────────┘
                               │
-                              │ ML Team retrieves
+                              │ Applications retrieve
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│                    ML TEAM APPLICATIONS                              │
+│                    CLIENT APPLICATIONS                               │
 │                                                                      │
 │  Runtime Flow:                                                       │
 │  1. Retrieve token from AWS Secrets Manager (via IAM role)         │
@@ -177,78 +200,68 @@ The OBO token provides scoped access through multiple layers:
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
+## Adding a New Service Principal
+
+The infrastructure uses a scalable `for_each` pattern. To add a new service principal, simply add an entry to the `serving_endpoint_access` map in `terraform.tfvars`:
+
+```hcl
+# terraform/accounts/ctl-databricks/ctl-datascience/terraform.tfvars
+
+serving_endpoint_access = {
+  # Existing service principal
+  guided_simulations = {
+    endpoints = [
+      "conversation_monitoring",
+      "summary",
+      "texter_simulator",
+      "message_monitoring",
+      "texter_simulator_training",
+      "texter_simulator_staging"
+    ]
+    token_comment = "Guided Simulations API access for serving endpoints"
+  }
+  
+  # Add new service principal here
+  new_service = {
+    endpoints        = ["endpoint1", "endpoint2"]
+    token_comment    = "New service API access"
+    permission_level = "CAN_QUERY"  # optional, defaults to CAN_QUERY
+  }
+}
+```
+
+This will automatically create:
+- A new service principal named `new_service`
+- An OBO token stored at `/databricks/ctl-datascience/new_service/token`
+- `CAN_QUERY` permissions on the specified endpoints
+
 ### Infrastructure Module Details
 
-#### Existing Module: `terraform/modules/databricks/service-principal`
+#### Module: `terraform/modules/databricks/service-principal`
 
-This module handles all service principal creation and OBO token generation:
+Creates service principals with OBO tokens:
 
 **Key Resources Created:**
 - `databricks_service_principal` - The service principal identity
 - `databricks_group_member` - Adds SP to can-use-pat group
 - `databricks_obo_token` - Generates the OBO token
 - `aws_secretsmanager_secret_version` - Stores token in AWS Secrets Manager
-- `databricks_access_control_rule_set` - Defines who can manage the SP itself
+- `databricks_access_control_rule_set` - Defines who can manage the SP
 
-**Key Configuration Parameters:**
-```hcl
-module "ml_team_api_access_sp" {
-  source = "../../../modules/databricks/service-principal"
-  
-  # Naming
-  service_display_name = "ml-team-api-access"
-  workspace_name       = "ctl-datascience"
-  region               = "us-east-1"
-  
-  # OBO Token Generation
-  create_obo_token            = true
-  add_to_pat_group            = true
-  obo_token_comment           = "ML Team API access for serving endpoints"
-  obo_token_lifetime_seconds  = 31536000  # 1 year
-  
-  # AWS Secrets Manager Storage
-  secret_manager_arn_for_sp_token = aws_secretsmanager_secret.ml_api_token.arn
-  
-  # Access Control (who can manage this service principal)
-  databricks_access_control_rule_set = [
-    {
-      permission = "roles/servicePrincipal.user"
-      principals = [
-        data.databricks_group.data_eng.acl_principal_id
-      ]
-    }
-  ]
-}
-```
+#### Module: `terraform/modules/databricks/serving-endpoint`
 
-#### New Resource: Serving Endpoint Permissions
+Grants permissions on serving endpoints:
 
-The permissions to invoke serving endpoints will be added inline in `main.tf`:
+**Key Resources Created:**
+- `databricks_permissions` - Grants permission level on each endpoint
 
-```hcl
-# Data source to look up existing serving endpoints
-data "databricks_serving_endpoint" "conversation_monitoring" {
-  name = "conversation_monitoring"
-}
+#### Module: `terraform/modules/aws-secret-manager`
 
-data "databricks_serving_endpoint" "summary" {
-  name = "summary"
-}
+Creates secrets in AWS Secrets Manager:
 
-# ... (repeat for all 6 endpoints)
-
-# Grant CAN_QUERY permission to service principal on each endpoint
-resource "databricks_permissions" "conversation_monitoring" {
-  serving_endpoint_id = data.databricks_serving_endpoint.conversation_monitoring.serving_endpoint_id
-  
-  access_control {
-    service_principal_name = module.ml_team_api_access_sp.application_id
-    permission_level       = "CAN_QUERY"
-  }
-}
-
-# ... (repeat for all 6 endpoints)
-```
+**Key Resources Created:**
+- `aws_secretsmanager_secret` - The secret container
+- `aws_secretsmanager_secret_version` - The secret value (placeholder, updated by service-principal module)
 
 ### Token Lifecycle Management
 
@@ -259,77 +272,30 @@ resource "databricks_permissions" "conversation_monitoring" {
 - **Revocation**: Can be manually revoked in Databricks UI or via API
 
 **Token Rotation Process:**
-1. Identify need for rotation (expiration, security incident, or planned maintenance)
-2. Run `terraform apply` in `ctl-datascience-ml-api/` directory
-3. Terraform will regenerate the OBO token (new value)
-4. New token automatically stored in AWS Secrets Manager (overwrites old value)
-5. ML Team applications retrieve new token on next secrets fetch
-6. Old token is automatically invalidated
+1. Run `terraform apply` in `terraform/accounts/ctl-databricks/ctl-datascience/`
+2. Terraform will regenerate the OBO token (new value)
+3. New token automatically stored in AWS Secrets Manager (overwrites old value)
+4. Applications retrieve new token on next secrets fetch
+5. Old token is automatically invalidated
 
-**Important:** Token rotation should be coordinated with ML Team to ensure minimal service disruption.
+**Important:** Token rotation should be coordinated with consuming applications to ensure minimal service disruption.
 
 ## Operational Considerations
 
-### Impact of Wakanda Deployments
+### Ownership & Management
 
-**Question:** Will deploying resources in Wakanda affect the OBO token?
+This infrastructure is **owned by Hermes**, not Wakanda. The service principals and tokens are managed through the Hermes repository to maintain separation of concerns:
 
-**Answer:** Generally **NO**, with important caveats:
+- **Hermes**: Infrastructure for API access, service principals, tokens
+- **Wakanda**: Databricks workspace resources (jobs, clusters, pipelines, endpoints)
 
-#### Safe Operations (No Token Impact):
-- ✅ Deploy unrelated Databricks resources (jobs, clusters, DLT pipelines)
+### Safe Operations (No Token Impact)
+- ✅ Deploy unrelated Databricks resources in Wakanda
 - ✅ Deploy other service principals with different names
-- ✅ Modify serving endpoint configurations (models, scaling, routes)
-- ✅ Update endpoint permissions (as long as service principal retains CAN_QUERY)
+- ✅ Modify serving endpoint configurations
 - ✅ Deploy to other workspaces
 
-#### Operations That WOULD Affect Token:
-- ❌ **Destroying/recreating this specific service principal** in Wakanda
-  - If Wakanda manages a service principal with the same name
-  - If Terraform state shows resource needs replacement
-  
-- ⚠️ **Concurrent management** of the same service principal
-  - Hermes and Wakanda should NOT both manage this SP
-  - Use clear naming conventions to avoid conflicts
-  
-- ⚠️ **Removing PAT group membership**
-  - If SP is removed from can-use-pat group, token becomes invalid
-  
-- ❌ **Manual token revocation** in Databricks UI
-  - Anyone with admin access can manually revoke tokens
-
-#### Mitigation Strategy:
-1. **Single Source of Truth**: This service principal is **owned by Hermes**, not Wakanda
-2. **Naming Convention**: Use prefix `ml-team-api-access` which Wakanda won't conflict with
-3. **Documentation**: Clearly document in both repos which owns this resource
-4. **Terraform State**: Maintain separate state files between Hermes and Wakanda
-
-### Monitoring & Alerting
-
-**Recommended Monitoring:**
-1. **Token Expiration**
-   - Set up alerts 30 days before token expiration
-   - Monitor via AWS Secrets Manager or Databricks API
-
-2. **API Usage**
-   - Track endpoint invocation counts
-   - Monitor for authentication failures (401/403 errors)
-   - Set up alerts for unusual usage patterns
-
-3. **Service Principal Health**
-   - Verify SP remains active in Databricks
-   - Monitor PAT group membership
-   - Check endpoint permissions remain valid
-
-**Datadog Integration:**
-```yaml
-# Example Datadog monitor configuration
-monitors:
-  - name: "ML Team Databricks Token Expiration"
-    type: metric alert
-    query: "days_until_expiration < 30"
-    message: "ML Team Databricks OBO token expires in {{value}} days"
-    tags:
-      - team:ml-team
-      - service:databricks-api
-```
+### Operations That WOULD Affect Token
+- ❌ Destroying/recreating this specific service principal
+- ⚠️ Removing PAT group membership
+- ❌ Manual token revocation in Databricks UI
