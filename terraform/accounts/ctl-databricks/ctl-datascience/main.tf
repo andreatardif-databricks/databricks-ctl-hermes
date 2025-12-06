@@ -121,7 +121,9 @@ module "attach_backup_policy_to_databricks_role" {
 
   create_role        = false
   existing_role_name = local.instance_profile_role_name
-  policy_arns        = toset([module.research_impact_backup_access_policy.arn])
+  policy_arns = {
+    research-impact-backup = module.research_impact_backup_access_policy.arn
+  }
 }
 
 # ==============================================================================

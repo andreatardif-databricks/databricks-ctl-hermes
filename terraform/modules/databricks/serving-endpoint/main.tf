@@ -21,17 +21,22 @@
 # DATABRICKS SERVING ENDPOINT MODULE
 # ==============================================================================
 
-# Look up existing serving endpoints by name
-data "databricks_serving_endpoint" "endpoints" {
-  for_each = toset(var.endpoint_names)
-  name     = each.value
+# Look up all serving endpoints in the workspace
+data "databricks_serving_endpoints" "all" {}
+
+# Create a map of endpoint names to their IDs
+locals {
+  endpoint_map = {
+    for endpoint in data.databricks_serving_endpoints.all.endpoints :
+    endpoint.name => endpoint.id
+  }
 }
 
 # Grant permissions on each endpoint
 resource "databricks_permissions" "endpoint_access" {
   for_each = toset(var.endpoint_names)
 
-  serving_endpoint_id = data.databricks_serving_endpoint.endpoints[each.key].serving_endpoint_id
+  serving_endpoint_id = local.endpoint_map[each.key]
 
   dynamic "access_control" {
     for_each = var.service_principal_id != null ? [1] : []

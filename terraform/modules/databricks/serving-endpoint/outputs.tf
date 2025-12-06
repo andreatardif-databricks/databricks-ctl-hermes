@@ -4,7 +4,7 @@
 
 output "endpoint_ids" {
   description = "Map of endpoint names to their serving endpoint IDs"
-  value       = { for k, v in data.databricks_serving_endpoint.endpoints : k => v.serving_endpoint_id }
+  value       = { for name in var.endpoint_names : name => local.endpoint_map[name] }
 }
 
 output "permission_ids" {
