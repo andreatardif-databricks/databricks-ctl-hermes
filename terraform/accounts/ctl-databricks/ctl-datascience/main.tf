@@ -122,7 +122,7 @@ module "attach_backup_policy_to_databricks_role" {
   create_role        = false
   existing_role_name = local.instance_profile_role_name
   policy_arns = {
-    research-impact-backup = module.research_impact_backup_access_policy.arn
+    backup_s3_access = module.research_impact_backup_access_policy.arn
   }
 }
 
@@ -171,6 +171,7 @@ module "serving_endpoint_service_principals" {
   obo_token_lifetime_seconds = each.value.token_lifetime_seconds
 
   # Store token in AWS Secrets Manager
+  store_token_in_secrets_manager  = true
   secret_manager_arn_for_sp_token = module.serving_endpoint_token_secrets[each.key].secret_arn
 
   # Access Control - allow data-eng group to manage this service principal
