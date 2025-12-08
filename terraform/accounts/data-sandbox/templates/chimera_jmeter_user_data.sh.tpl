@@ -90,7 +90,7 @@ pip3 install psycopg2-binary boto3
 # ==============================================================================
 # JMETER INSTALLATION (conditional)
 # ==============================================================================
-%{ if install_jmeter }
+%{ if install_jmeter ~}
 JMETER_VERSION="5.6.3"
 echo "Installing Apache JMeter $${JMETER_VERSION}..."
 
@@ -126,12 +126,12 @@ mkdir -p /home/ec2-user/jmeter-tests
 chown ec2-user:ec2-user /home/ec2-user/jmeter-tests
 
 echo "JMeter installation complete"
-%{ endif }
+%{ endif ~}
 
 # ==============================================================================
 # PASSWORD AUTH SCRIPTS (conditional)
 # ==============================================================================
-%{ if enable_password_auth }
+%{ if enable_password_auth ~}
 echo "Creating password auth helper scripts..."
 
 # Script to get credentials from Secrets Manager
@@ -231,7 +231,7 @@ chmod +x /home/ec2-user/test-password-connection.sh
 chown ec2-user:ec2-user /home/ec2-user/test-password-connection.sh
 
 echo "Password auth scripts created"
-%{ endif }
+%{ endif ~}
 
 # ==============================================================================
 # CHIMERA IAM AUTH TESTING SCRIPT
@@ -458,7 +458,7 @@ For load testing, use the password-based authentication:
 eval $(./get-password-credentials.sh --export)
 psql -c "SELECT version();"
 ```
-%{ endif }
+%{ endif ~}
 
 ## Manual Testing Commands
 
@@ -512,10 +512,10 @@ PGPASSWORD="<auth-token>" psql \
 - **DB Endpoint**: ${chimera_db_endpoint}
 - **DB Name**: ${chimera_db_name}
 - **DB User (IAM)**: ${chimera_db_user}
-%{ if enable_password_auth }
+%{ if enable_password_auth ~}
 - **DB User (Password)**: ${password_auth_db_user}
 - **Secret Name**: ${password_auth_secret_name}
-%{ endif }
+%{ endif ~}
 - **Cross-Account Role**: ${cross_account_role_arn}
 - **Region**: ${aws_region}
 
@@ -575,15 +575,15 @@ echo "  - PostgreSQL 15 client"
 echo "  - AWS CLI"
 echo "  - Network debugging tools"
 echo "  - Python 3 with boto3 and psycopg2"
-%{ if install_jmeter }
+%{ if install_jmeter ~}
 echo "  - JMeter 5.6.3 with PostgreSQL JDBC driver"
-%{ endif }
+%{ endif ~}
 echo ""
 echo "Created:"
 echo "  - /home/ec2-user/test-chimera-connection.sh"
-%{ if enable_password_auth }
+%{ if enable_password_auth ~}
 echo "  - /home/ec2-user/get-password-credentials.sh"
 echo "  - /home/ec2-user/test-password-connection.sh"
-%{ endif }
+%{ endif ~}
 echo "  - /home/ec2-user/CHIMERA_TESTING_GUIDE.md"
 echo "==================================================================="
