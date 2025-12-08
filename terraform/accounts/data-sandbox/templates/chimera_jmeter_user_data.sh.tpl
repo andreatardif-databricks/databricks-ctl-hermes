@@ -1,9 +1,17 @@
 #!/bin/bash
 # ==============================================================================
-# USER DATA SCRIPT FOR CHIMERA TEST EC2
+# USER DATA SCRIPT FOR CHIMERA JMETER EC2
 # ==============================================================================
 # This script runs on first boot and installs all necessary tools for
-# testing Chimera database connectivity
+# testing Chimera database connectivity and JMeter load testing
+#
+# Template Variables:
+#   - project_name, environment, aws_region
+#   - chimera_account_id, chimera_environment
+#   - chimera_db_endpoint, chimera_db_name, chimera_db_user
+#   - chimera_external_id, cross_account_role_arn
+#   - enable_password_auth, password_auth_secret_name, password_auth_db_user
+#   - install_jmeter
 
 set -e
 
@@ -12,14 +20,15 @@ exec > >(tee /var/log/user-data.log)
 exec 2>&1
 
 echo "==================================================================="
-echo "Starting Chimera Test EC2 Setup"
+echo "Starting Chimera JMeter EC2 Setup"
 echo "==================================================================="
+echo "Project: ${project_name}"
+echo "Environment: ${environment}"
+echo "Timestamp: $(date)"
 
 # ==============================================================================
 # CRITICAL: Enable and Start SSM Agent (Required for Amazon Linux 2023)
 # ==============================================================================
-# AL2023 ships with SSM Agent installed but DISABLED by default
-# This is the #1 reason SSM Session Manager fails to work
 echo "Enabling and starting SSM Agent..."
 systemctl enable amazon-ssm-agent.service
 systemctl start amazon-ssm-agent.service
@@ -42,7 +51,6 @@ echo "Verifying SSM Agent status..."
 systemctl status amazon-ssm-agent --no-pager || true
 
 # Wait 10 seconds to ensure SSM agent starts before package installations
-# This prevents conflicts between SSM auto-updates and dnf operations
 echo "Waiting for SSM agent to initialize..."
 sleep 10
 
@@ -225,8 +233,10 @@ chown ec2-user:ec2-user /home/ec2-user/test-password-connection.sh
 echo "Password auth scripts created"
 %{ endif }
 
-# Create helper script for Chimera connection testing
-echo "Creating Chimera connection test script..."
+# ==============================================================================
+# CHIMERA IAM AUTH TESTING SCRIPT
+# ==============================================================================
+echo "Creating Chimera IAM auth connection test script..."
 cat > /home/ec2-user/test-chimera-connection.sh << 'SCRIPT_EOF'
 #!/bin/bash
 # ==============================================================================
@@ -418,7 +428,9 @@ SCRIPT_EOF
 chmod +x /home/ec2-user/test-chimera-connection.sh
 chown ec2-user:ec2-user /home/ec2-user/test-chimera-connection.sh
 
-# Create a quick reference guide
+# ==============================================================================
+# CHIMERA TESTING GUIDE
+# ==============================================================================
 cat > /home/ec2-user/CHIMERA_TESTING_GUIDE.md << 'GUIDE_EOF'
 # Chimera Database Testing Guide
 
@@ -430,6 +442,23 @@ Run the automated test script:
 ```
 
 This will test all layers of connectivity and report exactly where any issues are.
+
+%{ if enable_password_auth }
+## Password Authentication (Recommended for JMeter)
+
+For load testing, use the password-based authentication:
+```bash
+# View credentials (no password shown)
+./get-password-credentials.sh
+
+# Test connection
+./test-password-connection.sh
+
+# Export env vars for psql
+eval $(./get-password-credentials.sh --export)
+psql -c "SELECT version();"
+```
+%{ endif }
 
 ## Manual Testing Commands
 
@@ -482,7 +511,11 @@ PGPASSWORD="<auth-token>" psql \
 
 - **DB Endpoint**: ${chimera_db_endpoint}
 - **DB Name**: ${chimera_db_name}
-- **DB User**: ${chimera_db_user}
+- **DB User (IAM)**: ${chimera_db_user}
+%{ if enable_password_auth }
+- **DB User (Password)**: ${password_auth_db_user}
+- **Secret Name**: ${password_auth_secret_name}
+%{ endif }
 - **Cross-Account Role**: ${cross_account_role_arn}
 - **Region**: ${aws_region}
 
@@ -490,24 +523,27 @@ PGPASSWORD="<auth-token>" psql \
 
 If tests fail, check:
 1. Transit Gateway attachment exists
-2. Routes to 10.23.0.0/16 point to TGW
-3. Security groups allow outbound to 10.23.0.0/16:5432
-4. Chimera security group allows inbound from 10.0.0.0/16
+2. Routes to Chimera VPC point to TGW
+3. Security groups allow outbound to Chimera DB port 5432
+4. Chimera security group allows inbound from data-sandbox VPC
 5. IAM role trust relationship configured
 6. RDS IAM authentication enabled
 GUIDE_EOF
 
 chown ec2-user:ec2-user /home/ec2-user/CHIMERA_TESTING_GUIDE.md
 
-# Create message of the day
+# ==============================================================================
+# MOTD (Message of the Day)
+# ==============================================================================
 cat > /etc/motd << 'MOTD_EOF'
 
     ╔═══════════════════════════════════════════════════════════════╗
     ║                                                               ║
-    ║         Chimera Database Testing EC2 Instance                 ║
+    ║       Chimera JMeter Load Testing EC2 Instance                ║
     ║                                                               ║
-    ║  This instance is configured to test connectivity to the      ║
-    ║  Chimera database via Transit Gateway and IAM authentication  ║
+    ║  This instance is configured for:                             ║
+    ║  - Chimera database connectivity testing                      ║
+    ║  - JMeter load testing with PostgreSQL                        ║
     ║                                                               ║
     ╚═══════════════════════════════════════════════════════════════╝
 
@@ -516,11 +552,15 @@ cat > /etc/motd << 'MOTD_EOF'
     Run the automated test script:
       $ ./test-chimera-connection.sh
 
+    For password auth (JMeter):
+      $ ./test-password-connection.sh
+
     Read the testing guide:
       $ cat CHIMERA_TESTING_GUIDE.md
 
     Tools installed:
       - PostgreSQL 15 client (psql)
+      - JMeter 5.6.3 with PostgreSQL JDBC
       - AWS CLI
       - Network tools (telnet, nc, traceroute)
       - Python 3 with boto3 and psycopg2
@@ -528,15 +568,22 @@ cat > /etc/motd << 'MOTD_EOF'
 MOTD_EOF
 
 echo "==================================================================="
-echo "Chimera Test EC2 Setup Complete!"
+echo "Chimera JMeter EC2 Setup Complete!"
 echo "==================================================================="
 echo "Installed:"
 echo "  - PostgreSQL 15 client"
 echo "  - AWS CLI"
 echo "  - Network debugging tools"
 echo "  - Python 3 with boto3 and psycopg2"
+%{ if install_jmeter }
+echo "  - JMeter 5.6.3 with PostgreSQL JDBC driver"
+%{ endif }
 echo ""
 echo "Created:"
 echo "  - /home/ec2-user/test-chimera-connection.sh"
+%{ if enable_password_auth }
+echo "  - /home/ec2-user/get-password-credentials.sh"
+echo "  - /home/ec2-user/test-password-connection.sh"
+%{ endif }
 echo "  - /home/ec2-user/CHIMERA_TESTING_GUIDE.md"
 echo "==================================================================="
