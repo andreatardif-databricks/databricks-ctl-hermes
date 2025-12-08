@@ -173,72 +173,77 @@ output "vpc_peering_info" {
 }
 
 # ==============================================================================
-# CHIMERA ACCESS TESTING EC2 OUTPUTS
+# CHIMERA JMETER EC2 OUTPUTS
 # ==============================================================================
 
-output "chimera_access_test_instance_id" {
-  description = "Instance ID of the Chimera access testing EC2"
-  value       = aws_instance.chimera_access_test.id
+output "chimera_jmeter_instance_id" {
+  description = "Instance ID of the Chimera JMeter EC2"
+  value       = module.chimera_jmeter_ec2.instance_id
 }
 
-output "chimera_access_test_private_ip" {
-  description = "Private IP address of the Chimera access testing EC2"
-  value       = aws_instance.chimera_access_test.private_ip
+output "chimera_jmeter_private_ip" {
+  description = "Private IP address of the Chimera JMeter EC2"
+  value       = module.chimera_jmeter_ec2.instance_private_ip
 }
 
-output "chimera_access_test_connection_info" {
-  description = "Connection instructions for Chimera access testing EC2"
+output "chimera_jmeter_connection_info" {
+  description = "Connection instructions for Chimera JMeter EC2"
   value       = <<-EOT
 
   ================================================
-  Chimera Access Testing EC2 Instance
+  Chimera JMeter Load Testing EC2 Instance
   ================================================
 
-  Instance ID: ${aws_instance.chimera_access_test.id}
-  Private IP: ${aws_instance.chimera_access_test.private_ip}
-  AMI: Amazon Linux 2 (SSM-compatible)
+  Instance ID: ${module.chimera_jmeter_ec2.instance_id}
+  Private IP: ${module.chimera_jmeter_ec2.instance_private_ip}
+  Instance Type: ${var.jmeter_instance_type}
+  AMI: Amazon Linux 2023
 
   HOW TO CONNECT:
   ---------------
   Use AWS Systems Manager Session Manager (no SSH key needed):
 
-    aws ssm start-session --target ${aws_instance.chimera_access_test.id}
+    aws ssm start-session --target ${module.chimera_jmeter_ec2.instance_id}
 
   Or use the AWS Console:
   1. Go to EC2 > Instances
-  2. Select instance: ${aws_instance.chimera_access_test.id}
+  2. Select instance: ${module.chimera_jmeter_ec2.instance_id}
   3. Click "Connect" > "Session Manager" > "Connect"
 
   ONCE CONNECTED:
   ---------------
-  1. Switch to ec2-user:
+  1. Switch to ec2-user (if needed):
      sudo su - ec2-user
 
-  2. Read the README:
-     cat ~/README.txt
+  2. Read the testing guide:
+     cat ~/CHIMERA_TESTING_GUIDE.md
 
-  3. Run the connection test:
+  3. Run the IAM auth connection test:
      ./test-chimera-connection.sh
 
-  This will test:
-  - Network connectivity to Chimera DB via TGW
-  - DNS resolution
-  - IAM role assumption
-  - RDS authentication token generation
-  - Database connection
+  4. Test password auth (for JMeter):
+     ./test-password-connection.sh
+
+  CAPABILITIES:
+  -------------
+  ✓ Chimera database connectivity testing (IAM auth)
+  ✓ Chimera database connectivity (password auth via Secrets Manager)
+  ✓ JMeter 5.6.3 with PostgreSQL JDBC driver
+  ✓ Network debugging tools (psql, telnet, nc, traceroute)
+  ✓ Python 3 with boto3 and psycopg2
 
   DATABASE DETAILS:
   -----------------
   Endpoint: ${var.chimera_db_endpoint}
   Database: ${var.chimera_database_name}
-  User: ${var.chimera_database_user}
+  User (IAM): ${var.chimera_database_user}
+  User (Password): ${var.jmeter_chimera_db_user}
 
-  CLEANUP:
-  --------
-  To remove this testing infrastructure when done:
-  1. Delete/comment out chimera_access_testing.tf
-  2. Remove these outputs from outputs.tf
-  3. Run: terraform plan && terraform apply
+  JMETER LOCATIONS:
+  -----------------
+  Installation: /opt/jmeter
+  Binary: /usr/local/bin/jmeter
+  Test scripts: ~/jmeter-tests/
 
   EOT
 }
