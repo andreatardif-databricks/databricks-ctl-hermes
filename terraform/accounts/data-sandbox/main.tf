@@ -211,6 +211,24 @@ module "estuary_to_default_vpc_peering" {
 
 locals {
   chimera_cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+
+  # Render the user data template in this module's context to ensure proper path resolution
+  chimera_jmeter_user_data = templatefile("${path.module}/templates/chimera_jmeter_user_data.sh.tpl", {
+    project_name              = var.project_name
+    environment               = var.environment
+    aws_region                = var.aws_region
+    chimera_account_id        = var.chimera_account_id
+    chimera_environment       = var.chimera_environment
+    chimera_db_endpoint       = var.chimera_db_endpoint
+    chimera_db_name           = var.chimera_database_name
+    chimera_db_user           = var.chimera_database_user
+    chimera_external_id       = var.chimera_external_id
+    cross_account_role_arn    = local.chimera_cross_account_role_arn
+    install_jmeter            = true
+    enable_password_auth      = true
+    password_auth_secret_name = var.jmeter_chimera_secret_name
+    password_auth_db_user     = var.jmeter_chimera_db_user
+  })
 }
 
 module "chimera_jmeter_ec2" {
@@ -229,24 +247,8 @@ module "chimera_jmeter_ec2" {
   root_volume_size = 50
   purpose          = "chimera-jmeter-load-testing"
 
-  # User data template (Chimera-specific, stored in account directory)
-  user_data_template_path = "${path.module}/templates/chimera_jmeter_user_data.sh.tpl"
-  user_data_template_vars = {
-    project_name              = var.project_name
-    environment               = var.environment
-    aws_region                = var.aws_region
-    chimera_account_id        = var.chimera_account_id
-    chimera_environment       = var.chimera_environment
-    chimera_db_endpoint       = var.chimera_db_endpoint
-    chimera_db_name           = var.chimera_database_name
-    chimera_db_user           = var.chimera_database_user
-    chimera_external_id       = var.chimera_external_id
-    cross_account_role_arn    = local.chimera_cross_account_role_arn
-    install_jmeter            = true
-    enable_password_auth      = true
-    password_auth_secret_name = var.jmeter_chimera_secret_name
-    password_auth_db_user     = var.jmeter_chimera_db_user
-  }
+  # User data - pre-rendered in local context
+  user_data_base64 = base64encode(local.chimera_jmeter_user_data)
 
   # Security group configuration
   security_group_ingress_rules = [
