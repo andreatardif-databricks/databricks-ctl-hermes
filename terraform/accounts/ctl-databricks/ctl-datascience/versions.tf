@@ -1,4 +1,4 @@
-# terraform/accounts/ctl-databricks/research-impact-backup/versions.tf
+# terraform/accounts/ctl-databricks/ctl-datascience/versions.tf
 
 terraform {
   required_version = ">= 1.0"
@@ -7,6 +7,10 @@ terraform {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 5.0"
+    }
+    databricks = {
+      source  = "databricks/databricks"
+      version = "~> 1.0"
     }
   }
 }

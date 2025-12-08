@@ -125,3 +125,72 @@ module "attach_backup_policy_to_databricks_role" {
     backup_s3_access = module.research_impact_backup_access_policy.arn
   }
 }
+
+# ==============================================================================
+# SERVING ENDPOINT API ACCESS
+# ==============================================================================
+# Creates Databricks Service Principals with OBO tokens for accessing
+# serving endpoints in the ctl-datascience workspace.
+# Uses for_each for easy scaling - just add entries to serving_endpoint_access.
+
+# ------------------------------------------------------------------------------
+# AWS Secrets Manager Secrets for OBO Tokens
+# ------------------------------------------------------------------------------
+module "serving_endpoint_token_secrets" {
+  source   = "../../../modules/aws-secret-manager"
+  for_each = var.serving_endpoint_access
+
+  secret_name           = "/databricks/${var.workspace_name}/${each.key}/token"
+  secret_description    = "OBO token for ${each.key} to access Databricks serving endpoints"
+  secret_value          = "{}" # Placeholder - actual token is written by service-principal module
+  ignore_secret_changes = true # Token is managed by service-principal module
+  purpose_tag           = "serving-endpoint-api-access"
+
+  common_tags = merge(var.common_tags, {
+    ServicePrincipal = each.key
+    Workspace        = var.workspace_name
+  })
+}
+
+# ------------------------------------------------------------------------------
+# Service Principals for API Access
+# ------------------------------------------------------------------------------
+module "serving_endpoint_service_principals" {
+  source   = "../../../modules/databricks/service-principal"
+  for_each = var.serving_endpoint_access
+
+  service_display_name = each.key
+  workspace_name       = var.workspace_name
+  region               = var.aws_region
+  allow_cluster_create = false # Only needs endpoint access
+
+  # OBO Token Configuration
+  add_to_pat_group           = true
+  create_obo_token           = true
+  obo_token_comment          = each.value.token_comment
+  obo_token_lifetime_seconds = each.value.token_lifetime_seconds
+
+  # Store token in AWS Secrets Manager
+  store_token_in_secrets_manager  = true
+  secret_manager_arn_for_sp_token = module.serving_endpoint_token_secrets[each.key].secret_arn
+
+  # Access Control - allow data-eng group to manage this service principal
+  databricks_access_control_rule_set = [
+    {
+      permission = "roles/servicePrincipal.user"
+      principals = [data.databricks_group.data_eng[0].acl_principal_id]
+    }
+  ]
+}
+
+# ------------------------------------------------------------------------------
+# Serving Endpoint Permissions
+# ------------------------------------------------------------------------------
+module "serving_endpoint_permissions" {
+  source   = "../../../modules/databricks/serving-endpoint"
+  for_each = var.serving_endpoint_access
+
+  endpoint_names       = each.value.endpoints
+  service_principal_id = module.serving_endpoint_service_principals[each.key].application_id
+  permission_level     = each.value.permission_level
+}

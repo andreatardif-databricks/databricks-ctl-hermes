@@ -67,7 +67,7 @@ resource "databricks_obo_token" "this" {
 
 # Store OBO token in AWS Secrets Manager (optional)
 resource "aws_secretsmanager_secret_version" "obo_token" {
-  count = var.secret_manager_arn_for_sp_token != "" && var.create_obo_token ? 1 : 0
+  count = var.store_token_in_secrets_manager && var.create_obo_token ? 1 : 0
 
   secret_id     = var.secret_manager_arn_for_sp_token
   secret_string = databricks_obo_token.this[0].token_value
