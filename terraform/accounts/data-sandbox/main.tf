@@ -247,8 +247,8 @@ module "chimera_jmeter_ec2" {
   root_volume_size = 50
   purpose          = "chimera-jmeter-load-testing"
 
-  # User data - pre-rendered in local context
-  user_data_base64 = base64encode(local.chimera_jmeter_user_data)
+  # User data - pre-rendered in local context (plain text, AWS will base64-encode automatically)
+  user_data_base64 = local.chimera_jmeter_user_data
 
   # Security group configuration
   security_group_ingress_rules = [
