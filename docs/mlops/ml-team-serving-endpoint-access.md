@@ -43,7 +43,7 @@ aws --profile <your-profile> secretsmanager get-secret-value \
 ```
 
 **AWS Console:**
-1. Go to AWS Secrets Manager in the shared-infra account (135624721198)
+1. Go to AWS Secrets Manager in the ctl-databricks account (135624721198)
 2. Search for `/databricks/ctl-datascience/guided_simulations/token`
 3. Click "Retrieve secret value"
 
@@ -167,7 +167,7 @@ The OBO token provides scoped access through multiple layers:
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    AWS SECRETS MANAGER                               │
-│                    (shared-infra account: 135624721198)             │
+│                    (ctl-databricks account: 135624721198)           │
 │                                                                      │
 │  Secret: /databricks/ctl-datascience/guided_simulations/token      │
 │  Value: dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                       │
