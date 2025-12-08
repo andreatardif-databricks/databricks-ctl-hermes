@@ -443,7 +443,7 @@ Run the automated test script:
 
 This will test all layers of connectivity and report exactly where any issues are.
 
-%{ if enable_password_auth }
+%{ if enable_password_auth ~}
 ## Password Authentication (Recommended for JMeter)
 
 For load testing, use the password-based authentication:
