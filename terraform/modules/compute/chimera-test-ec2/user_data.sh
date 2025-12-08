@@ -79,6 +79,152 @@ dnf install -y python3 python3-pip
 # Install psycopg2 for Python PostgreSQL access
 pip3 install psycopg2-binary boto3
 
+# ==============================================================================
+# JMETER INSTALLATION (conditional)
+# ==============================================================================
+%{ if install_jmeter }
+JMETER_VERSION="5.6.3"
+echo "Installing Apache JMeter $${JMETER_VERSION}..."
+
+# Install Java
+dnf install -y java-11-amazon-corretto
+
+# Set Java home
+export JAVA_HOME=/usr/lib/jvm/java-11-amazon-corretto
+echo "export JAVA_HOME=/usr/lib/jvm/java-11-amazon-corretto" >> /etc/profile.d/java.sh
+echo 'export PATH=$JAVA_HOME/bin:$PATH' >> /etc/profile.d/java.sh
+
+cd /opt
+wget https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-$${JMETER_VERSION}.tgz
+tar -xzf apache-jmeter-$${JMETER_VERSION}.tgz
+ln -s apache-jmeter-$${JMETER_VERSION} jmeter
+rm apache-jmeter-$${JMETER_VERSION}.tgz
+
+# Download PostgreSQL JDBC driver
+echo "Downloading PostgreSQL JDBC driver..."
+cd /opt/jmeter/lib
+wget https://jdbc.postgresql.org/download/postgresql-42.7.4.jar
+
+# Create JMeter bin symlinks
+ln -sf /opt/jmeter/bin/jmeter /usr/local/bin/jmeter
+ln -sf /opt/jmeter/bin/jmeter-server /usr/local/bin/jmeter-server
+
+# Set permissions
+chown -R ec2-user:ec2-user /opt/jmeter
+chmod +x /opt/jmeter/bin/*.sh
+
+# Create working directory
+mkdir -p /home/ec2-user/jmeter-tests
+chown ec2-user:ec2-user /home/ec2-user/jmeter-tests
+
+echo "JMeter installation complete"
+%{ endif }
+
+# ==============================================================================
+# PASSWORD AUTH SCRIPTS (conditional)
+# ==============================================================================
+%{ if enable_password_auth }
+echo "Creating password auth helper scripts..."
+
+# Script to get credentials from Secrets Manager
+cat > /home/ec2-user/get-password-credentials.sh << 'PWSCRIPT_EOF'
+#!/bin/bash
+# Get database credentials from Secrets Manager (password auth)
+set -e
+
+SECRET_NAME="${password_auth_secret_name}"
+AWS_REGION="${aws_region}"
+
+echo "Retrieving credentials from: $SECRET_NAME"
+
+SECRET_VALUE=$(aws secretsmanager get-secret-value \
+    --secret-id "$SECRET_NAME" \
+    --region "$AWS_REGION" \
+    --query 'SecretString' \
+    --output text 2>&1)
+
+if [ $? -eq 0 ]; then
+    DB_USER=$(echo "$SECRET_VALUE" | jq -r '.username')
+    DB_HOST=$(echo "$SECRET_VALUE" | jq -r '.host')
+    DB_PORT=$(echo "$SECRET_VALUE" | jq -r '.port')
+    DB_NAME=$(echo "$SECRET_VALUE" | jq -r '.dbname')
+
+    echo "Database: $DB_NAME"
+    echo "Host: $DB_HOST"
+    echo "Port: $DB_PORT"
+    echo "User: $DB_USER"
+
+    if [ "$1" == "--export" ]; then
+        PASSWORD=$(echo "$SECRET_VALUE" | jq -r '.password')
+        echo "export PGHOST='$DB_HOST'"
+        echo "export PGPORT='$DB_PORT'"
+        echo "export PGDATABASE='$DB_NAME'"
+        echo "export PGUSER='$DB_USER'"
+        echo "export PGPASSWORD='$PASSWORD'"
+    fi
+else
+    echo "Failed to retrieve credentials: $SECRET_VALUE"
+    exit 1
+fi
+PWSCRIPT_EOF
+
+chmod +x /home/ec2-user/get-password-credentials.sh
+chown ec2-user:ec2-user /home/ec2-user/get-password-credentials.sh
+
+# Script to test password auth connection
+cat > /home/ec2-user/test-password-connection.sh << 'PWTESTSCRIPT_EOF'
+#!/bin/bash
+# Test database connection using password authentication
+set -e
+
+SECRET_NAME="${password_auth_secret_name}"
+AWS_REGION="${aws_region}"
+DB_ENDPOINT="${chimera_db_endpoint}"
+
+echo "==================================================================="
+echo "Testing Password Auth Database Connection"
+echo "==================================================================="
+
+# Get credentials
+echo "Fetching credentials from Secrets Manager..."
+SECRET_VALUE=$(aws secretsmanager get-secret-value \
+    --secret-id "$SECRET_NAME" \
+    --region "$AWS_REGION" \
+    --query 'SecretString' \
+    --output text)
+
+DB_USER=$(echo "$SECRET_VALUE" | jq -r '.username')
+DB_PASSWORD=$(echo "$SECRET_VALUE" | jq -r '.password')
+DB_NAME=$(echo "$SECRET_VALUE" | jq -r '.dbname')
+
+echo "User: $DB_USER"
+echo "Database: $DB_NAME"
+
+# Test connection
+echo ""
+echo "Connecting to database..."
+export PGPASSWORD="$DB_PASSWORD"
+
+RESULT=$(psql \
+    "host=$DB_ENDPOINT port=5432 dbname=$DB_NAME user=$DB_USER sslmode=require" \
+    -c "SELECT current_database(), current_user, version();" \
+    -t 2>&1)
+
+if [ $? -eq 0 ]; then
+    echo "SUCCESS - Connected to database!"
+    echo "$RESULT"
+else
+    echo "FAILED - $RESULT"
+    exit 1
+fi
+PWTESTSCRIPT_EOF
+
+chmod +x /home/ec2-user/test-password-connection.sh
+chown ec2-user:ec2-user /home/ec2-user/test-password-connection.sh
+
+echo "Password auth scripts created"
+%{ endif }
+
 # Create helper script for Chimera connection testing
 echo "Creating Chimera connection test script..."
 cat > /home/ec2-user/test-chimera-connection.sh << 'SCRIPT_EOF'

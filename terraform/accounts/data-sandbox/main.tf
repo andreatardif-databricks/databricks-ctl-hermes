@@ -208,7 +208,7 @@ module "estuary_to_default_vpc_peering" {
 # EC2 INSTANCE - Chimera Database Testing
 # ==============================================================================
 
-# EC2 Instance for testing Chimera database connectivity
+# EC2 Instance for testing Chimera database connectivity and JMeter load testing
 module "chimera_test_ec2" {
   source = "../../modules/compute/chimera-test-ec2"
 
@@ -222,14 +222,14 @@ module "chimera_test_ec2" {
   subnet_id = module.estuary_vpc.private_subnet_ids[0] # Use first private subnet
 
   # EC2 Configuration
-  instance_type    = "t3.small"
-  key_name         = var.jmeter_key_name # Reuse JMeter SSH key
-  root_volume_size = 30
+  instance_type    = var.jmeter_instance_type # t3.xlarge for JMeter load testing
+  key_name         = var.jmeter_key_name
+  root_volume_size = 50
 
   # SSH Access - restrict this to your IP in production
   allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
 
-  # Chimera Database Configuration
+  # Chimera Database Configuration (IAM auth)
   chimera_account_id     = var.chimera_account_id
   chimera_environment    = var.chimera_environment
   chimera_db_endpoint    = var.chimera_db_endpoint
@@ -237,6 +237,18 @@ module "chimera_test_ec2" {
   chimera_db_user        = var.chimera_database_user
   chimera_external_id    = var.chimera_external_id
   cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+
+  # JMeter installation
+  install_jmeter = true
+
+  # Password auth configuration (for synthetic_data_eng_rw user)
+  enable_password_auth      = true
+  password_auth_secret_name = var.jmeter_chimera_secret_name
+  password_auth_db_user     = var.jmeter_chimera_db_user
+
+  # Secrets Manager cross-account access
+  secrets_manager_secret_arns  = var.jmeter_chimera_secret_arns
+  secrets_manager_kms_key_arns = var.jmeter_chimera_kms_key_arns
 }
 
 # ==============================================================================

@@ -104,3 +104,47 @@ variable "cross_account_role_arn" {
   description = "ARN of the cross-account IAM role to assume for database access"
   type        = string
 }
+
+# ==============================================================================
+# SECRETS MANAGER CONFIGURATION (for password-auth users)
+# ==============================================================================
+
+variable "secrets_manager_secret_arns" {
+  description = "List of Secrets Manager secret ARNs to allow access to (for password-auth users)"
+  type        = list(string)
+  default     = []
+}
+
+variable "secrets_manager_kms_key_arns" {
+  description = "List of KMS key ARNs used to encrypt the secrets (for cross-account access)"
+  type        = list(string)
+  default     = []
+}
+
+variable "enable_password_auth" {
+  description = "Enable password-based authentication (in addition to IAM auth)"
+  type        = bool
+  default     = false
+}
+
+variable "password_auth_secret_name" {
+  description = "Secrets Manager secret name for password-based database credentials"
+  type        = string
+  default     = ""
+}
+
+variable "password_auth_db_user" {
+  description = "Database username for password-based authentication"
+  type        = string
+  default     = ""
+}
+
+# ==============================================================================
+# JMETER CONFIGURATION
+# ==============================================================================
+
+variable "install_jmeter" {
+  description = "Install JMeter and PostgreSQL JDBC driver for load testing"
+  type        = bool
+  default     = false
+}

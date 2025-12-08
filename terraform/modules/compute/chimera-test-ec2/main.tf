@@ -108,6 +108,38 @@ resource "aws_iam_role_policy" "chimera_test_ec2_custom" {
   })
 }
 
+# Optional IAM policy for Secrets Manager cross-account access (password-auth users)
+resource "aws_iam_role_policy" "secrets_access" {
+  count = length(var.secrets_manager_secret_arns) > 0 ? 1 : 0
+
+  name = "${var.project_name}-${var.environment}-chimera-test-ec2-secrets"
+  role = aws_iam_role.chimera_test_ec2.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowCrossAccountSecretsAccess"
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ]
+        Resource = var.secrets_manager_secret_arns
+      },
+      {
+        Sid    = "AllowKMSDecrypt"
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt",
+          "kms:DescribeKey"
+        ]
+        Resource = var.secrets_manager_kms_key_arns
+      }
+    ]
+  })
+}
+
 # IAM Instance Profile
 resource "aws_iam_instance_profile" "chimera_test_ec2" {
   name = "${var.project_name}-${var.environment}-chimera-test-ec2"
@@ -147,6 +179,12 @@ resource "aws_instance" "chimera_test" {
     chimera_external_id    = var.chimera_external_id
     cross_account_role_arn = var.cross_account_role_arn
     aws_region             = var.aws_region
+    # Password auth configuration
+    enable_password_auth      = var.enable_password_auth
+    password_auth_secret_name = var.password_auth_secret_name
+    password_auth_db_user     = var.password_auth_db_user
+    # JMeter installation
+    install_jmeter = var.install_jmeter
   })
 
   metadata_options {
