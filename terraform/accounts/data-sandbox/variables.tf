@@ -191,3 +191,35 @@ variable "aurora_username" {
   type        = string
   default     = "app_user"
 }
+
+# ==============================================================================
+# JMETER CHIMERA EC2 INSTANCE VARIABLES
+# ==============================================================================
+
+variable "jmeter_chimera_db_user" {
+  description = "Database user for JMeter Chimera access (password-based auth)"
+  type        = string
+  default     = "synthetic_data_eng_rw"
+}
+
+variable "jmeter_chimera_secret_name" {
+  description = "Secrets Manager secret name for JMeter Chimera database credentials"
+  type        = string
+  default     = "chimera-dev/db-user/synthetic_data_eng_rw"
+}
+
+variable "jmeter_chimera_secret_arns" {
+  description = "List of Secrets Manager secret ARNs for JMeter Chimera access"
+  type        = list(string)
+  default = [
+    "arn:aws:secretsmanager:us-east-1:533267194638:secret:chimera-dev/db-user/synthetic_data_eng_rw-*"
+  ]
+}
+
+variable "jmeter_chimera_kms_key_arns" {
+  description = "List of KMS key ARNs used to encrypt the Chimera secrets (for cross-account access)"
+  type        = list(string)
+  default = [
+    "arn:aws:kms:us-east-1:533267194638:key/*"
+  ]
+}
