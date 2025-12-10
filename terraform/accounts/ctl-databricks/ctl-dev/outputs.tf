@@ -90,3 +90,22 @@ output "external_location_id" {
   description = "ID of the external location"
   value       = module.redpanda_external_location.id
 }
+
+# ==============================================================================
+# LAKEFLOW CONNECT OUTPUTS
+# ==============================================================================
+
+output "chimera_dev_connection_id" {
+  description = "Unique ID of the chimera-dev PostgreSQL connection"
+  value       = module.chimera_dev_connection.connection_id
+}
+
+output "chimera_dev_connection_name" {
+  description = "Name of the chimera-dev PostgreSQL connection"
+  value       = module.chimera_dev_connection.name
+}
+
+output "chimera_dev_connection_url" {
+  description = "URL of the chimera-dev PostgreSQL connection"
+  value       = module.chimera_dev_connection.url
+}

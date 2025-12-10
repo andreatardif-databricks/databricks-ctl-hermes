@@ -52,8 +52,14 @@ variable "obo_token_lifetime_seconds" {
   }
 }
 
+variable "store_token_in_secrets_manager" {
+  description = "Whether to store the OBO token in AWS Secrets Manager. Set to true and provide secret_manager_arn_for_sp_token."
+  type        = bool
+  default     = false
+}
+
 variable "secret_manager_arn_for_sp_token" {
-  description = "ARN of the AWS Secret Manager secret where the service principal OBO token should be saved. If empty, token will not be stored in Secrets Manager."
+  description = "ARN or ID of the AWS Secret Manager secret where the service principal OBO token should be saved."
   type        = string
   default     = ""
 }
