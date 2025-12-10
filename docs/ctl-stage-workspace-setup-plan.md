@@ -15,13 +15,29 @@ This document outlines the implementation plan for creating a new Databricks wor
 
 ---
 
-## Unity Catalog Strategy: Shared vs. Separate Metastore
+## Unity Catalog Strategy: Shared Metastore with Environment Isolation
 
-A key architectural decision is whether to use the existing Unity Catalog metastore in ctl-databricks or create a new one in us-staging. This section compares both approaches to help inform the decision.
+### Decision: Shared Metastore (Only Viable Option for us-east-1)
 
-### Option A: Shared Metastore (Recommended)
+After team discussion and review of Databricks documentation, we have determined that **a shared metastore is the only viable option** when staying in the us-east-1 region.
 
-Use the existing us-east-1 metastore in ctl-databricks, with storage credentials and external locations pointing to S3 buckets in us-staging.
+#### Why Option B (Separate Metastore) Is Not Feasible
+
+**Technical Constraint**: Unity Catalog only allows **one metastore per region per Databricks account**. Creating a separate metastore for ctl-stage would require deploying to a different AWS region (e.g., us-west-2).
+
+From [Databricks Unity Catalog Best Practices](https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/best-practices#metastores):
+
+> "Use your single-region metastore for all software development lifecycle scopes and business units, for example, dev, test, prod, sales, and marketing. Ensure that the workspaces that require frequent shared data access are located in the same region."
+
+**Implications of deploying to a different region:**
+- Increased data transfer latency and costs
+- Cannot share data between ctl-stage and other workspaces without Delta Sharing
+- Operational complexity of managing infrastructure across regions
+- Not aligned with Databricks best practices for SDLC environments
+
+### Architecture: Shared Metastore with Workspace-Catalog Binding
+
+Use the existing us-east-1 metastore in ctl-databricks, with storage credentials and external locations pointing to S3 buckets in us-staging. Environment isolation is achieved through **workspace-catalog binding** rather than separate metastores.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -46,119 +62,88 @@ Use the existing us-east-1 metastore in ctl-databricks, with storage credentials
 └──────────────┘      └──────────────┘      └──────────────┘
 ```
 
-#### Pros
+### How Environment Isolation Works
+
+From [Databricks Environment Isolation Using Workspace-Catalog Binding](https://docs.databricks.com/aws/en/data-governance/unity-catalog/#-environment-isolation-using-workspace-catalog-binding):
+
+Workspace-catalog binding provides environment isolation by controlling which workspaces can access which catalogs. This is the recommended approach for separating dev, staging, and prod environments within a single metastore.
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         Unity Catalog Metastore                          │
+│  ┌───────────────┐    ┌───────────────┐    ┌───────────────┐            │
+│  │ ctl_dev_*     │    │ ctl_stage_*   │    │ ctl_prod_*    │            │
+│  │ catalogs      │    │ catalogs      │    │ catalogs      │            │
+│  └───────┬───────┘    └───────┬───────┘    └───────┬───────┘            │
+│          │                    │                    │                     │
+│     BOUND TO             BOUND TO             BOUND TO                   │
+│          │                    │                    │                     │
+│          ▼                    ▼                    ▼                     │
+│  ┌───────────────┐    ┌───────────────┐    ┌───────────────┐            │
+│  │  ctl-dev      │    │  ctl-stage    │    │  ctl-prod     │            │
+│  │  workspace    │    │  workspace    │    │  workspace    │            │
+│  └───────────────┘    └───────────────┘    └───────────────┘            │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+**Key isolation mechanisms:**
+
+| Mechanism | Description |
+|-----------|-------------|
+| **ISOLATED Catalog Mode** | Catalogs are only visible to explicitly bound workspaces |
+| **Workspace Binding** | Each catalog is bound to specific workspaces with READ or READ_WRITE access |
+| **VPC Isolation** | ctl-stage workspace runs in us-staging account's own VPC |
+| **S3 Isolation** | Data stored in us-staging account S3 buckets |
+
+### Benefits of This Approach
 
 | Benefit | Description |
 |---------|-------------|
 | **Centralized Governance** | Single place to manage all access policies, audit logs, and permissions |
-| **Cross-workspace Data Sharing** | Easy to share tables between ctl-dev, ctl-prod, and ctl-stage using `GRANT` statements |
+| **Cross-workspace Data Sharing** | Easy to share tables between environments when needed using `GRANT` statements |
 | **Unified Lineage** | Data lineage tracked across all workspaces in one place |
 | **Simpler Administration** | One metastore to manage, backup, and monitor |
-| **Delta Sharing** | Share data externally from a single point |
-| **Consistent Naming** | All catalogs follow same conventions visible in one catalog explorer |
-| **Cost Efficiency** | No additional metastore infrastructure to maintain |
+| **Databricks Best Practice** | Aligns with recommended architecture for SDLC environments |
+| **Cost Efficiency** | No additional metastore infrastructure; no cross-region data transfer |
 
-#### Cons
+### Considerations and Mitigations
 
-| Drawback | Description |
-|----------|-------------|
-| **Blast Radius** | Metastore misconfiguration affects ALL workspaces |
-| **Cross-account Complexity** | Need IAM roles and storage credentials for each account |
-| **Permission Leakage Risk** | Accidental grants could expose staging data to prod users (mitigated by ISOLATED mode) |
-| **Noisy Neighbor** | Heavy queries in one workspace could impact metastore performance for others |
-| **Compliance Concerns** | Auditors may question why staging/prod share governance infrastructure |
-| **Deployment Dependencies** | Changes to metastore require coordination across teams |
+| Consideration | Mitigation |
+|---------------|------------|
+| **Blast Radius** | ISOLATED mode + workspace bindings prevent accidental cross-environment access |
+| **Cross-account Complexity** | Well-documented IAM patterns; reusable Terraform modules |
+| **Permission Leakage Risk** | Strict workspace binding; catalogs only visible to bound workspaces |
+| **Compliance Concerns** | ISOLATED mode provides auditable security boundary; single audit log |
 
----
-
-### Option B: Separate Metastore
-
-Create a new metastore in us-staging with complete isolation from ctl-databricks.
-
-```
-┌─────────────────────────────────────┐    ┌─────────────────────────────────────┐
-│     ctl-databricks (135624721198)   │    │       us-staging (092841053073)     │
-│  ┌─────────────────────────────┐    │    │  ┌─────────────────────────────┐    │
-│  │  Metastore (us-east-1)      │    │    │  │  Metastore (us-east-1)      │    │
-│  │  ┌───────────┐ ┌──────────┐ │    │    │  │  ┌─────────────────┐        │    │
-│  │  │ctl_dev_*  │ │ctl_prod_*│ │    │    │  │  │ctl_stage_*      │        │    │
-│  │  └───────────┘ └──────────┘ │    │    │  │  └─────────────────┘        │    │
-│  └─────────────────────────────┘    │    │  └─────────────────────────────┘    │
-│               │                      │    │               │                     │
-│               ▼                      │    │               ▼                     │
-│  ┌─────────────────────────────┐    │    │  ┌─────────────────────────────┐    │
-│  │   S3 (dev + prod data)      │    │    │  │   S3 (stage data)           │    │
-│  └─────────────────────────────┘    │    │  └─────────────────────────────┘    │
-└─────────────────────────────────────┘    └─────────────────────────────────────┘
-              (No connection between metastores)
-```
-
-#### Pros
-
-| Benefit | Description |
-|---------|-------------|
-| **Complete Isolation** | Staging environment fully separated - no risk of cross-environment access |
-| **Independent Lifecycle** | Can upgrade, test, or break staging metastore without affecting prod |
-| **Cleaner Compliance Story** | Clear boundary for auditors - "staging data never touches prod infrastructure" |
-| **Simpler IAM** | No cross-account storage credentials needed |
-| **Performance Isolation** | Staging workloads cannot impact prod metastore performance |
-| **Disaster Recovery** | Can restore staging independently |
-| **Experimentation Freedom** | Test new Unity Catalog features in staging without risk |
-
-#### Cons
-
-| Drawback | Description |
-|----------|-------------|
-| **No Data Sharing** | Cannot easily share/reference tables between staging and prod |
-| **Duplicate Administration** | Two metastores to manage, monitor, backup |
-| **Inconsistent Governance** | Policies must be manually replicated across metastores |
-| **No Cross-environment Lineage** | Cannot track data flow from staging to prod in one view |
-| **Delta Sharing Complexity** | Need separate sharing configurations per metastore |
-| **Higher Cost** | Additional metastore bucket, IAM roles, potential Databricks costs |
-| **Catalog Name Collisions** | Could have `raw` catalog in both - confusing for users |
-
----
-
-### Decision Matrix
-
-| Factor | Shared (A) | Separate (B) | Notes |
-|--------|------------|--------------|-------|
-| **Data sharing needed?** | Easy | Hard | Promoting data stage -> prod favors A |
-| **Strict compliance requirements?** | Harder to prove | Easier to prove | ISOLATED mode mitigates A concerns |
-| **Team size** | Better for small teams | Better for large orgs | Small team = less overhead with A |
-| **Risk tolerance** | Higher blast radius | Lower blast radius | Staging is lower risk environment |
-| **Operational overhead** | Lower | Higher | One metastore vs two |
-| **Cross-env testing** | Easy (same catalogs) | Hard (separate catalogs) | Testing workflows favor A |
-
----
-
-### Recommended Approach: Shared Metastore with ISOLATED Catalogs
-
-For ctl-stage, we recommend **Option A (Shared Metastore)** with the following safeguards:
-
-1. **ISOLATED Catalog Mode**: All ctl_stage_* catalogs use `isolation_mode = "ISOLATED"` to restrict visibility
-
-2. **Workspace Bindings**: Explicitly bind catalogs to specific workspaces
+### Implementation: Workspace-Catalog Binding
 
 ```hcl
-# Bind ctl_stage_raw to only ctl-stage workspace
+# Bind ctl_stage_raw catalog to only ctl-stage workspace
 resource "databricks_catalog_workspace_binding" "ctl_stage_raw" {
   securable_name = "ctl_stage_raw"
   workspace_id   = databricks_mws_workspaces.ctl_stage.workspace_id
   binding_type   = "BINDING_TYPE_READ_WRITE"
 }
+
+# The catalog uses ISOLATED mode to restrict visibility
+resource "databricks_catalog" "ctl_stage_raw" {
+  name           = "ctl_stage_raw"
+  isolation_mode = "ISOLATED"
+  # ...
+}
 ```
 
-3. **Centralized Permission Management**: All grants managed from ctl-databricks terraform
+With this configuration:
+- `ctl_stage_raw` catalog is **only visible** from the ctl-stage workspace
+- Users in ctl-dev or ctl-prod workspaces **cannot see or access** ctl-stage catalogs
+- Data remains physically isolated in us-staging S3 buckets
 
-4. **Audit Logging**: Single audit log stream for compliance review
+### References
 
-#### Why This Works for Our Use Case
-
-- **Small team**: Less operational overhead with single metastore
-- **Data promotion workflows**: Easy to share reference data or promote tables from staging
-- **Compliance via isolation**: ISOLATED mode + workspace bindings provide security boundary
-- **Central governance**: Finer control from ctl-databricks as requested
+- [Unity Catalog Best Practices - Metastores](https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/best-practices#metastores)
+- [Environment Isolation Using Workspace-Catalog Binding](https://docs.databricks.com/aws/en/data-governance/unity-catalog/#-environment-isolation-using-workspace-catalog-binding)
+- [Workspace-Catalog Binding Documentation](https://docs.databricks.com/aws/en/catalogs/binding)
+- [Customer-Managed VPC](https://docs.databricks.com/aws/en/security/network/classic/customer-managed-vpc)
 
 ---
 
