@@ -24,3 +24,16 @@ module "github_actions_service_principal" {
     }
   ]
 }
+
+# Grant GitHub Actions SP permission to use the run_as SP for pipeline deployments
+# Required for DAB deployments that use run_as configuration
+resource "databricks_access_control_rule_set" "run_as_sp_permissions" {
+  name = "accounts/${var.databricks_account_id}/servicePrincipals/${data.databricks_service_principal.run_as_sp.application_id}/ruleSets/default"
+
+  grant_rules {
+    principals = [
+      "servicePrincipals/${module.github_actions_service_principal.application_id}"
+    ]
+    role = "roles/servicePrincipal.user"
+  }
+}

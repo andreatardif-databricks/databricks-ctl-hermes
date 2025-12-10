@@ -8,3 +8,6 @@ obo_token_comment    = "GitHub Actions deployment token for ctl-external-contrac
 # Catalog configuration - from Wakanda workspace-vars.yaml
 workspace_id = "3962263658962859"
 metastore_id = "898aaadd-cf61-4abd-94f5-d7174d6851d0"
+
+# Databricks account ID (shared across all workspaces)
+databricks_account_id = "2d75495c-f726-4a26-92a0-4d969b1874be"
