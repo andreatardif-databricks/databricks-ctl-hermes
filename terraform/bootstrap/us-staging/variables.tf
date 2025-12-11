@@ -75,6 +75,18 @@ variable "s3_noncurrent_version_expiration_days" {
   default     = 90
 }
 
+# KMS Configuration
+variable "kms_key_deletion_window" {
+  description = "Number of days to retain KMS key before deletion (7-30 days)"
+  type        = number
+  default     = 10
+
+  validation {
+    condition     = var.kms_key_deletion_window >= 7 && var.kms_key_deletion_window <= 30
+    error_message = "KMS key deletion window must be between 7 and 30 days."
+  }
+}
+
 variable "enable_kms_encryption" {
   description = "Use KMS encryption for S3 bucket instead of AES256"
   type        = bool
