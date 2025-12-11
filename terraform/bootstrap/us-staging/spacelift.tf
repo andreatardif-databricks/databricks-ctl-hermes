@@ -1,53 +1,19 @@
 # ==============================================================================
 # SPACELIFT DEPLOYMENT ROLE
 # ==============================================================================
-# This role has full deployment permissions and should only be used by Spacelift
+# Uses the shared IAM role module to create Spacelift deployment role
+# See: terraform/modules/iam/role/
+#
 # Role Name: hermes-us-staging-spacelift-deploy
 
-resource "aws_iam_role" "spacelift_deploy" {
-  name = "${var.project_name}-${var.environment}-spacelift-deploy"
+locals {
+  spacelift_role_name = "${var.project_name}-${var.environment}-spacelift-deploy"
 
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Principal = {
-          AWS = "arn:aws:iam::324880187172:root"
-        }
-        Action = "sts:AssumeRole"
-        Condition = {
-          StringLike = {
-            "sts:ExternalId" = "CrisisTextLine@*"
-          }
-        }
-      }
-    ]
-  })
+  # Spacelift account ID for assume role trust
+  spacelift_account_id = "324880187172"
 
-  tags = merge(local.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-spacelift-deploy"
-    Purpose = "spacelift-deployment"
-    Access  = "spacelift-only"
-  })
-}
-
-# Use admin policy for Spacelift (full deployment permissions)
-resource "aws_iam_role_policy_attachment" "spacelift_deploy_admin" {
-  count = var.use_admin_policy ? 1 : 0
-
-  role       = aws_iam_role.spacelift_deploy.name
-  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
-}
-
-# Custom policy with deployment permissions (alternative to admin)
-resource "aws_iam_role_policy" "spacelift_deploy_custom" {
-  count = var.use_admin_policy ? 0 : 1
-
-  name = "${var.project_name}-${var.environment}-spacelift-deploy-policy"
-  role = aws_iam_role.spacelift_deploy.id
-
-  policy = jsonencode({
+  # Custom policy for Spacelift deployment (when not using admin)
+  spacelift_custom_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
@@ -153,5 +119,46 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
         Resource = "*"
       }
     ]
+  })
+}
+
+module "spacelift_deploy_role" {
+  source = "../../modules/iam/role"
+
+  name = local.spacelift_role_name
+
+  # Custom assume role policy for Spacelift with ExternalId condition
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::${local.spacelift_account_id}:root"
+        }
+        Action = "sts:AssumeRole"
+        Condition = {
+          StringLike = {
+            "sts:ExternalId" = "CrisisTextLine@*"
+          }
+        }
+      }
+    ]
+  })
+
+  # Attach AdministratorAccess if use_admin_policy is true
+  policy_arns = var.use_admin_policy ? {
+    admin = "arn:aws:iam::aws:policy/AdministratorAccess"
+  } : {}
+
+  # Use custom inline policy if not using admin
+  inline_policies = var.use_admin_policy ? {} : {
+    spacelift-deploy-policy = local.spacelift_custom_policy
+  }
+
+  tags = merge(local.common_tags, {
+    Name    = local.spacelift_role_name
+    Purpose = "spacelift-deployment"
+    Access  = "spacelift-only"
   })
 }

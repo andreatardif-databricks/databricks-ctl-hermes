@@ -63,40 +63,16 @@ variable "enable_s3_versioning" {
   default     = true
 }
 
-variable "s3_lifecycle_rules" {
-  description = "Lifecycle rules for the S3 bucket to manage old state files"
-  type = list(object({
-    id                                     = string
-    enabled                                = bool
-    noncurrent_version_expiration_days     = number
-    abort_incomplete_multipart_upload_days = number
-  }))
-  default = [
-    {
-      id                                     = "cleanup_old_versions"
-      enabled                                = true
-      noncurrent_version_expiration_days     = 90
-      abort_incomplete_multipart_upload_days = 7
-    }
-  ]
-}
-
-variable "s3_force_destroy" {
-  description = "Allow Terraform to destroy the S3 bucket even if it contains objects (use with caution!)"
+variable "enable_s3_lifecycle" {
+  description = "Enable lifecycle rules for the S3 bucket"
   type        = bool
-  default     = false
+  default     = true
 }
 
-# KMS Configuration
-variable "kms_key_deletion_window" {
-  description = "Number of days to retain KMS key before deletion (7-30 days)"
+variable "s3_noncurrent_version_expiration_days" {
+  description = "Days after which noncurrent versions are deleted"
   type        = number
-  default     = 10
-
-  validation {
-    condition     = var.kms_key_deletion_window >= 7 && var.kms_key_deletion_window <= 30
-    error_message = "KMS key deletion window must be between 7 and 30 days."
-  }
+  default     = 90
 }
 
 variable "enable_kms_encryption" {
