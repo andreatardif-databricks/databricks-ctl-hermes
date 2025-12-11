@@ -86,3 +86,16 @@ resource "databricks_access_control_rule_set" "service_principal_rule_set" {
     }
   }
 }
+
+# Grant this SP permission to use run_as service principals for DAB deployments
+# This creates access control rules ON the run_as SPs (not on this SP)
+resource "databricks_access_control_rule_set" "run_as_sp_permissions" {
+  for_each = toset(var.run_as_service_principal_ids)
+
+  name = "accounts/${var.databricks_account_id}/servicePrincipals/${each.value}/ruleSets/default"
+
+  grant_rules {
+    principals = ["servicePrincipals/${databricks_service_principal.this.application_id}"]
+    role       = "roles/servicePrincipal.user"
+  }
+}

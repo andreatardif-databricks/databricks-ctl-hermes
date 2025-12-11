@@ -54,11 +54,6 @@ variable "metastore_id" {
   type        = string
 }
 
-variable "databricks_account_id" {
-  description = "Databricks account ID"
-  type        = string
-}
-
 # ==============================================================================
 # LAKEFLOW CONNECT VARIABLES
 # ==============================================================================
