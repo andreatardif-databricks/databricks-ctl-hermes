@@ -23,4 +23,7 @@ module "github_actions_service_principal" {
       ]
     }
   ]
+
+  # Grant this SP permission to use the run_as SP for DAB deployments
+  run_as_service_principal_ids = [data.databricks_service_principal.run_as_sp.application_id]
 }

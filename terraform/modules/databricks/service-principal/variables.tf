@@ -84,3 +84,9 @@ variable "grant_current_user_user_role" {
   type        = bool
   default     = true
 }
+
+variable "run_as_service_principal_ids" {
+  description = "List of service principal application IDs that this SP should be able to 'run_as' for DAB deployments. Grants servicePrincipal.user role ON those SPs."
+  type        = list(string)
+  default     = []
+}
