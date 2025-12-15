@@ -1,0 +1,37 @@
+# terraform/bootstrap/preprod/terraform.tfvars
+
+# AWS Configuration
+aws_profile = "preprod-sso-administrator-access"
+aws_region  = "us-east-1"
+
+# Project Configuration
+project_name = "hermes"
+environment  = "preprod"
+
+# S3 Configuration
+# s3_bucket_name = null  # Will auto-generate: hermes-preprod-terraform-state
+enable_s3_versioning = true
+s3_force_destroy     = false # Set to true only if you want to allow bucket deletion with objects
+
+# S3 Lifecycle Management
+s3_lifecycle_rules = [
+  {
+    id                                     = "cleanup_old_state_versions"
+    enabled                                = true
+    noncurrent_version_expiration_days     = 90 # Delete old state versions after 90 days
+    abort_incomplete_multipart_upload_days = 7  # Clean up failed uploads after 7 days
+  }
+]
+
+# Security
+enable_kms_encryption = false # Use AES256 for simplicity, set to true for enhanced security
+
+# IAM Configuration
+use_admin_policy = false # Use custom policy for better security
+
+# Common Tags
+common_tags = {
+  Owner      = "data-eng-team"
+  Purpose    = "spacelift-bootstrap"
+  CostCenter = "engineering"
+}
