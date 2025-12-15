@@ -113,6 +113,12 @@ variable "create_github_oidc_provider" {
   default     = true
 }
 
+variable "create_oidc_provider" {
+  description = "Whether to create the OIDC provider resource. Set to false if the GitHub OIDC provider already exists in the account."
+  type        = bool
+  default     = true
+}
+
 variable "github_org" {
   description = "GitHub organization name for OIDC authentication"
   type        = string
