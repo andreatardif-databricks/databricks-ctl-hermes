@@ -95,7 +95,7 @@ resource "databricks_access_control_rule_set" "run_as_sp_permissions" {
   name = "accounts/${var.databricks_account_id}/servicePrincipals/${each.value}/ruleSets/default"
 
   grant_rules {
-    principals = ["servicePrincipals/${databricks_service_principal.this.application_id}"]
+    principals = [databricks_service_principal.this.acl_principal_id]
     role       = "roles/servicePrincipal.user"
   }
 }
