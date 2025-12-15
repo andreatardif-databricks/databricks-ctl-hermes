@@ -29,6 +29,9 @@ enable_kms_encryption = false # Use AES256 for simplicity, set to true for enhan
 # IAM Configuration
 use_admin_policy = false # Use custom policy for better security
 
+# GitHub Actions Configuration
+github_repo = "hermes"
+
 # Common Tags
 common_tags = {
   Owner      = "data-eng-team"
