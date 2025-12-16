@@ -12,16 +12,16 @@ vpc_cidr = "10.190.0.0/16"
 # Private subnets for Databricks cluster networking (3 AZs)
 # Using /19 subnets to allow for large clusters
 private_subnet_cidrs = [
-  "10.190.0.0/19",   # us-east-1a
-  "10.190.32.0/19",  # us-east-1b
-  "10.190.64.0/19"   # us-east-1c
+  "10.190.0.0/19",  # us-east-1a
+  "10.190.32.0/19", # us-east-1b
+  "10.190.64.0/19"  # us-east-1c
 ]
 
 # Public subnets for NAT Gateway
 public_subnet_cidrs = [
-  "10.190.128.0/24",  # us-east-1a
-  "10.190.129.0/24",  # us-east-1b
-  "10.190.130.0/24"   # us-east-1c
+  "10.190.128.0/24", # us-east-1a
+  "10.190.129.0/24", # us-east-1b
+  "10.190.130.0/24"  # us-east-1c
 ]
 
 common_tags = {
