@@ -86,7 +86,21 @@ variable "grant_current_user_user_role" {
 }
 
 variable "run_as_service_principal_ids" {
-  description = "List of service principal application IDs that this SP should be able to 'run_as' for DAB deployments. Grants servicePrincipal.user role ON those SPs."
+  description = <<-EOT
+    List of service principal application IDs that this SP should be able to use
+    in "run_as" configuration for DAB (Databricks Asset Bundle) deployments.
+
+    This grants the servicePrincipal.user role ON those SPs, which is required
+    when deploying DABs with "run_as: service_principal_name: <sp_id>".
+
+    Without this permission, DAB deployments will fail with:
+      "Cannot bind the service principal provided in 'run_as' field...
+       must have 'servicePrincipal.user' role on the service principal"
+
+    Note: This is different from the OBO token which provides authentication.
+    The OBO token gives this SP its identity, but run_as requires explicit
+    authorization to impersonate another SP at deployment time.
+  EOT
   type        = list(string)
   default     = []
 }
