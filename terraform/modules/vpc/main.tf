@@ -273,6 +273,40 @@ resource "aws_vpc_endpoint" "ec2messages" {
   })
 }
 
+# VPC Endpoint for STS (required for Databricks and cross-account operations)
+resource "aws_vpc_endpoint" "sts" {
+  count = var.enable_vpc_endpoints ? 1 : 0
+
+  vpc_id             = aws_vpc.main.id
+  service_name       = "com.amazonaws.${data.aws_region.current.name}.sts"
+  vpc_endpoint_type  = "Interface"
+  subnet_ids         = aws_subnet.private[*].id
+  security_group_ids = [aws_security_group.vpc_endpoints[0].id]
+
+  private_dns_enabled = true
+
+  tags = merge(var.common_tags, {
+    Name = "${var.project_name}-${var.environment}-sts-endpoint"
+  })
+}
+
+# VPC Endpoint for Secrets Manager (required for Databricks secrets)
+resource "aws_vpc_endpoint" "secretsmanager" {
+  count = var.enable_vpc_endpoints ? 1 : 0
+
+  vpc_id             = aws_vpc.main.id
+  service_name       = "com.amazonaws.${data.aws_region.current.name}.secretsmanager"
+  vpc_endpoint_type  = "Interface"
+  subnet_ids         = aws_subnet.private[*].id
+  security_group_ids = [aws_security_group.vpc_endpoints[0].id]
+
+  private_dns_enabled = true
+
+  tags = merge(var.common_tags, {
+    Name = "${var.project_name}-${var.environment}-secretsmanager-endpoint"
+  })
+}
+
 # Security Group for VPC Endpoints
 resource "aws_security_group" "vpc_endpoints" {
   count = var.enable_vpc_endpoints ? 1 : 0

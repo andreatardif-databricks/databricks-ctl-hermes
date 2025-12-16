@@ -1,0 +1,32 @@
+# terraform/accounts/us-staging/shared-infrastructure/terraform.tfvars
+
+project_name = "hermes"
+environment  = "us-staging"
+aws_region   = "us-east-1"
+
+# VPC CIDR block for Databricks workspaces
+# Using 10.190.x.x range to avoid TGW conflicts (10.0-15, 10.18, 10.23-24,
+# 10.50, 10.99, 10.131-132, 10.171-181, 10.201 are in use)
+vpc_cidr = "10.190.0.0/16"
+
+# Private subnets for Databricks cluster networking (3 AZs)
+# Using /19 subnets to allow for large clusters
+private_subnet_cidrs = [
+  "10.190.0.0/19",   # us-east-1a
+  "10.190.32.0/19",  # us-east-1b
+  "10.190.64.0/19"   # us-east-1c
+]
+
+# Public subnets for NAT Gateway
+public_subnet_cidrs = [
+  "10.190.128.0/24",  # us-east-1a
+  "10.190.129.0/24",  # us-east-1b
+  "10.190.130.0/24"   # us-east-1c
+]
+
+common_tags = {
+  Project     = "hermes"
+  Environment = "us-staging"
+  ManagedBy   = "terraform"
+  Component   = "shared-infrastructure"
+}

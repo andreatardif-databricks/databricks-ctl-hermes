@@ -1,0 +1,48 @@
+# terraform/accounts/us-staging/shared-infrastructure/variables.tf
+
+variable "project_name" {
+  description = "Name of the project"
+  type        = string
+  default     = "hermes"
+}
+
+variable "environment" {
+  description = "Environment name"
+  type        = string
+  default     = "us-staging"
+}
+
+variable "aws_region" {
+  description = "AWS region for resources"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "vpc_cidr" {
+  description = "CIDR block for VPC"
+  type        = string
+  default     = "10.190.0.0/16"
+}
+
+variable "private_subnet_cidrs" {
+  description = "CIDR blocks for private subnets (Databricks cluster networking)"
+  type        = list(string)
+  default     = ["10.190.0.0/19", "10.190.32.0/19", "10.190.64.0/19"]
+}
+
+variable "public_subnet_cidrs" {
+  description = "CIDR blocks for public subnets (NAT Gateway)"
+  type        = list(string)
+  default     = ["10.190.128.0/24", "10.190.129.0/24", "10.190.130.0/24"]
+}
+
+variable "common_tags" {
+  description = "Common tags to apply to all resources"
+  type        = map(string)
+  default = {
+    Project     = "hermes"
+    Environment = "us-staging"
+    ManagedBy   = "terraform"
+    Component   = "shared-infrastructure"
+  }
+}
