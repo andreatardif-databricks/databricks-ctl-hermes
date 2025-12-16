@@ -40,7 +40,7 @@ Kids Help Phone (KHP) has requested a CSV export of 2025 Webchat conversations c
 |-----------|----------------|
 | **Reuse existing modules** | Hermes has `terraform/modules/ecr` and `terraform/modules/compute/lambda` - we use both |
 | **Reuse existing workflows** | Clone `lambda-build-push.yml` pattern already working for chimera-cdc-reader |
-| **No new secrets infra** | Encryption key already exists in ca-primary Secrets Manager |
+| **Leverage existing secrets** | Assumes encryption key and DB credentials exist in ca-primary (⚠️ **TBD - confirm with INFRA**) |
 | **No VPC complexity** | Lambda uses existing VPC/subnets where RDS is accessible |
 | **Minimal IAM** | Only 3 permissions: Secrets read, RDS connect, S3 cross-account write |
 | **Single repo** | All code in hermes (Lambda code, Terraform, GHA workflow) |
@@ -85,10 +85,18 @@ sequenceDiagram
 
 ## Existing Resources We Leverage
 
-### 1. Secrets Manager (Already Exists)
-The encryption key for decrypting `ip_address` already exists in ca-primary:
-- **Secret**: Platform encryption key (same key used by app for encryption)
-- **No new secrets needed** - just grant Lambda read access
+### 1. Secrets Manager (⚠️ Assumption - Confirm with INFRA)
+We assume the following secrets exist in ca-primary Secrets Manager:
+
+| Secret | Purpose | Status |
+|--------|---------|--------|
+| Encryption Key | AES-256 key for decrypting `ip_address` | ⚠️ **TBD - confirm location/ARN** |
+| DB Credentials | MySQL connection string (host, user, password) | ⚠️ **TBD - confirm if in SM or elsewhere** |
+
+**Action Required**: Discuss with INFRA team to confirm:
+1. Where encryption keys are stored (Secrets Manager? Parameter Store? App config?)
+2. Where DB credentials are stored and how Lambda should access them
+3. Exact secret ARNs/names to reference
 
 ### 2. VPC & Networking (Already Exists)
 ca-primary already has:
@@ -105,7 +113,7 @@ Hermes already has OIDC configured for AWS access - we just add a new environmen
 
 | Layer | Control |
 |-------|---------|
-| **Secrets** | Lambda reads from Secrets Manager (existing key) |
+| **Secrets** | Lambda reads from Secrets Manager (⚠️ **TBD - confirm with INFRA**) |
 | **Network** | Lambda runs in private subnet, no internet egress needed |
 | **Database** | Read-only query, no write access |
 | **S3 Delivery** | Cross-account with server-side encryption required |
@@ -114,7 +122,18 @@ Hermes already has OIDC configured for AWS access - we just add a new environmen
 
 ---
 
-## Information Required from KHP
+## Open Items
+
+### From INFRA Team (Internal)
+
+| Item | Description | Status |
+|------|-------------|--------|
+| Encryption Key Location | Where is the AES-256 encryption key stored? (SM ARN?) | ⚠️ **TBD** |
+| DB Credentials Location | Where are MySQL credentials stored? How should Lambda access them? | ⚠️ **TBD** |
+| VPC/Subnet IDs | Which VPC and subnets should Lambda use for RDS access? | ⚠️ **TBD** |
+| Security Group | Which SG allows Lambda → RDS connectivity? | ⚠️ **TBD** |
+
+### From KHP (External)
 
 | Item | Description | Status |
 |------|-------------|--------|
@@ -187,7 +206,9 @@ module "khp_export_lambda" {
   ecr_image_uri = "${module.khp_export_ecr.repository_url}:latest"
   
   lambda_environment_variables = {
-    ENCRYPTION_SECRET_ARN = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:..."
+    # ⚠️ TBD: Confirm actual ARNs with INFRA team
+    ENCRYPTION_SECRET_ARN = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:TBD"
+    DB_SECRET_ARN         = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:TBD"
     DESTINATION_BUCKET    = var.khp_s3_bucket
     DESTINATION_PREFIX    = var.khp_s3_prefix
   }
@@ -202,23 +223,6 @@ module "khp_export_lambda" {
 - [ ] Lambda function deployed
 - [ ] Can invoke Lambda manually
 - [ ] CSV appears in KHP S3 bucket
-
----
-
-## PR Timeline
-
-```
-Week 1                              Week 2
-─────────────────────────────────────────────────────────
-PR #1 (Lambda Code)
-[████████████████]─────────────────▶ Merged
-        │
-        └────────▶ PR #2 (Terraform)
-                  [████████████████]───────────────────▶ Merged
-                                    │
-                                    └──▶ Test with KHP S3
-                                         (once they provide bucket)
-```
 
 ---
 
