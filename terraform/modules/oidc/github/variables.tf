@@ -22,6 +22,12 @@ variable "iam_policy_json" {
   type        = string
 }
 
+variable "create_oidc_provider" {
+  description = "Whether to create a new OIDC provider. Set to false if the GitHub OIDC provider already exists in the account (only one can exist per AWS account)."
+  type        = bool
+  default     = true
+}
+
 variable "common_tags" {
   description = "Common tags to apply to all resources"
   type        = map(string)
