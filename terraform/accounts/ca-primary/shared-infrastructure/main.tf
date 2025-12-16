@@ -22,7 +22,7 @@
 # Built and pushed via GitHub Actions workflow (.github/workflows/khp-webchat-export.yml)
 
 module "khp_export_ecr" {
-  source = "../../modules/ecr"
+  source = "../../../modules/ecr"
 
   project_name    = var.project_name
   environment     = var.environment
@@ -47,7 +47,7 @@ module "khp_export_ecr" {
 # Uses the generic networking/security_group module for reusability
 
 module "khp_export_lambda_sg" {
-  source = "../../modules/networking/security_group"
+  source = "../../../modules/networking/security_group"
 
   project_name = var.project_name
   environment  = var.environment
@@ -87,7 +87,7 @@ module "khp_export_lambda_sg" {
 # We inject custom IAM policies for Secrets Manager and S3 access
 
 module "khp_webchat_export_lambda" {
-  source = "../../modules/compute/lambda"
+  source = "../../../modules/compute/lambda"
 
   # Required variables
   project_name = var.project_name
