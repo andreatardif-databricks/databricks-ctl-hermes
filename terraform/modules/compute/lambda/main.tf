@@ -37,6 +37,14 @@ resource "aws_iam_role_policy_attachment" "basic" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
+# Attach VPC access policy when Lambda is configured to run in a VPC
+# This grants permissions to create/delete/describe ENIs for VPC connectivity
+resource "aws_iam_role_policy_attachment" "vpc" {
+  count      = var.vpc_config != null ? 1 : 0
+  role       = aws_iam_role.this.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+}
+
 # Custom policy for Lambda
 resource "aws_iam_role_policy" "custom" {
   name = "${local.function_name}-policy"
