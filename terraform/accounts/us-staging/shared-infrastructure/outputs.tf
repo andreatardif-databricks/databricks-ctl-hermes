@@ -1,0 +1,42 @@
+# terraform/accounts/us-staging/shared-infrastructure/outputs.tf
+
+# ==============================================================================
+# VPC OUTPUTS
+# ==============================================================================
+# These outputs are used by Databricks workspace configuration
+
+output "vpc_id" {
+  description = "ID of the VPC"
+  value       = module.vpc.vpc_id
+}
+
+output "vpc_cidr_block" {
+  description = "CIDR block of the VPC"
+  value       = module.vpc.vpc_cidr_block
+}
+
+output "private_subnet_ids" {
+  description = "IDs of the private subnets (for Databricks clusters)"
+  value       = module.vpc.private_subnet_ids
+}
+
+output "public_subnet_ids" {
+  description = "IDs of the public subnets (for NAT Gateway)"
+  value       = module.vpc.public_subnet_ids
+}
+
+output "nat_gateway_ids" {
+  description = "IDs of the NAT Gateways"
+  value       = module.vpc.nat_gateway_ids
+}
+
+output "private_route_table_ids" {
+  description = "IDs of the private route tables"
+  value       = module.vpc.private_route_table_ids
+}
+
+# Security group for VPC endpoints - can be referenced by workspace configs
+output "vpc_endpoints_security_group_id" {
+  description = "ID of the security group for VPC endpoints"
+  value       = module.vpc.estuary_security_group_id
+}

@@ -12,20 +12,21 @@ This Spacelift stack:
 - **Branch**: main
 - **Terraform Version**: 1.10.6 (OpenTofu)
 
-## Planned Resources
+## Managed Resources
 
-The shared-infrastructure stack will manage account-level resources shared across workspaces:
+The shared-infrastructure stack manages account-level resources shared across workspaces:
 
 | Resource | Purpose |
 |----------|---------|
-| VPC (10.180.0.0/16) | Network infrastructure for Databricks workspaces |
-| Private Subnets | Cluster networking (3 AZs) |
+| VPC (10.190.0.0/16) | Network infrastructure for Databricks workspaces |
+| Private Subnets (3x /19) | Cluster networking across 3 AZs |
+| Public Subnets (3x /24) | NAT Gateway placement |
 | NAT Gateway | Outbound internet access for clusters |
 | Internet Gateway | Public subnet connectivity |
-| VPC Endpoints | S3, STS, Secrets Manager access |
+| VPC Endpoints | S3, STS, Secrets Manager, SSM, EC2 access |
 | Security Groups | Network security rules |
 
-**Note**: The `terraform/accounts/us-staging/shared-infrastructure/` directory will be created in a follow-up PR with the actual VPC infrastructure.
+The infrastructure is defined in `terraform/accounts/us-staging/shared-infrastructure/`.
 
 ## Prerequisites
 
