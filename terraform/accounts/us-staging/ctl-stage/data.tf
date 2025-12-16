@@ -62,9 +62,10 @@ data "aws_availability_zones" "available" {
 
 locals {
   # Parse Databricks account credentials from Secrets Manager
+  # Secret format (from wakanda-data-pipeline): databricks_client_id, databricks_client_secret, databricks_account_id
   databricks_account_credentials   = jsondecode(data.aws_secretsmanager_secret_version.databricks_account_credentials.secret_string)
-  databricks_account_client_id     = local.databricks_account_credentials.client_id
-  databricks_account_client_secret = local.databricks_account_credentials.client_secret
+  databricks_account_client_id     = local.databricks_account_credentials.databricks_client_id
+  databricks_account_client_secret = local.databricks_account_credentials.databricks_client_secret
 
   # VPC configuration from shared infrastructure
   vpc_id             = data.terraform_remote_state.shared_infrastructure.outputs.vpc_id

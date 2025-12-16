@@ -50,7 +50,9 @@ variable "workspace_name" {
 variable "databricks_account_credentials_secret" {
   type        = string
   description = "Name of the Secrets Manager secret containing Databricks account credentials"
-  default     = "databricks/account-credentials"
+  # This secret already exists in ctl-databricks, created for wakanda-data-pipeline
+  # Contains: databricks_client_id, databricks_client_secret, databricks_account_id
+  default = "DATABRICKS_TERRAFORM_CONFIGURATION"
 }
 
 variable "metastore_id" {
