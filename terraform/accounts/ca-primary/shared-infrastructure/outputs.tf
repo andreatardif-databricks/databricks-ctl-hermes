@@ -46,7 +46,7 @@ output "cloudwatch_log_group_name" {
 
 output "lambda_security_group_id" {
   description = "Security group ID for Lambda function"
-  value       = aws_security_group.lambda.id
+  value       = module.khp_export_lambda_sg.security_group_id
 }
 
 # ------------------------------------------------------------------------------
