@@ -13,7 +13,7 @@ resource "aws_iam_role" "spacelift_deploy" {
       {
         Effect = "Allow"
         Principal = {
-          AWS = "arn:aws:iam::347084598518:root"
+          AWS = "arn:aws:iam::324880187172:root"
         }
         Action = "sts:AssumeRole"
         Condition = {
