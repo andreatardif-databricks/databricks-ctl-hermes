@@ -34,6 +34,12 @@ variable "enable_nat_gateway" {
   default     = true
 }
 
+variable "single_nat_gateway" {
+  description = "Use a single NAT Gateway instead of one per AZ (cost-saving for non-prod)"
+  type        = bool
+  default     = false
+}
+
 variable "enable_vpc_endpoints" {
   description = "Enable VPC endpoints for AWS services"
   type        = bool

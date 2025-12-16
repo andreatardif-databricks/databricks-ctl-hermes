@@ -20,6 +20,7 @@ module "vpc" {
   public_subnet_cidrs  = var.public_subnet_cidrs
 
   enable_nat_gateway   = true
+  single_nat_gateway   = true # Cost-saving for staging - use 1 NAT instead of 3
   enable_vpc_endpoints = true
 
   common_tags = var.common_tags
