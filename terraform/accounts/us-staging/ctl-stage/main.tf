@@ -2,15 +2,26 @@
 # AWS resources for ctl-stage Databricks workspace
 
 # ==============================================================================
+# RANDOM SUFFIX FOR BUCKET NAMING
+# ==============================================================================
+# Follows the terraform-root-modules pattern: {prefix}-{random_6chars}
+
+resource "random_string" "bucket_suffix" {
+  length  = 6
+  special = false
+  upper   = false
+}
+
+# ==============================================================================
 # S3 BUCKET - WORKSPACE ROOT STORAGE
 # ==============================================================================
 # This bucket stores the workspace's root DBFS data
 
 resource "aws_s3_bucket" "workspace_root" {
-  bucket = var.workspace_root_bucket_name
+  bucket = "${var.workspace_root_bucket_prefix}-${random_string.bucket_suffix.result}"
 
   tags = merge(var.common_tags, {
-    Name    = var.workspace_root_bucket_name
+    Name    = "${var.workspace_root_bucket_prefix}-${random_string.bucket_suffix.result}"
     Purpose = "databricks-workspace-root"
   })
 }

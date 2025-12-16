@@ -75,10 +75,12 @@ variable "vpc_cidr" {
 # S3 CONFIGURATION
 # ==============================================================================
 
-variable "workspace_root_bucket_name" {
+variable "workspace_root_bucket_prefix" {
   type        = string
-  description = "Name of the S3 bucket for Databricks workspace root storage"
-  default     = "ctl-stage-databricks-root"
+  description = "Prefix for the S3 bucket name for Databricks workspace root storage. A random suffix will be appended."
+  # Pattern follows terraform-root-modules: {customer}-{env}-{region}-{random}
+  # e.g., ctl-stage-us-east-1-abc123
+  default = "ctl-stage-us-east-1"
 }
 
 # ==============================================================================

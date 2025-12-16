@@ -14,7 +14,9 @@ databricks_account_credentials_secret = "DATABRICKS_TERRAFORM_CONFIGURATION" # E
 metastore_id = "898aaadd-cf61-4abd-94f5-d7174d6851d0"
 
 # S3 Configuration
-workspace_root_bucket_name = "ctl-stage-databricks-root-092841053073"
+# Bucket name will be: ctl-stage-us-east-1-{random_6chars}
+# Following the pattern from terraform-root-modules
+workspace_root_bucket_prefix = "ctl-stage-us-east-1"
 
 # Tags
 common_tags = {
