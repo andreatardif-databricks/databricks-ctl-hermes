@@ -101,7 +101,11 @@ locals {
           # Systems Manager
           "ssm:*",
           # CloudFormation
-          "cloudformation:*"
+          "cloudformation:*",
+          # STS permissions (for cross-account operations and VPC endpoints)
+          "sts:GetCallerIdentity",
+          "sts:AssumeRole",
+          "sts:GetSessionToken"
         ]
         Resource = "*"
       },
