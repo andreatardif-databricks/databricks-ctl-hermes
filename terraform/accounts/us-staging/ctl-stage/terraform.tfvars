@@ -1,0 +1,26 @@
+# terraform/accounts/us-staging/ctl-stage/terraform.tfvars
+# Variable values for ctl-stage Databricks workspace
+
+# AWS Configuration
+aws_region            = "us-east-1"
+us_staging_account_id = "092841053073"
+
+# Databricks Configuration
+databricks_account_id                 = "2d75495c-f726-4a26-92a0-4d969b1874be"
+workspace_name                        = "ctl-stage"
+databricks_account_credentials_secret = "databricks/account-credentials"
+
+# Unity Catalog metastore (same as ctl-dev and ctl-external-contractors)
+metastore_id = "898aaadd-cf61-4abd-94f5-d7174d6851d0"
+
+# S3 Configuration
+workspace_root_bucket_name = "ctl-stage-databricks-root-092841053073"
+
+# Tags
+common_tags = {
+  Project     = "hermes"
+  Environment = "staging"
+  ManagedBy   = "terraform"
+  Workspace   = "ctl-stage"
+  Team        = "data-engineering"
+}
