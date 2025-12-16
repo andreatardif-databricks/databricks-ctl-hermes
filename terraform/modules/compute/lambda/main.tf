@@ -1,11 +1,18 @@
 # ==============================================================================
-# LAMBDA FUNCTION - Chimera CDC Reader
+# GENERIC LAMBDA FUNCTION MODULE
 # ==============================================================================
-# This Lambda function reads CDC (Change Data Capture) events from Chimera
+# Generic Lambda function module for container-based Lambda deployments
+# Supports VPC configuration, cross-account access, and custom IAM policies
+# All Lambda-specific configuration must be provided via variables
+
+# Local variables for naming consistency
+locals {
+  function_name = "${var.project_name}-${var.environment}-${var.function_name}"
+}
 
 # IAM role for Lambda execution
-resource "aws_iam_role" "chimera_cdc_reader" {
-  name = "${var.project_name}-${var.environment}-chimera-cdc-reader-lambda"
+resource "aws_iam_role" "this" {
+  name = "${local.function_name}-lambda"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -19,62 +26,69 @@ resource "aws_iam_role" "chimera_cdc_reader" {
   })
 
   tags = merge(var.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-chimera-cdc-reader-lambda"
+    Name    = "${local.function_name}-lambda"
     Purpose = "lambda-execution-role"
   })
 }
 
 # Attach basic Lambda execution policy
-resource "aws_iam_role_policy_attachment" "chimera_cdc_reader_basic" {
-  role       = aws_iam_role.chimera_cdc_reader.name
+resource "aws_iam_role_policy_attachment" "basic" {
+  role       = aws_iam_role.this.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
-# Custom policy for Lambda (placeholder - add specific permissions as needed)
-resource "aws_iam_role_policy" "chimera_cdc_reader_custom" {
-  name = "${var.project_name}-${var.environment}-chimera-cdc-reader-policy"
-  role = aws_iam_role.chimera_cdc_reader.id
+# Custom policy for Lambda
+resource "aws_iam_role_policy" "custom" {
+  name = "${local.function_name}-policy"
+  role = aws_iam_role.this.id
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/${var.project_name}-${var.environment}-chimera-cdc-reader:*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "sts:AssumeRole"
-        ]
-        Resource = var.cross_account_role_arn
-        Condition = {
-          StringEquals = {
-            "sts:ExternalId" = var.external_id
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Action = [
+            "logs:CreateLogGroup",
+            "logs:CreateLogStream",
+            "logs:PutLogEvents"
+          ]
+          Resource = "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/${local.function_name}:*"
+        },
+        {
+          Effect = "Allow"
+          Action = [
+            "rds:DescribeDBInstances",
+            "rds:DescribeDBClusters"
+          ]
+          Resource = "*"
+        }
+      ],
+      # Conditionally add cross-account assume role permission
+      var.cross_account_role_arn != null ? [
+        {
+          Effect = "Allow"
+          Action = [
+            "sts:AssumeRole"
+          ]
+          Resource = var.cross_account_role_arn
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.external_id
+            }
           }
         }
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "rds:DescribeDBInstances",
-          "rds:DescribeDBClusters"
-        ]
-        Resource = "*"
-      }
-    ]
+      ] : [],
+      # Add any additional IAM policy statements provided by the caller
+      var.additional_iam_policy_statements
+    )
   })
 }
 
 # Lambda function (using container image from ECR)
-resource "aws_lambda_function" "chimera_cdc_reader" {
-  function_name = "${var.project_name}-${var.environment}-chimera-cdc-reader"
-  role          = aws_iam_role.chimera_cdc_reader.arn
+resource "aws_lambda_function" "this" {
+  function_name = local.function_name
+  role          = aws_iam_role.this.arn
 
   # Container image configuration
   package_type = "Image"
@@ -105,8 +119,8 @@ resource "aws_lambda_function" "chimera_cdc_reader" {
   }
 
   tags = merge(var.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-chimera-cdc-reader"
-    Purpose = "chimera-cdc-processing"
+    Name    = local.function_name
+    Purpose = var.lambda_purpose
   })
 
   # Prevent deployment until image is pushed to ECR
@@ -116,12 +130,12 @@ resource "aws_lambda_function" "chimera_cdc_reader" {
 }
 
 # CloudWatch Log Group for Lambda
-resource "aws_cloudwatch_log_group" "chimera_cdc_reader" {
-  name              = "/aws/lambda/${aws_lambda_function.chimera_cdc_reader.function_name}"
+resource "aws_cloudwatch_log_group" "this" {
+  name              = "/aws/lambda/${aws_lambda_function.this.function_name}"
   retention_in_days = var.log_retention_days
 
   tags = merge(var.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-chimera-cdc-reader-logs"
+    Name    = "${local.function_name}-logs"
     Purpose = "lambda-logs"
   })
 }

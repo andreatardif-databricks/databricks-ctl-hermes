@@ -1,0 +1,101 @@
+/**
+ * # Security Group Module
+ *
+ * Generic security group module for creating AWS security groups with flexible ingress and egress rules.
+ *
+ * ## Usage
+ *
+ * ```hcl
+ * module "lambda_sg" {
+ *   source = "../../modules/networking/security_group"
+ *
+ *   project_name = "hermes"
+ *   environment  = "production"
+ *   name         = "lambda-function"
+ *   description  = "Security group for Lambda function"
+ *   vpc_id       = "vpc-12345678"
+ *
+ *   egress_rules = [
+ *     {
+ *       description     = "MySQL to RDS"
+ *       from_port       = 3306
+ *       to_port         = 3306
+ *       protocol        = "tcp"
+ *       security_groups = ["sg-rds123"]
+ *       cidr_blocks     = []
+ *     },
+ *     {
+ *       description     = "HTTPS for AWS APIs"
+ *       from_port       = 443
+ *       to_port         = 443
+ *       protocol        = "tcp"
+ *       security_groups = []
+ *       cidr_blocks     = ["0.0.0.0/0"]
+ *     }
+ *   ]
+ *
+ *   common_tags = {
+ *     ManagedBy = "terraform"
+ *   }
+ * }
+ * ```
+ */
+
+# ==============================================================================
+# SECURITY GROUP
+# ==============================================================================
+
+resource "aws_security_group" "this" {
+  name_prefix = "${var.project_name}-${var.environment}-${var.name}-"
+  description = var.description
+  vpc_id      = var.vpc_id
+
+  tags = merge(var.common_tags, {
+    Name    = "${var.project_name}-${var.environment}-${var.name}"
+    Purpose = var.purpose
+  })
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+# ==============================================================================
+# INGRESS RULES
+# ==============================================================================
+
+resource "aws_security_group_rule" "ingress" {
+  count = length(var.ingress_rules)
+
+  type              = "ingress"
+  security_group_id = aws_security_group.this.id
+
+  description = lookup(var.ingress_rules[count.index], "description", null)
+  from_port   = var.ingress_rules[count.index].from_port
+  to_port     = var.ingress_rules[count.index].to_port
+  protocol    = var.ingress_rules[count.index].protocol
+
+  # Support both CIDR blocks and security group references (mutually exclusive)
+  cidr_blocks              = length(lookup(var.ingress_rules[count.index], "security_groups", [])) > 0 ? null : lookup(var.ingress_rules[count.index], "cidr_blocks", null)
+  source_security_group_id = length(lookup(var.ingress_rules[count.index], "security_groups", [])) > 0 ? var.ingress_rules[count.index].security_groups[0] : null
+}
+
+# ==============================================================================
+# EGRESS RULES
+# ==============================================================================
+
+resource "aws_security_group_rule" "egress" {
+  count = length(var.egress_rules)
+
+  type              = "egress"
+  security_group_id = aws_security_group.this.id
+
+  description = lookup(var.egress_rules[count.index], "description", null)
+  from_port   = var.egress_rules[count.index].from_port
+  to_port     = var.egress_rules[count.index].to_port
+  protocol    = var.egress_rules[count.index].protocol
+
+  # Support both CIDR blocks and security group references (mutually exclusive)
+  cidr_blocks              = length(lookup(var.egress_rules[count.index], "security_groups", [])) > 0 ? null : lookup(var.egress_rules[count.index], "cidr_blocks", null)
+  source_security_group_id = length(lookup(var.egress_rules[count.index], "security_groups", [])) > 0 ? var.egress_rules[count.index].security_groups[0] : null
+}

@@ -2,17 +2,24 @@
 # GITHUB OIDC MODULE
 # ==============================================================================
 # Reusable module for GitHub Actions OIDC authentication to AWS
-# Creates an OIDC provider and IAM role for GitHub Actions to assume
+# Creates OIDC provider (if needed) and IAM role for GitHub Actions to assume
 
-# Local to determine if we should create a new provider
-# Since the data source lookup failed, we know the provider doesn't exist
+# Get AWS account ID for constructing ARN
+data "aws_caller_identity" "current" {}
+
 locals {
-  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
   oidc_provider_url = "https://token.actions.githubusercontent.com"
+
+  # Construct the ARN for GitHub OIDC provider
+  # If we're creating it, use the resource ARN; otherwise construct from account ID
+  oidc_provider_arn = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/token.actions.githubusercontent.com"
 }
 
-# GitHub OIDC Provider - create it since it doesn't exist
+# GitHub OIDC Provider - only create if create_oidc_provider is true
+# Set to false if another team/project already created the GitHub OIDC provider in this account
 resource "aws_iam_openid_connect_provider" "github" {
+  count = var.create_oidc_provider ? 1 : 0
+
   url = "https://token.actions.githubusercontent.com"
 
   client_id_list = [
