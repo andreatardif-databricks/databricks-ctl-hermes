@@ -146,7 +146,7 @@ module "khp_webchat_export_lambda" {
         "s3:PutObject",
         "s3:PutObjectAcl"
       ]
-      Resource = "arn:aws:s3:::${var.khp_s3_bucket_name}/${var.khp_s3_prefix}*"
+      Resource = ["arn:aws:s3:::${var.khp_s3_bucket_name}/${var.khp_s3_prefix}*"]
     }
   ]
 
