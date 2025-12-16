@@ -1,9 +1,29 @@
 # ==============================================================================
-# CTL-DEV GITHUB ACTIONS SERVICE PRINCIPAL
+# CTL-EXTERNAL-CONTRACTORS GITHUB ACTIONS SERVICE PRINCIPAL
 # ==============================================================================
 # Creates a Databricks Service Principal with OBO token for GitHub Actions
-# in the ctl-dev workspace
+# in the ctl-external-contractors workspace.
+#
+# AUTHENTICATION VS AUTHORIZATION (run_as):
+# -----------------------------------------
+# The OBO token generated here gives GitHub Actions the IDENTITY of this SP.
+# However, to deploy DABs with "run_as: <another_sp>", this SP needs explicit
+# permission (servicePrincipal.user role) ON that other SP.
+#
+# Example flow:
+#   1. GitHub Actions authenticates using OBO token -> identity = github-actions SP
+#   2. DAB deploy with "run_as: hermes-development" -> needs servicePrincipal.user
+#   3. Without this permission: "Cannot bind the service principal provided in
+#      'run_as' field... must have 'servicePrincipal.user' role"
+#
+# The run_as_service_principal_ids variable grants this permission automatically.
 
+# Lookup the run_as service principal used in alchemy's databricks.yml
+# NOTE: This SP was created outside of Terraform (manually or via UI).
+# Consider importing it to Terraform for proper lifecycle management.
+data "databricks_service_principal" "hermes_development" {
+  display_name = "ctl-external-contractors-us-east-1-hermes-development"
+}
 
 module "github_actions_service_principal" {
   source = "../../../modules/databricks/service-principal"
@@ -16,11 +36,10 @@ module "github_actions_service_principal" {
   obo_token_comment    = var.obo_token_comment
   allow_cluster_create = false # DAB-only SP, no direct cluster access needed
 
-  # Not needed for GitHub Actions DAB deployments
-  # databricks_access_control_rule_set = [
-  #   {
-  #     permission = "roles/servicePrincipal.user"
-  #     principals = [data.databricks_group.data_eng.acl_principal_id]
-  #   }
-  # ]
+  # Grant permission to use hermes-development SP for "run_as" in DAB deployments.
+  # This creates an access control rule ON the hermes-development SP, granting
+  # this github-actions SP the servicePrincipal.user role.
+  run_as_service_principal_ids = [
+    data.databricks_service_principal.hermes_development.application_id
+  ]
 }
