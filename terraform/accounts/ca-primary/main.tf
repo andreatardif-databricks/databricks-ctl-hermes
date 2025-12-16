@@ -44,45 +44,39 @@ module "khp_export_ecr" {
 # LAMBDA SECURITY GROUP
 # ==============================================================================
 # Security group for Lambda function to access RDS
-# Egress rules allow:
-# - MySQL traffic to RDS (port 3306)
-# - HTTPS for Secrets Manager and S3 (via VPC endpoints or internet)
-#
-# Note: No generic security group module exists, so we create it inline
-# following the pattern used in other hermes modules
+# Uses the generic networking/security_group module for reusability
 
-resource "aws_security_group" "lambda" {
-  name_prefix = "${var.project_name}-${var.environment}-khp-webchat-export-"
-  description = "Security group for KHP export Lambda function"
-  vpc_id      = var.vpc_id
+module "khp_export_lambda_sg" {
+  source = "../../modules/networking/security_group"
 
-  # Egress to RDS on MySQL port
-  egress {
-    description     = "MySQL access to Platform RDS"
-    from_port       = 3306
-    to_port         = 3306
-    protocol        = "tcp"
-    security_groups = [var.rds_security_group_id]
-  }
+  project_name = var.project_name
+  environment  = var.environment
+  name         = "khp-webchat-export"
+  description  = "Security group for KHP export Lambda function"
+  vpc_id       = var.vpc_id
+  purpose      = "lambda-rds-access"
 
-  # Egress for AWS service API calls (HTTPS)
-  # Required for Secrets Manager and S3 access
-  egress {
-    description = "HTTPS for AWS service API calls (Secrets Manager, S3)"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  # Egress rules for Lambda function
+  egress_rules = [
+    {
+      description     = "MySQL access to Platform RDS"
+      from_port       = 3306
+      to_port         = 3306
+      protocol        = "tcp"
+      security_groups = [var.rds_security_group_id]
+      cidr_blocks     = []
+    },
+    {
+      description     = "HTTPS for AWS service API calls (Secrets Manager, S3)"
+      from_port       = 443
+      to_port         = 443
+      protocol        = "tcp"
+      security_groups = []
+      cidr_blocks     = ["0.0.0.0/0"]
+    }
+  ]
 
-  tags = merge(var.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-khp-webchat-export"
-    Purpose = "lambda-rds-access"
-  })
-
-  lifecycle {
-    create_before_destroy = true
-  }
+  common_tags = var.common_tags
 }
 
 # ==============================================================================
@@ -117,7 +111,7 @@ module "khp_webchat_export_lambda" {
   # VPC configuration for RDS access
   vpc_config = {
     subnet_ids         = var.subnet_ids
-    security_group_ids = [aws_security_group.lambda.id]
+    security_group_ids = [module.khp_export_lambda_sg.security_group_id]
   }
 
   # Environment variables for Lambda function

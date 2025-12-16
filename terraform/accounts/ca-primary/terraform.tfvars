@@ -28,20 +28,19 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # VPC Configuration
 # ------------------------------------------------------------------------------
-# ⚠️ ACTION REQUIRED: Confirm these values with INFRA team
-# The Lambda needs to run in a VPC that has access to the Platform RDS instance
+# Production VPC where Platform RDS is accessible
 
 # VPC ID where Platform RDS is accessible
-vpc_id = "vpc-XXXXXXXX" # TBD - Confirm with INFRA
+vpc_id = "vpc-e67e0e8f" # Production VPC
 
 # Private subnet IDs for Lambda execution (must have RDS access)
 subnet_ids = [
-  "subnet-XXXXXXXX", # TBD - Confirm with INFRA
-  "subnet-YYYYYYYY", # TBD - Confirm with INFRA
+  "subnet-8c2f4af7",
+  "subnet-38bffc51",
 ]
 
 # Security group ID that allows access to Platform RDS
-rds_security_group_id = "sg-XXXXXXXX" # TBD - Confirm with INFRA
+rds_security_group_id = "sg-28617741"
 
 # ------------------------------------------------------------------------------
 # Secrets Manager ARNs

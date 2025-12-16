@@ -3,6 +3,7 @@
 # ==============================================================================
 # Generic Lambda function module for container-based Lambda deployments
 # Supports VPC configuration, cross-account access, and custom IAM policies
+# All Lambda-specific configuration must be provided via variables
 
 # Local variables for naming consistency
 locals {
@@ -10,7 +11,7 @@ locals {
 }
 
 # IAM role for Lambda execution
-resource "aws_iam_role" "chimera_cdc_reader" {
+resource "aws_iam_role" "this" {
   name = "${local.function_name}-lambda"
 
   assume_role_policy = jsonencode({
@@ -31,15 +32,15 @@ resource "aws_iam_role" "chimera_cdc_reader" {
 }
 
 # Attach basic Lambda execution policy
-resource "aws_iam_role_policy_attachment" "chimera_cdc_reader_basic" {
-  role       = aws_iam_role.chimera_cdc_reader.name
+resource "aws_iam_role_policy_attachment" "basic" {
+  role       = aws_iam_role.this.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
 # Custom policy for Lambda
-resource "aws_iam_role_policy" "chimera_cdc_reader_custom" {
+resource "aws_iam_role_policy" "custom" {
   name = "${local.function_name}-policy"
-  role = aws_iam_role.chimera_cdc_reader.id
+  role = aws_iam_role.this.id
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -85,9 +86,9 @@ resource "aws_iam_role_policy" "chimera_cdc_reader_custom" {
 }
 
 # Lambda function (using container image from ECR)
-resource "aws_lambda_function" "chimera_cdc_reader" {
+resource "aws_lambda_function" "this" {
   function_name = local.function_name
-  role          = aws_iam_role.chimera_cdc_reader.arn
+  role          = aws_iam_role.this.arn
 
   # Container image configuration
   package_type = "Image"
@@ -129,8 +130,8 @@ resource "aws_lambda_function" "chimera_cdc_reader" {
 }
 
 # CloudWatch Log Group for Lambda
-resource "aws_cloudwatch_log_group" "chimera_cdc_reader" {
-  name              = "/aws/lambda/${aws_lambda_function.chimera_cdc_reader.function_name}"
+resource "aws_cloudwatch_log_group" "this" {
+  name              = "/aws/lambda/${aws_lambda_function.this.function_name}"
   retention_in_days = var.log_retention_days
 
   tags = merge(var.common_tags, {
