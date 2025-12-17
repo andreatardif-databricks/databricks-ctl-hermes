@@ -45,16 +45,15 @@ rds_security_group_id = "sg-28617741"
 # ------------------------------------------------------------------------------
 # Secrets Manager ARNs
 # ------------------------------------------------------------------------------
-# ⚠️ ACTION REQUIRED: Confirm these secret ARNs with INFRA team
-# These secrets must exist in ca-primary (347084598518) account
+# Confirmed with INFRA team - these secrets exist in ca-primary (347084598518) account
 
 # ARN of the Secrets Manager secret containing AES-256 encryption key
 # Used to decrypt IP addresses from the database
-encryption_key_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:platform/encryption-key-XXXXX" # TBD - Confirm with INFRA
+encryption_key_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:ca-prod/webchat-export-lambda/encryption-key-aFwoK2"
 
 # ARN of the Secrets Manager secret containing MySQL database credentials
-# Must include host, username, password, and database name
-db_credentials_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:platform/db-credentials-XXXXX" # TBD - Confirm with INFRA
+# JSON object with keys: host, port, database, username, password
+db_credentials_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:ca-prod/webchat-export-lambda/db-credentials-I0WePd"
 
 # ------------------------------------------------------------------------------
 # KHP S3 Cross-Account Configuration

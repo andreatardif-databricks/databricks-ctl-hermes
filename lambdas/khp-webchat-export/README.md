@@ -1,83 +1,143 @@
 # KHP Webchat Export Lambda
 
-## Overview
+AWS Lambda function that extracts 2025 webchat conversation data from the Platform MySQL database, decrypts IP addresses, and exports results to CSV for Kids Help Phone (KHP).
 
-AWS Lambda function that extracts 2025 webchat conversation data from MySQL, decrypts IP addresses using AES-256-CBC, and exports results to CSV in Kids Help Phone's (KHP) S3 bucket.
+## How It Works
 
-## Architecture
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              Lambda Execution                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│   1. SECRETS          2. DATABASE           3. DECRYPT         4. EXPORT   │
+│   ┌─────────┐         ┌─────────┐         ┌─────────┐        ┌─────────┐   │
+│   │  AWS    │         │  MySQL  │         │ AES-256 │        │   CSV   │   │
+│   │ Secrets │───────▶ │  Query  │───────▶ │   CBC   │──────▶ │  File   │   │
+│   │ Manager │         │         │         │         │        │         │   │
+│   └─────────┘         └─────────┘         └─────────┘        └─────────┘   │
+│                                                                             │
+│   Fetch DB creds       4,187 rows          Parallel           S3 Upload    │
+│   + encryption key                        goroutines         (pending)     │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
 
-- **Runtime**: Python 3.12
-- **Deployment**: Docker container via ECR
-- **Trigger**: Manual invocation only (no schedule or public endpoint)
-- **VPC**: Runs in private subnet with RDS access
+## Project Structure
+
+```
+khp-webchat-export/
+├── main.go                    # Lambda entry point
+├── go.mod / go.sum            # Go module definitions
+├── Dockerfile                 # Container build (Go 1.22)
+├── README.md
+│
+└── internal/                  # Internal packages (not exported)
+    ├── config/                # Environment variable loading
+    │   └── config.go
+    │
+    ├── secrets/               # AWS Secrets Manager client
+    │   └── secrets.go
+    │
+    ├── database/              # MySQL connection + query
+    │   ├── database.go
+    │   └── database_test.go   # Integration test
+    │
+    ├── decrypt/               # AES-256-CBC decryption
+    │   ├── decrypt.go
+    │   └── decrypt_test.go    # Integration test
+    │
+    ├── parallel/              # Reusable goroutine utilities
+    │   └── parallel.go
+    │
+    └── export/                # CSV generation
+        ├── export.go
+        └── export_test.go     # Full pipeline integration test
+```
+
+## Data Flow
+
+1. **Fetch Secrets** - Retrieves DB credentials and encryption key from AWS Secrets Manager
+2. **Query Database** - Executes SQL to fetch 2025 webchat conversations (conversation_id, created_on, encrypted ip_address)
+3. **Decrypt IP Addresses** - Uses AES-256-CBC to decrypt each IP address in parallel
+4. **Generate CSV** - Writes results with columns: `conversation_id`, `start_time`, `ip_address`
+5. **Upload to S3** - *(Pending: awaiting KHP bucket details)*
 
 ## Environment Variables
 
-| Variable | Description | Example | Required |
-|----------|-------------|---------|----------|
-| `ENCRYPTION_SECRET_ARN` | Secrets Manager ARN for encryption key | `arn:aws:secretsmanager:...` | Yes |
-| `DB_SECRET_ARN` | Secrets Manager ARN for DB credentials | `arn:aws:secretsmanager:...` | Yes |
-| `DESTINATION_BUCKET` | KHP S3 bucket name | `khp-ctl-exports` | Yes |
-| `DESTINATION_PREFIX` | S3 key prefix | `ctl-exports/` | Yes |
-| `LOG_LEVEL` | Logging verbosity | `INFO` | No (default: INFO) |
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `ENCRYPTION_SECRET_ARN` | Secrets Manager ARN for encryption key | Yes |
+| `DB_SECRET_ARN` | Secrets Manager ARN for DB credentials | Yes |
+| `DESTINATION_BUCKET` | S3 bucket for CSV output | Yes |
+| `DESTINATION_PREFIX` | S3 key prefix (default: `ctl-exports/`) | No |
+| `AWS_REGION` | AWS region (default: `ca-central-1`) | No |
+| `LOG_LEVEL` | Logging level: DEBUG, INFO, WARN, ERROR | No |
 
 ## Development
 
-### Local Testing
-
-Build the Docker image:
+### Run Unit Tests
 ```bash
 cd lambdas/khp-webchat-export
+go test ./... -v
+```
+
+### Run Integration Tests
+
+Integration tests require environment variables for database and encryption key:
+
+```bash
+TEST_DB_HOST="<host>" \
+TEST_DB_PORT="3306" \
+TEST_DB_NAME="<database>" \
+TEST_DB_USER="<username>" \
+TEST_DB_PASSWORD="<password>" \
+TEST_ENCRYPTION_KEY="<hex-key>" \
+go test -v -run TestIntegration ./internal/export/
+```
+
+This runs the full pipeline: DB query → decrypt → save CSV locally.
+
+### Build Docker Image
+```bash
 docker build -t khp-webchat-export:latest .
 ```
 
-Run locally (requires AWS credentials):
+### Run Locally with Docker
 ```bash
 docker run --rm \
   -e ENCRYPTION_SECRET_ARN="arn:aws:secretsmanager:..." \
   -e DB_SECRET_ARN="arn:aws:secretsmanager:..." \
   -e DESTINATION_BUCKET="test-bucket" \
-  -e DESTINATION_PREFIX="test/" \
   -e AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}" \
   -e AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}" \
   -e AWS_SESSION_TOKEN="${AWS_SESSION_TOKEN}" \
   -p 9000:8080 \
   khp-webchat-export:latest
-```
 
-Invoke the function:
-```bash
+# Invoke
 curl -XPOST "http://localhost:9000/2015-03-31/functions/function/invocations" -d '{}'
 ```
 
-### Deployment
+## Deployment
 
-Deployment is automated via GitHub Actions (`.github/workflows/export-khp-webchat-data.yml`):
-
-1. Push changes to `main` branch or create PR
+Automated via GitHub Actions:
+1. Push to `main` or create PR
 2. Workflow builds Docker image and pushes to ECR
-3. Lambda automatically pulls latest image on next invocation
+3. Lambda pulls latest image on next invocation
 
-### Manual Invocation (Production)
-
+**Manual Invocation:**
 ```bash
 aws lambda invoke \
   --function-name hermes-ca-primary-khp-webchat-export \
   --region ca-central-1 \
   --profile ca-primary \
   response.json
-
-cat response.json
 ```
 
 ## Query Logic
 
-Extracts webchat conversations from 2025:
 ```sql
-SELECT DISTINCT 
-    cp.conversation_id,
-    cp.created_on AS start_time,
-    a.ip_address
+SELECT DISTINCT cp.conversation_id, cp.created_on, a.ip_address
 FROM actor a
 JOIN conversation_participation cp ON cp.actor_id = a.id
 WHERE a.type = 'Webchat' 
@@ -85,42 +145,28 @@ WHERE a.type = 'Webchat'
   AND cp.created_on BETWEEN '2025-01-01' AND '2026-01-01'
 ```
 
-## Decryption
+## Decryption Format
 
-IP addresses are encrypted using CTL's AES-256-CBC format:
-- Prefix: `aes256cbc#v0#`
-- Payload: JSON with `iv` and `ct` (ciphertext) in base64
+Encrypted payloads use CTL's format:
+```
+aes256cbc#v0#{"iv":"<base64>","ct":"<base64>"}
+```
 
-Decryption key is fetched from AWS Secrets Manager.
+The `decrypt.Decrypt()` function handles parsing, base64 decoding, and PKCS7 unpadding.
 
 ## Security
 
-- **Network**: Private subnet only, no internet access
-- **Permissions**: Read-only database access, read-only Secrets Manager access, write-only S3 cross-account access
+- **Network**: Runs in private VPC subnet with RDS access
+- **Secrets**: Retrieved from AWS Secrets Manager (not hardcoded)
+- **Permissions**: Read-only DB, read-only Secrets Manager, write-only S3
 - **Encryption**: S3 server-side encryption enforced
-- **Audit**: All invocations logged to CloudWatch, S3 writes logged in CloudTrail
+- **Audit**: CloudWatch Logs + CloudTrail
 
-## Output
+## Pending
 
-CSV file with columns:
-- `conversation_id`: Unique conversation identifier
-- `start_time`: Conversation start timestamp (UTC)
-- `ip_address`: Decrypted IP address
+- [ ] S3 cross-account upload (awaiting KHP bucket details)
 
-Example:
-```csv
-conversation_id,start_time,ip_address
-123456,2025-01-15 14:30:00,192.168.1.1
-789012,2025-02-20 09:15:30,10.0.0.5
-```
-
-## Monitoring
-
-- **CloudWatch Logs**: `/aws/lambda/hermes-ca-primary-khp-webchat-export`
-- **Metrics**: Invocations, errors, duration
-- **Alerts**: TBD (configure in Datadog)
-
-## Related Documentation
+## Related
 
 - [Architecture Design](../../docs/khp-webchat-export-lambda-architecture.md)
 - [Jira Ticket](https://crisistextline.atlassian.net/browse/DATA-1622)

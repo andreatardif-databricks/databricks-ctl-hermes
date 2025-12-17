@@ -1,15 +1,21 @@
-FROM public.ecr.aws/lambda/python:3.12
+FROM golang:1.22-alpine AS builder
 
-# Copy requirements first for better caching
-COPY requirements.txt ${LAMBDA_TASK_ROOT}
+WORKDIR /app
 
-# Install system dependencies for MySQL and crypto
-RUN dnf install -y gcc python3-devel && \
-    dnf clean all && \
-    pip install --no-cache-dir -r ${LAMBDA_TASK_ROOT}/requirements.txt
+# Install git for go mod download
+RUN apk add --no-cache git
 
-# Copy function code
-COPY app.py ${LAMBDA_TASK_ROOT}
+# Copy go mod files
+COPY go.mod go.sum ./
+RUN go mod download
 
-# Set the CMD to your handler
-CMD [ "app.lambda_handler" ]
+# Copy source and build
+COPY main.go .
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bootstrap main.go
+
+# Runtime image
+FROM public.ecr.aws/lambda/provided:al2023
+
+COPY --from=builder /app/bootstrap ${LAMBDA_TASK_ROOT}/bootstrap
+
+ENTRYPOINT [ "./bootstrap" ]
