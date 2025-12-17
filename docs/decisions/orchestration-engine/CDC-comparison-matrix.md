@@ -25,4 +25,4 @@ The team performed extensive tests on Estuary, Airbyte, Red Panda, and AWS Nativ
 
 ## Additional Rubric & Key Questions
 
-**See `docs/CDC-testing-questions.md` for extended evaluation questions used during testing.**
+**See `orchestration-engine/CDC-testing-questions.md` for extended evaluation questions used during testing.**
