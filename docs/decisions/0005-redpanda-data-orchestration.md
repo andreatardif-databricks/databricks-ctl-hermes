@@ -1,4 +1,4 @@
-# 0002: Selection of RedPanda as Data Orchestration Tool
+# 0005: Selection of RedPanda as Data Orchestration Tool
 
 * Status: *accepted*
 * Date Created: 2025-12-17
