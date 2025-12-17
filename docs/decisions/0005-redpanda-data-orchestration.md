@@ -57,9 +57,9 @@ RedPanda was chosen due to:
 
 ### Supporting Data
 
-- [CDC Tools Rubric (docs/CDC-tools-rubric.md)](supporting-evidence/CDC-tools-rubric.md)
-- [Detailed Tradeoff Matrix (docs/CDC-comparison-matrix.md)](supporting-evidence/CDC-comparison-matrix.md)
-- [Vendor Deep Dive Q&A (docs/CDC-testing-questions.md)](supporting-evidence/CDC-testing-questions.md), [Part 2](supporting-evidence/CDC-testing-questions-part2.md)
+- [CDC Tools Rubric (docs/CDC-tools-rubric.md)](orchestration-engine/CDC-tools-rubric.md)
+- [Detailed Tradeoff Matrix (docs/CDC-comparison-matrix.md)](orchestration-engine/CDC-comparison-matrix.md)
+- [Vendor Deep Dive Q&A (docs/CDC-testing-questions.md)](orchestration-engine/CDC-testing-questions.md), [Part 2](orchestration-engine/CDC-testing-questions-part2.md)
 - [Tradeoff Summary (Data Orchestration Tradeoffs)](https://miro.com/app/board/uXjVJ4LMiNE=/?share_link_id=486665620913)
 
 This ADR serves as the formal architectural decision record for selecting RedPanda as the unified orchestration layer for fragmented data pipelines.
