@@ -23,6 +23,7 @@ on:
 env:
   AWS_REGION: ca-central-1
   ECR_REPOSITORY: hermes-ca-primary-khp-webchat-export
+  LAMBDA_FUNCTION_NAME: hermes-ca-primary-khp-webchat-export
   LAMBDA_DIR: lambdas/khp-webchat-export
 
 jobs:
@@ -99,13 +100,31 @@ jobs:
           platforms: linux/amd64
           provenance: false  # Disable OCI format for Lambda compatibility
 
-      - name: Image Summary
+      - name: Update Lambda function
         if: github.event_name != 'pull_request'
         run: |
-          echo "### 🚀 Lambda Image Built and Pushed" >> $GITHUB_STEP_SUMMARY
+          echo "Updating Lambda function to use new image..."
+          aws lambda update-function-code \
+            --function-name ${{ env.LAMBDA_FUNCTION_NAME }} \
+            --image-uri ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest \
+            --region ${{ env.AWS_REGION }}
+
+          # Wait for update to complete
+          echo "Waiting for Lambda update to complete..."
+          aws lambda wait function-updated \
+            --function-name ${{ env.LAMBDA_FUNCTION_NAME }} \
+            --region ${{ env.AWS_REGION }}
+
+          echo "Lambda function updated successfully"
+
+      - name: Deployment Summary
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "### 🚀 Lambda Image Built and Deployed" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Repository:** \`${{ env.ECR_REPOSITORY }}\`" >> $GITHUB_STEP_SUMMARY
           echo "**Tag:** \`${{ steps.image-tag.outputs.tag }}\`" >> $GITHUB_STEP_SUMMARY
           echo "**Region:** \`${{ env.AWS_REGION }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Lambda Function:** \`${{ env.LAMBDA_FUNCTION_NAME }}\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Lambda will automatically use the \`latest\` tag on next invocation." >> $GITHUB_STEP_SUMMARY
+          echo "✅ Lambda function has been updated and is now running the new image." >> $GITHUB_STEP_SUMMARY
