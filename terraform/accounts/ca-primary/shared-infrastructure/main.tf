@@ -80,6 +80,38 @@ module "khp_export_lambda_sg" {
 }
 
 # ==============================================================================
+# VPC ENDPOINTS MODULE
+# ==============================================================================
+# Use the VPC module in existing VPC mode to create only the Secrets Manager
+# endpoint needed for Lambda to access secrets in a private subnet
+
+module "vpc_endpoints" {
+  source = "../../../modules/vpc"
+
+  project_name = var.project_name
+  environment  = var.environment
+  common_tags  = var.common_tags
+
+  # Existing VPC mode - only create endpoints, not VPC infrastructure
+  use_existing_vpc            = true
+  existing_vpc_id             = var.vpc_id
+  existing_subnet_ids         = var.subnet_ids
+  existing_security_group_ids = [module.khp_export_lambda_sg.security_group_id]
+
+  # Enable only Secrets Manager endpoint (the only one we need)
+  enable_vpc_endpoints = true
+  vpc_endpoints = {
+    s3             = false
+    ec2            = false
+    ssm            = false
+    ssmmessages    = false
+    ec2messages    = false
+    sts            = false
+    secretsmanager = true
+  }
+}
+
+# ==============================================================================
 # LAMBDA FUNCTION
 # ==============================================================================
 # Lambda function for KHP webchat export using the generic compute/lambda module
