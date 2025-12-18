@@ -12,6 +12,11 @@ output "provider_url" {
   value       = local.oidc_provider_url
 }
 
+output "provider_created" {
+  description = "Whether a new OIDC provider was created (false means existing provider is being used)"
+  value       = var.create_oidc_provider
+}
+
 output "role_arn" {
   description = "ARN of the GitHub Actions IAM role"
   value       = aws_iam_role.github_actions.arn

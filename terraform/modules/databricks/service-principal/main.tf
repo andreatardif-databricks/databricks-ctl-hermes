@@ -67,7 +67,7 @@ resource "databricks_obo_token" "this" {
 
 # Store OBO token in AWS Secrets Manager (optional)
 resource "aws_secretsmanager_secret_version" "obo_token" {
-  count = var.secret_manager_arn_for_sp_token != "" && var.create_obo_token ? 1 : 0
+  count = var.store_token_in_secrets_manager && var.create_obo_token ? 1 : 0
 
   secret_id     = var.secret_manager_arn_for_sp_token
   secret_string = databricks_obo_token.this[0].token_value
@@ -84,5 +84,18 @@ resource "databricks_access_control_rule_set" "service_principal_rule_set" {
       principals = grant_rules.value.principals
       role       = grant_rules.value.permission
     }
+  }
+}
+
+# Grant this SP permission to use run_as service principals for DAB deployments
+# This creates access control rules ON the run_as SPs (not on this SP)
+resource "databricks_access_control_rule_set" "run_as_sp_permissions" {
+  for_each = toset(var.run_as_service_principal_ids)
+
+  name = "accounts/${var.databricks_account_id}/servicePrincipals/${each.value}/ruleSets/default"
+
+  grant_rules {
+    principals = [databricks_service_principal.this.acl_principal_id]
+    role       = "roles/servicePrincipal.user"
   }
 }

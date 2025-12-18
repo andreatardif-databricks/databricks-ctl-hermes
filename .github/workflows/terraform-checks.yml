@@ -155,6 +155,12 @@ jobs:
             echo "Validating: $dir"
             echo "================================================"
 
+            # Skip if directory was deleted in this PR
+            if [ ! -d "$GITHUB_WORKSPACE/$dir" ]; then
+              echo "⏭️ Skipping (directory deleted)"
+              continue
+            fi
+
             cd "$GITHUB_WORKSPACE/$dir"
 
             # Initialize without backend (for validation only)

@@ -51,7 +51,7 @@ resource "aws_subnet" "public" {
 
 # Elastic IPs for NAT Gateways
 resource "aws_eip" "nat" {
-  count = var.enable_nat_gateway ? length(aws_subnet.public) : 0
+  count = var.enable_nat_gateway ? (var.single_nat_gateway ? 1 : length(aws_subnet.public)) : 0
 
   domain     = "vpc"
   depends_on = [aws_internet_gateway.main]
@@ -63,7 +63,7 @@ resource "aws_eip" "nat" {
 
 # NAT Gateways
 resource "aws_nat_gateway" "main" {
-  count = var.enable_nat_gateway ? length(aws_subnet.public) : 0
+  count = var.enable_nat_gateway ? (var.single_nat_gateway ? 1 : length(aws_subnet.public)) : 0
 
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
@@ -116,7 +116,7 @@ resource "aws_route" "private_nat_gateway" {
 
   route_table_id         = aws_route_table.private[count.index].id
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.main[count.index].id
+  nat_gateway_id         = var.single_nat_gateway ? aws_nat_gateway.main[0].id : aws_nat_gateway.main[count.index].id
 }
 
 # Associate Public Subnets with Public Route Table
@@ -270,6 +270,40 @@ resource "aws_vpc_endpoint" "ec2messages" {
 
   tags = merge(var.common_tags, {
     Name = "${var.project_name}-${var.environment}-ec2messages-endpoint"
+  })
+}
+
+# VPC Endpoint for STS (required for Databricks and cross-account operations)
+resource "aws_vpc_endpoint" "sts" {
+  count = var.enable_vpc_endpoints ? 1 : 0
+
+  vpc_id             = aws_vpc.main.id
+  service_name       = "com.amazonaws.${data.aws_region.current.name}.sts"
+  vpc_endpoint_type  = "Interface"
+  subnet_ids         = aws_subnet.private[*].id
+  security_group_ids = [aws_security_group.vpc_endpoints[0].id]
+
+  private_dns_enabled = true
+
+  tags = merge(var.common_tags, {
+    Name = "${var.project_name}-${var.environment}-sts-endpoint"
+  })
+}
+
+# VPC Endpoint for Secrets Manager (required for Databricks secrets)
+resource "aws_vpc_endpoint" "secretsmanager" {
+  count = var.enable_vpc_endpoints ? 1 : 0
+
+  vpc_id             = aws_vpc.main.id
+  service_name       = "com.amazonaws.${data.aws_region.current.name}.secretsmanager"
+  vpc_endpoint_type  = "Interface"
+  subnet_ids         = aws_subnet.private[*].id
+  security_group_ids = [aws_security_group.vpc_endpoints[0].id]
+
+  private_dns_enabled = true
+
+  tags = merge(var.common_tags, {
+    Name = "${var.project_name}-${var.environment}-secretsmanager-endpoint"
   })
 }
 
