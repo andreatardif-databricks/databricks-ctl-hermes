@@ -11,25 +11,46 @@ Kids Help Phone (KHP) has requested a CSV export of 2025 Webchat conversations c
 ## Architecture Overview
 
 ```
-┌────────────────────────────────────────────────────────────────────────────┐
-│                    CTL ca-primary Account (347084598518)                   │
-│                                                                            │
-│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐        │
-│  │  Lambda         │───▶│  MySQL RDS      │    │ Secrets Manager │        │
-│  │  khp-webchat-   │    │  (Platform DB)  │    │ (existing keys) │        │
-│  │  export         │◀───────────────────────────│                 │        │
-│  └────────┬────────┘    └─────────────────┘    └─────────────────┘        │
-│           │                                                                │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    CTL ca-primary Account (347084598518)                    │
+│                                                                             │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐         │
+│  │  Lambda (Go)    │───▶│  MySQL RDS      │    │ Secrets Manager │         │
+│  │  khp-webchat-   │    │  (Platform DB)  │    │ (existing keys) │         │
+│  │  export         │◀───────────────────────────│                 │         │
+│  └────────┬────────┘    └─────────────────┘    └─────────────────┘         │
+│           │                                                                 │
+│           │ Parallel decryption (10 goroutines)                            │
 │           │ S3 PutObject (cross-account)                                   │
-└───────────┼────────────────────────────────────────────────────────────────┘
+└───────────┼─────────────────────────────────────────────────────────────────┘
             │
             ▼
-┌────────────────────────────────────────────────────────────────────────────┐
-│                         KHP AWS Account (TBD)                              │
-│  ┌──────────────────────────────────────────────────────────────────────┐  │
-│  │  S3 Bucket (SSE-S3)  └── ctl-exports/khp_webchat_export_2025.csv     │  │
-│  └──────────────────────────────────────────────────────────────────────┘  │
-└────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         KHP AWS Account (TBD)                               │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │  S3 Bucket (SSE-S3)  └── ctl-exports/khp_webchat_export_2025.csv      │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Lambda Execution Flow
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              Lambda Execution                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│   1. SECRETS          2. DATABASE           3. DECRYPT         4. EXPORT   │
+│   ┌─────────┐         ┌─────────┐         ┌─────────┐        ┌─────────┐   │
+│   │  AWS    │         │  MySQL  │         │ AES-256 │        │   CSV   │   │
+│   │ Secrets │───────▶ │  Query  │───────▶ │   CBC   │──────▶ │  File   │   │
+│   │ Manager │         │         │         │         │        │         │   │
+│   └─────────┘         └─────────┘         └─────────┘        └─────────┘   │
+│                                                                             │
+│   Fetch DB creds       ~96,000 rows        Parallel           S3 Upload    │
+│   + encryption key                        goroutines         (pending)     │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -38,8 +59,9 @@ Kids Help Phone (KHP) has requested a CSV export of 2025 Webchat conversations c
 
 | Principle | Implementation |
 |-----------|----------------|
+| **Go for performance** | Compiled binary with parallel decryption using goroutines (10 workers) |
 | **Reuse existing modules** | Hermes has `terraform/modules/ecr` and `terraform/modules/compute/lambda` - we use both |
-| **Reuse existing workflows** | Clone `lambda-build-push.yml` pattern already working for chimera-cdc-reader |
+| **Reuse existing workflows** | Uses `export-khp-webchat-data.yml` pattern for Docker-based Lambda builds |
 | **Leverage existing secrets** | Assumes encryption key and DB credentials exist in ca-primary (⚠️ **TBD - confirm with INFRA**) |
 | **No VPC complexity** | Lambda uses existing VPC/subnets where RDS is accessible |
 | **Minimal IAM** | Only 3 permissions: Secrets read, RDS connect, S3 cross-account write |
@@ -63,10 +85,30 @@ sequenceDiagram
     Lambda->>SM: Get encryption key
     Lambda->>RDS: Query webchat data (2025)
     RDS-->>Lambda: Encrypted rows
-    Lambda->>Lambda: Decrypt IP addresses
+    Lambda->>Lambda: Decrypt IP addresses (parallel)
     Lambda->>S3: Write CSV (cross-account)
     Lambda-->>GHA: Response + logs
     GHA-->>Op: Summary with status
+```
+
+---
+
+## Go Project Structure
+
+```
+lambdas/khp-webchat-export/
+├── main.go                    # Lambda entry point
+├── go.mod / go.sum            # Go module definitions
+├── Dockerfile                 # Multi-stage build (Go 1.22)
+├── README.md
+│
+└── internal/                  # Internal packages (not exported)
+    ├── config/                # Environment variable loading
+    ├── secrets/               # AWS Secrets Manager client
+    ├── database/              # MySQL connection + query
+    ├── decrypt/               # AES-256-CBC decryption
+    ├── parallel/              # Goroutine worker pool
+    └── export/                # CSV generation + S3 upload
 ```
 
 ---
@@ -77,13 +119,13 @@ sequenceDiagram
 |-----------|--------|--------|
 | ECR Repository | `hermes/terraform/modules/ecr` | ✅ Deployed |
 | Lambda Function | `hermes/terraform/modules/compute/lambda` | ✅ Deployed |
-| Lambda Python Code | `lambdas/khp-webchat-export/app.py` | ✅ Implemented (placeholder) |
+| Lambda Go Code | `lambdas/khp-webchat-export/` | ✅ Implemented |
 | Dockerfile | `lambdas/khp-webchat-export/Dockerfile` | ✅ Implemented |
 | GHA Build Workflow | `.github/workflows/export-khp-webchat-data.yml` | ✅ Active |
 | GHA Invoke Workflow | `.github/workflows/invoke-khp-webchat-export.yml` | ✅ Active |
 | IAM Permissions | Via Lambda execution role | ✅ Configured |
 
-**Implementation Status**: Core infrastructure deployed. Lambda code is placeholder pending KHP S3 bucket details and secret ARN confirmation.
+**Implementation Status**: Core infrastructure deployed. Lambda refactored from Python to Go with parallel decryption for improved performance.
 
 ---
 
@@ -149,30 +191,39 @@ Hermes already has OIDC configured for AWS access - we just add a new environmen
 
 ## Implementation Strategy: 3 PRs (Single Repo)
 
-All work completed in hermes repository across 3 merged PRs:
+All work completed in hermes repository across 3 PRs:
 
-### PR #1: Lambda Code + GHA Build Workflow ✅ MERGED
+### PR #1: Lambda Code + GHA Workflow
 
-**Branch**: `DATA-1621/khp-lambda-export-architecture`  
-**Scope**: Lambda application code and build/push CI/CD
+**Branch**: `DATA-1622/update-khp-export-lambda`  
+**Scope**: Go Lambda implementation with parallel decryption
 
 ```
 hermes/
 ├── lambdas/
 │   └── khp-webchat-export/
-│       ├── Dockerfile              # Python 3.11 container
-│       ├── requirements.txt        # pymysql, pycryptodome, boto3
-│       ├── app.py                  # Lambda handler (placeholder)
-│       └── README.md
+│       ├── main.go                 # Lambda entry point
+│       ├── go.mod / go.sum         # Go dependencies
+│       ├── Dockerfile              # Multi-stage Go build
+│       ├── README.md
+│       └── internal/
+│           ├── config/             # Environment config
+│           ├── secrets/            # AWS Secrets Manager client
+│           ├── database/           # MySQL query logic
+│           ├── decrypt/            # AES-256-CBC decryption
+│           ├── parallel/           # Goroutine worker pool (10 workers)
+│           └── export/             # CSV generation + S3 upload
 │
 └── .github/workflows/
-    └── export-khp-webchat-data.yml # Build and push to ECR
+    └── export-khp-webchat-data.yml # Docker-based build and push
 ```
 
-**Completed:**
-- ✅ Docker image builds locally
-- ✅ GHA workflow builds and pushes to ECR on main branch
-- ✅ Lambda function auto-updates with latest image
+**Acceptance Criteria:**
+- [x] Docker image builds locally (Go 1.22 multi-stage)
+- [ ] Unit tests pass (`go test ./...`)
+- [ ] Integration tests pass (with test DB credentials)
+- [x] GHA workflow triggers on path changes
+- [ ] Parallel decryption handles ~96,000 rows efficiently
 
 ---
 
@@ -203,113 +254,21 @@ module "khp_export_lambda" {
   ecr_image_uri = "${module.khp_export_ecr.repository_url}:latest"
   
   lambda_environment_variables = {
-    # Pending final secret ARNs and KHP S3 details
+    # ⚠️ TBD: Confirm actual ARNs with INFRA team
+    ENCRYPTION_SECRET_ARN = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:TBD"
+    DB_SECRET_ARN         = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:TBD"
+    DESTINATION_BUCKET    = var.khp_s3_bucket
+    DESTINATION_PREFIX    = var.khp_s3_prefix
   }
+  
+  # Cross-account S3 write
+  s3_cross_account_bucket_arn = "arn:aws:s3:::${var.khp_s3_bucket}"
 }
 ```
 
 ---
 
-### PR #3: GHA Lambda Invocation Workflow ✅ READY
-
-**Branch**: `DATA-1621/khp-lambda-invoke-workflow` (current)  
-**Scope**: Manual Lambda trigger workflow
-
-```
-hermes/
-└── .github/workflows/
-    └── invoke-khp-webchat-export.yml  # Manual Lambda invocation
-```
-
-**Features:**
-- ✅ Manual trigger only (`workflow_dispatch`) - no automated runs
-- ✅ Dry run mode - optional parameter for testing without S3 writes
-- ✅ OIDC authentication - reuses existing `ca-primary` GitHub environment
-- ✅ Rich output - displays Lambda response and execution logs in GitHub Summary
-- ✅ Error handling - fails workflow if Lambda returns errorMessage
-- ✅ Audit trail - shows trigger user via `@github.actor`
-
-**Usage:**
-```bash
-# Via GitHub UI:
-Actions → Invoke KHP Webchat Export Lambda → Run workflow → Select branch
-
-# Can test from any branch before merging
-```
-
-**Implementation Details:**
-```yaml
-# Invokes Lambda with AWS CLI
-aws lambda invoke \
-  --function-name hermes-ca-primary-khp-webchat-export \
-  --payload '{"dry_run": false}' \
-  --log-type Tail \
-  response.json
-
-# Captures and displays logs
-# Fails on Lambda error via jq error detection
-```
-
----
-
-## Lambda Invocation Methods
-
-### Method 1: GitHub Actions Workflow (Recommended)
-
-Use the manual invocation workflow for controlled, auditable execution:
-
-1. Navigate to **Actions** → **Invoke KHP Webchat Export Lambda**
-2. Click **Run workflow**
-3. Select branch (can test from feature branches)
-4. Check **Dry run** for testing (optional)
-5. Click **Run workflow** button
-
-**Advantages:**
-- ✅ Audit trail in GitHub Actions logs
-- ✅ Rich output with Lambda logs and response
-- ✅ Error handling with clear failure messages
-- ✅ OIDC authentication (no long-lived credentials)
-- ✅ Shows who triggered the export
-
-**Workflow file:** `.github/workflows/invoke-khp-webchat-export.yml`
-
----
-
-### Method 2: AWS CLI (Local/Manual)
-
-For ad-hoc testing or when GitHub Actions is unavailable:
-
-```bash
-# Basic invocation
-aws lambda invoke \
-  --function-name hermes-ca-primary-khp-webchat-export \
-  --region ca-central-1 \
-  --profile ca-primary \
-  response.json
-
-# With dry run
-aws lambda invoke \
-  --function-name hermes-ca-primary-khp-webchat-export \
-  --payload '{"dry_run": true}' \
-  --cli-binary-format raw-in-base64-out \
-  --region ca-central-1 \
-  --profile ca-primary \
-  response.json
-
-# View logs
-aws lambda invoke \
-  --function-name hermes-ca-primary-khp-webchat-export \
-  --log-type Tail \
-  --query 'LogResult' \
-  --output text \
-  --region ca-central-1 \
-  --profile ca-primary \
-  response.json | base64 --decode
-```
-
-**Requirements:**
-- AWS CLI configured with ca-primary profile
-- IAM permissions: `lambda:InvokeFunction`
+### PR #3: GHA Lambda Invocation Workflow ✅ MERGED
 
 ---
 
@@ -324,6 +283,20 @@ WHERE a.type = 'Webchat'
   AND cp.interaction = 'texter'
   AND cp.created_on BETWEEN '2025-01-01' AND '2026-01-01'
 ```
+
+### Decryption Format
+
+Encrypted IP addresses use CTL's AES-256-CBC format:
+```
+aes256cbc#v0#{"iv":"<base64>","ct":"<base64>"}
+```
+
+The Go implementation:
+- Parses the JSON payload
+- Base64 decodes IV and ciphertext
+- Decrypts using AES-256-CBC
+- Applies PKCS7 unpadding
+- Handles decryption in parallel using 10 goroutines
 
 ### Decryption (from existing script)
 ```python
