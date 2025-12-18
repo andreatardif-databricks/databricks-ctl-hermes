@@ -74,18 +74,21 @@ Kids Help Phone (KHP) has requested a CSV export of 2025 Webchat conversations c
 ```mermaid
 sequenceDiagram
     participant Op as Operator
+    participant GHA as GitHub Actions
     participant Lambda as Lambda
     participant SM as Secrets Manager
     participant RDS as MySQL
     participant S3 as KHP S3
 
-    Op->>Lambda: Manual invoke
+    Op->>GHA: Trigger workflow (manual)
+    GHA->>Lambda: Invoke via AWS CLI
     Lambda->>SM: Get encryption key
     Lambda->>RDS: Query webchat data (2025)
     RDS-->>Lambda: Encrypted rows
-    Lambda->>Lambda: Decrypt IP addresses
+    Lambda->>Lambda: Decrypt IP addresses (parallel)
     Lambda->>S3: Write CSV (cross-account)
-    Lambda-->>Op: Success
+    Lambda-->>GHA: Response + logs
+    GHA-->>Op: Summary with status
 ```
 
 ---
@@ -107,6 +110,22 @@ lambdas/khp-webchat-export/
     ├── parallel/              # Goroutine worker pool
     └── export/                # CSV generation + S3 upload
 ```
+
+---
+
+## Component Summary
+
+| Component | Source | Status |
+|-----------|--------|--------|
+| ECR Repository | `hermes/terraform/modules/ecr` | ✅ Deployed |
+| Lambda Function | `hermes/terraform/modules/compute/lambda` | ✅ Deployed |
+| Lambda Go Code | `lambdas/khp-webchat-export/` | ✅ Implemented |
+| Dockerfile | `lambdas/khp-webchat-export/Dockerfile` | ✅ Implemented |
+| GHA Build Workflow | `.github/workflows/export-khp-webchat-data.yml` | ✅ Active |
+| GHA Invoke Workflow | `.github/workflows/invoke-khp-webchat-export.yml` | ✅ Active |
+| IAM Permissions | Via Lambda execution role | ✅ Configured |
+
+**Implementation Status**: Core infrastructure deployed. Lambda refactored from Python to Go with parallel decryption for improved performance.
 
 ---
 
@@ -156,6 +175,23 @@ Hermes already has OIDC configured for AWS access - we just add a new environmen
 | Item | Description | Status |
 |------|-------------|--------|
 | Encryption Key Location | Where is the AES-256 encryption key stored? (SM ARN?) | ⚠️ **TBD** |
+| DB Credentials Location | Where are MySQL credentials stored? How should Lambda access them? | ⚠️ **TBD** |
+| VPC/Subnet IDs | Which VPC and subnets should Lambda use for RDS access? | ⚠️ **TBD** |
+| Security Group | Which SG allows Lambda → RDS connectivity? | ⚠️ **TBD** |
+
+### From KHP (External)
+
+| Item | Description | Status |
+|------|-------------|--------|
+| AWS Account ID | For cross-account S3 policy | ⏳ Pending |
+| S3 Bucket Name | Destination for CSV | ⏳ Pending |
+| S3 Prefix | Key prefix (e.g., `ctl-exports/`) | ⏳ Pending |
+
+---
+
+## Implementation Strategy: 3 PRs (Single Repo)
+
+All work completed in hermes repository across 3 PRs:
 
 ### PR #1: Lambda Code + GHA Workflow
 
@@ -179,7 +215,7 @@ hermes/
 │           └── export/             # CSV generation + S3 upload
 │
 └── .github/workflows/
-    └── export-khp-webchat-data.yml # Already exists, Docker-based
+    └── export-khp-webchat-data.yml # Docker-based build and push
 ```
 
 **Acceptance Criteria:**
@@ -187,55 +223,30 @@ hermes/
 - [ ] Unit tests pass (`go test ./...`)
 - [ ] Integration tests pass (with test DB credentials)
 - [x] GHA workflow triggers on path changes
-- [ ] Parallel decryption handles ~4,200 rows efficientlyD
-
-```
-hermes/
-├── lambdas/
-│   └── khp-webchat-export/
-│       ├── Dockerfile              # Clone from chimera-cdc-reader
-│       ├── requirements.txt        # pymysql, pycryptodome, boto3
-│       ├── app.py                  # Lambda handler (~150 lines)
-│       └── README.md
-│
-└── .github/workflows/
-    └── khp-webchat-export.yml      # Clone lambda-build-push.yml, change paths
-```
-
-**Acceptance Criteria:**
-- [ ] Docker image builds locally
-- [ ] Unit tests pass (mocked AWS)
-- [ ] GHA workflow triggers on path changes
+- [ ] Parallel decryption handles ~96,000 rows efficiently
 
 ---
 
-### PR #2: Terraform Infrastructure
+### PR #2: Terraform Infrastructure ✅ MERGED
 
 **Branch**: `DATA-1621/khp-export-terraform`  
 **Scope**: ECR, Lambda, IAM using existing modules
 
-```
-hermes/terraform/
-├── accounts/
-│   └── ca-primary/                 # NEW account config
-│       ├── main.tf                 # ECR + Lambda module calls
-│       ├── variables.tf
-│       ├── outputs.tf
-│       └── providers.tf
-```
+**Deployed Resources:**
+- ✅ ECR repository: `hermes-ca-primary-khp-webchat-export`
+- ✅ Lambda function: `hermes-ca-primary-khp-webchat-export`
+- ✅ IAM execution role with Secrets Manager, RDS, and S3 permissions
+- ✅ VPC configuration for RDS access
 
-**Key Terraform (reusing modules):**
+**Terraform Implementation:**
 ```hcl
-# ECR - reuse existing module
 module "khp_export_ecr" {
   source          = "../../modules/ecr"
   project_name    = "hermes"
   environment     = "ca-primary"
   repository_name = "khp-webchat-export"
-  common_tags     = var.common_tags
 }
 
-# Lambda - reuse existing module  
 module "khp_export_lambda" {
   source        = "../../modules/compute/lambda"
   project_name  = "hermes"
@@ -250,22 +261,29 @@ module "khp_export_lambda" {
     DESTINATION_PREFIX    = var.khp_s3_prefix
   }
   
-  # Cross-account S3 write (added to existing module)
+  # Cross-account S3 write
   s3_cross_account_bucket_arn = "arn:aws:s3:::${var.khp_s3_bucket}"
 }
 ```
 
-**Acceptance Criteria:**
-- [ ] ECR repository created
-- [ ] Lambda function deployed
-- [ ] Can invoke Lambda manually
-- [ ] CSV appears in KHP S3 bucket
+---
+
+### PR #3: GHA Lambda Invocation Workflow ✅ MERGED
 
 ---
 
 ## Appendix
 
 ### SQL Query
+```sql
+SELECT DISTINCT cp.conversation_id, cp.created_on AS start_time, a.ip_address
+FROM actor a
+JOIN conversation_participation cp ON cp.actor_id = a.id
+WHERE a.type = 'Webchat' 
+  AND cp.interaction = 'texter'
+  AND cp.created_on BETWEEN '2025-01-01' AND '2026-01-01'
+```
+
 ### Decryption Format
 
 Encrypted IP addresses use CTL's AES-256-CBC format:
@@ -279,6 +297,7 @@ The Go implementation:
 - Decrypts using AES-256-CBC
 - Applies PKCS7 unpadding
 - Handles decryption in parallel using 10 goroutines
+
 ### Decryption (from existing script)
 ```python
 def decrypt(payload: str, key: str) -> str:
