@@ -247,7 +247,7 @@ resource "aws_vpc_endpoint" "ec2" {
   subnet_ids         = local.private_subnet_ids
   security_group_ids = local.vpc_endpoint_security_group_ids
 
-  private_dns_enabled = true
+  private_dns_enabled = var.enable_private_dns
 
   tags = merge(var.common_tags, {
     Name = "${var.project_name}-${var.environment}-ec2-endpoint"
@@ -264,7 +264,7 @@ resource "aws_vpc_endpoint" "ssm" {
   subnet_ids         = local.private_subnet_ids
   security_group_ids = local.vpc_endpoint_security_group_ids
 
-  private_dns_enabled = true
+  private_dns_enabled = var.enable_private_dns
 
   tags = merge(var.common_tags, {
     Name = "${var.project_name}-${var.environment}-ssm-endpoint"
@@ -281,7 +281,7 @@ resource "aws_vpc_endpoint" "ssmmessages" {
   subnet_ids         = local.private_subnet_ids
   security_group_ids = local.vpc_endpoint_security_group_ids
 
-  private_dns_enabled = true
+  private_dns_enabled = var.enable_private_dns
 
   tags = merge(var.common_tags, {
     Name = "${var.project_name}-${var.environment}-ssmmessages-endpoint"
@@ -298,7 +298,7 @@ resource "aws_vpc_endpoint" "ec2messages" {
   subnet_ids         = local.private_subnet_ids
   security_group_ids = local.vpc_endpoint_security_group_ids
 
-  private_dns_enabled = true
+  private_dns_enabled = var.enable_private_dns
 
   tags = merge(var.common_tags, {
     Name = "${var.project_name}-${var.environment}-ec2messages-endpoint"
@@ -315,7 +315,7 @@ resource "aws_vpc_endpoint" "sts" {
   subnet_ids         = local.private_subnet_ids
   security_group_ids = local.vpc_endpoint_security_group_ids
 
-  private_dns_enabled = true
+  private_dns_enabled = var.enable_private_dns
 
   tags = merge(var.common_tags, {
     Name = "${var.project_name}-${var.environment}-sts-endpoint"
@@ -332,7 +332,7 @@ resource "aws_vpc_endpoint" "secretsmanager" {
   subnet_ids         = local.private_subnet_ids
   security_group_ids = local.vpc_endpoint_security_group_ids
 
-  private_dns_enabled = true
+  private_dns_enabled = var.enable_private_dns
 
   tags = merge(var.common_tags, {
     Name = "${var.project_name}-${var.environment}-secretsmanager-endpoint"

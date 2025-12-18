@@ -129,3 +129,9 @@ variable "existing_security_group_ids" {
   type        = list(string)
   default     = []
 }
+
+variable "enable_private_dns" {
+  description = "Enable private DNS for Interface VPC endpoints. Set to false if existing VPC lacks DNS support/hostnames."
+  type        = bool
+  default     = true
+}

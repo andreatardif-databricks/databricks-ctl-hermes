@@ -98,6 +98,9 @@ module "vpc_endpoints" {
   existing_subnet_ids         = var.subnet_ids
   existing_security_group_ids = [module.khp_export_lambda_sg.security_group_id]
 
+  # Disable private DNS since existing VPC lacks DNS support/hostnames attributes
+  enable_private_dns = false
+
   # Enable only Secrets Manager endpoint (the only one we need)
   enable_vpc_endpoints = true
   vpc_endpoints = {
