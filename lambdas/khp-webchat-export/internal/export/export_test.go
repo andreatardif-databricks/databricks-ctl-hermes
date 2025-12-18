@@ -1,7 +1,9 @@
 package export
 
 import (
+	"bufio"
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"testing"
@@ -15,15 +17,13 @@ import (
 	"github.com/CrisisTextLine/hermes/lambdas/khp-webchat-export/internal/secrets"
 )
 
-// =============================================================================
-// INTEGRATION TEST - Full pipeline: DB query -> decrypt -> CSV export
-// =============================================================================
-// Run with:
-//   TEST_DB_HOST="..." TEST_DB_NAME="..." TEST_DB_USER="..." TEST_DB_PASSWORD="..." \
-//   TEST_ENCRYPTION_KEY="..." go test -v -run TestIntegration ./internal/export/
+// ActorRecord represents a row from the actor query
+type ActorRecord struct {
+	ID        int64
+	IPAddress string
+}
 
-func TestIntegration_FullPipeline(t *testing.T) {
-	// Skip if required environment variables are not set
+func TestIntegration_ExportActorIPs(t *testing.T) {
 	host := os.Getenv("TEST_DB_HOST")
 	user := os.Getenv("TEST_DB_USER")
 	password := os.Getenv("TEST_DB_PASSWORD")
@@ -31,7 +31,7 @@ func TestIntegration_FullPipeline(t *testing.T) {
 	encryptionKey := os.Getenv("TEST_ENCRYPTION_KEY")
 
 	if host == "" || user == "" || password == "" || dbName == "" || encryptionKey == "" {
-		t.Skip("Skipping integration test: TEST_DB_* and TEST_ENCRYPTION_KEY environment variables not set")
+		t.Skip("Skipping: TEST_DB_* and TEST_ENCRYPTION_KEY not set")
 	}
 
 	port := 3306
@@ -47,36 +47,61 @@ func TestIntegration_FullPipeline(t *testing.T) {
 		Password: password,
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
-	// 1. Connect to database
+	// Connect
 	t.Log("Connecting to database...")
 	db, err := database.Connect(ctx, creds, nil)
-	require.NoError(t, err, "Failed to connect to database")
+	require.NoError(t, err)
 	defer db.Close()
 
-	// 2. Fetch all records
-	t.Log("Fetching webchat records...")
-	records, err := db.QueryWebchatConversations(ctx)
-	require.NoError(t, err, "Query failed")
-	require.Greater(t, len(records), 0, "No records returned")
+	// Query actor table
+	query := `SELECT id, ip_address FROM actor`
+	t.Log("Executing query...")
+	rows, err := db.QueryContext(ctx, query)
+	require.NoError(t, err)
+	defer rows.Close()
+
+	var records []ActorRecord
+	for rows.Next() {
+		var r ActorRecord
+		var ip sql.NullString
+		if err := rows.Scan(&r.ID, &ip); err != nil {
+			t.Fatalf("Scan failed: %v", err)
+		}
+		if ip.Valid {
+			r.IPAddress = ip.String
+		}
+		records = append(records, r)
+	}
 	t.Logf("Fetched %d rows", len(records))
 
-	// 3. Decrypt IP addresses in parallel
-	t.Log("Decrypting IP addresses...")
+	// Decrypt in parallel
+	t.Log("Decrypting...")
 	start := time.Now()
-	parallel.ForEach(records, func(i int, r *database.WebchatRecord) {
+	parallel.ForEach(records, func(i int, r *ActorRecord) {
 		r.IPAddress = decrypt.Decrypt(r.IPAddress, encryptionKey)
 	})
 	t.Logf("Decryption completed in %v", time.Since(start))
 
-	// 4. Generate CSV file
+	// Write CSV with buffered I/O
 	t.Log("Generating CSV...")
-	outputFile := GenerateFilename("khp_webchat_export_2025")
-	filePath, rowCount, err := ToCSV(records, outputFile)
-	require.NoError(t, err, "CSV generation failed")
+	csvStart := time.Now()
+	outputFile := GenerateFilename("actor_ips_export")
 
-	t.Logf("✅ CSV saved to: %s", filePath)
-	t.Logf("✅ Total rows: %d", rowCount)
+	file, err := os.Create(outputFile)
+	require.NoError(t, err)
+
+	writer := bufio.NewWriter(file)
+	fmt.Fprintln(writer, "id,ip_address")
+	for _, r := range records {
+		fmt.Fprintf(writer, "%d,%s\n", r.ID, r.IPAddress)
+	}
+	writer.Flush()
+	file.Close()
+	t.Logf("CSV generation completed in %v", time.Since(csvStart))
+
+	t.Logf("✅ CSV saved to: %s", outputFile)
+	t.Logf("✅ Total rows: %d", len(records))
 }

@@ -2,6 +2,7 @@
 package export
 
 import (
+	"bufio"
 	"encoding/csv"
 	"fmt"
 	"os"
@@ -10,7 +11,7 @@ import (
 	"github.com/CrisisTextLine/hermes/lambdas/khp-webchat-export/internal/database"
 )
 
-// ToCSV writes webchat records to a CSV file.
+// ToCSV writes webchat records to a CSV file with buffered I/O for performance.
 // Returns the file path and number of rows written.
 func ToCSV(records []database.WebchatRecord, outputPath string) (string, int, error) {
 	file, err := os.Create(outputPath)
@@ -19,8 +20,9 @@ func ToCSV(records []database.WebchatRecord, outputPath string) (string, int, er
 	}
 	defer file.Close()
 
-	writer := csv.NewWriter(file)
-	defer writer.Flush()
+	// Use buffered writer for better performance with large datasets
+	bufferedWriter := bufio.NewWriter(file)
+	writer := csv.NewWriter(bufferedWriter)
 
 	// Write header
 	if err := writer.Write([]string{"conversation_id", "start_time", "ip_address"}); err != nil {
@@ -37,6 +39,15 @@ func ToCSV(records []database.WebchatRecord, outputPath string) (string, int, er
 		if err := writer.Write(row); err != nil {
 			return "", 0, fmt.Errorf("failed to write row: %w", err)
 		}
+	}
+
+	// Flush both CSV and buffered writer
+	writer.Flush()
+	if err := writer.Error(); err != nil {
+		return "", 0, fmt.Errorf("csv flush error: %w", err)
+	}
+	if err := bufferedWriter.Flush(); err != nil {
+		return "", 0, fmt.Errorf("buffer flush error: %w", err)
 	}
 
 	return outputPath, len(records), nil
