@@ -77,8 +77,8 @@ khp_s3_prefix = "ctl-exports/" # Confirm with KHP
 # Lambda timeout in seconds (5 minutes should be sufficient)
 lambda_timeout = 300
 
-# Lambda memory size in MB (512MB sufficient for CSV export)
-lambda_memory_size = 512
+# Lambda memory size in MB (3008MB = 1.7 vCPU for processing 96K records with parallel decryption)
+lambda_memory_size = 3008
 
 # CloudWatch log retention period in days
 log_retention_days = 30
