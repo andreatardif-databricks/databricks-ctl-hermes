@@ -44,11 +44,13 @@ jobs:
           # Build payload
           PAYLOAD='{"dry_run": ${{ inputs.dry_run }}}'
 
-          # Invoke Lambda and capture response
+          # Invoke Lambda synchronously with increased timeout
+          # With 3008 MB Lambda, execution should complete in 25-40 seconds
           aws lambda invoke \
             --function-name ${{ env.LAMBDA_FUNCTION_NAME }} \
             --payload "$PAYLOAD" \
             --cli-binary-format raw-in-base64-out \
+            --cli-read-timeout 120 \
             --log-type Tail \
             --query 'LogResult' \
             --output text response.json | base64 --decode > logs.txt
@@ -59,7 +61,7 @@ jobs:
           jq . response.json >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
 
-          # Display logs (always show, helpful even on success)
+          # Display logs
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "#### Lambda Logs:" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
