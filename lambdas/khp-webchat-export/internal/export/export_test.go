@@ -1,10 +1,7 @@
 package export
 
 import (
-	"bufio"
 	"context"
-	"database/sql"
-	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -17,13 +14,7 @@ import (
 	"github.com/CrisisTextLine/hermes/lambdas/khp-webchat-export/internal/secrets"
 )
 
-// ActorRecord represents a row from the actor query
-type ActorRecord struct {
-	ID        int64
-	IPAddress string
-}
-
-func TestIntegration_ExportActorIPs(t *testing.T) {
+func TestIntegration_FullPipeline(t *testing.T) {
 	host := os.Getenv("TEST_DB_HOST")
 	user := os.Getenv("TEST_DB_USER")
 	password := os.Getenv("TEST_DB_PASSWORD")
@@ -50,58 +41,40 @@ func TestIntegration_ExportActorIPs(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
-	// Connect
+	// Connect to database
 	t.Log("Connecting to database...")
 	db, err := database.Connect(ctx, creds, nil)
 	require.NoError(t, err)
 	defer db.Close()
 
-	// Query actor table
-	query := `SELECT id, ip_address FROM actor`
-	t.Log("Executing query...")
-	rows, err := db.QueryContext(ctx, query)
+	// Fetch webchat records using the standard query
+	t.Log("Fetching webchat records...")
+	records, err := db.QueryWebchatConversations(ctx)
 	require.NoError(t, err)
-	defer rows.Close()
-
-	var records []ActorRecord
-	for rows.Next() {
-		var r ActorRecord
-		var ip sql.NullString
-		if err := rows.Scan(&r.ID, &ip); err != nil {
-			t.Fatalf("Scan failed: %v", err)
-		}
-		if ip.Valid {
-			r.IPAddress = ip.String
-		}
-		records = append(records, r)
-	}
+	require.Greater(t, len(records), 0, "No records returned")
 	t.Logf("Fetched %d rows", len(records))
 
-	// Decrypt in parallel
-	t.Log("Decrypting...")
+	// Decrypt IP addresses in parallel
+	t.Log("Decrypting IP addresses...")
 	start := time.Now()
-	parallel.ForEach(records, func(i int, r *ActorRecord) {
+	parallel.ForEach(records, func(i int, r *database.WebchatRecord) {
 		r.IPAddress = decrypt.Decrypt(r.IPAddress, encryptionKey)
 	})
 	t.Logf("Decryption completed in %v", time.Since(start))
 
-	// Write CSV with buffered I/O
+	// Generate CSV file
 	t.Log("Generating CSV...")
 	csvStart := time.Now()
-	outputFile := GenerateFilename("actor_ips_export")
-
-	file, err := os.Create(outputFile)
-	require.NoError(t, err)
-
-	writer := bufio.NewWriter(file)
-	fmt.Fprintln(writer, "id,ip_address")
-	for _, r := range records {
-		fmt.Fprintf(writer, "%d,%s\n", r.ID, r.IPAddress)
-	}
-	writer.Flush()
-	file.Close()
+	outputFile := GenerateFilename("khp_webchat_export_2025")
+	filePath, rowCount, err := ToCSV(records, outputFile)
+	require.NoError(t, err, "CSV generation failed")
 	t.Logf("CSV generation completed in %v", time.Since(csvStart))
 
 	t.Logf("✅ CSV saved to: %s", outputFile)
 	t.Logf("✅ Total rows: %d", len(records))
+}
+	t.Logf("CSV generation completed in %v", time.Since(csvStart))
+
+	t.Logf("✅ CSV saved to: %s", filePath)
+	t.Logf("✅ Total rows: %d", rowCount)
 }
