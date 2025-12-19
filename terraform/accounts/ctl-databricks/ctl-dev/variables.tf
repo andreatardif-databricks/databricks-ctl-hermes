@@ -62,12 +62,3 @@ variable "chimera_dev_secret_arn" {
   description = "ARN of the AWS Secrets Manager secret containing chimera-dev database credentials (in preprod account)"
   type        = string
 }
-
-# ==============================================================================
-# DATADOG SECRET VARIABLES
-# ==============================================================================
-
-variable "datadog_api_key_secret_arn" {
-  description = "ARN of the AWS Secrets Manager secret containing Datadog API key (in data-sandbox account)"
-  type        = string
-}
