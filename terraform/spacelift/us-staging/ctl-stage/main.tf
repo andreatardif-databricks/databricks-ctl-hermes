@@ -106,13 +106,17 @@ resource "spacelift_aws_integration" "ctl_databricks" {
 }
 
 # Attach the ctl-databricks AWS integration to the stack
+# Note: Only one integration per stack can have read=true and write=true.
+# The us_staging integration is the primary one with read/write access.
+# This integration attachment has no default read/write - it's used for
+# cross-account assume-role operations in the Terraform code itself.
 resource "spacelift_aws_integration_attachment" "ctl_databricks" {
   count = var.create_ctl_databricks_integration ? 1 : 0
 
   integration_id = spacelift_aws_integration.ctl_databricks[0].id
   stack_id       = spacelift_stack.ctl_stage.id
-  read           = true
-  write          = false # Read-only for secrets
+  read           = false
+  write          = false
 }
 
 # Stack dependency on shared-infrastructure
