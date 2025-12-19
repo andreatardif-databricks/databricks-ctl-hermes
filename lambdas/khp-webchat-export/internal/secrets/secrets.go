@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
@@ -13,7 +14,8 @@ import (
 // DBCredentials holds database connection parameters.
 type DBCredentials struct {
 	Host     string `json:"DB_HOST"`
-	Port     int    `json:"DB_PORT"`
+	Port     int    `json:"-"` // Parsed from PortStr
+	PortStr  string `json:"DB_PORT"`
 	Database string `json:"DB_NAME"`
 	Username string `json:"DB_USERNAME"`
 	Password string `json:"DB_PASSWORD"`
@@ -45,6 +47,15 @@ func (c *Client) GetDBCredentials(ctx context.Context, arn string) (*DBCredentia
 	var creds DBCredentials
 	if err := json.Unmarshal([]byte(secret), &creds); err != nil {
 		return nil, fmt.Errorf("failed to parse DB credentials JSON: %w", err)
+	}
+
+	// Parse port from string
+	if creds.PortStr != "" {
+		port, err := strconv.Atoi(creds.PortStr)
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse DB_PORT as integer: %w", err)
+		}
+		creds.Port = port
 	}
 
 	// Set default port if not specified
