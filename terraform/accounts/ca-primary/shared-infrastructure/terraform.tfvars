@@ -30,16 +30,16 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # Data VPC where the ctl-data-prod RDS instance is located
 
-# VPC ID for data_vpc
+# VPC ID - data_vpc for direct RDS access without cross-VPC peering
 vpc_id = "vpc-48e3de21" # data_vpc
 
-# Private subnet IDs in data_vpc for Lambda execution (database subnets)
+# Private subnet IDs for Lambda execution (database subnets in data_vpc)
 subnet_ids = [
   "subnet-7ed4d917", # data - databases - ca-central-1a
   "subnet-a93963d2", # data - databases - ca-central-1b
 ]
 
-# Security group ID for ctl-data-prod RDS instance in data_vpc
+# Security group ID for ctl-data-prod RDS instance
 rds_security_group_id = "sg-3d9c1b55"
 
 # ------------------------------------------------------------------------------
