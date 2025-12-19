@@ -21,6 +21,15 @@ resource "aws_iam_role" "spacelift_deploy" {
             "sts:ExternalId" = "CrisisTextLine@*"
           }
         }
+      },
+      {
+        # Allow us-staging Spacelift role to assume this role for cross-account
+        # access (e.g., ctl-stage workspace reading secrets from ctl-databricks)
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::092841053073:role/hermes-us-staging-spacelift-deploy"
+        }
+        Action = "sts:AssumeRole"
       }
     ]
   })
