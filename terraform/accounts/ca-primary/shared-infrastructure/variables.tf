@@ -122,9 +122,9 @@ variable "lambda_timeout" {
 }
 
 variable "lambda_memory_size" {
-  description = "Lambda function memory size in MB (512MB sufficient for CSV export)"
+  description = "Lambda function memory size in MB (3008MB provides 1.7 vCPU for parallel processing of 96K records)"
   type        = number
-  default     = 512
+  default     = 3008
 }
 
 variable "log_retention_days" {

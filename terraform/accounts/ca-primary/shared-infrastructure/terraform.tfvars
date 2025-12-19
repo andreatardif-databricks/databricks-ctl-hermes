@@ -28,33 +28,32 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # VPC Configuration
 # ------------------------------------------------------------------------------
-# Production VPC where Platform RDS is accessible
+# data_vpc where the RDS instance is accessible
 
 # VPC ID where Platform RDS is accessible
-vpc_id = "vpc-e67e0e8f" # Production VPC
+vpc_id = "vpc-48e3de21" # data_vpc
 
 # Private subnet IDs for Lambda execution (must have RDS access)
 subnet_ids = [
-  "subnet-8c2f4af7",
-  "subnet-38bffc51",
+  "subnet-7ed4d917",
+  "subnet-a93963d2",
 ]
 
 # Security group ID that allows access to Platform RDS
-rds_security_group_id = "sg-28617741"
+rds_security_group_id = "sg-3d9c1b55"
 
 # ------------------------------------------------------------------------------
 # Secrets Manager ARNs
 # ------------------------------------------------------------------------------
-# ⚠️ ACTION REQUIRED: Confirm these secret ARNs with INFRA team
-# These secrets must exist in ca-primary (347084598518) account
+# Confirmed with INFRA team - these secrets exist in ca-primary (347084598518) account
 
 # ARN of the Secrets Manager secret containing AES-256 encryption key
 # Used to decrypt IP addresses from the database
-encryption_key_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:platform/encryption-key-XXXXX" # TBD - Confirm with INFRA
+encryption_key_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:ca-prod/webchat-export-lambda/encryption-key-aFwoK2"
 
 # ARN of the Secrets Manager secret containing MySQL database credentials
-# Must include host, username, password, and database name
-db_credentials_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:platform/db-credentials-XXXXX" # TBD - Confirm with INFRA
+# JSON object with keys: host, port, database, username, password
+db_credentials_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:secret:ca-prod/webchat-export-lambda/db-credentials-I0WePd"
 
 # ------------------------------------------------------------------------------
 # KHP S3 Cross-Account Configuration
@@ -78,8 +77,8 @@ khp_s3_prefix = "ctl-exports/" # Confirm with KHP
 # Lambda timeout in seconds (5 minutes should be sufficient)
 lambda_timeout = 300
 
-# Lambda memory size in MB (512MB sufficient for CSV export)
-lambda_memory_size = 512
+# Lambda memory size in MB (3008MB = 1.7 vCPU for processing 96K records with parallel decryption)
+lambda_memory_size = 3008
 
 # CloudWatch log retention period in days
 log_retention_days = 30

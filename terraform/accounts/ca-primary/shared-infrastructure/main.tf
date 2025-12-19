@@ -56,6 +56,17 @@ module "khp_export_lambda_sg" {
   vpc_id       = var.vpc_id
   purpose      = "lambda-rds-access"
 
+  # Ingress rules - allow HTTPS from self for VPC endpoint access
+  ingress_rules = [
+    {
+      description = "HTTPS from Lambda to VPC endpoints (self-referencing)"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      self        = true
+    }
+  ]
+
   # Egress rules for Lambda function
   egress_rules = [
     {
@@ -67,16 +78,73 @@ module "khp_export_lambda_sg" {
       cidr_blocks     = []
     },
     {
-      description     = "HTTPS for AWS service API calls (Secrets Manager, S3)"
-      from_port       = 443
-      to_port         = 443
-      protocol        = "tcp"
-      security_groups = []
-      cidr_blocks     = ["0.0.0.0/0"]
+      description = "HTTPS to VPC endpoints (self-referencing)"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      self        = true
     }
   ]
 
   common_tags = var.common_tags
+}
+
+# ==============================================================================
+# RDS SECURITY GROUP INGRESS RULE
+# ==============================================================================
+# Allow the KHP export Lambda to connect to the Platform RDS instance
+# Uses the security group module in rules-only mode to add ingress to existing RDS SG
+
+module "rds_lambda_ingress" {
+  source = "../../../modules/networking/security_group"
+
+  # Rules-only mode - add rules to existing security group without creating a new one
+  existing_security_group_id = var.rds_security_group_id
+
+  ingress_rules = [
+    {
+      description     = "MySQL from KHP webchat export Lambda"
+      from_port       = 3306
+      to_port         = 3306
+      protocol        = "tcp"
+      security_groups = [module.khp_export_lambda_sg.security_group_id]
+    }
+  ]
+}
+
+# ==============================================================================
+# VPC ENDPOINTS MODULE
+# ==============================================================================
+# Use the VPC module in existing VPC mode to create only the Secrets Manager
+# endpoint needed for Lambda to access secrets in a private subnet
+
+module "vpc_endpoints" {
+  source = "../../../modules/vpc"
+
+  project_name = var.project_name
+  environment  = var.environment
+  common_tags  = var.common_tags
+
+  # Existing VPC mode - only create endpoints, not VPC infrastructure
+  use_existing_vpc            = true
+  existing_vpc_id             = var.vpc_id
+  existing_subnet_ids         = var.subnet_ids
+  existing_security_group_ids = [module.khp_export_lambda_sg.security_group_id]
+
+  # Disable private DNS since existing VPC lacks DNS support/hostnames attributes
+  enable_private_dns = false
+
+  # Enable only Secrets Manager endpoint (the only one we need)
+  enable_vpc_endpoints = true
+  vpc_endpoints = {
+    s3             = false
+    ec2            = false
+    ssm            = false
+    ssmmessages    = false
+    ec2messages    = false
+    sts            = false
+    secretsmanager = true
+  }
 }
 
 # ==============================================================================
@@ -116,10 +184,11 @@ module "khp_webchat_export_lambda" {
 
   # Environment variables for Lambda function
   lambda_environment_variables = {
-    ENCRYPTION_SECRET_ARN = var.encryption_key_secret_arn
-    DB_SECRET_ARN         = var.db_credentials_secret_arn
-    DESTINATION_BUCKET    = var.khp_s3_bucket_name
-    DESTINATION_PREFIX    = var.khp_s3_prefix
+    ENCRYPTION_SECRET_ARN    = var.encryption_key_secret_arn
+    DB_SECRET_ARN            = var.db_credentials_secret_arn
+    DESTINATION_BUCKET       = var.khp_s3_bucket_name
+    DESTINATION_PREFIX       = var.khp_s3_prefix
+    SECRETS_MANAGER_ENDPOINT = "https://${module.vpc_endpoints.vpc_endpoint_dns_names.secretsmanager}"
   }
 
   # Additional IAM policy statements for Secrets Manager and S3 access

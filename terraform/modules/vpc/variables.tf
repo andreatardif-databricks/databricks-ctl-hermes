@@ -46,6 +46,20 @@ variable "enable_vpc_endpoints" {
   default     = true
 }
 
+variable "vpc_endpoints" {
+  description = "Map of VPC endpoints to enable. Keys: s3, ec2, ssm, ssmmessages, ec2messages, sts, secretsmanager"
+  type        = map(bool)
+  default = {
+    s3             = true
+    ec2            = true
+    ssm            = true
+    ssmmessages    = true
+    ec2messages    = true
+    sts            = true
+    secretsmanager = true
+  }
+}
+
 variable "common_tags" {
   description = "Common tags to apply to all resources"
   type        = map(string)
@@ -77,4 +91,47 @@ variable "estuary_custom_ports" {
       description = "Estuary custom ports"
     }
   ]
+}
+
+# ==============================================================================
+# EXISTING VPC MODE VARIABLES
+# ==============================================================================
+# These variables allow the module to work with an existing VPC rather than
+# creating new VPC infrastructure. Useful for adding VPC endpoints to legacy
+# VPCs that are managed outside Terraform.
+
+variable "use_existing_vpc" {
+  description = "If true, use an existing VPC instead of creating new VPC resources. Only VPC endpoints will be created."
+  type        = bool
+  default     = false
+}
+
+variable "existing_vpc_id" {
+  description = "ID of existing VPC (required when use_existing_vpc = true)"
+  type        = string
+  default     = null
+}
+
+variable "existing_subnet_ids" {
+  description = "List of existing subnet IDs for Interface VPC endpoints (required when use_existing_vpc = true)"
+  type        = list(string)
+  default     = []
+}
+
+variable "existing_route_table_ids" {
+  description = "List of existing route table IDs for Gateway VPC endpoints (required when use_existing_vpc = true)"
+  type        = list(string)
+  default     = []
+}
+
+variable "existing_security_group_ids" {
+  description = "List of existing security group IDs for VPC endpoints (required when use_existing_vpc = true)"
+  type        = list(string)
+  default     = []
+}
+
+variable "enable_private_dns" {
+  description = "Enable private DNS for Interface VPC endpoints. Set to false if existing VPC lacks DNS support/hostnames."
+  type        = bool
+  default     = true
 }
