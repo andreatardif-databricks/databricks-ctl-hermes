@@ -11,6 +11,7 @@
 //   - DESTINATION_PREFIX: S3 key prefix (default: "ctl-exports/")
 //   - AWS_REGION: AWS region (default: "ca-central-1")
 //   - LOG_LEVEL: Logging level (default: "INFO")
+//   - SECRETS_MANAGER_ENDPOINT: Optional VPC endpoint URL for Secrets Manager (for private subnets)
 package main
 
 import (
@@ -89,8 +90,11 @@ func handleRequest(ctx context.Context, event json.RawMessage) (Response, error)
 		return errorResponse(fmt.Errorf("failed to load AWS config: %w", err))
 	}
 
-	// Create secrets client
-	smClient := secretsmanager.NewFromConfig(awsCfg)
+	// Create secrets client using VPC endpoint (required for private subnet)
+	logger.Info("Using VPC endpoint for Secrets Manager", "endpoint", cfg.SecretsManagerEndpoint)
+	smClient := secretsmanager.NewFromConfig(awsCfg, func(o *secretsmanager.Options) {
+		o.BaseEndpoint = &cfg.SecretsManagerEndpoint
+	})
 	secretsClient := secrets.NewClient(smClient)
 
 	// Fetch secrets

@@ -50,6 +50,15 @@ output "lambda_security_group_id" {
 }
 
 # ------------------------------------------------------------------------------
+# VPC Endpoint Outputs
+# ------------------------------------------------------------------------------
+
+output "secretsmanager_vpc_endpoint_url" {
+  description = "VPC endpoint URL for Secrets Manager (use in Lambda code when private_dns is disabled)"
+  value       = "https://${module.vpc_endpoints.vpc_endpoint_dns_names.secretsmanager}"
+}
+
+# ------------------------------------------------------------------------------
 # Manual Invocation Command
 # ------------------------------------------------------------------------------
 

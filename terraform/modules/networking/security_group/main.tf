@@ -75,9 +75,10 @@ resource "aws_security_group_rule" "ingress" {
   to_port     = var.ingress_rules[count.index].to_port
   protocol    = var.ingress_rules[count.index].protocol
 
-  # Support both CIDR blocks and security group references (mutually exclusive)
-  cidr_blocks              = length(lookup(var.ingress_rules[count.index], "security_groups", [])) > 0 ? null : lookup(var.ingress_rules[count.index], "cidr_blocks", null)
-  source_security_group_id = length(lookup(var.ingress_rules[count.index], "security_groups", [])) > 0 ? var.ingress_rules[count.index].security_groups[0] : null
+  # Support self-referencing, security group references, or CIDR blocks (mutually exclusive)
+  self                     = lookup(var.ingress_rules[count.index], "self", false) ? true : null
+  cidr_blocks              = lookup(var.ingress_rules[count.index], "self", false) ? null : (length(lookup(var.ingress_rules[count.index], "security_groups", [])) > 0 ? null : lookup(var.ingress_rules[count.index], "cidr_blocks", null))
+  source_security_group_id = lookup(var.ingress_rules[count.index], "self", false) ? null : (length(lookup(var.ingress_rules[count.index], "security_groups", [])) > 0 ? var.ingress_rules[count.index].security_groups[0] : null)
 }
 
 # ==============================================================================
@@ -95,7 +96,8 @@ resource "aws_security_group_rule" "egress" {
   to_port     = var.egress_rules[count.index].to_port
   protocol    = var.egress_rules[count.index].protocol
 
-  # Support both CIDR blocks and security group references (mutually exclusive)
-  cidr_blocks              = length(lookup(var.egress_rules[count.index], "security_groups", [])) > 0 ? null : lookup(var.egress_rules[count.index], "cidr_blocks", null)
-  source_security_group_id = length(lookup(var.egress_rules[count.index], "security_groups", [])) > 0 ? var.egress_rules[count.index].security_groups[0] : null
+  # Support self-referencing, security group references, or CIDR blocks (mutually exclusive)
+  self                     = lookup(var.egress_rules[count.index], "self", false) ? true : null
+  cidr_blocks              = lookup(var.egress_rules[count.index], "self", false) ? null : (length(lookup(var.egress_rules[count.index], "security_groups", [])) > 0 ? null : lookup(var.egress_rules[count.index], "cidr_blocks", null))
+  source_security_group_id = lookup(var.egress_rules[count.index], "self", false) ? null : (length(lookup(var.egress_rules[count.index], "security_groups", [])) > 0 ? var.egress_rules[count.index].security_groups[0] : null)
 }
