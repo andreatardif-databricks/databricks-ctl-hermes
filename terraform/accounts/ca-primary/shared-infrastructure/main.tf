@@ -90,6 +90,29 @@ module "khp_export_lambda_sg" {
 }
 
 # ==============================================================================
+# RDS SECURITY GROUP INGRESS RULE
+# ==============================================================================
+# Allow the KHP export Lambda to connect to the Platform RDS instance
+# Uses the security group module in rules-only mode to add ingress to existing RDS SG
+
+module "rds_lambda_ingress" {
+  source = "../../../modules/networking/security_group"
+
+  # Rules-only mode - add rules to existing security group without creating a new one
+  existing_security_group_id = var.rds_security_group_id
+
+  ingress_rules = [
+    {
+      description     = "MySQL from KHP webchat export Lambda"
+      from_port       = 3306
+      to_port         = 3306
+      protocol        = "tcp"
+      security_groups = [module.khp_export_lambda_sg.security_group_id]
+    }
+  ]
+}
+
+# ==============================================================================
 # VPC ENDPOINTS MODULE
 # ==============================================================================
 # Use the VPC module in existing VPC mode to create only the Secrets Manager
