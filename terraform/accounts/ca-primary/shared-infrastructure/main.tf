@@ -9,7 +9,7 @@
 #
 # Design Rationale:
 # - Reuses existing hermes ECR module pattern (terraform/modules/ecr)
-# - Lambda runs in VPC for RDS access (no public internet needed)
+# - Lambda runs in data_vpc for direct RDS access (ctl-data-prod)
 # - Secrets Manager for encryption keys and DB credentials
 # - Cross-account S3 write for secure delivery to KHP
 # - Manual invocation only (no triggers, no public endpoints)
@@ -43,7 +43,7 @@ module "khp_export_ecr" {
 # ==============================================================================
 # LAMBDA SECURITY GROUP
 # ==============================================================================
-# Security group for Lambda function to access RDS
+# Security group for Lambda function in data_vpc to access RDS
 # Uses the generic networking/security_group module for reusability
 
 module "khp_export_lambda_sg" {
@@ -52,7 +52,7 @@ module "khp_export_lambda_sg" {
   project_name = var.project_name
   environment  = var.environment
   name         = "khp-webchat-export"
-  description  = "Security group for KHP export Lambda function"
+  description  = "Security group for KHP export Lambda function in data_vpc"
   vpc_id       = var.vpc_id
   purpose      = "lambda-rds-access"
 
@@ -70,7 +70,7 @@ module "khp_export_lambda_sg" {
   # Egress rules for Lambda function
   egress_rules = [
     {
-      description     = "MySQL access to Platform RDS"
+      description     = "MySQL access to ctl-data-prod RDS"
       from_port       = 3306
       to_port         = 3306
       protocol        = "tcp"
@@ -92,7 +92,7 @@ module "khp_export_lambda_sg" {
 # ==============================================================================
 # RDS SECURITY GROUP INGRESS RULE
 # ==============================================================================
-# Allow the KHP export Lambda to connect to the Platform RDS instance
+# Allow the KHP export Lambda to connect to ctl-data-prod RDS instance
 # Uses the security group module in rules-only mode to add ingress to existing RDS SG
 
 module "rds_lambda_ingress" {
@@ -115,8 +115,8 @@ module "rds_lambda_ingress" {
 # ==============================================================================
 # VPC ENDPOINTS MODULE
 # ==============================================================================
-# Use the VPC module in existing VPC mode to create only the Secrets Manager
-# endpoint needed for Lambda to access secrets in a private subnet
+# Use the VPC module in existing VPC mode to create Secrets Manager endpoint
+# in data_vpc for Lambda to access secrets in a private subnet
 
 module "vpc_endpoints" {
   source = "../../../modules/vpc"
@@ -131,7 +131,7 @@ module "vpc_endpoints" {
   existing_subnet_ids         = var.subnet_ids
   existing_security_group_ids = [module.khp_export_lambda_sg.security_group_id]
 
-  # Disable private DNS since existing VPC lacks DNS support/hostnames attributes
+  # Disable private DNS since data_vpc may lack DNS hostnames enabled
   enable_private_dns = false
 
   # Enable only Secrets Manager endpoint (the only one we need)

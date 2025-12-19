@@ -28,19 +28,19 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # VPC Configuration
 # ------------------------------------------------------------------------------
-# Production VPC where Platform RDS is accessible
+# Data VPC where the ctl-data-prod RDS instance is located
 
-# VPC ID where Platform RDS is accessible
-vpc_id = "vpc-e67e0e8f" # Production VPC
+# VPC ID for data_vpc
+vpc_id = "vpc-48e3de21" # data_vpc
 
-# Private subnet IDs for Lambda execution (must have RDS access)
+# Private subnet IDs in data_vpc for Lambda execution (database subnets)
 subnet_ids = [
-  "subnet-8c2f4af7",
-  "subnet-38bffc51",
+  "subnet-7ed4d917", # data - databases - ca-central-1a
+  "subnet-a93963d2", # data - databases - ca-central-1b
 ]
 
-# Security group ID that allows access to Platform RDS
-rds_security_group_id = "sg-28617741"
+# Security group ID for ctl-data-prod RDS instance in data_vpc
+rds_security_group_id = "sg-3d9c1b55"
 
 # ------------------------------------------------------------------------------
 # Secrets Manager ARNs
