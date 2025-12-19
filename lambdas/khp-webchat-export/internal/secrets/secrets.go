@@ -12,11 +12,11 @@ import (
 
 // DBCredentials holds database connection parameters.
 type DBCredentials struct {
-	Host     string `json:"host"`
-	Port     int    `json:"port"`
-	Database string `json:"database"`
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Host     string `json:"DB_HOST"`
+	Port     int    `json:"DB_PORT"`
+	Database string `json:"DB_NAME"`
+	Username string `json:"DB_USERNAME"`
+	Password string `json:"DB_PASSWORD"`
 }
 
 // SecretsManagerAPI defines the interface for Secrets Manager operations.
