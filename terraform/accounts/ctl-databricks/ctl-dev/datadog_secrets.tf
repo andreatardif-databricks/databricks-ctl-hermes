@@ -14,8 +14,8 @@
 data "terraform_remote_state" "essential" {
   backend = "s3"
   config = {
-    bucket = "ctl-databricks-spacelift-state"
-    key    = "shared/ctl-databricks/us-east-1/essential/terraform.tfstate"
+    bucket = "ctl-databricks-terraform-state"
+    key    = "us-east-1/essential/terraform.tfstate"
     region = "us-east-1"
   }
 }
