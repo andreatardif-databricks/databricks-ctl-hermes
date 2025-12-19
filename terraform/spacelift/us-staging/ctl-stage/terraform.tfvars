@@ -26,7 +26,7 @@ create_ctl_databricks_integration = true
 ctl_databricks_role_arn           = "arn:aws:iam::135624721198:role/hermes-ctl-databricks-spacelift-deploy"
 
 # Spacelift configuration
-space_id     = "DataEng"
+space_id     = "hermes-01K70EXQZMX84E859QSVVS2TFW"
 manage_state = false
 
 # Stack dependency - get this from the shared-infrastructure stack output
