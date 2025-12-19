@@ -56,6 +56,17 @@ module "khp_export_lambda_sg" {
   vpc_id       = var.vpc_id
   purpose      = "lambda-rds-access"
 
+  # Ingress rules - allow HTTPS from self for VPC endpoint access
+  ingress_rules = [
+    {
+      description = "HTTPS from Lambda to VPC endpoints (self-referencing)"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      self        = true
+    }
+  ]
+
   # Egress rules for Lambda function
   egress_rules = [
     {
@@ -67,12 +78,11 @@ module "khp_export_lambda_sg" {
       cidr_blocks     = []
     },
     {
-      description     = "HTTPS for AWS service API calls (Secrets Manager, S3)"
-      from_port       = 443
-      to_port         = 443
-      protocol        = "tcp"
-      security_groups = []
-      cidr_blocks     = ["0.0.0.0/0"]
+      description = "HTTPS to VPC endpoints (self-referencing)"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      self        = true
     }
   ]
 
@@ -151,10 +161,11 @@ module "khp_webchat_export_lambda" {
 
   # Environment variables for Lambda function
   lambda_environment_variables = {
-    ENCRYPTION_SECRET_ARN = var.encryption_key_secret_arn
-    DB_SECRET_ARN         = var.db_credentials_secret_arn
-    DESTINATION_BUCKET    = var.khp_s3_bucket_name
-    DESTINATION_PREFIX    = var.khp_s3_prefix
+    ENCRYPTION_SECRET_ARN    = var.encryption_key_secret_arn
+    DB_SECRET_ARN            = var.db_credentials_secret_arn
+    DESTINATION_BUCKET       = var.khp_s3_bucket_name
+    DESTINATION_PREFIX       = var.khp_s3_prefix
+    SECRETS_MANAGER_ENDPOINT = "https://${module.vpc_endpoints.vpc_endpoint_dns_names.secretsmanager}"
   }
 
   # Additional IAM policy statements for Secrets Manager and S3 access

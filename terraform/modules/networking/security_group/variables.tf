@@ -47,6 +47,7 @@ variable "ingress_rules" {
     - protocol: Protocol (tcp, udp, icmp, or -1 for all)
     - cidr_blocks (optional): List of CIDR blocks
     - security_groups (optional): List of security group IDs (only first one is used)
+    - self (optional): If true, allows traffic from resources in the same security group
   EOT
   type = list(object({
     description     = optional(string)
@@ -55,6 +56,7 @@ variable "ingress_rules" {
     protocol        = string
     cidr_blocks     = optional(list(string), [])
     security_groups = optional(list(string), [])
+    self            = optional(bool, false)
   }))
   default = []
 }
@@ -68,6 +70,7 @@ variable "egress_rules" {
     - protocol: Protocol (tcp, udp, icmp, or -1 for all)
     - cidr_blocks (optional): List of CIDR blocks
     - security_groups (optional): List of security group IDs (only first one is used)
+    - self (optional): If true, allows traffic to resources in the same security group
   EOT
   type = list(object({
     description     = optional(string)
@@ -76,6 +79,7 @@ variable "egress_rules" {
     protocol        = string
     cidr_blocks     = optional(list(string), [])
     security_groups = optional(list(string), [])
+    self            = optional(bool, false)
   }))
   default = []
 }

@@ -79,3 +79,16 @@ output "vpc_endpoint_ids" {
     secretsmanager = length(aws_vpc_endpoint.secretsmanager) > 0 ? aws_vpc_endpoint.secretsmanager[0].id : null
   }
 }
+
+# VPC Endpoint DNS Names (for use when private_dns is disabled)
+output "vpc_endpoint_dns_names" {
+  description = "Map of VPC endpoint DNS names (first DNS entry for each endpoint)"
+  value = {
+    secretsmanager = length(aws_vpc_endpoint.secretsmanager) > 0 ? aws_vpc_endpoint.secretsmanager[0].dns_entry[0].dns_name : null
+    ec2            = length(aws_vpc_endpoint.ec2) > 0 ? aws_vpc_endpoint.ec2[0].dns_entry[0].dns_name : null
+    ssm            = length(aws_vpc_endpoint.ssm) > 0 ? aws_vpc_endpoint.ssm[0].dns_entry[0].dns_name : null
+    ssmmessages    = length(aws_vpc_endpoint.ssmmessages) > 0 ? aws_vpc_endpoint.ssmmessages[0].dns_entry[0].dns_name : null
+    ec2messages    = length(aws_vpc_endpoint.ec2messages) > 0 ? aws_vpc_endpoint.ec2messages[0].dns_entry[0].dns_name : null
+    sts            = length(aws_vpc_endpoint.sts) > 0 ? aws_vpc_endpoint.sts[0].dns_entry[0].dns_name : null
+  }
+}
