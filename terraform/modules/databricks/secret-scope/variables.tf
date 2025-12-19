@@ -8,9 +8,8 @@ variable "scope_name" {
 }
 
 variable "secrets" {
-  description = "Map of secret key names to their values. Values are sensitive."
+  description = "Map of secret key names to their values. The databricks_secret resource handles value sensitivity automatically."
   type        = map(string)
-  sensitive   = true
   default     = {}
 }
 
