@@ -32,8 +32,11 @@ module "datadog_secret_scope" {
     "api-key" = data.aws_secretsmanager_secret_version.datadog_api_key.secret_string
   }
 
-  # Grant read access to data engineering group
+  # Grant read access to data engineering group and all users
+  # "users" is needed for serverless workloads (DLT pipelines) which run
+  # under Databricks-managed service principals
   acls = {
     (data.databricks_group.data_eng.display_name) = "READ"
+    "users"                                       = "READ"
   }
 }
