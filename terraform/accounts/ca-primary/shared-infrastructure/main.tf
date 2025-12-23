@@ -186,7 +186,7 @@ module "khp_webchat_export_lambda" {
   lambda_environment_variables = {
     ENCRYPTION_SECRET_ARN    = var.encryption_key_secret_arn
     DB_SECRET_ARN            = var.db_credentials_secret_arn
-    DESTINATION_BUCKET       = var.khp_s3_bucket_name
+    S3_ACCESS_POINT_ARN      = var.khp_s3_access_point_arn
     DESTINATION_PREFIX       = var.khp_s3_prefix
     SECRETS_MANAGER_ENDPOINT = "https://${module.vpc_endpoints.vpc_endpoint_dns_names.secretsmanager}"
   }
@@ -207,15 +207,20 @@ module "khp_webchat_export_lambda" {
         var.db_credentials_secret_arn
       ]
     },
-    # Cross-account S3 write access for CSV delivery to KHP
+    # S3 Access Point write access for CSV delivery to KHP
     {
-      Sid    = "S3CrossAccountWrite"
+      Sid    = "S3AccessPointWrite"
       Effect = "Allow"
       Action = [
         "s3:PutObject",
-        "s3:PutObjectAcl"
+        "s3:PutObjectAcl",
+        "s3:GetObject",
+        "s3:ListBucket"
       ]
-      Resource = ["arn:aws:s3:::${var.khp_s3_bucket_name}/${var.khp_s3_prefix}*"]
+      Resource = [
+        var.khp_s3_access_point_arn,
+        "${var.khp_s3_access_point_arn}/object/*"
+      ]
     }
   ]
 
