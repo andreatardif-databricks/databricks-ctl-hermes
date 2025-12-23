@@ -8,13 +8,13 @@ import (
 
 // Config holds all configuration for the Lambda function.
 type Config struct {
-	EncryptionSecretARN      string
-	DBSecretARN              string
-	DestinationBucket        string
-	DestinationPrefix        string
-	AWSRegion                string
-	LogLevel                 string
-	SecretsManagerEndpoint   string // Optional: VPC endpoint URL for Secrets Manager
+	EncryptionSecretARN    string
+	DBSecretARN            string
+	S3AccessPointARN       string // S3 Access Point ARN (e.g., arn:aws:s3:region:account:accesspoint/name)
+	DestinationPrefix      string
+	AWSRegion              string
+	LogLevel               string
+	SecretsManagerEndpoint string // VPC endpoint URL for Secrets Manager
 }
 
 // Load reads configuration from environment variables.
@@ -23,11 +23,11 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		EncryptionSecretARN:    os.Getenv("ENCRYPTION_SECRET_ARN"),
 		DBSecretARN:            os.Getenv("DB_SECRET_ARN"),
-		DestinationBucket:      os.Getenv("DESTINATION_BUCKET"),
-		DestinationPrefix:      getEnvOrDefault("DESTINATION_PREFIX", "ctl-exports/"),
+		S3AccessPointARN:       os.Getenv("S3_ACCESS_POINT_ARN"),
+		DestinationPrefix:      getEnvOrDefault("DESTINATION_PREFIX", ""),
 		AWSRegion:              getEnvOrDefault("AWS_REGION", "ca-central-1"),
 		LogLevel:               getEnvOrDefault("LOG_LEVEL", "INFO"),
-		SecretsManagerEndpoint: os.Getenv("SECRETS_MANAGER_ENDPOINT"), // Optional VPC endpoint
+		SecretsManagerEndpoint: os.Getenv("SECRETS_MANAGER_ENDPOINT"),
 	}
 
 	if err := cfg.Validate(); err != nil {
@@ -45,11 +45,11 @@ func (c *Config) Validate() error {
 	if c.DBSecretARN == "" {
 		return errors.New("DB_SECRET_ARN environment variable is required")
 	}
-	if c.DestinationBucket == "" {
-		return errors.New("DESTINATION_BUCKET environment variable is required")
+	if c.S3AccessPointARN == "" {
+		return errors.New("S3_ACCESS_POINT_ARN environment variable is required")
 	}
 	if c.SecretsManagerEndpoint == "" {
-		return errors.New("SECRETS_MANAGER_ENDPOINT environment variable is required (VPC endpoint URL for private subnet access)")
+		return errors.New("SECRETS_MANAGER_ENDPOINT environment variable is required")
 	}
 	return nil
 }

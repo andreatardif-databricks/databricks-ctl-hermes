@@ -2,16 +2,16 @@
 //
 // This Lambda function extracts 2025 webchat conversation data from MySQL,
 // decrypts IP addresses using AES-256-CBC, and exports results to CSV
-// in Kids Help Phone's (KHP) S3 bucket.
+// in Kids Help Phone's (KHP) S3 bucket via access point.
 //
 // Environment Variables:
 //   - ENCRYPTION_SECRET_ARN: ARN of Secrets Manager secret containing encryption key
 //   - DB_SECRET_ARN: ARN of Secrets Manager secret containing DB credentials
-//   - DESTINATION_BUCKET: S3 bucket name for CSV export
-//   - DESTINATION_PREFIX: S3 key prefix (default: "ctl-exports/")
+//   - S3_ACCESS_POINT_ARN: S3 Access Point ARN for CSV export
+//   - DESTINATION_PREFIX: S3 key prefix (optional)
 //   - AWS_REGION: AWS region (default: "ca-central-1")
 //   - LOG_LEVEL: Logging level (default: "INFO")
-//   - SECRETS_MANAGER_ENDPOINT: Optional VPC endpoint URL for Secrets Manager (for private subnets)
+//   - SECRETS_MANAGER_ENDPOINT: VPC endpoint URL for Secrets Manager
 package main
 
 import (
@@ -23,6 +23,7 @@ import (
 
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
 	appconfig "github.com/CrisisTextLine/hermes/lambdas/khp-webchat-export/internal/config"
@@ -136,21 +137,30 @@ func handleRequest(ctx context.Context, event json.RawMessage) (Response, error)
 	})
 	logger.Info("Decryption completed", "total", len(records))
 
-	// Generate CSV file
+	// Generate CSV to buffer
 	logger.Info("Generating CSV...")
-	outputFile := export.GenerateFilename("khp_webchat_export_2025")
-	filePath, rowCount, err := export.ToCSV(records, outputFile)
+	filename := export.GenerateFilename("khp_webchat_export_2025")
+	csvData, rowCount, err := export.ToBytes(records)
 	if err != nil {
 		return errorResponse(fmt.Errorf("CSV generation failed: %w", err))
 	}
-	logger.Info("CSV generated", "file", filePath, "rows", rowCount)
+	logger.Info("CSV generated", "filename", filename, "rows", rowCount, "bytes", len(csvData))
+
+	// Upload to S3 via access point
+	logger.Info("Uploading to S3...")
+	s3Client := s3.NewFromConfig(awsCfg)
+	s3Path, err := export.UploadToS3(ctx, s3Client, cfg.S3AccessPointARN, cfg.DestinationPrefix, filename, csvData)
+	if err != nil {
+		return errorResponse(fmt.Errorf("S3 upload failed: %w", err))
+	}
+	logger.Info("S3 upload completed", "path", s3Path)
 
 	return successResponse(ResponseBody{
 		Message:      "KHP Webchat Export completed",
 		Version:      version,
 		Status:       "success",
 		RowsExported: rowCount,
-		S3Location:   filePath, // Local file for now, will be S3 later
+		S3Location:   s3Path,
 	})
 }
 
