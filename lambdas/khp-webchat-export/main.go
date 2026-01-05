@@ -20,8 +20,11 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
@@ -148,7 +151,16 @@ func handleRequest(ctx context.Context, event json.RawMessage) (Response, error)
 
 	// Upload to S3 via access point
 	logger.Info("Uploading to S3...")
-	s3Client := s3.NewFromConfig(awsCfg)
+
+	// Configure S3 client with extended timeouts for cross-account access point uploads
+	// Default SDK timeouts can be too aggressive for VPC endpoint + cross-account scenarios
+	s3HttpClient := awshttp.NewBuildableClient().WithTimeout(2 * time.Minute)
+	s3Client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
+		o.HTTPClient = s3HttpClient
+		o.RetryMaxAttempts = 5
+		o.RetryMode = aws.RetryModeAdaptive
+	})
+
 	s3Path, err := export.UploadToS3(ctx, s3Client, cfg.S3AccessPointARN, cfg.DestinationPrefix, filename, csvData)
 	if err != nil {
 		return errorResponse(fmt.Errorf("S3 upload failed: %w", err))

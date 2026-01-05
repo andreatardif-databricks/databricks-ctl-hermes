@@ -83,6 +83,13 @@ module "khp_export_lambda_sg" {
       to_port     = 443
       protocol    = "tcp"
       self        = true
+    },
+    {
+      description = "HTTPS to internet for cross-account S3 access point (via NAT Gateway)"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
     }
   ]
 
