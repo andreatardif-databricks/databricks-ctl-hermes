@@ -19,13 +19,14 @@ module "github_actions_service_principal" {
       permission = "roles/servicePrincipal.user"
       principals = [
         data.databricks_group.data_eng.acl_principal_id,
+        data.databricks_service_principal.run_as_sp.acl_principal_id,
         data.databricks_service_principal.github_actions_sp.acl_principal_id
       ]
     }
   ]
 
-  # No need for run_as_service_principal_ids
-  # The databricks_access_control_rule_set above already grants github_actions_sp
-  # permission to use this SP (hermes-development) as run_as
-  run_as_service_principal_ids = []
+  # Grant this SP permission to use the run_as SP for DAB deployments
+  # This allows GitHub Actions to deploy Databricks Asset Bundles (DAB) as the run_as service principal
+  # The run_as SP owns the deployed resources while this SP orchestrates the deployment
+  run_as_service_principal_ids = [data.databricks_service_principal.run_as_sp.application_id]
 }
