@@ -102,7 +102,7 @@ variable "khp_aws_account_id" {
 variable "khp_s3_bucket_name" {
   description = "KHP S3 bucket name for CSV delivery"
   type        = string
-  default     = "580357164695-ctls3bucket"
+  default     = "ctls3bucket"
 }
 
 variable "khp_s3_prefix" {
