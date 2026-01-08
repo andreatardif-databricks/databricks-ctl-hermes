@@ -13,10 +13,10 @@ data "databricks_group" "data_eng" {
   display_name = "databricks-ctl-dev-us-east-1-data-eng"
 }
 
-# Get the run_as service principal used in databricks.yml
-# This is the same SP that module creates, just referencing it via data source
-data "databricks_service_principal" "run_as_sp" {
-  application_id = module.github_actions_service_principal.application_id
+# Get the GitHub Actions service principal (created in bootstrap/)
+# We need to grant it permission to use the hermes-development SP as run_as
+data "databricks_service_principal" "github_actions_sp" {
+  display_name = "ctl-dev-us-east-1-github-actions"
 }
 
 # Get the external contractors service principal for cross-workspace permissions
