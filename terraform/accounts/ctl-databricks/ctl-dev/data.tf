@@ -19,6 +19,13 @@ data "databricks_service_principal" "github_actions_sp" {
   display_name = "ctl-dev-us-east-1-github-actions"
 }
 
+# Get the hermes-development service principal (the run_as SP)
+# This is the SP that actually owns resources and has catalog permissions
+# We reference it by application_id from the module output to avoid hardcoding
+data "databricks_service_principal" "run_as_sp" {
+  application_id = module.github_actions_service_principal.application_id
+}
+
 # Get the external contractors service principal for cross-workspace permissions
 # Service principals are workspace-scoped, so we fetch the application_id from
 # ctl-external-contractors Terraform state and use it for permission grants
