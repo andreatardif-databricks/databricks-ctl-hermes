@@ -122,10 +122,21 @@ export TF_AWS_DATABRICKS_WORKSPACE_PROFILE=ctl-databricks-dev-rw
 
 ```
 terraform/
-├── accounts/data-sandbox/     # Main data-sandbox infrastructure
-├── modules/iam/              # Cross-account IAM roles
-├── modules/database/         # Database connection management
-└── bootstrap/               # S3 backend and deployment roles
+├── accounts/
+│   ├── data-sandbox/          # Main data-sandbox infrastructure
+│   └── ctl-databricks/        # Databricks workspace infrastructure
+│       ├── ctl-dev/           # Dev workspace
+│       ├── ctl-external-contractors/  # External contractors workspace
+│       └── shared-infrastructure/     # Shared Databricks resources
+├── bootstrap/                 # S3 backend and deployment roles
+├── modules/                   # Reusable Terraform modules
+│   ├── databricks/            # Databricks-specific modules
+│   ├── iam/                   # Cross-account IAM roles
+│   ├── database/              # Database connection management
+│   └── ...                    # Other modules
+└── spacelift/                 # Spacelift stack configurations
+    ├── data-sandbox/
+    └── ctl-databricks/
 ```
 
 #### Testing Your Changes
@@ -142,13 +153,22 @@ terraform/
 
 3. Plan your changes:
    ```bash
-   terragrunt plan
+   tofu plan
    ```
 
 4. Apply changes (when ready):
    ```bash
-   terragrunt apply
+   tofu apply
    ```
+
+**Note:** For cross-account access, you may need to use `aws-sso` to execute commands with the correct credentials:
+```bash
+# First, authenticate to all accounts
+aws-sso login --sso central-sso
+
+# Then run tofu with the appropriate account credentials
+aws-sso exec -A <account-id> -R <role-name> -- tofu plan
+```
 
 #### Formatting Code
 
@@ -191,14 +211,15 @@ See [branching-strategy.md](branching-strategy.md) for detailed Git workflow inf
 
 ### Infrastructure Testing
 
-Test Chimera database cross-account access:
+See [TESTING_GUIDE.md](TESTING_GUIDE.md) for comprehensive testing information.
+
+### ECR Permissions Testing
+
+Test ECR permissions for container registry access:
 
 ```bash
-# Prerequisites: brew install postgresql jq
-./scripts/test_chimera_connection.sh
+./scripts/test-ecr-permissions.sh
 ```
-
-See [TESTING_GUIDE.md](TESTING_GUIDE.md) for comprehensive testing information.
 
 ## Troubleshooting
 
@@ -292,8 +313,8 @@ aws sso login
 # Terraform/OpenTofu workflow
 cd terraform/accounts/data-sandbox
 tofu init
-terragrunt plan
-terragrunt apply
+tofu plan
+tofu apply
 
 # Format Terraform files
 tofu fmt -recursive
