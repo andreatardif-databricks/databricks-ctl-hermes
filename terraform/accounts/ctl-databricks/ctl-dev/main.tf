@@ -19,8 +19,7 @@ module "github_actions_service_principal" {
       permission = "roles/servicePrincipal.user"
       principals = [
         data.databricks_group.data_eng.acl_principal_id,
-        data.databricks_service_principal.run_as_sp.acl_principal_id,
-        data.databricks_service_principal.github_actions_sp.acl_principal_id
+        data.databricks_service_principal.run_as_sp.acl_principal_id
       ]
     }
   ]
