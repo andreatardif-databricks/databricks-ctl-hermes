@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document contains the S3 bucket policy that **Kids Help Phone (KHP)** must add to their bucket `580357164695-ctls3bucket` to allow Crisis Text Line's Lambda function to upload CSV files.
+This document contains the S3 bucket policy that **Kids Help Phone (KHP)** must add to their bucket `ctls3bucket` to allow Crisis Text Line's Lambda function to upload CSV files.
 
 ---
 
@@ -16,7 +16,7 @@ Previously, this integration used S3 Access Points, but access point authenticat
 
 ## Required Bucket Policy
 
-KHP must add the following policy to their S3 bucket **`580357164695-ctls3bucket`**:
+KHP must add the following policy to their S3 bucket **`ctls3bucket`**:
 
 ```json
 {
@@ -32,7 +32,7 @@ KHP must add the following policy to their S3 bucket **`580357164695-ctls3bucket
         "s3:PutObject",
         "s3:PutObjectAcl"
       ],
-      "Resource": "arn:aws:s3:::580357164695-ctls3bucket/ctl-webchat-2025-exports/*"
+      "Resource": "arn:aws:s3:::ctls3bucket/ctl-webchat-2025-exports/*"
     }
   ]
 }
@@ -45,7 +45,7 @@ KHP must add the following policy to their S3 bucket **`580357164695-ctls3bucket
 ### Via AWS Console
 
 1. Sign in to the AWS Console in KHP's account (580357164695)
-2. Navigate to **S3** → **Buckets** → **`580357164695-ctls3bucket`**
+2. Navigate to **S3** → **Buckets** → **`ctls3bucket`**
 3. Click the **Permissions** tab
 4. Scroll to **Bucket policy** and click **Edit**
 5. Paste the JSON policy above
@@ -69,7 +69,7 @@ cat > bucket-policy.json << 'EOF'
         "s3:PutObject",
         "s3:PutObjectAcl"
       ],
-      "Resource": "arn:aws:s3:::580357164695-ctls3bucket/ctl-webchat-2025-exports/*"
+      "Resource": "arn:aws:s3:::ctls3bucket/ctl-webchat-2025-exports/*"
     }
   ]
 }
@@ -77,7 +77,7 @@ EOF
 
 # Apply the policy
 aws s3api put-bucket-policy \
-  --bucket 580357164695-ctls3bucket \
+  --bucket ctls3bucket \
   --policy file://bucket-policy.json \
   --profile khp-production
 ```
@@ -86,7 +86,7 @@ aws s3api put-bucket-policy \
 
 ```hcl
 resource "aws_s3_bucket_policy" "ctl_access" {
-  bucket = "580357164695-ctls3bucket"
+  bucket = "ctls3bucket"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -101,7 +101,7 @@ resource "aws_s3_bucket_policy" "ctl_access" {
           "s3:PutObject",
           "s3:PutObjectAcl"
         ]
-        Resource = "arn:aws:s3:::580357164695-ctls3bucket/ctl-webchat-2025-exports/*"
+        Resource = "arn:aws:s3:::ctls3bucket/ctl-webchat-2025-exports/*"
       }
     ]
   })
@@ -116,7 +116,7 @@ resource "aws_s3_bucket_policy" "ctl_access" {
 |---------|-------|---------|
 | **Principal** | `arn:aws:iam::347084598518:role/hermes-ca-primary-khp-webchat-export-lambda` | CTL's Lambda execution role |
 | **Action** | `s3:PutObject`, `s3:PutObjectAcl` | Allows file upload and ACL setting |
-| **Resource** | `arn:aws:s3:::580357164695-ctls3bucket/ctl-webchat-2025-exports/*` | Restricts access to the export prefix only |
+| **Resource** | `arn:aws:s3:::ctls3bucket/ctl-webchat-2025-exports/*` | Restricts access to the export prefix only |
 
 ---
 
@@ -147,7 +147,7 @@ Expected success output:
 ```json
 {
   "statusCode": 200,
-  "body": "{\"message\":\"KHP Webchat Export completed\",\"version\":\"1.0.0\",\"status\":\"success\",\"rows_exported\":100667,\"s3_location\":\"s3://580357164695-ctls3bucket/ctl-webchat-2025-exports/khp_webchat_export_2025_20260108_172321.csv\"}"
+  "body": "{\"message\":\"KHP Webchat Export completed\",\"version\":\"1.0.0\",\"status\":\"success\",\"rows_exported\":100667,\"s3_location\":\"s3://ctls3bucket/ctl-webchat-2025-exports/khp_webchat_export_2025_20260108_172321.csv\"}"
 }
 ```
 
@@ -157,7 +157,7 @@ Expected success output:
 
 ### Error: "Access Denied" after applying policy
 
-- **Verify bucket name** - Ensure `580357164695-ctls3bucket` is correct
+- **Verify bucket name** - Ensure `ctls3bucket` is correct
 - **Check role ARN** - Confirm Lambda role ARN matches exactly
 - **Wait for propagation** - S3 bucket policies can take a few seconds to apply
 

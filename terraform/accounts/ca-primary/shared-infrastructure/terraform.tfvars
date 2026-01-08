@@ -63,8 +63,8 @@ db_credentials_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:se
 # KHP AWS account ID
 khp_aws_account_id = "580357164695"
 
-# KHP S3 bucket name for CSV delivery (includes account ID prefix)
-khp_s3_bucket_name = "580357164695-ctls3bucket"
+# KHP S3 bucket name for CSV delivery 
+khp_s3_bucket_name = "ctls3bucket"
 
 # S3 key prefix for CSV files
 khp_s3_prefix = "ctl-webchat-2025-exports/"
