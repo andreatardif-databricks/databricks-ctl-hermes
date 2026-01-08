@@ -15,7 +15,7 @@ data "databricks_group" "data_eng" {
 
 # Get the run_as service principal used in databricks.yml
 data "databricks_service_principal" "run_as_sp" {
-  display_name = "ctl-dev-us-east-1-hermes"
+  display_name = module.github_actions_service_principal.application_id
 }
 
 # Get the external contractors service principal for cross-workspace permissions
