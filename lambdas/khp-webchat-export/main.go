@@ -2,12 +2,12 @@
 //
 // This Lambda function extracts 2025 webchat conversation data from MySQL,
 // decrypts IP addresses using AES-256-CBC, and exports results to CSV
-// in Kids Help Phone's (KHP) S3 bucket via access point.
+// in Kids Help Phone's (KHP) S3 bucket.
 //
 // Environment Variables:
 //   - ENCRYPTION_SECRET_ARN: ARN of Secrets Manager secret containing encryption key
 //   - DB_SECRET_ARN: ARN of Secrets Manager secret containing DB credentials
-//   - S3_ACCESS_POINT_ARN: S3 Access Point ARN for CSV export
+//   - S3_BUCKET_NAME: S3 bucket name for CSV export
 //   - DESTINATION_PREFIX: S3 key prefix (optional)
 //   - AWS_REGION: AWS region (default: "ca-central-1")
 //   - LOG_LEVEL: Logging level (default: "INFO")
@@ -149,10 +149,10 @@ func handleRequest(ctx context.Context, event json.RawMessage) (Response, error)
 	}
 	logger.Info("CSV generated", "filename", filename, "rows", rowCount, "bytes", len(csvData))
 
-	// Upload to S3 via access point
+	// Upload to S3 bucket
 	logger.Info("Uploading to S3...")
 
-	// Configure S3 client with extended timeouts for cross-account access point uploads
+	// Configure S3 client with extended timeouts for cross-account bucket uploads
 	// Default SDK timeouts can be too aggressive for VPC endpoint + cross-account scenarios
 	s3HttpClient := awshttp.NewBuildableClient().WithTimeout(2 * time.Minute)
 	s3Client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
@@ -161,7 +161,7 @@ func handleRequest(ctx context.Context, event json.RawMessage) (Response, error)
 		o.RetryMode = aws.RetryModeAdaptive
 	})
 
-	s3Path, err := export.UploadToS3(ctx, s3Client, cfg.S3AccessPointARN, cfg.DestinationPrefix, filename, csvData)
+	s3Path, err := export.UploadToS3(ctx, s3Client, cfg.S3BucketName, cfg.DestinationPrefix, filename, csvData)
 	if err != nil {
 		return errorResponse(fmt.Errorf("S3 upload failed: %w", err))
 	}

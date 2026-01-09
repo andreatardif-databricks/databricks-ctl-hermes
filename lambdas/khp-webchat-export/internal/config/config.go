@@ -10,7 +10,7 @@ import (
 type Config struct {
 	EncryptionSecretARN    string
 	DBSecretARN            string
-	S3AccessPointARN       string // S3 Access Point ARN (e.g., arn:aws:s3:region:account:accesspoint/name)
+	S3BucketName           string // S3 bucket name for CSV uploads (e.g., 580357164695-ctls3bucket)
 	DestinationPrefix      string
 	AWSRegion              string
 	LogLevel               string
@@ -23,7 +23,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		EncryptionSecretARN:    os.Getenv("ENCRYPTION_SECRET_ARN"),
 		DBSecretARN:            os.Getenv("DB_SECRET_ARN"),
-		S3AccessPointARN:       os.Getenv("S3_ACCESS_POINT_ARN"),
+		S3BucketName:           os.Getenv("S3_BUCKET_NAME"),
 		DestinationPrefix:      getEnvOrDefault("DESTINATION_PREFIX", ""),
 		AWSRegion:              getEnvOrDefault("AWS_REGION", "ca-central-1"),
 		LogLevel:               getEnvOrDefault("LOG_LEVEL", "INFO"),
@@ -45,8 +45,8 @@ func (c *Config) Validate() error {
 	if c.DBSecretARN == "" {
 		return errors.New("DB_SECRET_ARN environment variable is required")
 	}
-	if c.S3AccessPointARN == "" {
-		return errors.New("S3_ACCESS_POINT_ARN environment variable is required")
+	if c.S3BucketName == "" {
+		return errors.New("S3_BUCKET_NAME environment variable is required")
 	}
 	if c.SecretsManagerEndpoint == "" {
 		return errors.New("SECRETS_MANAGER_ENDPOINT environment variable is required")
