@@ -45,13 +45,13 @@ func ToBytes(records []database.WebchatRecord) ([]byte, int, error) {
 	return buf.Bytes(), len(records), nil
 }
 
-// UploadToS3 uploads CSV data to S3 via access point.
-// Returns the full S3 path (access point ARN + key).
-func UploadToS3(ctx context.Context, s3Client *s3.Client, accessPointARN, prefix, filename string, data []byte) (string, error) {
+// UploadToS3 uploads CSV data to S3 bucket.
+// Returns the full S3 URI (s3://bucket/key).
+func UploadToS3(ctx context.Context, s3Client *s3.Client, bucketName, prefix, filename string, data []byte) (string, error) {
 	key := prefix + filename
 
 	_, err := s3Client.PutObject(ctx, &s3.PutObjectInput{
-		Bucket:      aws.String(accessPointARN),
+		Bucket:      aws.String(bucketName),
 		Key:         aws.String(key),
 		Body:        bytes.NewReader(data),
 		ContentType: aws.String("text/csv"),
@@ -60,7 +60,7 @@ func UploadToS3(ctx context.Context, s3Client *s3.Client, accessPointARN, prefix
 		return "", fmt.Errorf("failed to upload to S3: %w", err)
 	}
 
-	return fmt.Sprintf("%s/%s", accessPointARN, key), nil
+	return fmt.Sprintf("s3://%s/%s", bucketName, key), nil
 }
 
 // GenerateFilename creates a timestamped CSV filename.
