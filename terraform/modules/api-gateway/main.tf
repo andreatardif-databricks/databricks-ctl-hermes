@@ -1,0 +1,176 @@
+# ==============================================================================
+# REST API GATEWAY MODULE
+# ==============================================================================
+# REST API Gateway module for proxying requests to external HTTP endpoints
+# Supports CORS configuration
+
+# ==============================================================================
+# REST API GATEWAY
+# ==============================================================================
+
+resource "aws_api_gateway_rest_api" "this" {
+  name        = var.api_name
+  description = var.api_description
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+
+  tags = merge(var.common_tags, {
+    Name = var.api_name
+  })
+}
+
+# ==============================================================================
+# PROXY RESOURCE
+# ==============================================================================
+# Captures all paths under /{proxy+}
+
+resource "aws_api_gateway_resource" "proxy" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id   = aws_api_gateway_rest_api.this.root_resource_id
+  path_part   = "{proxy+}"
+}
+
+# ==============================================================================
+# METHODS
+# ==============================================================================
+# ANY method for proxy (/{proxy+}) path
+
+resource "aws_api_gateway_method" "proxy_any" {
+  rest_api_id   = aws_api_gateway_rest_api.this.id
+  resource_id   = aws_api_gateway_resource.proxy.id
+  http_method   = "ANY"
+  authorization = "NONE"
+
+  request_parameters = {
+    "method.request.path.proxy" = true
+  }
+}
+
+# ==============================================================================
+# INTEGRATIONS
+# ==============================================================================
+# HTTP_PROXY integration forwards all requests to external URL
+
+resource "aws_api_gateway_integration" "proxy" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_any.http_method
+
+  type                    = "HTTP_PROXY"
+  integration_http_method = "ANY"
+  uri                     = "${var.integration_uri}/{proxy}"
+
+  timeout_milliseconds = var.integration_timeout_milliseconds
+
+  request_parameters = {
+    "integration.request.path.proxy" = "method.request.path.proxy"
+  }
+}
+
+# ==============================================================================
+# METHOD RESPONSES (for CORS)
+# ==============================================================================
+# Defines response structure for successful requests (200 OK)
+# Passes through directly to Lambda - headers are set by integration response
+
+resource "aws_api_gateway_method_response" "proxy_200" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_any.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"      = true
+    "method.response.header.Access-Control-Allow-Credentials" = true
+  }
+}
+
+# ==============================================================================
+# INTEGRATION RESPONSES (CORS header mapping)
+# ==============================================================================
+# Maps response headers for successful Lambda responses
+# Sets CORS headers (Origin: *, Credentials: true) and passes body through unchanged
+
+resource "aws_api_gateway_integration_response" "proxy_200" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_any.http_method
+  status_code = aws_api_gateway_method_response.proxy_200.status_code
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"      = "'*'"
+    "method.response.header.Access-Control-Allow-Credentials" = "'true'"
+  }
+
+  depends_on = [aws_api_gateway_integration.proxy]
+}
+
+# ==============================================================================
+# GATEWAY RESPONSES (CORS on errors)
+# ==============================================================================
+# Handles CORS headers for API Gateway-level errors (before reaching Lambda)
+# Covers 4xx/5xx errors like rate limiting, timeouts, WAF blocks, etc.
+
+resource "aws_api_gateway_gateway_response" "response_4xx" {
+  rest_api_id   = aws_api_gateway_rest_api.this.id
+  response_type = "DEFAULT_4XX"
+
+  response_parameters = {
+    "gatewayresponse.header.Access-Control-Allow-Origin"      = "'*'"
+    "gatewayresponse.header.Access-Control-Allow-Credentials" = "'true'"
+  }
+}
+
+resource "aws_api_gateway_gateway_response" "response_5xx" {
+  rest_api_id   = aws_api_gateway_rest_api.this.id
+  response_type = "DEFAULT_5XX"
+
+  response_parameters = {
+    "gatewayresponse.header.Access-Control-Allow-Origin"      = "'*'"
+    "gatewayresponse.header.Access-Control-Allow-Credentials" = "'true'"
+  }
+}
+
+# ==============================================================================
+# DEPLOYMENT
+# ==============================================================================
+# API Gateway deployments are immutable snapshots of the API configuration
+# SHA1 triggers force new deployment when resources change (resource, method, integration)
+
+resource "aws_api_gateway_deployment" "this" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+
+  triggers = {
+    redeployment = sha1(jsonencode([
+      aws_api_gateway_resource.proxy.id,
+      aws_api_gateway_method.proxy_any.id,
+      aws_api_gateway_integration.proxy.id,
+    ]))
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+
+  depends_on = [
+    aws_api_gateway_method.proxy_any,
+    aws_api_gateway_integration.proxy,
+    aws_api_gateway_integration_response.proxy_200,
+  ]
+}
+
+# ==============================================================================
+# STAGE
+# ==============================================================================
+
+resource "aws_api_gateway_stage" "this" {
+  deployment_id = aws_api_gateway_deployment.this.id
+  rest_api_id   = aws_api_gateway_rest_api.this.id
+  stage_name    = var.stage_name
+
+  tags = merge(var.common_tags, {
+    Name = "${var.api_name}-${var.stage_name}"
+  })
+}
