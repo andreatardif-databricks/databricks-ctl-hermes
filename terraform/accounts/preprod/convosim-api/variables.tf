@@ -12,15 +12,12 @@ variable "aws_region" {
 # API GATEWAY CONFIGURATION
 # ==============================================================================
 
-variable "lambda_function_url" {
-  description = "Lambda Function URL to proxy requests to (in ctl-databricks account)"
-  type        = string
-}
-
-variable "stage_name" {
-  description = "API Gateway stage name"
-  type        = string
-  default     = "prod"
+variable "stages" {
+  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains Lambda Function URL."
+  type = map(object({
+    lambda_function_url = string
+    description         = optional(string, "")
+  }))
 }
 
 # ==============================================================================

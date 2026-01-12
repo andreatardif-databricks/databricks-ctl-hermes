@@ -15,8 +15,7 @@ module "convosim_api_gateway" {
   api_name        = "convosim-api"
   api_description = "API Gateway proxy to Conversation Simulator Lambda Function URL"
 
-  integration_uri = var.lambda_function_url
-  stage_name      = var.stage_name
+  stages = var.stages
 
   common_tags = var.common_tags
 }

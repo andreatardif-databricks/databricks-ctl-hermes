@@ -12,14 +12,16 @@ output "rest_api_arn" {
   value       = aws_api_gateway_rest_api.this.arn
 }
 
-output "stage_invoke_url" {
-  description = "Invoke URL for the API Gateway stage (use this for consumers)"
-  value       = aws_api_gateway_stage.this.invoke_url
+output "stage_invoke_urls" {
+  description = "Map of stage names to their invoke URLs (use these for consumers)"
+  value = {
+    for stage_name, stage in aws_api_gateway_stage.this : stage_name => stage.invoke_url
+  }
 }
 
-output "stage_name" {
-  description = "Name of the API Gateway stage"
-  value       = aws_api_gateway_stage.this.stage_name
+output "stage_names" {
+  description = "List of API Gateway stage names"
+  value       = keys(aws_api_gateway_stage.this)
 }
 
 output "deployment_id" {

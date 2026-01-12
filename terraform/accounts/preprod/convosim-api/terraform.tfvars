@@ -5,16 +5,16 @@
 aws_region = "us-east-1"
 
 # ==============================================================================
-# LAMBDA FUNCTION URL
+# API GATEWAY STAGES
 # ==============================================================================
 # Statically defined until Lambda is migrated from wakanda to hermes repo
 # TODO: lift and shift lambda from wakanda to hermes -> https://crisistextline.atlassian.net/browse/DATA-1636
-lambda_function_url = "https://4bskpdal7scjxzo7oksqat3c3i0bajdo.lambda-url.us-east-1.on.aws/"
-
-# ==============================================================================
-# API GATEWAY SETTINGS
-# ==============================================================================
-stage_name = "dev"
+stages = {
+  dev = {
+    lambda_function_url = "https://4bskpdal7scjxzo7oksqat3c3i0bajdo.lambda-url.us-east-1.on.aws/"
+    description         = "Development stage for Conversation Simulator API"
+  }
+}
 
 # ==============================================================================
 # COMMON TAGS

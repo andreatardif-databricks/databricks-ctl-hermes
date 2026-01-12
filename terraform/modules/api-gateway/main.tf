@@ -52,6 +52,7 @@ resource "aws_api_gateway_method" "proxy_any" {
 # INTEGRATIONS
 # ==============================================================================
 # HTTP_PROXY integration forwards all requests to external URL
+# Uses stage variable for Lambda URL to support different backends per stage
 
 resource "aws_api_gateway_integration" "proxy" {
   rest_api_id = aws_api_gateway_rest_api.this.id
@@ -60,7 +61,7 @@ resource "aws_api_gateway_integration" "proxy" {
 
   type                    = "HTTP_PROXY"
   integration_http_method = "ANY"
-  uri                     = "${var.integration_uri}/{proxy}"
+  uri                     = "$${stageVariables.lambda_url}/{proxy}"
 
   timeout_milliseconds = var.integration_timeout_milliseconds
 
@@ -162,15 +163,24 @@ resource "aws_api_gateway_deployment" "this" {
 }
 
 # ==============================================================================
-# STAGE
+# STAGES
 # ==============================================================================
+# Creates multiple stages (dev, staging, prod) with different Lambda URLs
+# Each stage uses a stage variable to define its Lambda Function URL
 
 resource "aws_api_gateway_stage" "this" {
+  for_each = var.stages
+
   deployment_id = aws_api_gateway_deployment.this.id
   rest_api_id   = aws_api_gateway_rest_api.this.id
-  stage_name    = var.stage_name
+  stage_name    = each.key
+
+  variables = {
+    lambda_url = each.value.lambda_function_url
+  }
 
   tags = merge(var.common_tags, {
-    Name = "${var.api_name}-${var.stage_name}"
+    Name        = "${var.api_name}-${each.key}"
+    Description = each.value.description
   })
 }
