@@ -53,34 +53,16 @@ resource "aws_s3_bucket_public_access_block" "workspace_root" {
 }
 
 # Bucket policy to allow Databricks access
+# Uses the databricks_aws_bucket_policy data source which generates the correct
+# policy for Databricks MWS workspace validation (includes Databricks AWS account access)
+data "databricks_aws_bucket_policy" "workspace_root" {
+  provider = databricks.mws
+  bucket   = aws_s3_bucket.workspace_root.id
+}
+
 resource "aws_s3_bucket_policy" "workspace_root" {
   bucket = aws_s3_bucket.workspace_root.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "DatabricksRootBucketAccess"
-        Effect = "Allow"
-        Principal = {
-          AWS = aws_iam_role.databricks_cross_account.arn
-        }
-        Action = [
-          "s3:GetObject",
-          "s3:GetObjectVersion",
-          "s3:PutObject",
-          "s3:PutObjectAcl",
-          "s3:DeleteObject",
-          "s3:ListBucket",
-          "s3:GetBucketLocation"
-        ]
-        Resource = [
-          aws_s3_bucket.workspace_root.arn,
-          "${aws_s3_bucket.workspace_root.arn}/*"
-        ]
-      }
-    ]
-  })
+  policy = data.databricks_aws_bucket_policy.workspace_root.json
 }
 
 # ==============================================================================
