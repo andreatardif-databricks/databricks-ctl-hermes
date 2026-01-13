@@ -152,12 +152,12 @@ module "vpc_endpoints" {
   # Enable Secrets Manager and S3 endpoints
   enable_vpc_endpoints = true
   vpc_endpoints = {
-    s3             = true # Required for Lambda to upload CSV to KHP S3 access point
+    s3             = true # Required for Lambda to upload CSV to KHP S3 bucket
     ec2            = false
     ssm            = false
     ssmmessages    = false
     ec2messages    = false
-    sts            = false
+    sts            = true # Required for Lambda to assume cross-account role
     secretsmanager = true # Required for Lambda to access secrets
   }
 }
@@ -203,6 +203,8 @@ module "khp_webchat_export_lambda" {
     DB_SECRET_ARN            = var.db_credentials_secret_arn
     S3_BUCKET_NAME           = var.khp_s3_bucket_name
     DESTINATION_PREFIX       = var.khp_s3_prefix
+    CROSS_ACCOUNT_ROLE_ARN   = var.khp_cross_account_role_arn
+    EXTERNAL_ID              = var.khp_external_id
     SECRETS_MANAGER_ENDPOINT = "https://${module.vpc_endpoints.vpc_endpoint_dns_names.secretsmanager}"
   }
 
@@ -236,10 +238,21 @@ module "khp_webchat_export_lambda" {
         "arn:aws:s3:::${var.khp_s3_bucket_name}",
         "arn:aws:s3:::${var.khp_s3_bucket_name}/*"
       ]
+    },
+    # STS AssumeRole permission for cross-account access
+    {
+      Sid    = "STSAssumeRole"
+      Effect = "Allow"
+      Action = [
+        "sts:AssumeRole"
+      ]
+      Resource = [
+        var.khp_cross_account_role_arn
+      ]
     }
   ]
 
-  # No cross-account role needed (setting to null uses default)
-  cross_account_role_arn = null
-  external_id            = null
+  # Cross-account role information (passed to Lambda module for documentation)
+  cross_account_role_arn = var.khp_cross_account_role_arn
+  external_id            = var.khp_external_id
 }
