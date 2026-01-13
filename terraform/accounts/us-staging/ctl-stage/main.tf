@@ -69,6 +69,7 @@ resource "aws_s3_bucket_policy" "workspace_root" {
           "s3:GetObject",
           "s3:GetObjectVersion",
           "s3:PutObject",
+          "s3:PutObjectAcl",
           "s3:DeleteObject",
           "s3:ListBucket",
           "s3:GetBucketLocation"
