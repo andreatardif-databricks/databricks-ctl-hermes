@@ -501,3 +501,25 @@ curl -X POST "https://{api-id}.execute-api.us-east-1.amazonaws.com/dev/api/v1/te
 **Recommendation:**
 - **Phase 0:** Keep current setup (Lambda handles auth)
 - **Phase 1:** Implement Lambda Authorizer
+
+---
+
+### 8. Restrict CORS Allowed Origins
+
+**Current:** CORS allows requests from any origin (`Access-Control-Allow-Origin: *`)
+
+**Question:** Should we define specific origins (e.g., Vercel app) to only allow requests from known websites?
+
+**Context:**
+- Current implementation matches existing Lambda CORS behavior
+- Assumes users are sending requests from browsers (preflight checks)
+
+**Benefits:**
+- ✅ Prevents unauthorized websites from making requests
+- ✅ Reduces attack surface for CSRF-style attacks
+- ✅ Better control over which frontends can access the API
+
+**Trade-offs:**
+- ⚠️ Requires maintaining a list of allowed origins
+- ⚠️ Must update API Gateway when new frontends are added
+- ⚠️ Only affects browser-based requests (not server-to-server calls)
