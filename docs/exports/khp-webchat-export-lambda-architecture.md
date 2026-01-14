@@ -2,7 +2,7 @@
 
 ## Overview
 
-This Lambda function exports 2025 Webchat conversation data for Kids Help Phone (KHP). It extracts data from MySQL, decrypts IP addresses using AES-256-CBC, and uploads a CSV to KHP's S3 bucket via cross-account access point.
+This Lambda function exports 2025 Webchat conversation data for Kids Help Phone (KHP). It extracts data from MySQL, decrypts IP addresses using AES-256-CBC, and uploads a CSV to KHP's S3 bucket via cross-account access.
 
 ---
 
@@ -19,14 +19,14 @@ This Lambda function exports 2025 Webchat conversation data for Kids Help Phone 
 │  └────────┬────────┘    └─────────────────┘    └─────────────────┘         │
 │           │                                                                 │
 │           │ Parallel decryption (goroutines)                               │
-│           │ S3 PutObject (via access point)                                │
+│           │ S3 PutObject (direct bucket)                                   │
 └───────────┼─────────────────────────────────────────────────────────────────┘
             │
             ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                      KHP AWS Account (580357164695)                         │
 │  ┌───────────────────────────────────────────────────────────────────────┐  │
-│  │  S3 Access Point: khpctlap                                            │  │
+│  │  S3 Bucket: 580357164695-ctls3bucket                                  │  │
 │  │  └── ctl-webchat-2025-exports/khp_webchat_export_2025_YYYYMMDD.csv   │  │
 │  └───────────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -44,8 +44,8 @@ This Lambda function exports 2025 Webchat conversation data for Kids Help Phone 
 │   1. SECRETS          2. DATABASE           3. DECRYPT         4. UPLOAD   │
 │   ┌─────────┐         ┌─────────┐         ┌─────────┐        ┌─────────┐   │
 │   │  AWS    │         │  MySQL  │         │ AES-256 │        │   S3    │   │
-│   │ Secrets │───────▶ │  Query  │───────▶ │   CBC   │──────▶ │ Access  │   │
-│   │ Manager │         │         │         │(parallel│        │  Point  │   │
+│   │ Secrets │───────▶ │  Query  │───────▶ │   CBC   │──────▶ │  Bucket │   │
+│   │ Manager │         │         │         │(parallel│        │         │   │
 │   └─────────┘         └─────────┘         └─────────┘        └─────────┘   │
 │                                                                             │
 │   Fetch DB creds      ~4,000 rows         Goroutines        In-memory CSV  │
@@ -95,7 +95,7 @@ lambdas/khp-webchat-export/
 |----------|-------------|----------|
 | `ENCRYPTION_SECRET_ARN` | Secrets Manager ARN for encryption key | Yes |
 | `DB_SECRET_ARN` | Secrets Manager ARN for DB credentials | Yes |
-| `S3_ACCESS_POINT_ARN` | S3 Access Point ARN for CSV upload | Yes |
+| `S3_BUCKET_NAME` | S3 bucket name for CSV upload | Yes |
 | `DESTINATION_PREFIX` | S3 key prefix (e.g., `ctl-webchat-2025-exports/`) | No |
 | `SECRETS_MANAGER_ENDPOINT` | VPC endpoint for Secrets Manager | Yes |
 | `AWS_REGION` | AWS region (default: `ca-central-1`) | No |
@@ -108,7 +108,7 @@ lambdas/khp-webchat-export/
 | Setting | Value |
 |---------|-------|
 | Lambda Execution Role | `arn:aws:iam::347084598518:role/hermes-ca-primary-khp-webchat-export-lambda` |
-| S3 Access Point | `arn:aws:s3:ca-central-1:580357164695:accesspoint/khpctlap` |
+| S3 Bucket | `580357164695-ctls3bucket` |
 | S3 Prefix | `ctl-webchat-2025-exports/` |
 | Encryption Key ARN | `arn:aws:secretsmanager:ca-central-1:347084598518:secret:ca-prod/webchat-export-lambda/encryption-key-aFwoK2` |
 | DB Credentials ARN | `arn:aws:secretsmanager:ca-central-1:347084598518:secret:ca-prod/webchat-export-lambda/db-credentials-I0WePd` |
@@ -168,7 +168,7 @@ The Go implementation:
 | **Secrets** | Retrieved from AWS Secrets Manager via VPC endpoint |
 | **Network** | Lambda runs in private subnet with RDS access |
 | **Database** | Read-only query, no write access |
-| **S3 Delivery** | Cross-account via access point with server-side encryption |
+| **S3 Delivery** | Cross-account direct bucket access with server-side encryption |
 | **Invocation** | Manual only via GitHub Actions workflow |
 | **Audit** | CloudTrail + CloudWatch Logs |
 
@@ -227,7 +227,7 @@ cat response.json
 | ECR Repository | ✅ Deployed |
 | Lambda Function | ✅ Deployed |
 | Go Implementation | ✅ Complete |
-| S3 Access Point Integration | ✅ Complete |
+| S3 Bucket Integration | ✅ Complete |
 | GHA Build Workflow | ✅ Active |
 | GHA Invoke Workflow | ✅ Active |
 
@@ -239,7 +239,7 @@ This implementation demonstrates patterns that can be reused for other exports:
 
 1. **Parallel Processing** - `internal/parallel/parallel.go` provides a generic `ForEach` function for concurrent processing
 2. **In-Memory CSV to S3** - Generate CSV in memory and upload directly (no temp files)
-3. **Cross-Account S3 via Access Points** - Secure cross-account delivery without bucket policies
+3. **Cross-Account S3 Direct Bucket Access** - Secure cross-account delivery via bucket policies
 4. **VPC Endpoint for Secrets Manager** - Access secrets from private subnets
 5. **Structured Logging** - JSON logs with `log/slog` for CloudWatch
 

@@ -58,16 +58,22 @@ db_credentials_secret_arn = "arn:aws:secretsmanager:ca-central-1:347084598518:se
 # ------------------------------------------------------------------------------
 # KHP S3 Cross-Account Configuration
 # ------------------------------------------------------------------------------
-# Provided by KHP for cross-account S3 access via access point
+# Provided by KHP for cross-account S3 bucket access
 
 # KHP AWS account ID
 khp_aws_account_id = "580357164695"
 
-# KHP S3 Access Point ARN for CSV delivery
-khp_s3_access_point_arn = "arn:aws:s3:ca-central-1:580357164695:accesspoint/khpctlap"
+# KHP S3 bucket name for CSV delivery 
+khp_s3_bucket_name = "ctls3bucket"
 
 # S3 key prefix for CSV files
 khp_s3_prefix = "ctl-webchat-2025-exports/"
+
+# Cross-account IAM role ARN (to be provided by KHP)
+khp_cross_account_role_arn = "arn:aws:iam::580357164695:role/CTLWebchatExportAccess"
+
+# External ID for cross-account role assumption
+khp_external_id = "ctl-khp-webchat-export-2025"
 
 # ------------------------------------------------------------------------------
 # Lambda Configuration (Defaults - can be adjusted if needed)
