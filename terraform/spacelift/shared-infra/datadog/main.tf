@@ -49,7 +49,24 @@ module "datadog_stack" {
     enabled  = var.create_aws_integration
     role_arn = var.aws_role_arn
   }
+}
 
-  # Note: Datadog API/APP keys should be configured directly in Spacelift UI
-  # after stack creation, not stored in terraform state
+# ==============================================================================
+# DATADOG CREDENTIALS CONTEXT
+# ==============================================================================
+# Context for Datadog API credentials. The context is created by terraform,
+# but the actual DD_API_KEY and DD_APP_KEY values must be set manually in
+# Spacelift UI after creation (to avoid storing secrets in state).
+
+resource "spacelift_context" "datadog" {
+  name        = "datadog-credentials"
+  description = "Datadog API credentials (DD_API_KEY, DD_APP_KEY)"
+  space_id    = var.space_id
+  labels      = ["datadog", "credentials"]
+}
+
+resource "spacelift_context_attachment" "datadog" {
+  context_id = spacelift_context.datadog.id
+  stack_id   = module.datadog_stack.stack_id
+  priority   = 0
 }
