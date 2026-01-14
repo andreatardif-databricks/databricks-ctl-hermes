@@ -12,3 +12,13 @@ output "account_id" {
   description = "AWS account ID"
   value       = local.account_id
 }
+
+output "spacelift_role_arn" {
+  description = "ARN of the Spacelift deployment role"
+  value       = module.spacelift_deploy_role.role_arn
+}
+
+output "spacelift_role_name" {
+  description = "Name of the Spacelift deployment role"
+  value       = module.spacelift_deploy_role.role
+}

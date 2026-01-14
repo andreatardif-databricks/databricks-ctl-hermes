@@ -27,3 +27,9 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "use_admin_policy" {
+  description = "Use AdministratorAccess policy for Spacelift role (less secure but simpler)"
+  type        = bool
+  default     = false
+}
