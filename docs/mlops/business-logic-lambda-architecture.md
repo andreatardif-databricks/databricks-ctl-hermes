@@ -159,7 +159,7 @@ https://4bskpdal7scjxzo7oksqat3c3i0bajdo.lambda-url.us-east-1.on.aws/api/v2/text
 │   │                              SERVING ENDPOINTS (ML Models)                                   │   │
 │   │                                                                                              │   │
 │   │  ┌─────────────────────────────────────────────────────────────────────────────────────┐   │   │
-│   │  │                    conversation-simulator-llm-v2                                   │   │   │
+│   │  │                    texter_simulator_llm_v2                                         │   │   │
 │   │  │                    (Shared Model Serving Endpoint)                                 │   │   │
 │   │  │                                                                                    │   │   │
 │   │  │  Used by: texter_simulator, summary, texter_simulator_training                     │   │   │
@@ -295,13 +295,13 @@ def function_handler(*, event, workspace, aws_region) -> dict:
 
 **Purpose:** Business logic for the summarization endpoint.
 
-> **Note:** This module shares the same Databricks serving endpoint (`conversation-simulator-llm-v2`) as `bl_texter_simulator` and `bl_training_final_assessment`.
+> **Note:** This module shares the same Databricks serving endpoint (`texter_simulator_llm_v2`) as `bl_texter_simulator` and `bl_training_final_assessment`.
 
 #### `bl_training_final_assessment`
 
 **Purpose:** Business logic for training final assessment used by the Chat UI.
 
-> **Note:** This module shares the same Databricks serving endpoint (`conversation-simulator-llm-v2`) as `bl_texter_simulator` and `bl_summaries`.
+> **Note:** This module shares the same Databricks serving endpoint (`texter_simulator_llm_v2`) as `bl_texter_simulator` and `bl_summaries`.
 
 #### `bl_conversation_monitoring`
 
@@ -618,9 +618,9 @@ curl -X POST \
 | Route | Business Logic Module | Databricks Endpoint |
 |-------|----------------------|---------------------|
 | `POST /api/v1/texter_simulator` | (dummy response) | - |
-| `POST /api/v2/texter_simulator` | `bl_texter_simulator` | `conversation-simulator-llm-v2` |
-| `POST /api/v1/summary/invocation` | `bl_summaries` | `conversation-simulator-llm-v2` |
-| `POST /api/v1/texter_simulator_training` | `bl_training_final_assessment` | `conversation-simulator-llm-v2` |
+| `POST /api/v2/texter_simulator` | `bl_texter_simulator` | `texter_simulator_llm_v2` |
+| `POST /api/v1/summary/invocation` | `bl_summaries` | `texter_simulator_llm_v2` |
+| `POST /api/v1/texter_simulator_training` | `bl_training_final_assessment` | `texter_simulator_llm_v2` |
 | `POST /api/v1/message_monitoring` | `bl_message_monitoring` | `message_monitoring` |
 | `POST /api/v1/conversation_monitoring` | `bl_conversation_monitoring` | *(none - uses conversation metadata)* |
 
