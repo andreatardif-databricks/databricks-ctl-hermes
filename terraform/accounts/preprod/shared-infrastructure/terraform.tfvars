@@ -13,6 +13,10 @@ stages = {
   dev = {
     lambda_function_url = "https://4bskpdal7scjxzo7oksqat3c3i0bajdo.lambda-url.us-east-1.on.aws/"
     description         = "Development stage for Conversation Simulator API"
+    # Execution logging - verbose for dev
+    logging_level      = "INFO"
+    data_trace_enabled = true
+    metrics_enabled    = true
   }
 }
 
