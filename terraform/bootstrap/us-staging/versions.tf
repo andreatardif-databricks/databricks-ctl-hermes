@@ -8,5 +8,10 @@ terraform {
     }
   }
 
-  # No backend block - uses local state for bootstrap
+  backend "s3" {
+    bucket  = "hermes-shared-infra-terraform-state"
+    key     = "bootstrap/us-staging/terraform.tfstate"
+    region  = "us-east-1"
+    encrypt = true
+  }
 }
