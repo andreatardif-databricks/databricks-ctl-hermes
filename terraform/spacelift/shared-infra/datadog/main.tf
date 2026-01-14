@@ -50,19 +50,6 @@ module "datadog_stack" {
     role_arn = var.aws_role_arn
   }
 
-  # Datadog credentials - only set if values are provided
-  environment_variables = merge(
-    var.datadog_api_key != "" ? {
-      DD_API_KEY = {
-        value     = var.datadog_api_key
-        sensitive = true
-      }
-    } : {},
-    var.datadog_app_key != "" ? {
-      DD_APP_KEY = {
-        value     = var.datadog_app_key
-        sensitive = true
-      }
-    } : {}
-  )
+  # Note: Datadog API/APP keys should be configured directly in Spacelift UI
+  # after stack creation, not stored in terraform state
 }

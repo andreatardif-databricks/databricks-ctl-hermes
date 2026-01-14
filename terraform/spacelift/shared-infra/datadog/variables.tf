@@ -67,19 +67,3 @@ variable "space_id" {
   description = "ID of the Spacelift space"
   type        = string
 }
-
-# Datadog credentials - sensitive
-# Set via TF_VAR_datadog_api_key and TF_VAR_datadog_app_key environment variables
-variable "datadog_api_key" {
-  description = "Datadog API key (set via TF_VAR_datadog_api_key)"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-variable "datadog_app_key" {
-  description = "Datadog APP key (set via TF_VAR_datadog_app_key)"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
