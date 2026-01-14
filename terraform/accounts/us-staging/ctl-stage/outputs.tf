@@ -103,7 +103,7 @@ output "workspace_library_bucket_arn" {
 
 output "workspace_library_bucket_access_policy_arn" {
   description = "ARN of the IAM policy for library bucket access"
-  value       = aws_iam_policy.workspace_library_bucket_access.arn
+  value       = module.workspace_library_bucket_policy.arn
 }
 
 output "databricks_cross_account_role_name" {

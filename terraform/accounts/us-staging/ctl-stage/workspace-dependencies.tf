@@ -54,7 +54,9 @@ module "workspace_library_bucket" {
 # IAM policy granting read/write access to the library bucket
 # Attached to instance profiles and CI/CD roles
 
-resource "aws_iam_policy" "workspace_library_bucket_access" {
+module "workspace_library_bucket_policy" {
+  source = "../../../modules/iam/policy"
+
   name        = "${var.workspace_name}-library-bucket-access"
   description = "Policy granting access to ${var.workspace_name} library bucket"
 
