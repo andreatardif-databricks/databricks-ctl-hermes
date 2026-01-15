@@ -470,7 +470,7 @@ module "jmeter_ec2" {
   root_volume_size    = 30
   purpose             = "load-testing"
 
-  # User data - JMeter installation
+  # User data - JMeter installation for Aurora testing
   user_data_template_path = "${path.module}/../../modules/compute/ec2/examples/jmeter/user_data_jmeter.sh.tpl"
   user_data_template_vars = {
     project_name = var.project_name
@@ -480,6 +480,13 @@ module "jmeter_ec2" {
     rds_database = var.aurora_database_name
     rds_username = var.aurora_username
     aws_region   = var.aws_region
+
+    # No Chimera access for this instance
+    chimera_db_endpoint = ""
+    chimera_db_name     = ""
+    chimera_db_user     = ""
+    chimera_secret_name = ""
+    chimera_account_id  = ""
   }
 
   # Security group configuration - SSH access
@@ -493,7 +500,7 @@ module "jmeter_ec2" {
     }
   ]
 
-  # Database access configuration
+  # Database access configuration (Aurora in data-sandbox)
   database_config = {
     security_group_id = var.aurora_security_group_id
     port              = var.aurora_port
