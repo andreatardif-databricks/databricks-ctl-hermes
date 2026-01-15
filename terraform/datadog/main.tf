@@ -42,10 +42,7 @@ resource "datadog_logs_index" "databricks" {
     query = "source:databricks"
   }
 
-  # Retention in days (adjust based on your Datadog plan)
-  retention_days = var.databricks_logs_retention_days
-
-  # No daily limit set - uses account defaults
+  # Uses account default retention (contract-specific)
 }
 
 # ==============================================================================
