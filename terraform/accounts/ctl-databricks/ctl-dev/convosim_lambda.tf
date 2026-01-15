@@ -13,50 +13,23 @@ locals {
   convosim_workspace_name = "ctl-dev-us-east-1"
   convosim_workspace      = "ctl-dev"
 
-  # Databricks endpoint URL for texter_simulator
-  texter_simulator_endpoint_url = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
+  # Databricks workspace where serving endpoints live
+  datascience_workspace_name    = "ctl-datascience"
+  datascience_service_principal = "guided_simulations"
+
+  # Databricks endpoint URL for texter_simulator (in ctl-datascience workspace)
+  texter_simulator_endpoint_url = "https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator/invocations"
 }
 
 # ------------------------------------------------------------------------------
-# Secrets Manager - Service Principal OBO Token
+# Data Source - Existing OBO Token from ctl-datascience
 # ------------------------------------------------------------------------------
-module "convosim_secret_obo_token" {
-  source = "../../../modules/aws-secret-manager"
-
-  secret_name        = "${local.convosim_workspace_name}/api/v2/texter_simulator/service-principal-token"
-  secret_description = "Databricks service principal OBO token for texter_simulator_llm_v2 endpoint authentication. Managed by Terraform."
-  secret_value       = "PLACEHOLDER_TOKEN_REPLACE_MANUALLY" # TODO: Replace with actual OBO token
-
-  ignore_secret_changes = true # Prevent Terraform from overwriting manually rotated tokens
-
-  purpose_tag = "convosim-lambda"
-  common_tags = merge(var.common_tags, {
-    service_group   = "texter_simulator"
-    service_name    = "texter_simulator_llm"
-    service_version = "v2"
-    component       = "convosim-lambda"
-  })
-}
-
-# ------------------------------------------------------------------------------
-# Secrets Manager - Router API Key
-# ------------------------------------------------------------------------------
-module "convosim_secret_api_key" {
-  source = "../../../modules/aws-secret-manager"
-
-  secret_name        = "${local.convosim_workspace_name}/api/v1/router/router_api_key"
-  secret_description = "API key for router Lambda authentication. Managed by Terraform."
-  secret_value       = "PLACEHOLDER_API_KEY_REPLACE_MANUALLY" # TODO: Replace with actual API key
-
-  ignore_secret_changes = true # Prevent Terraform from overwriting manually rotated keys
-
-  purpose_tag = "convosim-lambda"
-  common_tags = merge(var.common_tags, {
-    service_group   = "texter_simulator"
-    service_name    = "api_router"
-    service_version = "v1"
-    component       = "convosim-lambda"
-  })
+# The service principal and OBO token are managed in ctl-datascience workspace.
+# We reference the existing secret rather than creating a duplicate.
+# See: terraform/accounts/ctl-databricks/ctl-datascience/main.tf
+# See: docs/mlops/ml-team-serving-endpoint-access.md
+data "aws_secretsmanager_secret" "datascience_obo_token" {
+  name = "/databricks/${local.datascience_workspace_name}/${local.datascience_service_principal}/token"
 }
 
 # ------------------------------------------------------------------------------
@@ -78,9 +51,9 @@ resource "aws_ssm_parameter" "texter_simulator_endpoint_url" {
 
 resource "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
   name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
-  description = "ARN of the Secrets Manager secret containing the Databricks bearer token. Managed by Terraform."
+  description = "ARN of the Secrets Manager secret containing the Databricks bearer token. References existing secret from ctl-datascience."
   type        = "String"
-  value       = module.convosim_secret_obo_token.secret_arn
+  value       = data.aws_secretsmanager_secret.datascience_obo_token.arn
 
   tags = merge(var.common_tags, {
     service_group   = "texter_simulator"
@@ -92,9 +65,9 @@ resource "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
 
 resource "aws_ssm_parameter" "router_api_key_arn" {
   name        = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
-  description = "ARN of the Secrets Manager secret containing the router API key. Managed by Terraform."
+  description = "ARN of the Secrets Manager secret containing the router API key. Uses same OBO token as Databricks auth (matching wakanda approach)."
   type        = "String"
-  value       = module.convosim_secret_api_key.secret_arn
+  value       = data.aws_secretsmanager_secret.datascience_obo_token.arn # Same token used for both - TODO: create dedicated API key in future
 
   tags = merge(var.common_tags, {
     service_group   = "texter_simulator"
@@ -160,8 +133,7 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        module.convosim_secret_obo_token.secret_arn,
-        module.convosim_secret_api_key.secret_arn
+        data.aws_secretsmanager_secret.datascience_obo_token.arn
       ]
     }
   ]
@@ -176,8 +148,6 @@ module "convosim_lambda" {
   })
 
   depends_on = [
-    module.convosim_secret_obo_token,
-    module.convosim_secret_api_key,
     aws_ssm_parameter.texter_simulator_endpoint_url,
     aws_ssm_parameter.texter_simulator_bearer_token_link,
     aws_ssm_parameter.router_api_key_arn

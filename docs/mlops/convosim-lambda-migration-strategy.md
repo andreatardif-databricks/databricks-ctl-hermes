@@ -111,23 +111,33 @@ hermes/lambdas/endpoint_api/
 
 #### Step 3: Add Lambda Configuration to ctl-dev Stack
 Create `convosim_lambda.tf` in `terraform/accounts/ctl-databricks/ctl-dev/` that:
-- Uses `aws-secret-manager` module (called twice for 2 secrets)
+- **References** existing OBO token from ctl-datascience (via data source)
+- Uses `aws-secret-manager` module for router API key only
 - Creates inline `aws_ssm_parameter` resources (3 parameters)
 - Uses extended `compute/lambda` module with zip deployment
 - Wires up IAM permissions for SSM and Secrets Manager access
 
 ### Phase 2: Secret Migration (Manual)
 
-The Lambda requires two secrets that are dynamically generated:
+The Lambda requires two secrets:
 1. **Databricks Service Principal OBO Token** - For model endpoint auth
 2. **Router API Key** - For client authentication
 
-**Options:**
-- **Option A**: Manually rotate and store tokens in Secrets Manager (one-time)
-- **Option B**: Import existing secrets from Wakanda's state
-- **Option C**: Use data sources to reference existing secrets
+**Key Insight**: The OBO token already exists in ctl-datascience!
 
-**Recommendation**: Option A - Store long-lived tokens in Secrets Manager manually, then reference them in Terraform. This decouples secret lifecycle from infrastructure.
+The serving endpoints live in the **ctl-datascience** workspace, and the `guided_simulations` service principal with OBO token is already managed there:
+- **Token Location**: `/databricks/ctl-datascience/guided_simulations/token`
+- **Managed By**: `terraform/accounts/ctl-databricks/ctl-datascience/main.tf`
+- **Documentation**: `docs/mlops/ml-team-serving-endpoint-access.md`
+
+**What ctl-dev/ctl-prod need:**
+- **Reference** the existing OBO token (via data source) - NOT create a duplicate
+- **Create** only the router API key (Lambda-specific authentication)
+
+This architecture ensures:
+- Single source of truth for OBO tokens (ctl-datascience manages them)
+- ctl-dev/ctl-prod stacks are purely for Lambda infrastructure
+- Token rotation happens in one place (ctl-datascience)
 
 ### Phase 3: Validation & Cutover
 
@@ -163,7 +173,8 @@ The Lambda requires two secrets that are dynamically generated:
 | **Lambda Timeout** | 800 seconds |
 | **Lambda Handler** | router.main |
 | **Function URL** | Enabled |
-| **Databricks Endpoint** | `https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations` |
+| **Databricks Endpoint** | `https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator/invocations` |
+| **OBO Token Source** | ctl-datascience: `/databricks/ctl-datascience/guided_simulations/token` |
 
 ## Risk Mitigation
 
