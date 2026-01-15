@@ -13,10 +13,10 @@ variable "aws_region" {
 # ==============================================================================
 
 variable "stages" {
-  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains Lambda Function URL."
+  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains Lambda host."
   type = map(object({
-    lambda_function_url = string
-    description         = optional(string, "")
+    lambda_host = string # Lambda Function URL host (without https://)
+    description = optional(string, "")
   }))
 }
 
