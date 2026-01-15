@@ -15,12 +15,3 @@ variable "datadog_app_key" {
   sensitive   = true
 }
 
-# ==============================================================================
-# DATABRICKS LOG INDEX SETTINGS
-# ==============================================================================
-
-variable "databricks_logs_retention_days" {
-  description = "Number of days to retain Databricks logs (depends on Datadog plan)"
-  type        = number
-  default     = 15
-}
