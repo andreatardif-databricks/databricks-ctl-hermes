@@ -12,10 +12,10 @@ variable "api_name" {
 }
 
 variable "stages" {
-  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains Lambda Function URL and logging settings."
+  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains Lambda host and logging settings."
   type = map(object({
-    lambda_function_url = string
-    description         = optional(string, "")
+    lambda_host = string # Lambda Function URL host (without https://)
+    description = optional(string, "")
     # Execution logging configuration
     logging_level      = optional(string, "OFF") # OFF, ERROR, INFO
     data_trace_enabled = optional(bool, false)   # Log request/response data

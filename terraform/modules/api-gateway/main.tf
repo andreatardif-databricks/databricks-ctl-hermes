@@ -61,7 +61,7 @@ resource "aws_api_gateway_integration" "proxy" {
 
   type                    = "HTTP_PROXY"
   integration_http_method = "ANY"
-  uri                     = "$${stageVariables.lambda_url}/{proxy}"
+  uri                     = "https://$${stageVariables.lambda_host}/{proxy}"
 
   timeout_milliseconds = var.integration_timeout_milliseconds
 
@@ -176,7 +176,7 @@ resource "aws_api_gateway_stage" "this" {
   stage_name    = each.key
 
   variables = {
-    lambda_url = each.value.lambda_function_url
+    lambda_host = each.value.lambda_host
   }
 
   access_log_settings {

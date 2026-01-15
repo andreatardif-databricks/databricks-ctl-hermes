@@ -11,8 +11,8 @@ aws_region = "us-east-1"
 # TODO: lift and shift lambda from wakanda to hermes -> https://crisistextline.atlassian.net/browse/DATA-1636
 stages = {
   dev = {
-    lambda_function_url = "https://4bskpdal7scjxzo7oksqat3c3i0bajdo.lambda-url.us-east-1.on.aws/"
-    description         = "Development stage for Conversation Simulator API"
+    lambda_host = "apalhnuxazy7q2vrh2cj3dudtu0miifi.lambda-url.us-east-1.on.aws"
+    description = "Development stage for Conversation Simulator API"
     # Execution logging - verbose for dev
     logging_level      = "INFO"
     data_trace_enabled = true
