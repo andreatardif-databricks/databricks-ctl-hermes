@@ -45,11 +45,7 @@ resource "datadog_logs_index" "databricks" {
   # Retention in days (adjust based on your Datadog plan)
   retention_days = var.databricks_logs_retention_days
 
-  # Daily quota - set to 0 for unlimited (within plan limits)
-  daily_limit = var.databricks_logs_daily_limit
-
-  # Disable daily limit reset notification
-  disable_daily_limit = var.databricks_logs_daily_limit == 0
+  # No daily limit set - uses account defaults
 }
 
 # ==============================================================================

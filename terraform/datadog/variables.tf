@@ -24,9 +24,3 @@ variable "databricks_logs_retention_days" {
   type        = number
   default     = 15
 }
-
-variable "databricks_logs_daily_limit" {
-  description = "Daily log volume limit in bytes (0 for unlimited)"
-  type        = number
-  default     = 0
-}
