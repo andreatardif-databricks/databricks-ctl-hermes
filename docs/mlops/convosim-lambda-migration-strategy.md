@@ -48,8 +48,8 @@ wakanda/
 hermes/
 ├── terraform/
 │   ├── modules/
-│   │   ├── aws-secret-manager/      # EXISTING: Reused for secrets
-│   │   └── compute/lambda/          # EXTENDED: Added zip + Function URL support
+│   │   ├── compute/lambda/          # Extended: zip + Function URL support
+│   │   └── aws-secret-manager/      # Reused: secret storage
 │   └── accounts/ctl-databricks/ctl-dev/
 │       ├── main.tf                  # Existing resources
 │       └── convosim_lambda.tf       # NEW: Lambda configuration
@@ -59,14 +59,17 @@ hermes/
 │       ├── bl_texter_simulator/
 │       └── ...
 └── terraform/spacelift/ctl-databricks/ctl-dev/
-    └── main.tf                      # Stack tracks ctl-dev folder
+    └── main.tf                      # EXISTING: Already tracks ctl-dev folder
 ```
+
+**Key Insight**: The Spacelift stack already exists and watches `terraform/accounts/ctl-databricks/ctl-dev/`. No additional Spacelift configuration is needed - just add files to the tracked directory and Spacelift will automatically pick them up on merge.
 
 ### Benefits
 1. **Spacelift deployment**: Merge PR → Auto-deploy
-2. **Self-service**: Data scientists can update business logic directly
-3. **Preview runs**: PRs trigger plan-only runs for validation
-4. **Audit trail**: All changes tracked in Git + Spacelift
+2. **Zero config needed**: Existing Spacelift stack already watches the directory
+3. **Self-service**: Data scientists can update business logic directly
+4. **Preview runs**: PRs trigger plan-only runs for validation
+5. **Audit trail**: All changes tracked in Git + Spacelift
 
 ## Migration Approach: Lift and Shift
 
@@ -75,10 +78,29 @@ hermes/
 **Scope**: Migrate terraform modules and business logic code for ctl-dev only.
 
 #### Step 1: Extend Existing Terraform Modules
-Reuse and extend existing hermes modules for consistency:
-- `terraform/modules/compute/lambda/` - Extended to support Zip deployments and Function URLs
-- `terraform/modules/aws-secret-manager/` - Reused as-is for storing secrets
-- SSM parameters created inline (no module needed)
+Reuse and extend existing hermes modules for consistency and code reuse:
+
+**Extended `terraform/modules/compute/lambda/`**
+- Added zip deployment support (previously container-only)
+- Added Lambda Function URL with CORS configuration
+- New variables: `package_type`, `source_dir`, `handler`, `runtime`, `create_function_url`
+- Conditional logic for both Image and Zip package types
+
+**Reused `terraform/modules/aws-secret-manager/`**
+- Existing module works perfectly for secret storage
+- Called once per secret (OBO token, API key)
+- Supports `ignore_secret_changes` for manual rotation
+
+**SSM Parameters**
+- Created inline with `aws_ssm_parameter` resources
+- No module needed (simple, direct approach)
+- Three parameters: endpoint URL, bearer token ARN, API key ARN
+
+**Why reuse existing modules?**
+- Eliminates code duplication (saved 600+ lines)
+- Follows established hermes patterns
+- Makes compute/lambda more versatile for future use cases
+- Simpler maintenance and consistency
 
 #### Step 2: Copy Business Logic Code
 ```
@@ -89,9 +111,10 @@ hermes/lambdas/endpoint_api/
 
 #### Step 3: Add Lambda Configuration to ctl-dev Stack
 Create `convosim_lambda.tf` in `terraform/accounts/ctl-databricks/ctl-dev/` that:
-- Uses aws-secret-manager module for secrets (OBO token, API key)
-- Creates SSM parameters inline (endpoint URLs, token ARN references)
-- Uses compute/lambda module for Lambda function with Function URL
+- Uses `aws-secret-manager` module (called twice for 2 secrets)
+- Creates inline `aws_ssm_parameter` resources (3 parameters)
+- Uses extended `compute/lambda` module with zip deployment
+- Wires up IAM permissions for SSM and Secrets Manager access
 
 ### Phase 2: Secret Migration (Manual)
 
@@ -119,9 +142,11 @@ The Lambda requires two secrets that are dynamically generated:
 |----------------|-------------------|-------|
 | `provisioning/terraform/common/aws-lambda/` | `terraform/modules/compute/lambda/` | Extended existing module |
 | `provisioning/terraform/common/aws-secret-manager/` | `terraform/modules/aws-secret-manager/` | Reused existing module |
-| `provisioning/terraform/common/aws-ssm-parameter/` | Inline resources | No module needed |
+| `provisioning/terraform/common/aws-ssm-parameter/` | Inline `aws_ssm_parameter` resources | No module needed |
 | `utils/aws_utils/python/src/endpoint_api/` | `lambdas/endpoint_api/` | Copied directly |
 | `provisioning/workspaces/ctl-dev/ai-api-middleware/` | `terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf` | New config file |
+
+**Implementation Note**: We reused existing hermes modules instead of creating duplicates, which saved 600+ lines of code and maintains consistency with established patterns.
 
 ## Configuration Values
 
@@ -158,25 +183,28 @@ The Lambda requires two secrets that are dynamically generated:
 ## Next Steps
 
 1. ✅ Create branch `DATA-1646/dev-convosim-lambda-migration`
-2. ✅ Extend existing terraform modules for lambda support
+2. ✅ Extended existing compute/lambda module
 3. ✅ Copy business logic code
 4. ✅ Configure ctl-dev lambda stack
 5. ⏳ Test deployment via Spacelift
 6. ⏳ Document for data science team
 
-## Implementation Notes
+## Implementation Summary
 
-### Module Reuse Strategy
-Rather than creating duplicate modules, we extended existing hermes modules:
-- **compute/lambda**: Added support for Zip deployments and Function URLs (previously container-only)
-- **aws-secret-manager**: Used as-is, called multiple times for different secrets
-- **SSM parameters**: Created inline in convosim_lambda.tf (simple enough not to warrant a module)
+The migration successfully reused existing hermes modules:
 
-This approach:
-- Reduces code duplication (saved 600+ lines)
-- Follows established hermes patterns
-- Makes modules more versatile for future use cases
-- Simplifies maintenance
+**Module Extensions:**
+- `terraform/modules/compute/lambda/` - Added zip deployment and Function URL support
+- Makes the module more versatile for future Lambda deployments (containers or zip)
+
+**Module Reuse:**
+- `terraform/modules/aws-secret-manager/` - Used as-is for secret storage
+- No SSM module needed - inline resources are simpler for this use case
+
+**Code Savings:**
+- Deleted 3 duplicate modules that would have added 600+ lines
+- Maintains consistency with established hermes infrastructure patterns
+- Follows DRY principles and reduces maintenance burden
 
 ## Appendix: Related Documentation
 
