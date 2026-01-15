@@ -4,20 +4,23 @@
 
 The Conversation Simulator Lambda Function URL changes every time there's a new deployment, requiring upstream teams (VLM, Chimera) to re-integrate with a new URL. We need a **stable URL** that remains constant regardless of backend changes, and supports future requirements like API keys and rate limiting per consumer.
 
-## Architecture Overview
+## Architecture Overview (Current State)
+
+> **Note:** This diagram shows the **current temporary architecture** where Lambdas live in `ctl-databricks` account.
+> See [Environment Isolation Architecture](#environment-isolation-architecture) for the **target architecture**.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
-│                              AWS Account: preprod                                       │
+│                         AWS Account: preprod (dev/staging only)                         │
 │  ┌─────────────────────────────────────────────────────────┐                            │
 │  │         API Gateway (REST API)                          │                            │
 │  │  URL: https://{api-id}.execute-api.us-east-1.amazon...  │                            │
 │  │                                                         │                            │
-│  │  ┌──────────┐   ┌──────────┐   ┌──────────┐             │  ┌──────────────────────┐  │
-│  │  │   /dev   │   │ /staging │   │  /prod   │  Stages     │  │ CloudWatch Logs      │  │
-│  │  └────┬─────┘   └────┬─────┘   └────┬─────┘             │  │ (30-day retention)   │  │
-│  │       │              │              │                   │  │ /aws/apigateway/...  │  │
-│  │       └──────────────┼──────────────┘                   │  └─────────┬────────────┘  │
+│  │          ┌──────────┐   ┌──────────┐                    │  ┌──────────────────────┐  │
+│  │          │   /dev   │   │ /staging │   Stages           │  │ CloudWatch Logs      │  │
+│  │          └────┬─────┘   └────┬─────┘                    │  │ (30-day retention)   │  │
+│  │               │              │                          │  │ /aws/apigateway/...  │  │
+│  │               └──────┬───────┘                          │  └─────────┬────────────┘  │
 │  │                      │                                  |            │               │
 │  │             ┌────────▼─────────┐                        │  ┌─────────▼────────────┐  │
 │  │             │  HTTP_PROXY      │                        │  │ Datadog Lambda       │  │
@@ -33,53 +36,155 @@ The Conversation Simulator Lambda Function URL changes every time there's a new 
 └─────────────────────────┼───────────────────────────────────────────────────────────────┘
                           │ HTTPS (public)
                   ┌───────▼──────┐
-                  │              │
                   │  Internet    │
-                  │              │
                   └───────┬──────┘
                           │
-┌─────────────────────────▼───────────────────────────────────────────────────────────────┐
-│                    AWS Account: ctl-databricks                                          │
-│  ┌───────────────────────────────────────────────────────────────────────────────────┐  │
-│  │         Lambda Function (public URL, auth_type=NONE)                              │  │
-│  │                                                                                   │  │
-│  │  ┌──────────────────┬──────────────────┬──────────────────┐                       │  │
-│  │  │  $LATEST         │  alias: dev      │  alias: prod     │                       │  │
-│  │  │  (base version)  │  (development)   │  (production)    │                       │  │
-│  │  └────────┬─────────┴────────┬─────────┴────────┬─────────┘                       │  │
-│  │           │                  │                  │                                 │  │
-│  │  URLs:    │                  │                  │                                 │  │
-│  │  ├─ https://{id}.lambda-url.../$LATEST          │                                 │  │
-│  │  ├─ https://{id}.lambda-url.../dev              │                                 │  │
-│  │  └─ https://{id}.lambda-url.../prod             │                                 │  │
-│  │           │                  │                  │                                 │  │
-│  │  ┌────────▼──────────────────▼──────────────────▼───────────────────────────┐     │  │
-│  │  │  Conversation Simulator Lambda                                           │     │  │
-│  │  │  - Handles application-level auth (Bearer/Basic tokens)                  │     │  │
-│  │  │  - Routes: /api/v1/texter_simulator, /api/v2/...                         │     │  │
-│  │  │  - Aliases route to different code versions/configs                      │     │  │
-│  │  └────────────────────────┬─────────────────────────────────────────────────┘     │  │
-│  └───────────────────────────┼───────────────────────────────────────────────────────┘  │
-│                              │                                                          │
-│  ┌───────────────────────────▼──────────────────────────────────────────────────────┐   │
-│  │              Databricks Serving Endpoints                                        │   │
-│  │                                                                                  │   │
-│  │  ┌─────────────────────────┐  ┌─────────────────────────┐                        │   │
-│  │  │  ctl-dev workspace      │  │  ctl-prod workspace     │                        │   │
-│  │  │  - dev model endpoints  │  │  - prod model endpoints │                        │   │
-│  │  │  - test data            │  │  - production data      │                        │   │
-│  │  └─────────────────────────┘  └─────────────────────────┘                        │   │
-│  └──────────────────────────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────▼────────────────────────────────────────────────────┐
+│               AWS Account: ctl-databricks (Lambdas to be migrated)           │
+│  ┌────────────────────────────────────────────────────────────────────────┐  │
+│  │         Lambda Function (public URL, auth_type=NONE)                   │  │
+│  │                                                                        │  │
+│  │  ┌──────────────────┬──────────────────┐                               │  │
+│  │  │  $LATEST         │  alias: dev      │                               │  │
+│  │  │  (base version)  │  (development)   │                               │  │
+│  │  └────────┬─────────┴────────┬─────────┘                               │  │
+│  │           │                  │                                         │  │
+│  │  URLs:    │                  │                                         │  │
+│  │  ├─ https://{id}.lambda-url.../$LATEST                                 │  │
+│  │  └─ https://{id}.lambda-url.../dev                                     │  │
+│  │           │                  │                                         │  │
+│  │  ┌────────▼──────────────────▼─────────────────────────────────────┐   │  │
+│  │  │  Conversation Simulator Lambda                                  │   │  │
+│  │  │  - Handles application-level auth (Bearer/Basic tokens)         │   │  │
+│  │  │  - Routes: /api/v1/texter_simulator, /api/v2/...                │   │  │
+│  │  └────────────────────────┬────────────────────────────────────────┘   │  │
+│  └───────────────────────────┼────────────────────────────────────────────┘  │
+│                              │                                               │
+│  ┌───────────────────────────▼───────────────────────────────────────┐       │
+│  │              Databricks Serving Endpoints                         │       │
+│  │  ┌─────────────────────────┐                                      │       │
+│  │  │  ctl-dev workspace      │   (preprod API Gateway               │       │
+│  │  │  - dev model endpoints  │    only accesses dev workspace)      │       │
+│  │  │  - test data            │                                      │       │
+│  │  └─────────────────────────┘                                      │       │
+│  └───────────────────────────────────────────────────────────────────┘       │
+└──────────────────────────────────────────────────────────────────────────────┘
 
-Consumer Teams (VLM, Chimera)
+Consumer Teams (VLM, Chimera) - Using Preprod Account
       │
-      ├──► Dev: https://{api-id}.execute-api.us-east-1.amazonaws.com/dev/api/v1/texter_simulator
-      │           └──> Lambda alias: dev ──> ctl-dev Databricks workspace
-      │
-      └──► Prod: https://{api-id}.execute-api.us-east-1.amazonaws.com/prod/api/v1/texter_simulator
-                  └──> Lambda alias: prod ──> ctl-prod Databricks workspace
+      └──► Dev:     https://{api-id}.execute-api.us-east-1.amazonaws.com/dev/api/v1/texter_simulator
+                        └──> Lambda alias: dev ──> ctl-dev Databricks workspace
+
+Note: Prod API Gateway will be deployed in a separate prod AWS account (see Environment Isolation Architecture below)
 ```
+
+---
+
+## Environment Isolation Architecture
+
+### Design Principle
+
+Each AWS account's API Gateway should **only have access to Lambdas within the same environment boundary**:
+
+| AWS Account | API Gateway Stages | Lambda Access | Databricks Workspace |
+|-------------|-------------------|---------------|----------------------|
+| **preprod** | dev, staging | Dev/Staging Lambdas only | ctl-dev |
+| **prod** | prod | Prod Lambda only | ctl-prod |
+
+### Target Architecture: Preprod Account
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              AWS Account: preprod                           │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │                        API Gateway: convosim-api                     │   │
+│  │                                                                      │   │
+│  │   ┌──────────────────┐        ┌──────────────────┐                   │   │
+│  │   │   Stage: dev     │        │  Stage: staging  │                   │   │
+│  │   └────────┬─────────┘        └────────┬─────────┘                   │   │
+│  │            │                           │                             │   │
+│  │            │        integraton TBD     │                             │   │
+│  │            ▼                           ▼                             │   │
+│  │   ┌──────────────────┐        ┌──────────────────┐                   │   │
+│  │   │  Lambda: dev     │        │ Lambda: staging  │   (staging TBD)   │   │
+│  │   └────────┬─────────┘        └────────┬─────────┘                   │   │
+│  └────────────┼───────────────────────────┼─────────────────────────────┘   │
+│               │                           │                                 │
+│               └───────────┬───────────────┘                                 │
+│                           │                                                 │
+│   ✅ Can access: dev Lambda, staging Lambda                                 │
+│   ❌ Cannot access: prod Lambda (different AWS account)                     │
+│                                                                             │
+└───────────────────────────┼─────────────────────────────────────────────────┘
+                            │ HTTPS
+                            ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     Databricks Serving Endpoints                        │
+│                      ┌───────────────────────┐                          │
+│                      │  ctl-dev Databricks   │                          │
+│                      │  workspace            │                          │
+│                      │  - dev model endpoints│                          │
+│                      │  - test data          │                          │
+│                      └───────────────────────┘                          │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+### Target Architecture: Prod Account
+
+```
+┌────────────────────────────────────────────────────────────────────────────┐
+│                               AWS Account: prod                            │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                        API Gateway: convosim-api                    │   │
+│  │                      ┌──────────────────┐                           │   │
+│  │                      │   Stage: prod    │                           │   │
+│  │                      └────────┬─────────┘                           │   │
+│  │                               │                                     │   │
+│  │                               │    Integration TBD                  │   │
+│  │                               ▼                                     │   │
+│  │                      ┌──────────────────┐                           │   │
+│  │                      │  Lambda: prod    │                           │   │
+│  │                      └────────┬─────────┘                           │   │
+│  └───────────────────────────────┼─────────────────────────────────────┘   │
+│                                  │                                         │
+│   ✅ Can access: prod Lambda                                               │
+│   ❌ Cannot access: dev Lambda, staging Lambda (different AWS account)     │
+│                                                                            │
+└──────────────────────────────────┼─────────────────────────────────────────┘
+                                   │ HTTPS
+                                   ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│                      Databricks Serving Endpoints                    │
+│                      ┌───────────────────────┐                       │
+│                      │  ctl-prod Databricks  │                       │
+│                      │  workspace            │                       │
+│                      │  - prod model endpoints                       │
+│                      │  - production data    │                       │
+│                      └───────────────────────┘                       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+### Pending Implementation
+
+> **Lambda Migration Pending**
+>
+> Currently, all Lambdas live in the `ctl-databricks` account (as shown in the Current State diagram above).
+> Migration to same-account deployment is tracked in [DATA-1636](https://crisistextline.atlassian.net/browse/DATA-1636).
+>
+> Once migrated:
+> - Preprod account will have its own dev/staging Lambdas
+> - Prod account will have its own prod Lambda
+
+> **Integration Approach Pending**
+>
+> How API Gateway will integrate with Lambda in the same account is still to be defined:
+>
+> | Option | Description | Pros | Cons |
+> |--------|-------------|------|------|
+> | **Direct IAM Integration** | API Gateway invokes Lambda directly via `AWS_PROXY` | Most secure, lower latency, no Function URL needed | Tighter coupling |
+> | **Private Function URL** | Lambda Function URL with `auth_type=AWS_IAM` | Decoupled, URL can change independently | Complex (requires SigV4 signing) |
+
+---
 
 ## API Gateway URL Format
 
@@ -92,7 +197,7 @@ https://{api-id}.execute-api.{region}.amazonaws.com/{stage}/{path}
 |-----------|-------|-----------|-------|
 | `{api-id}` | Random alphanumeric (e.g., `abc123xyz`) | **Stable** | Unique per API Gateway, never changes unless API is destroyed/recreated |
 | `{region}` | `us-east-1` | **Stable** | AWS region where API Gateway is deployed |
-| `{stage}` | `dev`, `staging`, `prod` | **Stable** | Stage name, never changes |
+| `{stage}` | `dev`, `staging` (preprod) or `prod` (prod account) | **Stable** | Stage name per account, never changes |
 | `{path}` | `/api/v1/texter_simulator` | **Variable** | Application-level paths handled by Lambda |
 
 ### Real-World Examples
@@ -299,37 +404,37 @@ Browser                   API Gateway              Lambda
 
 ### 8. Multi-Stage Support and Management
 
-**Decision:** Use stage variables to support multiple environments (dev, staging, prod)
+**Decision:** Use stage variables to support multiple environments within each AWS account
 
-**Architecture:**
+> **Note:** This section describes the preprod account configuration. Prod account will have a separate API Gateway with only a prod stage. See [Environment Isolation Architecture](#environment-isolation-architecture) for details.
+
+**Architecture (Preprod Account):**
 ```
-Single API Gateway (one API ID)
-├── /dev stage     → Lambda alias: dev     → ctl-dev Databricks
-├── /staging stage → Lambda alias: dev     → ctl-dev Databricks
-└── /prod stage    → Lambda alias: prod    → ctl-prod Databricks
+Preprod API Gateway (one API ID)
+├── /dev stage     → Lambda: dev     → ctl-dev Databricks
+└── /staging stage → Lambda: staging → ctl-dev Databricks  (staging Lambda TBD)
 ```
 
-**How Stage Variables Work:**
+**How Stage Variables Work (Current - Function URL):**
 - Each API Gateway stage defines a `lambda_url` stage variable
 - Integration URI references the stage variable: `${stageVariables.lambda_url}/{proxy}`
 - At runtime, the correct Lambda alias URL is resolved based on the stage
 
-**Stage-to-Alias Mapping:**
+**Stage-to-Alias Mapping (Preprod):**
 ```
 /dev stage     → https://{lambda-id}.lambda-url.us-east-1.on.aws/dev/
-/staging stage → https://{lambda-id}.lambda-url.us-east-1.on.aws/dev/
-/prod stage    → https://{lambda-id}.lambda-url.us-east-1.on.aws/prod/
+/staging stage → https://{lambda-id}.lambda-url.us-east-1.on.aws/staging/  (TBD)
 ```
 
 **Benefits:**
-- ✅ One API Gateway serves all environments (cost-efficient)
-- ✅ Same API ID for all stages (URL stability)
-- ✅ Independent Lambda alias backends per stage
+- ✅ One API Gateway per account serves its environments (cost-efficient)
+- ✅ Same API ID for all stages within account (URL stability)
+- ✅ Independent Lambda backends per stage
 - ✅ Each stage gets its own CloudWatch log group
-- ✅ Lambda aliases separate code versions and Databricks workspace routing
+- ✅ Environment isolation via AWS account boundaries
 
 **Trade-offs:**
-- ⚠️ **Neutral:** All stages share same CORS, timeout, and integration settings
+- ⚠️ **Neutral:** All stages within same account share CORS, timeout, and integration settings
 
 ---
 
