@@ -111,40 +111,83 @@ hermes/lambdas/endpoint_api/
 
 #### Step 3: Add Lambda Configuration to ctl-dev Stack
 Create `convosim_lambda.tf` in `terraform/accounts/ctl-databricks/ctl-dev/` that:
-- **References** existing OBO token from ctl-datascience (via data source)
-- Uses `aws-secret-manager` module for router API key only
-- Creates inline `aws_ssm_parameter` resources (3 parameters)
+- **References** existing OBO token from wakanda (via data source)
+- **Reads** existing SSM parameters (via data sources - 5 parameters)
 - Uses extended `compute/lambda` module with zip deployment
+- Matches wakanda's Lambda function naming exactly
+- Uses dynamic workspace naming from terraform.tfvars
 - Wires up IAM permissions for SSM and Secrets Manager access
 
-### Phase 2: Secret Migration (Manual)
+**Key Decision: Takeover vs. Create New**
+- Lambda: Takeover existing (import command)
+- SSM Parameters: Read existing (data sources)
+- Secrets: Read existing (data sources)
+- Result: Zero new infrastructure, seamless handoff
 
-The Lambda requires two secrets:
-1. **Databricks Service Principal OBO Token** - For model endpoint auth
-2. **Router API Key** - For client authentication
+### Phase 2: Reference Existing Secrets & Parameters
 
-**Key Insight**: The OBO token already exists in ctl-datascience!
+The Lambda requires access to secrets and parameters that **already exist** in AWS (deployed by wakanda).
 
-The serving endpoints live in the **ctl-datascience** workspace, and the `guided_simulations` service principal with OBO token is already managed there:
-- **Token Location**: `/databricks/ctl-datascience/guided_simulations/token`
-- **Managed By**: `terraform/accounts/ctl-databricks/ctl-datascience/main.tf`
-- **Documentation**: `docs/mlops/ml-team-serving-endpoint-access.md`
+**OBO Token Secret:**
+- **Path**: `ctl-dev-us-east-1/api/v2/texter_simulator/service-principal-token`
+- **Deployed By**: Wakanda (provisioning/workspaces/ctl-dev/ai-api-middleware/secrets/)
+- **Service Principal**: conversation-simulator-llm-v2 (in ctl-dev workspace)
+- **Access Method**: Data source (read-only)
 
-**What ctl-dev/ctl-prod need:**
-- **Reference** the existing OBO token (via data source) - NOT create a duplicate
-- **Create** only the router API key (Lambda-specific authentication)
+**SSM Parameters (5 total):**
+- `/{workspace}/api/v2/texter_simulator/endpoint_url`
+- `/{workspace}/api/v2/texter_simulator/endpoint_bearer_token_link`
+- `/{workspace}/api/v1/router/router_api_key_arn`
+- `/{workspace}/api/v1/summary/endpoint_url`
+- `/{workspace}/api/v1/summary/endpoint_bearer_token_link`
+- **Deployed By**: Wakanda (provisioning/workspaces/ctl-dev/ai-api-middleware/parameters/)
+- **Access Method**: Data sources (read-only)
 
-This architecture ensures:
-- Single source of truth for OBO tokens (ctl-datascience manages them)
-- ctl-dev/ctl-prod stacks are purely for Lambda infrastructure
-- Token rotation happens in one place (ctl-datascience)
+**Why Data Sources?**
+- Parameters/secrets already exist - creating them would fail with conflicts
+- Wakanda continues to own these resources
+- Hermes only needs read access for the Lambda
+- Zero risk of breaking existing infrastructure
 
-### Phase 3: Validation & Cutover
+**Router API Key:**
+Wakanda uses the **same OBO token** for both Databricks auth and router auth (with a TODO to separate them). We maintain this behavior by referencing the same secret for both purposes.
 
-1. Deploy new Lambda alongside existing one
-2. Validate with test traffic
-3. Update DNS/clients to new Function URL
-4. Decommission old Lambda in Wakanda
+### Phase 3: Terraform Import & Cutover
+
+**Step 1: Import Existing Lambda**
+
+Before the first Spacelift apply, run this one-time import command:
+
+```bash
+cd terraform/accounts/ctl-databricks/ctl-dev
+terraform import 'module.convosim_lambda.aws_lambda_function.this' 'ctl-dev-us-east-1-serving_endpoint-api_router'
+```
+
+This tells Terraform: "This Lambda already exists in AWS—don't create a new one, just manage it going forward."
+
+**Step 2: Deploy via Spacelift**
+
+1. Merge PR to main branch
+2. Spacelift automatically detects changes
+3. Plan run shows updates to existing Lambda (not creation)
+4. Apply run updates Lambda with new configuration
+5. Lambda continues using same Function URL (clients unaffected)
+
+**Step 3: Validation**
+
+1. Verify Lambda Function URL still works
+2. Test all business logic endpoints (texter_simulator, summary, training)
+3. Check CloudWatch logs for errors
+4. Confirm SSM parameter and secret reads are working
+
+**Step 4: Decommission Wakanda**
+
+1. Remove Lambda from wakanda terraform state: `terraform state rm ...`
+2. Document that hermes now owns the Lambda
+3. Data scientists can now deploy via PR instead of local terragrunt
+
+**Rollback Plan:**
+If issues arise, re-import Lambda back into wakanda state and revert the hermes PR.
 
 ## File Mapping
 
@@ -152,7 +195,7 @@ This architecture ensures:
 |----------------|-------------------|-------|
 | `provisioning/terraform/common/aws-lambda/` | `terraform/modules/compute/lambda/` | Extended existing module |
 | `provisioning/terraform/common/aws-secret-manager/` | `terraform/modules/aws-secret-manager/` | Reused existing module |
-| `provisioning/terraform/common/aws-ssm-parameter/` | Inline `aws_ssm_parameter` resources | No module needed |
+| `provisioning/terraform/common/aws-ssm-parameter/` | Data sources (`data.aws_ssm_parameter`) | Read existing, don't create |
 | `utils/aws_utils/python/src/endpoint_api/` | `lambdas/endpoint_api/` | Copied directly |
 | `provisioning/workspaces/ctl-dev/ai-api-middleware/` | `terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf` | New config file |
 
@@ -172,9 +215,12 @@ This architecture ensures:
 | **Lambda Runtime** | python3.8 |
 | **Lambda Timeout** | 800 seconds |
 | **Lambda Handler** | router.main |
-| **Function URL** | Enabled |
-| **Databricks Endpoint** | `https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator/invocations` |
-| **OBO Token Source** | ctl-datascience: `/databricks/ctl-datascience/guided_simulations/token` |
+| **Lambda Function Name** | ctl-dev-us-east-1-serving_endpoint-api_router |
+| **Function URL** | Enabled (existing URL preserved) |
+| **Databricks Workspace** | dbc-e9387fef-8cf9 (ctl-dev workspace) |
+| **Databricks Endpoint** | `https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations` |
+| **OBO Token Source** | Wakanda secret: `ctl-dev-us-east-1/api/v2/texter_simulator/service-principal-token` |
+| **Workspace Naming** | Dynamic from terraform.tfvars: `${workspace_name}-${region}` |
 
 ## Risk Mitigation
 
@@ -196,9 +242,13 @@ This architecture ensures:
 1. ✅ Create branch `DATA-1646/dev-convosim-lambda-migration`
 2. ✅ Extended existing compute/lambda module
 3. ✅ Copy business logic code
-4. ✅ Configure ctl-dev lambda stack
-5. ⏳ Test deployment via Spacelift
-6. ⏳ Document for data science team
+4. ✅ Configure ctl-dev lambda stack (takeover approach)
+5. ✅ Fix endpoint URLs and secret references
+6. ✅ Convert to data sources (SSM + Secrets)
+7. ✅ Match wakanda Lambda naming exactly
+8. ⏳ Run terraform import command
+9. ⏳ Test deployment via Spacelift
+10. ⏳ Document for data science team
 
 ## Implementation Summary
 
@@ -209,13 +259,20 @@ The migration successfully reused existing hermes modules:
 - Makes the module more versatile for future Lambda deployments (containers or zip)
 
 **Module Reuse:**
-- `terraform/modules/aws-secret-manager/` - Used as-is for secret storage
-- No SSM module needed - inline resources are simpler for this use case
+- `terraform/modules/aws-ssm-parameter/` - Created for future use (ctl-prod)
+- Not used in ctl-dev (data sources instead)
+
+**Infrastructure Takeover Approach:**
+- Lambda: Import existing (matches wakanda naming)
+- SSM Parameters: Data sources (read existing, don't create)
+- Secrets: Data sources (read existing, don't create)
+- Workspace naming: Dynamic from terraform.tfvars
 
 **Code Savings:**
 - Deleted 3 duplicate modules that would have added 600+ lines
 - Maintains consistency with established hermes infrastructure patterns
-- Follows DRY principles and reduces maintenance burden
+- Zero risk of infrastructure conflicts
+- Seamless handoff from wakanda to hermes
 
 ## Appendix: Related Documentation
 

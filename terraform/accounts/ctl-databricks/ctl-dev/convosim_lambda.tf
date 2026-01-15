@@ -9,9 +9,9 @@
 # ==============================================================================
 
 locals {
-  # Lambda configuration
-  convosim_workspace_name = "ctl-dev-us-east-1"
-  convosim_workspace      = "ctl-dev"
+  # Lambda configuration - derived from terraform.tfvars
+  convosim_workspace_name = "${var.workspace_name}-${var.region}" # e.g., "ctl-dev-us-east-1"
+  convosim_workspace      = var.workspace_name                    # e.g., "ctl-dev"
 
   # Databricks endpoint URL for texter_simulator (in ctl-dev workspace)
   texter_simulator_endpoint_url = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
@@ -28,89 +28,28 @@ data "aws_secretsmanager_secret" "obo_token" {
 }
 
 # ------------------------------------------------------------------------------
-# SSM Parameters - Endpoint URLs & Secret ARNs
+# SSM Parameters - Data Sources (Read Existing from Wakanda)
 # ------------------------------------------------------------------------------
-module "ssm_texter_simulator_endpoint_url" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
-  parameter_description = "Databricks serving endpoint URL for texter_simulator_llm_v2. Managed by Terraform."
-  parameter_value       = local.texter_simulator_endpoint_url
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    service_group   = "texter_simulator"
-    service_name    = "texter_simulator_llm"
-    service_version = "v2"
-    component       = "convosim-lambda"
-  }
+# These parameters already exist in AWS (created by wakanda).
+# We use data sources to read them rather than creating new ones.
+data "aws_ssm_parameter" "texter_simulator_endpoint_url" {
+  name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
 }
 
-module "ssm_texter_simulator_bearer_token_link" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
-  parameter_description = "ARN of the Secrets Manager secret containing the Databricks bearer token. References existing secret from wakanda deployment."
-  parameter_value       = data.aws_secretsmanager_secret.obo_token.arn
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    service_group   = "texter_simulator"
-    service_name    = "texter_simulator_llm"
-    service_version = "v2"
-    component       = "convosim-lambda"
-  }
+data "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
+  name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
 }
 
-module "ssm_router_api_key_arn" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
-  parameter_description = "ARN of the Secrets Manager secret containing the router API key. Uses same OBO token as Databricks auth (matching wakanda approach)."
-  parameter_value       = data.aws_secretsmanager_secret.obo_token.arn # Same token used for both - matches wakanda's TODO
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    service_group   = "texter_simulator"
-    service_name    = "api_router"
-    service_version = "v1"
-    component       = "convosim-lambda"
-  }
+data "aws_ssm_parameter" "router_api_key_arn" {
+  name = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
 }
 
-# ------------------------------------------------------------------------------
-# SSM Parameters - Summary Endpoint (for bl_summaries)
-# ------------------------------------------------------------------------------
-module "ssm_summary_endpoint_url" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_url"
-  parameter_description = "Databricks serving endpoint URL for summary invocation. Managed by Terraform."
-  parameter_value       = local.texter_simulator_endpoint_url # Same endpoint as texter_simulator
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    service_group   = "texter_simulator"
-    service_name    = "summary_llm"
-    service_version = "v1"
-    component       = "convosim-lambda"
-  }
+data "aws_ssm_parameter" "summary_endpoint_url" {
+  name = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_url"
 }
 
-module "ssm_summary_bearer_token_link" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_bearer_token_link"
-  parameter_description = "ARN of the Secrets Manager secret containing the Databricks bearer token for summary endpoint."
-  parameter_value       = data.aws_secretsmanager_secret.obo_token.arn
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    service_group   = "texter_simulator"
-    service_name    = "summary_llm"
-    service_version = "v1"
-    component       = "convosim-lambda"
-  }
+data "aws_ssm_parameter" "summary_bearer_token_link" {
+  name = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_bearer_token_link"
 }
 
 # ------------------------------------------------------------------------------
@@ -119,10 +58,12 @@ module "ssm_summary_bearer_token_link" {
 module "convosim_lambda" {
   source = "../../../modules/compute/lambda"
 
-  # Project naming
-  project_name  = "ctl"
-  environment   = "dev"
-  function_name = "serving-endpoint-api-router"
+  # Project naming - matches wakanda: ctl-dev-us-east-1-serving_endpoint-api_router
+  # Wakanda formula: ${workspace}-${service_name}-${lambda_function_name}
+  # Using tfvars: workspace_name=ctl-dev, region=us-east-1
+  project_name  = local.convosim_workspace_name # "ctl-dev-us-east-1"
+  environment   = "serving_endpoint"
+  function_name = "api_router"
 
   # Lambda configuration - Zip deployment
   package_type = "Zip"
@@ -157,11 +98,11 @@ module "convosim_lambda" {
         "ssm:GetParametersByPath"
       ]
       Resource = [
-        module.ssm_texter_simulator_endpoint_url.parameter_arn,
-        module.ssm_texter_simulator_bearer_token_link.parameter_arn,
-        module.ssm_router_api_key_arn.parameter_arn,
-        module.ssm_summary_endpoint_url.parameter_arn,
-        module.ssm_summary_bearer_token_link.parameter_arn,
+        data.aws_ssm_parameter.texter_simulator_endpoint_url.arn,
+        data.aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
+        data.aws_ssm_parameter.router_api_key_arn.arn,
+        data.aws_ssm_parameter.summary_endpoint_url.arn,
+        data.aws_ssm_parameter.summary_bearer_token_link.arn,
         "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
       ]
     },
@@ -186,10 +127,10 @@ module "convosim_lambda" {
   })
 
   depends_on = [
-    module.ssm_texter_simulator_endpoint_url,
-    module.ssm_texter_simulator_bearer_token_link,
-    module.ssm_router_api_key_arn,
-    module.ssm_summary_endpoint_url,
-    module.ssm_summary_bearer_token_link
+    data.aws_ssm_parameter.texter_simulator_endpoint_url,
+    data.aws_ssm_parameter.texter_simulator_bearer_token_link,
+    data.aws_ssm_parameter.router_api_key_arn,
+    data.aws_ssm_parameter.summary_endpoint_url,
+    data.aws_ssm_parameter.summary_bearer_token_link
   ]
 }
