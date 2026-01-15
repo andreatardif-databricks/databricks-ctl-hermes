@@ -1,4 +1,46 @@
 # ==============================================================================
+# IMPORTS - One-time migration from wakanda-managed resources
+# ==============================================================================
+# These import blocks adopt existing AWS resources into Terraform state.
+# They run once on first apply, then become no-ops.
+# Remove these blocks after successful migration.
+
+import {
+  to = module.convosim_lambda.aws_lambda_function.this
+  id = "ctl-dev-us-east-1-serving_endpoint-api_router"
+}
+
+import {
+  to = module.convosim_lambda.aws_iam_role.this
+  id = "ctl-dev-us-east-1-serving_endpoint-api_router-lambda"
+}
+
+import {
+  to = module.convosim_lambda.aws_iam_role_policy_attachment.basic
+  id = "ctl-dev-us-east-1-serving_endpoint-api_router-lambda/arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+import {
+  to = module.convosim_lambda.aws_iam_role_policy.custom
+  id = "ctl-dev-us-east-1-serving_endpoint-api_router-lambda:ctl-dev-us-east-1-serving_endpoint-api_router-policy"
+}
+
+import {
+  to = module.convosim_lambda.aws_lambda_function_url.this[0]
+  id = "ctl-dev-us-east-1-serving_endpoint-api_router"
+}
+
+import {
+  to = module.convosim_lambda.aws_lambda_permission.function_url_public[0]
+  id = "ctl-dev-us-east-1-serving_endpoint-api_router/AllowFunctionUrlPublicAccess"
+}
+
+import {
+  to = module.convosim_lambda.aws_cloudwatch_log_group.this
+  id = "/aws/lambda/ctl-dev-us-east-1-serving_endpoint-api_router"
+}
+
+# ==============================================================================
 # CONVOSIM LAMBDA - ENDPOINT API ROUTER
 # ==============================================================================
 # Business logic Lambda for ConvoSim (texter_simulator) serving endpoints.

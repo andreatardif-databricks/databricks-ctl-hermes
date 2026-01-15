@@ -152,18 +152,33 @@ The Lambda requires access to secrets and parameters that **already exist** in A
 **Router API Key:**
 Wakanda uses the **same OBO token** for both Databricks auth and router auth (with a TODO to separate them). We maintain this behavior by referencing the same secret for both purposes.
 
-### Phase 3: Terraform Import & Cutover
+### Phase 3: Declarative Import & Cutover
 
-**Step 1: Import Existing Lambda**
+**Step 1: Declarative Import Blocks (Version-Controlled)**
 
-Before the first Spacelift apply, run this one-time import command:
+Instead of manual CLI commands, we use **declarative `import` blocks** in Terraform/OpenTofu HCL. These are:
+- ✅ **Version-controlled**: Lives in the codebase, reviewed in PRs
+- ✅ **Automatic**: Spacelift executes on first apply
+- ✅ **Idempotent**: Becomes a no-op after successful import
+- ✅ **Self-documenting**: Clear what resources are being adopted
 
-```bash
-cd terraform/accounts/ctl-databricks/ctl-dev
-terraform import 'module.convosim_lambda.aws_lambda_function.this' 'ctl-dev-us-east-1-serving_endpoint-api_router'
+The import blocks are defined at the top of `convosim_lambda.tf`:
+
+```hcl
+import {
+  to = module.convosim_lambda.aws_lambda_function.this
+  id = "ctl-dev-us-east-1-serving_endpoint-api_router"
+}
+
+import {
+  to = module.convosim_lambda.aws_iam_role.this
+  id = "ctl-dev-us-east-1-serving_endpoint-api_router-lambda"
+}
+
+# ... (7 import blocks total for Lambda, IAM, Function URL, CloudWatch)
 ```
 
-This tells Terraform: "This Lambda already exists in AWS—don't create a new one, just manage it going forward."
+These blocks tell Terraform: "These resources already exist in AWS—adopt them into our state instead of creating new ones."
 
 **Step 2: Deploy via Spacelift**
 
@@ -179,15 +194,20 @@ This tells Terraform: "This Lambda already exists in AWS—don't create a new on
 2. Test all business logic endpoints (texter_simulator, summary, training)
 3. Check CloudWatch logs for errors
 4. Confirm SSM parameter and secret reads are working
+5. Verify import blocks became no-ops (check Spacelift logs)
 
-**Step 4: Decommission Wakanda**
+**Step 4: Post-Migration Cleanup**
 
-1. Remove Lambda from wakanda terraform state: `terraform state rm ...`
-2. Document that hermes now owns the Lambda
-3. Data scientists can now deploy via PR instead of local terragrunt
+1. Remove import blocks from `convosim_lambda.tf` (they're now no-ops)
+2. Remove Lambda from wakanda terraform state: `terraform state rm ...`
+3. Document that hermes now owns the Lambda
+4. Data scientists can now deploy via PR instead of local terragrunt
 
 **Rollback Plan:**
-If issues arise, re-import Lambda back into wakanda state and revert the hermes PR.
+If issues arise during the first Spacelift apply:
+1. Revert the PR to remove import blocks
+2. Re-import Lambda back into wakanda state
+3. Debug issues before retrying migration
 
 ## File Mapping
 
@@ -246,9 +266,10 @@ If issues arise, re-import Lambda back into wakanda state and revert the hermes 
 5. ✅ Fix endpoint URLs and secret references
 6. ✅ Convert to data sources (SSM + Secrets)
 7. ✅ Match wakanda Lambda naming exactly
-8. ⏳ Run terraform import command
-9. ⏳ Test deployment via Spacelift
-10. ⏳ Document for data science team
+8. ✅ Add declarative import blocks (version-controlled)
+9. ⏳ Test deployment via Spacelift (imports run automatically)
+10. ⏳ Remove import blocks after successful migration
+11. ⏳ Document for data science team
 
 ## Implementation Summary
 
