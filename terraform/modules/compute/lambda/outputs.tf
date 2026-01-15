@@ -26,3 +26,13 @@ output "cloudwatch_log_group_name" {
   description = "Name of the CloudWatch log group"
   value       = aws_cloudwatch_log_group.this.name
 }
+
+output "lambda_function_url" {
+  description = "The URL of the Lambda Function URL (if enabled)"
+  value       = var.create_function_url ? aws_lambda_function_url.this[0].function_url : null
+}
+
+output "lambda_function_url_id" {
+  description = "The unique identifier for the Lambda Function URL"
+  value       = var.create_function_url ? aws_lambda_function_url.this[0].url_id : null
+}

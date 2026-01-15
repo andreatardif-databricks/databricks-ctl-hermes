@@ -93,14 +93,30 @@ resource "aws_iam_role_policy" "custom" {
   })
 }
 
-# Lambda function (using container image from ECR)
+# Archive source code for Zip deployment
+data "archive_file" "lambda_zip" {
+  count       = var.package_type == "Zip" ? 1 : 0
+  type        = "zip"
+  source_dir  = var.source_dir
+  output_path = "${path.module}/.terraform/lambda_${local.function_name}.zip"
+}
+
+# Lambda function (supporting both container and zip deployments)
 resource "aws_lambda_function" "this" {
   function_name = local.function_name
   role          = aws_iam_role.this.arn
 
-  # Container image configuration
-  package_type = "Image"
-  image_uri    = var.ecr_image_uri
+  # Package type and deployment artifact
+  package_type = var.package_type
+
+  # Container image configuration (when package_type = "Image")
+  image_uri = var.package_type == "Image" ? var.ecr_image_uri : null
+
+  # Zip deployment configuration (when package_type = "Zip")
+  filename         = var.package_type == "Zip" ? data.archive_file.lambda_zip[0].output_path : null
+  source_code_hash = var.package_type == "Zip" ? data.archive_file.lambda_zip[0].output_base64sha256 : null
+  handler          = var.package_type == "Zip" ? var.handler : null
+  runtime          = var.package_type == "Zip" ? var.runtime : null
 
   # Lambda configuration
   timeout     = var.lambda_timeout
@@ -131,10 +147,40 @@ resource "aws_lambda_function" "this" {
     Purpose = var.lambda_purpose
   })
 
-  # Prevent deployment until image is pushed to ECR
+  # Prevent deployment until image is pushed to ECR (for container deployments)
   lifecycle {
-    ignore_changes = [image_uri]
+    ignore_changes = var.package_type == "Image" ? [image_uri] : []
   }
+}
+
+# Lambda Function URL (optional public HTTPS endpoint)
+resource "aws_lambda_function_url" "this" {
+  count              = var.create_function_url ? 1 : 0
+  function_name      = aws_lambda_function.this.function_name
+  authorization_type = "NONE" # Custom auth implemented in Lambda code
+
+  dynamic "cors" {
+    for_each = var.function_url_cors_config != null ? [var.function_url_cors_config] : []
+    content {
+      allow_credentials = cors.value.allow_credentials
+      allow_origins     = cors.value.allow_origins
+      allow_methods     = cors.value.allow_methods
+      allow_headers     = cors.value.allow_headers
+      max_age           = cors.value.max_age
+    }
+  }
+
+  depends_on = [aws_lambda_function.this]
+}
+
+# Permission for public Function URL access
+resource "aws_lambda_permission" "function_url_public" {
+  count                  = var.create_function_url ? 1 : 0
+  statement_id           = "AllowFunctionUrlPublicAccess"
+  action                 = "lambda:InvokeFunctionUrl"
+  function_name          = aws_lambda_function.this.function_name
+  principal              = "*"
+  function_url_auth_type = "NONE"
 }
 
 # CloudWatch Log Group for Lambda

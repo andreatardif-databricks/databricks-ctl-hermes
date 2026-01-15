@@ -59,7 +59,7 @@ output "convosim_lambda_function_url" {
 
 output "convosim_lambda_arn" {
   description = "ARN of the ConvoSim Lambda function"
-  value       = module.convosim_lambda.lambda_arn
+  value       = module.convosim_lambda.lambda_function_arn
 }
 
 # ==============================================================================

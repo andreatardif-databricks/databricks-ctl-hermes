@@ -52,6 +52,34 @@ variable "ecr_image_uri" {
   default     = "public.ecr.aws/lambda/python:3.12" # Default to AWS public Lambda Python image
 }
 
+variable "package_type" {
+  description = "Lambda deployment package type: 'Image' for container, 'Zip' for code archive"
+  type        = string
+  default     = "Image"
+  validation {
+    condition     = contains(["Image", "Zip"], var.package_type)
+    error_message = "Package type must be either 'Image' or 'Zip'."
+  }
+}
+
+variable "source_dir" {
+  description = "Path to source code directory (required for Zip package type)"
+  type        = string
+  default     = null
+}
+
+variable "handler" {
+  description = "Lambda function handler (required for Zip package type, e.g., 'index.handler')"
+  type        = string
+  default     = null
+}
+
+variable "runtime" {
+  description = "Lambda runtime (required for Zip package type, e.g., 'python3.11')"
+  type        = string
+  default     = null
+}
+
 variable "lambda_timeout" {
   description = "Lambda function timeout in seconds"
   type        = number
@@ -112,4 +140,26 @@ variable "external_id" {
   type        = string
   default     = null
   sensitive   = true
+}
+
+# ==============================================================================
+# FUNCTION URL CONFIGURATION (OPTIONAL)
+# ==============================================================================
+
+variable "create_function_url" {
+  description = "Whether to create a Lambda Function URL (public HTTPS endpoint)"
+  type        = bool
+  default     = false
+}
+
+variable "function_url_cors_config" {
+  description = "CORS configuration for Function URL"
+  type = object({
+    allow_credentials = optional(bool, true)
+    allow_origins     = optional(list(string), ["*"])
+    allow_methods     = optional(list(string), ["POST", "GET"])
+    allow_headers     = optional(list(string), ["*"])
+    max_age           = optional(number, 0)
+  })
+  default = null
 }
