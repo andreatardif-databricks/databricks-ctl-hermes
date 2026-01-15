@@ -6,10 +6,6 @@ terraform {
       source  = "spacelift-io/spacelift"
       version = "~> 1.0"
     }
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
-    }
   }
 
   backend "s3" {
@@ -19,8 +15,7 @@ terraform {
   }
 }
 
-# Spacelift provider configuration
-# Credentials must be set via environment variables:
+# Spacelift provider - credentials via environment variables:
 # SPACELIFT_API_KEY_ID and SPACELIFT_API_KEY_SECRET
 #
 # To fetch from Secrets Manager, run (after aws sso login):
@@ -28,68 +23,26 @@ terraform {
 # export SPACELIFT_API_KEY_SECRET=$(aws secretsmanager get-secret-value --secret-id spacelift-data-eng-api-keys --query SecretString --output text | jq -r .SPACELIFT_API_KEY_SECRET)
 provider "spacelift" {
   api_key_endpoint = "https://crisistextline.app.spacelift.io"
-  # api_key_id and api_key_secret are read from environment variables
 }
 
-# Data source to get the Spacelift space by id
-data "spacelift_space" "hermes" {
-  space_id = var.space_id
-}
+module "stack" {
+  source = "../../../modules/spacelift/stack"
 
-# Create the Spacelift stack for the ctl-databricks/ctl-datascience environment
-resource "spacelift_stack" "ctl_datascience" {
-  name        = var.stack_name
-  space_id    = data.spacelift_space.hermes.id
-  description = var.stack_description
-
-  # VCS settings
+  name         = var.stack_name
+  description  = var.stack_description
+  space_id     = var.space_id
   repository   = var.repository
   branch       = var.branch
   project_root = var.project_root
 
-  # Track changes to shared modules
-  additional_project_globs = [
-    "terraform/modules/**"
-  ]
-
-  # Administrative settings
-  administrative = false
-  autodeploy     = var.autodeploy
-
-  # Terraform settings
+  autodeploy        = var.autodeploy
   terraform_version = var.terraform_version
+  worker_pool_id    = var.worker_pool_id
+  manage_state      = var.manage_state
+  labels            = var.labels
 
-  # Worker pool (optional - uses public worker pool by default)
-  worker_pool_id = var.worker_pool_id
-
-  # If true, Spacelift will manage the Terraform state for this stack
-  manage_state = var.manage_state
-
-  # Use OpenTofu as the workflow tool
-  terraform_workflow_tool = "OPEN_TOFU"
-
-  # Labels for organization
-  labels = var.labels
-}
-
-# AWS integration for the stack
-resource "spacelift_aws_integration" "ctl_datascience" {
-  count = var.create_aws_integration ? 1 : 0
-
-  name     = "${var.stack_name}-aws-integration"
-  space_id = data.spacelift_space.hermes.id
-
-  # Role ARN that Spacelift will assume
-  # This role was created in terraform/bootstrap/ctl-databricks/spacelift.tf
-  role_arn = var.aws_role_arn
-}
-
-# Attach the AWS integration to the stack
-resource "spacelift_aws_integration_attachment" "ctl_datascience" {
-  count = var.create_aws_integration ? 1 : 0
-
-  integration_id = spacelift_aws_integration.ctl_datascience[0].id
-  stack_id       = spacelift_stack.ctl_datascience.id
-  read           = true
-  write          = true
+  aws_integration = {
+    enabled  = var.create_aws_integration
+    role_arn = var.aws_role_arn
+  }
 }
