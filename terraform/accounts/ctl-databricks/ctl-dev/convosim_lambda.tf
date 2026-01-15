@@ -35,46 +35,87 @@ data "aws_secretsmanager_secret" "datascience_obo_token" {
 # ------------------------------------------------------------------------------
 # SSM Parameters - Endpoint URLs & Secret ARNs
 # ------------------------------------------------------------------------------
-resource "aws_ssm_parameter" "texter_simulator_endpoint_url" {
-  name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
-  description = "Databricks serving endpoint URL for texter_simulator_llm_v2. Managed by Terraform."
-  type        = "String"
-  value       = local.texter_simulator_endpoint_url
+module "ssm_texter_simulator_endpoint_url" {
+  source = "../../../modules/aws-ssm-parameter"
 
-  tags = merge(var.common_tags, {
+  parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
+  parameter_description = "Databricks serving endpoint URL for texter_simulator_llm_v2. Managed by Terraform."
+  parameter_value       = local.texter_simulator_endpoint_url
+
+  common_tags = var.common_tags
+  parameter_tags = {
     service_group   = "texter_simulator"
     service_name    = "texter_simulator_llm"
     service_version = "v2"
     component       = "convosim-lambda"
-  })
+  }
 }
 
-resource "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
-  name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
-  description = "ARN of the Secrets Manager secret containing the Databricks bearer token. References existing secret from ctl-datascience."
-  type        = "String"
-  value       = data.aws_secretsmanager_secret.datascience_obo_token.arn
+module "ssm_texter_simulator_bearer_token_link" {
+  source = "../../../modules/aws-ssm-parameter"
 
-  tags = merge(var.common_tags, {
+  parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
+  parameter_description = "ARN of the Secrets Manager secret containing the Databricks bearer token. References existing secret from ctl-datascience."
+  parameter_value       = data.aws_secretsmanager_secret.datascience_obo_token.arn
+
+  common_tags = var.common_tags
+  parameter_tags = {
     service_group   = "texter_simulator"
     service_name    = "texter_simulator_llm"
     service_version = "v2"
     component       = "convosim-lambda"
-  })
+  }
 }
 
-resource "aws_ssm_parameter" "router_api_key_arn" {
-  name        = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
-  description = "ARN of the Secrets Manager secret containing the router API key. Uses same OBO token as Databricks auth (matching wakanda approach)."
-  type        = "String"
-  value       = data.aws_secretsmanager_secret.datascience_obo_token.arn # Same token used for both - TODO: create dedicated API key in future
+module "ssm_router_api_key_arn" {
+  source = "../../../modules/aws-ssm-parameter"
 
-  tags = merge(var.common_tags, {
+  parameter_name        = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
+  parameter_description = "ARN of the Secrets Manager secret containing the router API key. Uses same OBO token as Databricks auth (matching wakanda approach)."
+  parameter_value       = data.aws_secretsmanager_secret.datascience_obo_token.arn # Same token used for both - TODO: create dedicated API key in future
+
+  common_tags = var.common_tags
+  parameter_tags = {
     service_group   = "texter_simulator"
     service_name    = "api_router"
     service_version = "v1"
     component       = "convosim-lambda"
-  })
+  }
+}
+
+# ------------------------------------------------------------------------------
+# SSM Parameters - Summary Endpoint (for bl_summaries)
+# ------------------------------------------------------------------------------
+module "ssm_summary_endpoint_url" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_url"
+  parameter_description = "Databricks serving endpoint URL for summary invocation. Managed by Terraform."
+  parameter_value       = local.texter_simulator_endpoint_url # Same endpoint as texter_simulator
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    service_group   = "texter_simulator"
+    service_name    = "summary_llm"
+    service_version = "v1"
+    component       = "convosim-lambda"
+  }
+}
+
+module "ssm_summary_bearer_token_link" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_bearer_token_link"
+  parameter_description = "ARN of the Secrets Manager secret containing the Databricks bearer token for summary endpoint."
+  parameter_value       = data.aws_secretsmanager_secret.datascience_obo_token.arn
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    service_group   = "texter_simulator"
+    service_name    = "summary_llm"
+    service_version = "v1"
+    component       = "convosim-lambda"
+  }
 }
 
 # ------------------------------------------------------------------------------
@@ -121,9 +162,11 @@ module "convosim_lambda" {
         "ssm:GetParametersByPath"
       ]
       Resource = [
-        aws_ssm_parameter.texter_simulator_endpoint_url.arn,
-        aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
-        aws_ssm_parameter.router_api_key_arn.arn,
+        module.ssm_texter_simulator_endpoint_url.parameter_arn,
+        module.ssm_texter_simulator_bearer_token_link.parameter_arn,
+        module.ssm_router_api_key_arn.parameter_arn,
+        module.ssm_summary_endpoint_url.parameter_arn,
+        module.ssm_summary_bearer_token_link.parameter_arn,
         "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
       ]
     },
@@ -148,8 +191,10 @@ module "convosim_lambda" {
   })
 
   depends_on = [
-    aws_ssm_parameter.texter_simulator_endpoint_url,
-    aws_ssm_parameter.texter_simulator_bearer_token_link,
-    aws_ssm_parameter.router_api_key_arn
+    module.ssm_texter_simulator_endpoint_url,
+    module.ssm_texter_simulator_bearer_token_link,
+    module.ssm_router_api_key_arn,
+    module.ssm_summary_endpoint_url,
+    module.ssm_summary_bearer_token_link
   ]
 }
