@@ -48,15 +48,13 @@ wakanda/
 hermes/
 ├── terraform/
 │   ├── modules/
-│   │   └── lambda/
-│   │       ├── api-router/          # Lambda + IAM + Function URL
-│   │       ├── ssm-parameters/      # SSM parameters module
-│   │       └── secrets-manager/     # Secrets module
+│   │   ├── aws-secret-manager/      # EXISTING: Reused for secrets
+│   │   └── compute/lambda/          # EXTENDED: Added zip + Function URL support
 │   └── accounts/ctl-databricks/ctl-dev/
 │       ├── main.tf                  # Existing resources
 │       └── convosim_lambda.tf       # NEW: Lambda configuration
 ├── lambdas/
-│   └── endpoint-api/                # Business logic code
+│   └── endpoint_api/                # Business logic code
 │       ├── router.py
 │       ├── bl_texter_simulator/
 │       └── ...
@@ -76,24 +74,24 @@ hermes/
 
 **Scope**: Migrate terraform modules and business logic code for ctl-dev only.
 
-#### Step 1: Create Lambda Terraform Modules
-Copy and adapt the Wakanda modules to Hermes:
-- `terraform/modules/lambda/api-router/` - Lambda function + IAM + Function URL
-- `terraform/modules/lambda/ssm-parameters/` - SSM parameter store
-- `terraform/modules/lambda/secrets-manager/` - AWS Secrets Manager
+#### Step 1: Extend Existing Terraform Modules
+Reuse and extend existing hermes modules for consistency:
+- `terraform/modules/compute/lambda/` - Extended to support Zip deployments and Function URLs
+- `terraform/modules/aws-secret-manager/` - Reused as-is for storing secrets
+- SSM parameters created inline (no module needed)
 
 #### Step 2: Copy Business Logic Code
 ```
 wakanda/utils/aws_utils/python/src/endpoint_api/
     ↓
-hermes/lambdas/endpoint-api/
+hermes/lambdas/endpoint_api/
 ```
 
 #### Step 3: Add Lambda Configuration to ctl-dev Stack
 Create `convosim_lambda.tf` in `terraform/accounts/ctl-databricks/ctl-dev/` that:
-- Defines SSM parameters (endpoint URLs, token ARN references)
-- Defines Secrets Manager secrets (service principal tokens, API keys)
-- Creates the Lambda function with Function URL
+- Uses aws-secret-manager module for secrets (OBO token, API key)
+- Creates SSM parameters inline (endpoint URLs, token ARN references)
+- Uses compute/lambda module for Lambda function with Function URL
 
 ### Phase 2: Secret Migration (Manual)
 
@@ -117,13 +115,13 @@ The Lambda requires two secrets that are dynamically generated:
 
 ## File Mapping
 
-| Wakanda Source | Hermes Destination |
-|----------------|-------------------|
-| `provisioning/terraform/common/aws-lambda/` | `terraform/modules/lambda/api-router/` |
-| `provisioning/terraform/common/aws-ssm-parameter/` | `terraform/modules/lambda/ssm-parameters/` |
-| `provisioning/terraform/common/aws-secret-manager/` | `terraform/modules/lambda/secrets-manager/` |
-| `utils/aws_utils/python/src/endpoint_api/` | `lambdas/endpoint-api/` |
-| `provisioning/workspaces/ctl-dev/ai-api-middleware/` | `terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf` |
+| Wakanda Source | Hermes Destination | Notes |
+|----------------|-------------------|-------|
+| `provisioning/terraform/common/aws-lambda/` | `terraform/modules/compute/lambda/` | Extended existing module |
+| `provisioning/terraform/common/aws-secret-manager/` | `terraform/modules/aws-secret-manager/` | Reused existing module |
+| `provisioning/terraform/common/aws-ssm-parameter/` | Inline resources | No module needed |
+| `utils/aws_utils/python/src/endpoint_api/` | `lambdas/endpoint_api/` | Copied directly |
+| `provisioning/workspaces/ctl-dev/ai-api-middleware/` | `terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf` | New config file |
 
 ## Configuration Values
 
@@ -160,11 +158,25 @@ The Lambda requires two secrets that are dynamically generated:
 ## Next Steps
 
 1. ✅ Create branch `DATA-1646/dev-convosim-lambda-migration`
-2. ⏳ Create terraform modules in hermes
-3. ⏳ Copy business logic code
-4. ⏳ Configure ctl-dev lambda stack
+2. ✅ Extend existing terraform modules for lambda support
+3. ✅ Copy business logic code
+4. ✅ Configure ctl-dev lambda stack
 5. ⏳ Test deployment via Spacelift
 6. ⏳ Document for data science team
+
+## Implementation Notes
+
+### Module Reuse Strategy
+Rather than creating duplicate modules, we extended existing hermes modules:
+- **compute/lambda**: Added support for Zip deployments and Function URLs (previously container-only)
+- **aws-secret-manager**: Used as-is, called multiple times for different secrets
+- **SSM parameters**: Created inline in convosim_lambda.tf (simple enough not to warrant a module)
+
+This approach:
+- Reduces code duplication (saved 600+ lines)
+- Follows established hermes patterns
+- Makes modules more versatile for future use cases
+- Simplifies maintenance
 
 ## Appendix: Related Documentation
 
