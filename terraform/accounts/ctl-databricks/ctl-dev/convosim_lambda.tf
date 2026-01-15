@@ -13,23 +13,18 @@ locals {
   convosim_workspace_name = "ctl-dev-us-east-1"
   convosim_workspace      = "ctl-dev"
 
-  # Databricks workspace where serving endpoints live
-  datascience_workspace_name    = "ctl-datascience"
-  datascience_service_principal = "guided_simulations"
-
-  # Databricks endpoint URL for texter_simulator (in ctl-datascience workspace)
-  texter_simulator_endpoint_url = "https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/texter_simulator/invocations"
+  # Databricks endpoint URL for texter_simulator (in ctl-dev workspace)
+  texter_simulator_endpoint_url = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
 }
 
 # ------------------------------------------------------------------------------
-# Data Source - Existing OBO Token from ctl-datascience
+# Data Source - Existing OBO Token from wakanda deployment
 # ------------------------------------------------------------------------------
-# The service principal and OBO token are managed in ctl-datascience workspace.
+# The service principal and OBO token were created by wakanda's terragrunt.
+# Path: provisioning/workspaces/ctl-dev/ai-api-middleware/secrets/
 # We reference the existing secret rather than creating a duplicate.
-# See: terraform/accounts/ctl-databricks/ctl-datascience/main.tf
-# See: docs/mlops/ml-team-serving-endpoint-access.md
-data "aws_secretsmanager_secret" "datascience_obo_token" {
-  name = "/databricks/${local.datascience_workspace_name}/${local.datascience_service_principal}/token"
+data "aws_secretsmanager_secret" "obo_token" {
+  name = "${local.convosim_workspace_name}/api/v2/texter_simulator/service-principal-token"
 }
 
 # ------------------------------------------------------------------------------
@@ -55,8 +50,8 @@ module "ssm_texter_simulator_bearer_token_link" {
   source = "../../../modules/aws-ssm-parameter"
 
   parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
-  parameter_description = "ARN of the Secrets Manager secret containing the Databricks bearer token. References existing secret from ctl-datascience."
-  parameter_value       = data.aws_secretsmanager_secret.datascience_obo_token.arn
+  parameter_description = "ARN of the Secrets Manager secret containing the Databricks bearer token. References existing secret from wakanda deployment."
+  parameter_value       = data.aws_secretsmanager_secret.obo_token.arn
 
   common_tags = var.common_tags
   parameter_tags = {
@@ -72,7 +67,7 @@ module "ssm_router_api_key_arn" {
 
   parameter_name        = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
   parameter_description = "ARN of the Secrets Manager secret containing the router API key. Uses same OBO token as Databricks auth (matching wakanda approach)."
-  parameter_value       = data.aws_secretsmanager_secret.datascience_obo_token.arn # Same token used for both - TODO: create dedicated API key in future
+  parameter_value       = data.aws_secretsmanager_secret.obo_token.arn # Same token used for both - matches wakanda's TODO
 
   common_tags = var.common_tags
   parameter_tags = {
@@ -107,7 +102,7 @@ module "ssm_summary_bearer_token_link" {
 
   parameter_name        = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_bearer_token_link"
   parameter_description = "ARN of the Secrets Manager secret containing the Databricks bearer token for summary endpoint."
-  parameter_value       = data.aws_secretsmanager_secret.datascience_obo_token.arn
+  parameter_value       = data.aws_secretsmanager_secret.obo_token.arn
 
   common_tags = var.common_tags
   parameter_tags = {
@@ -176,7 +171,7 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        data.aws_secretsmanager_secret.datascience_obo_token.arn
+        data.aws_secretsmanager_secret.obo_token.arn
       ]
     }
   ]
