@@ -81,3 +81,32 @@ output "private_subnet_ids" {
   description = "Private subnet IDs used by the workspace"
   value       = local.private_subnet_ids
 }
+
+# ==============================================================================
+# WORKSPACE DEPENDENCIES (for user-base module)
+# ==============================================================================
+
+output "workspace_automation_token_secret_arn" {
+  description = "ARN of the secret containing workspace automation token"
+  value       = module.workspace_automation_token.secret_arn
+}
+
+output "workspace_library_bucket_name" {
+  description = "Name of the workspace library bucket"
+  value       = module.workspace_library_bucket.bucket_name
+}
+
+output "workspace_library_bucket_arn" {
+  description = "ARN of the workspace library bucket"
+  value       = module.workspace_library_bucket.bucket_arn
+}
+
+output "workspace_library_bucket_access_policy_arn" {
+  description = "ARN of the IAM policy for library bucket access"
+  value       = module.workspace_library_bucket_policy.arn
+}
+
+output "databricks_cross_account_role_name" {
+  description = "Name of the Databricks cross-account IAM role"
+  value       = aws_iam_role.databricks_cross_account.name
+}

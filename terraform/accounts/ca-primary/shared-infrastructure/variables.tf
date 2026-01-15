@@ -111,6 +111,19 @@ variable "khp_s3_prefix" {
   default     = ""
 }
 
+variable "khp_cross_account_role_arn" {
+  description = "ARN of the IAM role in KHP account to assume for S3 access"
+  type        = string
+  default     = ""
+}
+
+variable "khp_external_id" {
+  description = "External ID for cross-account role assumption (security measure)"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 # ------------------------------------------------------------------------------
 # Lambda Configuration
 # ------------------------------------------------------------------------------
