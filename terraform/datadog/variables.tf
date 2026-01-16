@@ -14,4 +14,3 @@ variable "datadog_app_key" {
   type        = string
   sensitive   = true
 }
-
