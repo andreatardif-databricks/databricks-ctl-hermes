@@ -2,7 +2,12 @@
 # GITHUB ACTIONS OIDC PROVIDER AND ROLE FOR DATABRICKS
 # ==============================================================================
 # This creates an OIDC provider for GitHub Actions to authenticate to AWS
-# for accessing Databricks workspace credentials from Secrets Manager.
+# without storing long-lived credentials in GitHub Secrets.
+#
+# GitHub Actions will use this to:
+# - Build and push Docker images to ECR (Lambda container images)
+# - Update Lambda function code
+# - Access Secrets Manager for Databricks credentials
 #
 # Security: Uses OpenID Connect (OIDC) federation instead of static credentials
 
@@ -14,10 +19,60 @@ module "github_oidc" {
   github_org  = var.github_org
   github_repo = var.github_repo
 
-  # IAM policy for GitHub Actions - Databricks Secrets Manager access
+  # IAM policy for GitHub Actions - ECR, Lambda, and Secrets Manager access
   iam_policy_json = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      # ECR Authentication - required for docker login
+      {
+        Sid    = "ECRAuthentication"
+        Effect = "Allow"
+        Action = [
+          "ecr:GetAuthorizationToken"
+        ]
+        Resource = "*"
+      },
+      # ECR Push/Pull - for Lambda container images
+      {
+        Sid    = "ECRPushPull"
+        Effect = "Allow"
+        Action = [
+          "ecr:BatchCheckLayerAvailability",
+          "ecr:CompleteLayerUpload",
+          "ecr:InitiateLayerUpload",
+          "ecr:PutImage",
+          "ecr:UploadLayerPart",
+          "ecr:BatchGetImage",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:DescribeRepositories",
+          "ecr:DescribeImages",
+          "ecr:ListImages"
+        ]
+        Resource = "arn:aws:ecr:${local.region}:${local.account_id}:repository/${var.project_name}-${var.environment}-*"
+      },
+      # Lambda Update - for updating Lambda function code after image push
+      {
+        Sid    = "LambdaUpdate"
+        Effect = "Allow"
+        Action = [
+          "lambda:GetFunction",
+          "lambda:UpdateFunctionCode",
+          "lambda:GetFunctionConfiguration",
+          "lambda:InvokeFunction"
+        ]
+        Resource = "arn:aws:lambda:${local.region}:${local.account_id}:function:${var.project_name}-${var.environment}-*"
+      },
+      # CloudWatch Logs - for viewing Lambda logs
+      {
+        Sid    = "CloudWatchLogs"
+        Effect = "Allow"
+        Action = [
+          "logs:DescribeLogGroups",
+          "logs:DescribeLogStreams"
+        ]
+        Resource = "*"
+      },
+      # Secrets Manager - for Databricks credentials access
       {
         Sid    = "AllowReadDatabricksSecrets"
         Effect = "Allow"
