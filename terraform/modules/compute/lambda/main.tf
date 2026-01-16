@@ -147,9 +147,12 @@ resource "aws_lambda_function" "this" {
     Purpose = var.lambda_purpose
   })
 
-  # Prevent deployment until image is pushed to ECR (for container deployments)
+  # Prevent Terraform from updating image_uri after initial deployment
+  # This allows CI/CD to push new images without Terraform reverting them
   lifecycle {
-    ignore_changes = var.package_type == "Image" ? [image_uri] : []
+    ignore_changes = [
+      image_uri,
+    ]
   }
 }
 
