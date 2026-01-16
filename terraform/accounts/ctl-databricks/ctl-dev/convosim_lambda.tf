@@ -1,0 +1,143 @@
+# ==============================================================================
+# IMPORTS - Removed (resources don't exist in AWS yet)
+# ==============================================================================
+# These import blocks were removed because the resources don't exist in AWS.
+# This is a new deployment, not a migration from existing Wakanda resources.
+# The Lambda and associated resources will be created from scratch.
+
+# ==============================================================================
+# CONVOSIM LAMBDA - ENDPOINT API ROUTER
+# ==============================================================================
+# Business logic Lambda for ConvoSim (texter_simulator) serving endpoints.
+# Provides reverse proxy with guardrails, authentication, and request transformation.
+#
+# Related: docs/mlops/business-logic-lambda-architecture.md
+# Migration: docs/mlops/convosim-lambda-migration-strategy.md
+# ==============================================================================
+
+locals {
+  # Lambda configuration - derived from terraform.tfvars
+  convosim_workspace_name = "${var.workspace_name}-${var.region}" # e.g., "ctl-dev-us-east-1"
+  convosim_workspace      = var.workspace_name                    # e.g., "ctl-dev"
+
+  # Databricks endpoint URL for texter_simulator (in ctl-dev workspace)
+  texter_simulator_endpoint_url = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
+}
+
+# ------------------------------------------------------------------------------
+# Data Source - Existing OBO Token from wakanda deployment
+# ------------------------------------------------------------------------------
+# The service principal and OBO token were created by wakanda's terragrunt.
+# Path: provisioning/workspaces/ctl-dev/ai-api-middleware/secrets/
+# We reference the existing secret rather than creating a duplicate.
+data "aws_secretsmanager_secret" "obo_token" {
+  name = "${local.convosim_workspace_name}/api/v2/texter_simulator/service-principal-token"
+}
+
+# ------------------------------------------------------------------------------
+# SSM Parameters - Data Sources (Read Existing from Wakanda)
+# ------------------------------------------------------------------------------
+# These parameters already exist in AWS (created by wakanda).
+# We use data sources to read them rather than creating new ones.
+data "aws_ssm_parameter" "texter_simulator_endpoint_url" {
+  name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
+}
+
+data "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
+  name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
+}
+
+data "aws_ssm_parameter" "router_api_key_arn" {
+  name = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
+}
+
+data "aws_ssm_parameter" "summary_endpoint_url" {
+  name = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_url"
+}
+
+data "aws_ssm_parameter" "summary_bearer_token_link" {
+  name = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_bearer_token_link"
+}
+
+# ------------------------------------------------------------------------------
+# Lambda Function - Endpoint API Router
+# ------------------------------------------------------------------------------
+module "convosim_lambda" {
+  source = "../../../modules/compute/lambda"
+
+  # Project naming - matches wakanda: ctl-dev-us-east-1-serving_endpoint-api_router
+  # Wakanda formula: ${workspace}-${service_name}-${lambda_function_name}
+  # Using tfvars: workspace_name=ctl-dev, region=us-east-1
+  project_name  = local.convosim_workspace_name # "ctl-dev-us-east-1"
+  environment   = "serving_endpoint"
+  function_name = "api_router"
+
+  # Lambda configuration - Zip deployment
+  package_type = "Zip"
+  source_dir   = "${path.module}/../../../../lambdas/endpoint_api"
+  handler      = "router.main"
+  runtime      = "python3.8"
+
+  lambda_timeout     = 800
+  lambda_memory_size = 256
+
+  # Lambda environment variables
+  lambda_environment_variables = {
+    WORKSPACE = local.convosim_workspace_name
+  }
+
+  # Function URL (public HTTPS endpoint with custom auth)
+  create_function_url = true
+  function_url_cors_config = {
+    allow_credentials = true
+    allow_origins     = ["*"]
+    allow_methods     = ["POST", "GET"]
+    allow_headers     = ["*"]
+  }
+
+  # IAM permissions for SSM and Secrets Manager
+  additional_iam_policy_statements = [
+    {
+      Effect = "Allow"
+      Action = [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+      ]
+      Resource = [
+        data.aws_ssm_parameter.texter_simulator_endpoint_url.arn,
+        data.aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
+        data.aws_ssm_parameter.router_api_key_arn.arn,
+        data.aws_ssm_parameter.summary_endpoint_url.arn,
+        data.aws_ssm_parameter.summary_bearer_token_link.arn,
+        "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
+      ]
+    },
+    {
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:GetSecretValue"
+      ]
+      Resource = [
+        data.aws_secretsmanager_secret.obo_token.arn
+      ]
+    }
+  ]
+
+  # Region and tags
+  aws_region = var.aws_region
+  common_tags = merge(var.common_tags, {
+    service_group   = "texter_simulator"
+    service_name    = "api_router"
+    service_version = "v1"
+    component       = "convosim-lambda"
+  })
+
+  depends_on = [
+    data.aws_ssm_parameter.texter_simulator_endpoint_url,
+    data.aws_ssm_parameter.texter_simulator_bearer_token_link,
+    data.aws_ssm_parameter.router_api_key_arn,
+    data.aws_ssm_parameter.summary_endpoint_url,
+    data.aws_ssm_parameter.summary_bearer_token_link
+  ]
+}

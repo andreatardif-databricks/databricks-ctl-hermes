@@ -44,6 +44,25 @@ output "catalog_names" {
 }
 
 # ==============================================================================
+# CONVOSIM LAMBDA OUTPUTS
+# ==============================================================================
+
+output "convosim_lambda_function_name" {
+  description = "Name of the ConvoSim Lambda function"
+  value       = module.convosim_lambda.lambda_function_name
+}
+
+output "convosim_lambda_function_url" {
+  description = "Public HTTPS endpoint for the ConvoSim Lambda"
+  value       = module.convosim_lambda.lambda_function_url
+}
+
+output "convosim_lambda_arn" {
+  description = "ARN of the ConvoSim Lambda function"
+  value       = module.convosim_lambda.lambda_function_arn
+}
+
+# ==============================================================================
 # SCHEMA OUTPUTS (Uncomment when schemas module is enabled)
 # ==============================================================================
 
