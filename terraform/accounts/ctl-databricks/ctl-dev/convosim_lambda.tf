@@ -1,44 +1,9 @@
 # ==============================================================================
-# IMPORTS - One-time migration from wakanda-managed resources
+# IMPORTS - Removed (resources don't exist in AWS yet)
 # ==============================================================================
-# These import blocks adopt existing AWS resources into Terraform state.
-# They run once on first apply, then become no-ops.
-# Remove these blocks after successful migration.
-
-import {
-  to = module.convosim_lambda.aws_lambda_function.this
-  id = "ctl-dev-us-east-1-serving_endpoint-api_router"
-}
-
-import {
-  to = module.convosim_lambda.aws_iam_role.this
-  id = "ctl-dev-us-east-1-serving_endpoint-api_router-lambda"
-}
-
-import {
-  to = module.convosim_lambda.aws_iam_role_policy_attachment.basic
-  id = "ctl-dev-us-east-1-serving_endpoint-api_router-lambda/arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-}
-
-import {
-  to = module.convosim_lambda.aws_iam_role_policy.custom
-  id = "ctl-dev-us-east-1-serving_endpoint-api_router-lambda:ctl-dev-us-east-1-serving_endpoint-api_router-policy"
-}
-
-import {
-  to = module.convosim_lambda.aws_lambda_function_url.this[0]
-  id = "ctl-dev-us-east-1-serving_endpoint-api_router"
-}
-
-import {
-  to = module.convosim_lambda.aws_lambda_permission.function_url_public[0]
-  id = "ctl-dev-us-east-1-serving_endpoint-api_router/AllowFunctionUrlPublicAccess"
-}
-
-import {
-  to = module.convosim_lambda.aws_cloudwatch_log_group.this
-  id = "/aws/lambda/ctl-dev-us-east-1-serving_endpoint-api_router"
-}
+# These import blocks were removed because the resources don't exist in AWS.
+# This is a new deployment, not a migration from existing Wakanda resources.
+# The Lambda and associated resources will be created from scratch.
 
 # ==============================================================================
 # CONVOSIM LAMBDA - ENDPOINT API ROUTER
@@ -109,7 +74,7 @@ module "convosim_lambda" {
 
   # Lambda configuration - Zip deployment
   package_type = "Zip"
-  source_dir   = "${path.module}/../../../lambdas/endpoint_api"
+  source_dir   = "${path.module}/../../../../lambdas/endpoint_api"
   handler      = "router.main"
   runtime      = "python3.8"
 
