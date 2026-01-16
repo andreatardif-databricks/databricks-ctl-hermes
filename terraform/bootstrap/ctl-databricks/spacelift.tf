@@ -21,6 +21,15 @@ resource "aws_iam_role" "spacelift_deploy" {
             "sts:ExternalId" = "CrisisTextLine@*"
           }
         }
+      },
+      {
+        # us-staging cross-account access (for reading ctl-databricks secrets)
+        # Used by: terraform/spacelift/us-staging/multi-account/ctl-stage
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::092841053073:role/hermes-us-staging-spacelift-deploy"
+        }
+        Action = "sts:AssumeRole"
       }
     ]
   })
