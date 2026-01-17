@@ -1,38 +1,26 @@
-name: Deploy ConvoSim Lambda (Endpoint API)
+name: Deploy ConvoSim Lambda to ctl-dev
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'lambdas/endpoint_api/**'
+      - '.github/workflows/convosim-lambda-deploy-ctl-dev.yml'
   workflow_dispatch:
-    inputs:
-      environment:
-        description: 'Target environment'
-        required: true
-        type: choice
-        options:
-          - ctl-dev
-          - ctl-stage
-          - ctl-prod
-        default: 'ctl-dev'
-      lambda_name:
-        description: 'Lambda function name suffix (matches Terraform environment-function_name)'
-        required: false
-        default: 'serving_endpoint-api_router'
-        # IMPORTANT: Must match Terraform module config in:
-        # terraform/accounts/ctl-databricks/{env}/convosim_lambda.tf
-        # Format: {environment}-{function_name}
-        # Example: environment="serving_endpoint" + function_name="api_router" = "serving_endpoint-api_router"
-        # If Terraform values change, update this default accordingly!
+    # Allow manual trigger for emergency deployments
 
 env:
   AWS_REGION: us-east-1
   LAMBDA_SOURCE_DIR: lambdas/endpoint_api
   PYTHON_VERSION: '3.8'
+  ENVIRONMENT: ctl-dev
+  LAMBDA_NAME: serving_endpoint-api_router
 
-# GitHub Environments must be configured with appropriate AWS role ARNs:
+# GitHub Environment must be configured with AWS role ARN:
 # - ctl-dev: Should have GH_AWS_ROLE variable pointing to ctl-databricks account role
-# - ctl-stage: Should have GH_AWS_ROLE variable pointing to ctl-databricks account role  
-# - ctl-prod: Should have GH_AWS_ROLE variable pointing to ctl-databricks account role
 #
-# Each environment's GH_AWS_ROLE must have permissions to:
+# Required IAM permissions:
 #   - lambda:GetFunction
 #   - lambda:UpdateFunctionCode
 #   - lambda:GetFunctionConfiguration
@@ -40,9 +28,9 @@ env:
 
 jobs:
   deploy:
-    name: Deploy to ${{ github.event.inputs.environment }}
+    name: Deploy to ctl-dev
     runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.environment }}
+    environment: ctl-dev
     permissions:
       id-token: write  # Required for AWS OIDC
       contents: read
@@ -59,18 +47,19 @@ jobs:
       - name: Set environment-specific variables
         id: env-vars
         run: |
-          ENV="${{ github.event.inputs.environment }}"
-          
           # Construct function name to match Terraform naming pattern:
           # Terraform: {project_name}-{environment}-{function_name}
           # Where project_name = {workspace}-{region}
           # Result: {workspace}-{region}-{environment}-{function_name}
           # Example: ctl-dev-us-east-1-serving_endpoint-api_router
-          FUNCTION_NAME="${ENV}-${AWS_REGION}-${{ github.event.inputs.lambda_name }}"
+          # 
+          # IMPORTANT: Lambda name must match Terraform module config in:
+          # terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf
+          FUNCTION_NAME="${ENVIRONMENT}-${AWS_REGION}-${LAMBDA_NAME}"
           
           echo "function_name=${FUNCTION_NAME}" >> $GITHUB_OUTPUT
           echo "🎯 Target Lambda Function: ${FUNCTION_NAME}"
-          echo "📍 Environment: ${ENV}"
+          echo "📍 Environment: ${ENVIRONMENT}"
           echo "🌎 Region: ${AWS_REGION}"
 
       - name: Configure AWS credentials
@@ -91,11 +80,11 @@ jobs:
             echo ""
             echo "Possible causes:"
             echo "1. Lambda not provisioned via Terraform yet"
-            echo "2. Wrong lambda_name input (check terraform/accounts/ctl-databricks/${{ github.event.inputs.environment }}/convosim_lambda.tf)"
-            echo "3. Wrong environment selected"
+            echo "2. Wrong LAMBDA_NAME constant in workflow"
+            echo "3. Lambda naming mismatch with Terraform"
             echo ""
             echo "Expected naming: {workspace}-{region}-{environment}-{function_name}"
-            echo "Terraform location: terraform/accounts/ctl-databricks/${{ github.event.inputs.environment }}/convosim_lambda.tf"
+            echo "Terraform location: terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf"
             exit 1
           fi
 
@@ -160,8 +149,7 @@ jobs:
             --query '{Runtime:Runtime,Timeout:Timeout,Memory:MemorySize,LastModified:LastModified,CodeSize:CodeSize,State:State}' \
             --output table
 
-      - name: Test Lambda (optional)
-        if: github.event.inputs.environment == 'ctl-dev'
+      - name: Get Lambda Function URL
         continue-on-error: true
         run: |
           FUNCTION_NAME="${{ steps.env-vars.outputs.function_name }}"
@@ -182,7 +170,7 @@ jobs:
           echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- **Environment**: ${{ github.event.inputs.environment }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Lambda Function**: \`${{ steps.env-vars.outputs.function_name }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Lambda Function**ENVIRONMENTtion_name }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Region**: ${{ env.AWS_REGION }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Package Size**: ${{ steps.package.outputs.zip_size }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Python Runtime**: ${{ env.PYTHON_VERSION }}" >> $GITHUB_STEP_SUMMARY
