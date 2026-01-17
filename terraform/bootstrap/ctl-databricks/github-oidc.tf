@@ -58,9 +58,14 @@ module "github_oidc" {
           "lambda:GetFunction",
           "lambda:UpdateFunctionCode",
           "lambda:GetFunctionConfiguration",
-          "lambda:InvokeFunction"
+          "lambda:GetFunctionUrlConfig"
         ]
-        Resource = "arn:aws:lambda:${local.region}:${local.account_id}:function:${var.project_name}-${var.environment}-*"
+        Resource = [
+          "arn:aws:lambda:${local.region}:${local.account_id}:function:${var.project_name}-${var.environment}-*",
+          "arn:aws:lambda:${local.region}:${local.account_id}:function:ctl-dev-*",
+          "arn:aws:lambda:${local.region}:${local.account_id}:function:ctl-stage-*",
+          "arn:aws:lambda:${local.region}:${local.account_id}:function:ctl-prod-*"
+        ]
       },
       # CloudWatch Logs - for viewing Lambda logs
       {
