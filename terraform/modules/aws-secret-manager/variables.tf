@@ -47,3 +47,9 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "cross_account_read_principals" {
+  description = "List of IAM ARNs (roles/users) to grant cross-account read access to this secret"
+  type        = list(string)
+  default     = []
+}
