@@ -62,6 +62,11 @@ data "aws_ssm_parameter" "summary_bearer_token_link" {
 # ------------------------------------------------------------------------------
 # Lambda Function - Endpoint API Router
 # ------------------------------------------------------------------------------
+# IMPORTANT: If you change 'environment' or 'function_name' values below,
+# you must also update the corresponding default in the GitHub Actions workflow:
+# .github/workflows/convosim-lambda-deploy.yml (lambda_name input)
+# Format: {environment}-{function_name}
+# ------------------------------------------------------------------------------
 module "convosim_lambda" {
   source = "../../../modules/compute/lambda"
 
@@ -72,9 +77,8 @@ module "convosim_lambda" {
   environment   = "serving_endpoint"
   function_name = "api_router"
 
-  # Lambda configuration - Zip deployment
+  # Lambda configuration - Zip deployment (code deployed via GitHub Actions)
   package_type = "Zip"
-  source_dir   = "${path.module}/../../../../lambdas/endpoint_api"
   handler      = "router.main"
   runtime      = "python3.8"
 
