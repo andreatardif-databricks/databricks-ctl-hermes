@@ -29,6 +29,35 @@ module "workspace_automation_token" {
 }
 
 # ==============================================================================
+# SECRET RESOURCE POLICY FOR CROSS-ACCOUNT ACCESS
+# ==============================================================================
+# The user-base Spacelift stack runs as iac-deployer role in ctl-databricks account
+# but needs to read this secret in us-staging to configure the Databricks workspace.
+# This policy grants cross-account read access to the secret.
+
+resource "aws_secretsmanager_secret_policy" "workspace_automation_token" {
+  secret_arn = module.workspace_automation_token.secret_arn
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowCtlDatabricksIacDeployerRead"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:role/cicd/iac-deployer"
+        }
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# ==============================================================================
 # WORKSPACE LIBRARY BUCKET
 # ==============================================================================
 # S3 bucket for storing workspace libraries (wheels, JARs, etc.)
