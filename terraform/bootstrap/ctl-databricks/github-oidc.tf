@@ -58,7 +58,8 @@ module "github_oidc" {
           "lambda:GetFunction",
           "lambda:UpdateFunctionCode",
           "lambda:GetFunctionConfiguration",
-          "lambda:GetFunctionUrlConfig"
+          "lambda:GetFunctionUrlConfig",
+          "lambda:InvokeFunction"
         ]
         Resource = [
           "arn:aws:lambda:${local.region}:${local.account_id}:function:${var.project_name}-${var.environment}-*",
