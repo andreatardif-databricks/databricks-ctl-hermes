@@ -13,8 +13,15 @@ variable "github_org" {
 }
 
 variable "github_repo" {
-  description = "GitHub repository name (e.g., 'hermes'). The full path will be constructed as 'github_org/github_repo'"
+  description = "Deprecated: use github_repos instead. Single GitHub repository name."
   type        = string
+  default     = null
+}
+
+variable "github_repos" {
+  description = "List of GitHub repository names that can assume this role (e.g., ['hermes', 'alchemy'])"
+  type        = list(string)
+  default     = []
 }
 
 variable "iam_policy_json" {
