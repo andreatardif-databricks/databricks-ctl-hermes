@@ -119,7 +119,13 @@ variable "github_org" {
 }
 
 variable "github_repo" {
-  description = "GitHub repository name for OIDC authentication"
+  description = "Deprecated: use github_repos instead"
   type        = string
-  default     = "alchemy"
+  default     = null
+}
+
+variable "github_repos" {
+  description = "List of GitHub repository names for OIDC authentication"
+  type        = list(string)
+  default     = ["alchemy", "hermes"]
 }

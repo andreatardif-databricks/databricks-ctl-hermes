@@ -37,3 +37,25 @@ resource "aws_secretsmanager_secret_version" "this" {
   secret_id     = aws_secretsmanager_secret.this.id
   secret_string = var.secret_value
 }
+
+# Secret policy for cross-account access (only created if principals are specified)
+resource "aws_secretsmanager_secret_policy" "this" {
+  count      = length(var.cross_account_read_principals) > 0 ? 1 : 0
+  secret_arn = aws_secretsmanager_secret.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowCrossAccountRead"
+        Effect    = "Allow"
+        Principal = { AWS = var.cross_account_read_principals }
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
