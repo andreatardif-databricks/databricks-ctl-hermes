@@ -29,7 +29,7 @@ module "github_oidc" {
   state_bucket_name     = "${var.project_name}-${var.environment}-terraform-state"
 
   # Features
-  create_oidc_provider  = true
+  create_oidc_provider  = false # OIDC provider already exists in this account
   enable_kms_management = false # State bucket uses AES256
 
   common_tags = local.common_tags

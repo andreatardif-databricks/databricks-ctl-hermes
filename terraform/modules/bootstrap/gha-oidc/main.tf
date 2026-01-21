@@ -42,7 +42,13 @@ locals {
   ])
 
   # Combine base statements with any additional statements
-  all_policy_statements = concat(local.base_policy_statements, var.additional_policy_statements)
+  # Filter out null values from additional statements (e.g., Condition = null)
+  all_policy_statements = concat(
+    local.base_policy_statements,
+    [for stmt in var.additional_policy_statements : {
+      for k, v in stmt : k => v if v != null
+    }]
+  )
 
   # Final IAM policy document
   iam_policy_json = jsonencode({
