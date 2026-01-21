@@ -40,3 +40,25 @@ variable "user_name" {
   type        = string
   default     = null
 }
+
+variable "additional_access_controls" {
+  description = <<-EOT
+    Additional access controls to apply to endpoints alongside the primary principal.
+    Useful for preserving existing group permissions while adding service principals.
+    
+    Example:
+    [
+      {
+        group_name = "data-science-team"
+        permission_level = "CAN_MANAGE"
+      }
+    ]
+  EOT
+  type = list(object({
+    service_principal_id = optional(string)
+    group_name           = optional(string)
+    user_name            = optional(string)
+    permission_level     = string
+  }))
+  default = []
+}

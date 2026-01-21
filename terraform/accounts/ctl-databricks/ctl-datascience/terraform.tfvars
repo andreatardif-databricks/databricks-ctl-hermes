@@ -27,12 +27,33 @@ serving_endpoint_access = {
     ]
     token_comment = "Guided Simulations API access for serving endpoints"
   }
-  # Example: Add another service principal easily
-  # another_service = {
-  #   endpoints = ["endpoint1", "endpoint2"]
-  #   token_comment = "Another service API access"
-  #   permission_level = "CAN_MANAGE"  # optional, defaults to CAN_QUERY
-  # }
+
+  # Lambda API Router access for message_monitoring_llm endpoint
+  # Used by dev lambda (ctl-dev) to access message_monitoring_llm in ctl-datascience workspace
+  # Token stored at: /databricks/ctl-datascience/api-router/token
+  api-router = {
+    endpoints = [
+      "message_monitoring_llm"
+    ]
+    token_comment = "Lambda API Router access for message_monitoring_llm serving endpoint"
+  }
+}
+
+# Group permissions for serving endpoints
+# Allows groups to access endpoints without creating service principals
+serving_endpoint_group_permissions = {
+  data_science_team = {
+    group_name = "databricks-ctl-datascience-us-east-1-data-science"
+    endpoints = [
+      "conversation_monitoring",
+      "summary",
+      "texter_simulator",
+      "message_monitoring",
+      "texter_simulator_training",
+      "texter_simulator_staging"
+    ]
+    permission_level = "CAN_MANAGE"
+  }
 }
 
 # ==============================================================================
