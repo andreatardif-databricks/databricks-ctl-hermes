@@ -35,6 +35,15 @@ data "aws_secretsmanager_secret" "obo_token" {
 }
 
 # ------------------------------------------------------------------------------
+# Data Source - Router API Key from wakanda deployment
+# ------------------------------------------------------------------------------
+# The router API key is used to authenticate incoming requests to the Lambda.
+# Path: provisioning/workspaces/ctl-dev/ai-api-middleware/secrets/
+data "aws_secretsmanager_secret" "router_api_key" {
+  name = "${local.convosim_workspace_name}/api/v1/router/router_api_key"
+}
+
+# ------------------------------------------------------------------------------
 # SSM Parameters - Data Sources (Read Existing from Wakanda)
 # ------------------------------------------------------------------------------
 # These parameters already exist in AWS (created by wakanda).
@@ -123,7 +132,8 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        data.aws_secretsmanager_secret.obo_token.arn
+        data.aws_secretsmanager_secret.obo_token.arn,
+        data.aws_secretsmanager_secret.router_api_key.arn
       ]
     }
   ]
