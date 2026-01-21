@@ -29,8 +29,8 @@ module "github_oidc" {
   state_bucket_name     = "hermes-shared-infra-terraform-state"
 
   # Features
-  create_oidc_provider  = true
-  enable_kms_management = true # For local state bucket encryption if needed
+  create_oidc_provider  = false # OIDC provider already exists in this account
+  enable_kms_management = true  # For local state bucket encryption if needed
 
   common_tags = local.common_tags
 }
