@@ -7,14 +7,79 @@
 # - terraform/datadog/ (Datadog indexes and RBAC)
 # - terraform/spacelift/shared-infra/* (Spacelift stack configs)
 # - bootstrap/shared-infra/ (this bootstrap, after migration)
+# - bootstrap/<environment>/ (cross-account bootstrap state for other accounts)
 # - Any future shared-infra terraform
+
+locals {
+  # Cross-account GHA roles that need access to their bootstrap state
+  # Each account's GHA role can only access bootstrap/<environment>/* prefix
+  cross_account_bootstrap_access = [
+    {
+      account_id  = "092841053073" # us-staging
+      environment = "us-staging"
+      role_name   = "hermes-us-east-1-github-actions"
+    },
+    {
+      account_id  = "851725615284" # data-sandbox
+      environment = "data-sandbox"
+      role_name   = "hermes-data-sandbox-github-actions"
+    }
+  ]
+
+  bucket_name = "${var.project_name}-${var.environment}-terraform-state"
+
+  # Build the bucket policy for cross-account bootstrap access
+  bucket_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      # Allow cross-account GHA roles to list the bucket (required for terraform state operations)
+      {
+        Sid    = "AllowCrossAccountListBucket"
+        Effect = "Allow"
+        Principal = {
+          AWS = [for access in local.cross_account_bootstrap_access :
+            "arn:aws:iam::${access.account_id}:role/${access.role_name}"
+          ]
+        }
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Resource = "arn:aws:s3:::${local.bucket_name}"
+        Condition = {
+          StringLike = {
+            "s3:prefix" = [for access in local.cross_account_bootstrap_access :
+              "bootstrap/${access.environment}/*"
+            ]
+          }
+        }
+      },
+      # Allow each cross-account GHA role to access only their bootstrap prefix
+      {
+        Sid    = "AllowCrossAccountBootstrapStateAccess"
+        Effect = "Allow"
+        Principal = {
+          AWS = [for access in local.cross_account_bootstrap_access :
+            "arn:aws:iam::${access.account_id}:role/${access.role_name}"
+          ]
+        }
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject"
+        ]
+        Resource = [for access in local.cross_account_bootstrap_access :
+          "arn:aws:s3:::${local.bucket_name}/bootstrap/${access.environment}/*"
+        ]
+      }
+    ]
+  })
+}
 
 module "terraform_state_bucket" {
   source = "../../modules/storage"
 
-  bucket_name       = "${var.project_name}-${var.environment}-terraform-state"
+  bucket_name       = local.bucket_name
   enable_versioning = true
   sse_algorithm     = "AES256"
+  bucket_policy     = local.bucket_policy
 
   lifecycle_rules = [
     {
