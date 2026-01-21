@@ -104,10 +104,16 @@ variable "create_github_oidc_provider" {
   default     = true
 }
 
-variable "github_repo" {
-  description = "GitHub repository in format 'owner/repo' for OIDC trust relationship"
+variable "github_org" {
+  description = "GitHub organization name (e.g., 'CrisisTextLine')"
   type        = string
-  default     = null
+  default     = "CrisisTextLine"
+}
+
+variable "github_repos" {
+  description = "List of GitHub repository names that can assume this role"
+  type        = list(string)
+  default     = ["hermes"]
 }
 
 variable "use_admin_policy" {
