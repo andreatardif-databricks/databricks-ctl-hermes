@@ -21,10 +21,15 @@ env:
 # - ctl-dev: Should have GH_AWS_ROLE variable pointing to ctl-databricks account role
 #
 # Required IAM permissions:
+#   Lambda:
 #   - lambda:GetFunction
 #   - lambda:UpdateFunctionCode
 #   - lambda:GetFunctionConfiguration
 #   - lambda:GetFunctionUrlConfig
+#
+#   Smoke Test (SSM + Secrets Manager):
+#   - ssm:GetParameter (for /{workspace}/api/v1/router/router_api_key_arn)
+#   - secretsmanager:GetSecretValue (for router_api_key secret)
 
 jobs:
   deploy:
@@ -164,14 +169,132 @@ jobs:
             echo "Lambda Function URL: ${FUNCTION_URL}"
           fi
 
+      - name: Smoke Test - Verify Lambda End-to-End
+        id: smoke-test
+        run: |
+          FUNCTION_NAME="${{ steps.env-vars.outputs.function_name }}"
+          WORKSPACE="${ENVIRONMENT}-${AWS_REGION}"
+
+          echo "🧪 Running smoke test for Lambda: ${FUNCTION_NAME}"
+          echo "📍 Workspace: ${WORKSPACE}"
+
+          # Step 1: Get Lambda Function URL
+          echo "Step 1: Getting Lambda Function URL..."
+          FUNCTION_URL=$(aws lambda get-function-url-config \
+            --function-name "${FUNCTION_NAME}" \
+            --query 'FunctionUrl' \
+            --output text)
+
+          if [ -z "$FUNCTION_URL" ] || [ "$FUNCTION_URL" == "None" ]; then
+            echo "❌ Failed to get Lambda Function URL"
+            exit 1
+          fi
+          echo "✅ Function URL: ${FUNCTION_URL}"
+
+          # Step 2: Get Router API Key ARN from SSM
+          echo "Step 2: Getting Router API Key ARN from SSM..."
+          API_KEY_ARN=$(aws ssm get-parameter \
+            --name "/${WORKSPACE}/api/v1/router/router_api_key_arn" \
+            --query 'Parameter.Value' \
+            --output text)
+
+          if [ -z "$API_KEY_ARN" ]; then
+            echo "❌ Failed to get API Key ARN from SSM"
+            exit 1
+          fi
+          echo "✅ API Key ARN retrieved"
+
+          # Step 3: Get actual API Key from Secrets Manager
+          echo "Step 3: Getting API Key from Secrets Manager..."
+          API_KEY=$(aws secretsmanager get-secret-value \
+            --secret-id "${API_KEY_ARN}" \
+            --query 'SecretString' \
+            --output text)
+
+          if [ -z "$API_KEY" ]; then
+            echo "❌ Failed to get API Key from Secrets Manager"
+            exit 1
+          fi
+          echo "✅ API Key retrieved"
+
+          # Step 4: Create test payload
+          echo "Step 4: Creating test payload..."
+          cat > /tmp/test_payload.json << 'EOF'
+          {
+            "inputs": {
+              "conversation_id": ["smoke-test-${{ github.run_id }}"],
+              "ip_address": ["github-actions"],
+              "prompt": ["\ntexter: I need to talk to someone \nhelper: can you tell me what made you reach out today? \ntexter: "],
+              "issue": ["full_convo__seeded1"],
+              "language": ["en"],
+              "temperature": ["0.7"],
+              "max_tokens": ["128"]
+            }
+          }
+          EOF
+
+          # Step 5: Call Lambda endpoint
+          echo "Step 5: Calling Lambda endpoint..."
+          HTTP_RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -u "token:${API_KEY}" \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -d @/tmp/test_payload.json \
+            "${FUNCTION_URL}api/v2/texter_simulator" \
+            --max-time 120)
+
+          # Extract HTTP status code and response body
+          HTTP_STATUS=$(echo "$HTTP_RESPONSE" | tail -n1)
+          RESPONSE_BODY=$(echo "$HTTP_RESPONSE" | sed '$d')
+
+          echo "HTTP Status: ${HTTP_STATUS}"
+
+          # Step 6: Validate response
+          if [ "$HTTP_STATUS" -eq 200 ]; then
+            # Check if response contains expected structure
+            if echo "$RESPONSE_BODY" | grep -q "predictions"; then
+              echo "✅ Smoke test PASSED!"
+              echo "Response preview: $(echo "$RESPONSE_BODY" | head -c 200)..."
+              echo "smoke_test_result=passed" >> $GITHUB_OUTPUT
+            else
+              echo "❌ Smoke test FAILED - Unexpected response structure"
+              echo "Response: ${RESPONSE_BODY}"
+              echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
+              exit 1
+            fi
+          elif [ "$HTTP_STATUS" -eq 401 ]; then
+            echo "❌ Smoke test FAILED - Authentication error (401)"
+            echo "Check that Lambda has permission to access router_api_key secret"
+            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
+            exit 1
+          elif [ "$HTTP_STATUS" -eq 500 ]; then
+            echo "❌ Smoke test FAILED - Internal Server Error (500)"
+            echo "Response: ${RESPONSE_BODY}"
+            echo "Check CloudWatch logs: /aws/lambda/${FUNCTION_NAME}"
+            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
+            exit 1
+          else
+            echo "❌ Smoke test FAILED - HTTP ${HTTP_STATUS}"
+            echo "Response: ${RESPONSE_BODY}"
+            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+
       - name: Deployment Summary
         if: always()
         run: |
           echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **Environment**: ${{ github.event.inputs.environment }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Lambda Function**ENVIRONMENTtion_name }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Environment**: ${ENVIRONMENT}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Lambda Function**: \`${{ steps.env-vars.outputs.function_name }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Region**: ${{ env.AWS_REGION }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Package Size**: ${{ steps.package.outputs.zip_size }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Python Runtime**: ${{ env.PYTHON_VERSION }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Git SHA**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 🧪 Smoke Test" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ steps.smoke-test.outputs.smoke_test_result }}" == "passed" ]; then
+            echo "✅ **PASSED** - Lambda endpoint is responding correctly" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **FAILED** - Check workflow logs for details" >> $GITHUB_STEP_SUMMARY
+          fi

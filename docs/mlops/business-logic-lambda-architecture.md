@@ -169,6 +169,134 @@ https://4bskpdal7scjxzo7oksqat3c3i0bajdo.lambda-url.us-east-1.on.aws/api/v2/text
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+## End-to-End Flow Diagram (ConvoSim)
+
+This diagram shows the complete request flow for the ConvoSim (texter_simulator) endpoint, including all AWS resources and processing steps.
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                              CONVOSIM APP                                       │
+│                         (Frontend Application)                                  │
+└─────────────────────────────────┬───────────────────────────────────────────────┘
+                                  │
+                                  │ POST /api/v2/texter_simulator
+                                  │ Authorization: Bearer <router_api_key>
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         AWS LAMBDA                                              │
+│            ctl-dev-us-east-1-serving_endpoint-api_router                        │
+│  URL: https://<function-id>.lambda-url.us-east-1.on.aws/                        │
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 1. AUTHENTICATION                                                        │   │
+│  │    - Reads API key ARN from SSM Parameter Store                          │   │
+│  │      (/{workspace}/api/v1/router/router_api_key_arn)                     │   │
+│  │    - Retrieves actual API key from Secrets Manager                       │   │
+│  │    - Validates Bearer token against stored key                           │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                  │                                              │
+│                                  ▼                                              │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 2. ROUTING (router.py)                                                   │   │
+│  │    - /api/v2/texter_simulator → bl_texter_simulator                      │   │
+│  │    - /api/v1/summary/invocation → bl_summaries                           │   │
+│  │    - /api/v1/texter_simulator_training → bl_training_final_assessment    │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                  │                                              │
+│                                  ▼                                              │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 3. BUSINESS LOGIC (bl_texter_simulator/main.py)                          │   │
+│  │                                                                          │   │
+│  │    a) Retrieve configs from SSM Parameter Store:                         │   │
+│  │       - /{workspace}/api/v2/texter_simulator/endpoint_url                │   │
+│  │       - /{workspace}/api/v2/texter_simulator/endpoint_bearer_token_link  │   │
+│  │                                                                          │   │
+│  │    b) Retrieve Databricks OBO token from Secrets Manager                 │   │
+│  │                                                                          │   │
+│  │    c) Parse request & build model input:                                 │   │
+│  │       - conversation_id, prompt, issue (scenario)                        │   │
+│  │       - language, temperature, max_tokens                                │   │
+│  │                                                                          │   │
+│  │    d) Initialize conversation:                                           │   │
+│  │       - Select crisis scenario (bullying, grief, overdose, etc.)         │   │
+│  │       - Generate system prompt with persona details                      │   │
+│  │                                                                          │   │
+│  │    e) Apply INPUT guardrails:                                            │   │
+│  │       - Jailbreak detection                                              │   │
+│  │       - Suicide screening modification                                   │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                  │                                              │
+└──────────────────────────────────┼──────────────────────────────────────────────┘
+                                   │
+                                   │ POST /serving-endpoints/texter_simulator_llm_v2/invocations
+                                   │ Authorization: Bearer <databricks_obo_token>
+                                   │ Body: { messages, max_tokens, temperature }
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                      DATABRICKS SERVING ENDPOINT                                │
+│                        texter_simulator_llm_v2                                  │
+│  URL: https://<workspace>.cloud.databricks.com/serving-endpoints/...           │
+│                                                                                 │
+│  Model: <catalog>.<schema>.texter_simulator_llm (version 2)                     │
+│  Throughput: Configurable (scale to zero enabled in dev)                        │
+│                                                                                 │
+└─────────────────────────────────┬───────────────────────────────────────────────┘
+                                  │
+                                  │ Response: { choices: [{ message: { content } }] }
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         AWS LAMBDA (continued)                                  │
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 4. RESPONSE PROCESSING (response_processing.py)                          │   │
+│  │                                                                          │   │
+│  │    a) Apply OUTPUT guardrails (with retry loop):                         │   │
+│  │       - Remove AI phrases ("I am an AI") - max 2 retries                 │   │
+│  │       - Remove refusal phrases ("I cannot") - max 5 retries              │   │
+│  │       - Remove repetitive sentences - max 2 retries                      │   │
+│  │                                                                          │   │
+│  │    b) Truncate at last punctuation mark                                  │   │
+│  │                                                                          │   │
+│  │    c) Split into 1-3 messages (randomized):                              │   │
+│  │       - 1 message: 30% chance                                            │   │
+│  │       - 2 messages: 25% chance                                           │   │
+│  │       - 3 messages: 45% chance                                           │   │
+│  │                                                                          │   │
+│  │    d) Format response: { predictions: [{ generated_text }] }             │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────┬───────────────────────────────────────────────┘
+                                  │
+                                  │ HTTP 200
+                                  │ { predictions: [{ generated_text: "..." }] }
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                              CONVOSIM APP                                       │
+│                    Displays simulated texter response                           │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### AWS Resources Summary
+
+| Resource Type | Path/Name | Purpose |
+|---------------|-----------|---------|
+| **SSM Parameter** | `/{workspace}/api/v1/router/router_api_key_arn` | ARN of the router API key secret |
+| **SSM Parameter** | `/{workspace}/api/v2/texter_simulator/endpoint_url` | Databricks serving endpoint URL |
+| **SSM Parameter** | `/{workspace}/api/v2/texter_simulator/endpoint_bearer_token_link` | ARN of the Databricks OBO token secret |
+| **Secret** | `{workspace}/api/v1/router/router_api_key` | API key for authenticating incoming requests |
+| **Secret** | `{workspace}/api/v2/texter_simulator/service-principal-token` | Databricks OBO token for calling serving endpoint |
+
+### Key Design Decisions
+
+1. **Two-Token Architecture**: Separates app authentication (router API key) from Databricks authentication (OBO token)
+2. **Secrets via ARN Indirection**: SSM stores ARNs, not actual secrets - allows rotation without Lambda redeployment
+3. **Guardrails Layer**: Lambda provides input/output filtering that the raw Databricks endpoint cannot
+4. **Response Splitting**: Simulates natural texting behavior by splitting responses into multiple messages
+
 ## Request Flow
 
 ```mermaid
