@@ -25,6 +25,17 @@ locals {
 
   # Databricks endpoint URL for message_monitoring_llm (in ctl-datascience workspace)
   message_monitoring_endpoint_url = "https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations"
+
+  # Secrets Manager ARNs for IAM policy (conditional based on whether message_monitoring is enabled)
+  secrets_manager_arns = concat(
+    [
+      data.aws_secretsmanager_secret.obo_token.arn,
+      data.aws_secretsmanager_secret.router_api_key.arn,
+    ],
+    length(data.aws_secretsmanager_secret.message_monitoring_obo_token) > 0 ? [
+      data.aws_secretsmanager_secret.message_monitoring_obo_token[0].arn
+    ] : []
+  )
 }
 
 # ------------------------------------------------------------------------------
@@ -145,19 +156,9 @@ module "convosim_lambda" {
       ]
     },
     {
-      Effect = "Allow"
-      Action = [
-        "secretsmanager:GetSecretValue"
-      ]
-      Resource = concat(
-        [
-          data.aws_secretsmanager_secret.obo_token.arn,
-          data.aws_secretsmanager_secret.router_api_key.arn,
-        ],
-        length(data.aws_secretsmanager_secret.message_monitoring_obo_token) > 0 ? [
-          data.aws_secretsmanager_secret.message_monitoring_obo_token[0].arn
-        ] : []
-      )
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = local.secrets_manager_arns
     }
   ]
 
