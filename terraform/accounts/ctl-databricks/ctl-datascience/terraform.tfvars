@@ -52,7 +52,7 @@ serving_endpoint_group_permissions = {
       "texter_simulator_training",
       "texter_simulator_staging"
     ]
-    permission_level = "CAN_QUERY"
+    permission_level = "CAN_MANAGE"
   }
 }
 

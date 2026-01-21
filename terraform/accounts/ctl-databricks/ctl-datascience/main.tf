@@ -4,6 +4,24 @@
 # Extract role name from instance profile ARN
 locals {
   instance_profile_role_name = element(split("/", var.databricks_instance_profile_arn), length(split("/", var.databricks_instance_profile_arn)) - 1)
+
+  # Build a map of endpoint names to their group permissions
+  # This allows us to preserve group permissions when adding service principals
+  endpoint_group_permissions = {
+    for config in var.serving_endpoint_group_permissions : config.group_name => {
+      for endpoint in config.endpoints : endpoint => {
+        group_name       = config.group_name
+        permission_level = config.permission_level
+      }
+    }
+  }
+
+  # Flatten the map for easier lookup
+  endpoint_groups_flat = merge([
+    for group_name, endpoints in local.endpoint_group_permissions : {
+      for endpoint, config in endpoints : endpoint => config
+    }
+  ]...)
 }
 
 # Prevent bucket recreation - update state mapping only
@@ -193,16 +211,18 @@ module "serving_endpoint_permissions" {
   endpoint_names       = each.value.endpoints
   service_principal_id = module.serving_endpoint_service_principals[each.key].application_id
   permission_level     = each.value.permission_level
-}
 
-# ------------------------------------------------------------------------------
-# Serving Endpoint Group Permissions
-# ------------------------------------------------------------------------------
-module "serving_endpoint_group_permissions" {
-  source   = "../../../modules/databricks/serving-endpoint"
-  for_each = var.serving_endpoint_group_permissions
-
-  endpoint_names   = each.value.endpoints
-  group_name       = each.value.group_name
-  permission_level = each.value.permission_level
+  # Include any group permissions defined for these same endpoints
+  additional_access_controls = flatten([
+    for endpoint in each.value.endpoints : [
+      for group_config in var.serving_endpoint_group_permissions :
+      {
+        group_name           = group_config.group_name
+        permission_level     = group_config.permission_level
+        service_principal_id = null
+        user_name            = null
+      }
+      if contains(group_config.endpoints, endpoint)
+    ]
+  ])
 }
