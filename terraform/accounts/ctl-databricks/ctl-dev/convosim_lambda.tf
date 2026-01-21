@@ -51,9 +51,8 @@ data "aws_secretsmanager_secret" "router_api_key" {
 # ------------------------------------------------------------------------------
 # This token is created by hermes in ctl-datascience workspace (api-router service principal)
 # Used to authenticate with Databricks API for message_monitoring_llm endpoint
-# NOTE: Uses count=0 initially - must be changed to count=1 AFTER ctl-datascience is deployed
 locals {
-  enable_message_monitoring_access = false # TODO: Set to true after ctl-datascience deployment
+  enable_message_monitoring_access = true # Enabled after ctl-datascience deployment
 }
 
 data "aws_secretsmanager_secret" "message_monitoring_obo_token" {
@@ -152,6 +151,7 @@ module "convosim_lambda" {
       Resource = [
         data.aws_secretsmanager_secret.obo_token.arn,
         data.aws_secretsmanager_secret.router_api_key.arn,
+        data.aws_secretsmanager_secret.message_monitoring_obo_token[0].arn,
       ]
     }
   ]
