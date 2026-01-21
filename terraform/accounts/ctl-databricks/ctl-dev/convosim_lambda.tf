@@ -22,6 +22,9 @@ locals {
 
   # Databricks endpoint URL for texter_simulator (in ctl-dev workspace)
   texter_simulator_endpoint_url = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
+
+  # Databricks endpoint URL for message_monitoring_llm (in ctl-datascience workspace)
+  message_monitoring_endpoint_url = "https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations"
 }
 
 # ------------------------------------------------------------------------------
@@ -41,6 +44,15 @@ data "aws_secretsmanager_secret" "obo_token" {
 # Path: provisioning/workspaces/ctl-dev/ai-api-middleware/secrets/
 data "aws_secretsmanager_secret" "router_api_key" {
   name = "${local.convosim_workspace_name}/api/v1/router/router_api_key"
+}
+
+# ------------------------------------------------------------------------------
+# Data Source - OBO Token for message_monitoring_llm (ctl-datascience workspace)
+# ------------------------------------------------------------------------------
+# This token is created by hermes in ctl-datascience workspace (api-router service principal)
+# Used to authenticate with Databricks API for message_monitoring_llm endpoint
+data "aws_secretsmanager_secret" "message_monitoring_obo_token" {
+  name = "/databricks/ctl-datascience/api-router/token"
 }
 
 # ------------------------------------------------------------------------------
@@ -133,7 +145,8 @@ module "convosim_lambda" {
       ]
       Resource = [
         data.aws_secretsmanager_secret.obo_token.arn,
-        data.aws_secretsmanager_secret.router_api_key.arn
+        data.aws_secretsmanager_secret.router_api_key.arn,
+        data.aws_secretsmanager_secret.message_monitoring_obo_token.arn
       ]
     }
   ]
