@@ -7,7 +7,7 @@
 # - API Gateway in hermes/preprod account
 # - Proxies requests to Lambda Function URL in ctl-databricks account
 # - Pass-through authentication (Lambda handles app-level auth)
-# - CORS enabled for cross-origin requests
+# - CORS handled by Lambda Function URL (removed redundant API Gateway CORS config)
 
 module "convosim_api_gateway" {
   source = "../../../modules/api-gateway"

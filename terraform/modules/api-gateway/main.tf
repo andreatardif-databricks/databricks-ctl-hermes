@@ -110,6 +110,7 @@ resource "aws_api_gateway_deployment" "this" {
       aws_api_gateway_resource.proxy.id,
       aws_api_gateway_method.proxy_any.id,
       aws_api_gateway_integration.proxy.id,
+      "v2-remove-cors-response-buffering",
     ]))
   }
 
