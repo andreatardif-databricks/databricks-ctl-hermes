@@ -53,3 +53,9 @@ variable "cross_account_read_principals" {
   type        = list(string)
   default     = []
 }
+
+variable "kms_key_id" {
+  description = "KMS key ID or ARN to encrypt the secret. Required for cross-account access (default AWS-managed key doesn't support cross-account)."
+  type        = string
+  default     = null
+}

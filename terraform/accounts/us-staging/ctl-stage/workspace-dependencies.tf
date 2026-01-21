@@ -2,6 +2,27 @@
 # Resources required by user-base module in terraform-root-modules
 
 # ==============================================================================
+# KMS KEY FOR CROSS-ACCOUNT SECRET ACCESS
+# ==============================================================================
+# The default AWS-managed Secrets Manager key doesn't support cross-account access.
+# This CMK allows the ctl-databricks iac-deployer role to decrypt the secret.
+
+module "workspace_secrets_key" {
+  source = "../../../modules/kms"
+
+  description = "KMS key for ${var.workspace_name} workspace secrets (cross-account access)"
+  alias_name  = "${var.workspace_name}-workspace-secrets"
+
+  # Allow ctl-databricks iac-deployer role to decrypt secrets
+  cross_account_decrypt_arns = [
+    "arn:aws:iam::135624721198:role/cicd/iac-deployer"
+  ]
+
+  purpose_tag = "databricks-workspace-secrets"
+  common_tags = var.common_tags
+}
+
+# ==============================================================================
 # WORKSPACE AUTOMATION TOKEN SECRET
 # ==============================================================================
 # Store the workspace provisioning token in AWS Secrets Manager
@@ -21,6 +42,9 @@ module "workspace_automation_token" {
   # Let Terraform manage the secret (rotate token via Terraform apply)
   ignore_secret_changes = false
   recovery_window_days  = 7
+
+  # Use CMK for cross-account access (default AWS-managed key doesn't support it)
+  kms_key_id = module.workspace_secrets_key.key_arn
 
   # Cross-account access for ctl-databricks iac-deployer role
   # The user-base Spacelift stack runs in ctl-databricks but needs to read this secret

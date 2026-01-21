@@ -8,6 +8,7 @@ resource "aws_secretsmanager_secret" "this" {
   name                    = var.secret_name
   description             = var.secret_description
   recovery_window_in_days = var.recovery_window_days
+  kms_key_id              = var.kms_key_id
 
   tags = merge(var.common_tags, {
     Name    = var.secret_name
