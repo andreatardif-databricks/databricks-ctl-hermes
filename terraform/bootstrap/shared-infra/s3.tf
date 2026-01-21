@@ -23,6 +23,21 @@ locals {
       account_id  = "851725615284" # data-sandbox
       environment = "data-sandbox"
       role_name   = "hermes-data-sandbox-github-actions"
+    },
+    {
+      account_id  = "347084598518" # ca-primary
+      environment = "ca-primary"
+      role_name   = "hermes-ca-central-1-github-actions"
+    },
+    {
+      account_id  = "533267194638" # preprod
+      environment = "preprod"
+      role_name   = "hermes-us-east-1-github-actions"
+    },
+    {
+      account_id  = "135624721198" # ctl-databricks
+      environment = "ctl-databricks"
+      role_name   = "hermes-us-east-1-github-actions"
     }
   ]
 
