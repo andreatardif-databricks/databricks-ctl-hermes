@@ -218,19 +218,21 @@ GET  https://abc123xyz.execute-api.us-east-1.amazonaws.com/dev/api/v1/texter_sim
 
 ### 1. CORS Configuration
 
-**Decision:** Match existing Lambda Function URL CORS behavior
+**Decision:** Rely on Lambda Function URL's built-in CORS configuration
 
-**Current Lambda CORS:**
+**Lambda Function URL CORS (configured in Terraform):**
 - `Access-Control-Allow-Origin: *`
-- `Access-Control-Allow-Methods: GET, POST, OPTIONS`
+- `Access-Control-Allow-Methods: POST, GET`
 - `Access-Control-Allow-Credentials: true`
+- `Access-Control-Allow-Headers: *`
 
 **API Gateway Implementation:**
-We configure CORS at **three layers** to handle all scenarios:
+Since we use `HTTP_PROXY` integration, CORS headers from the Lambda Function URL pass through automatically. We only configure CORS at **one layer**:
 
-1. **Method Responses** (200 OK from Lambda)
-2. **Integration Responses** (map headers for successful responses)
-3. **Gateway Responses** (4xx/5xx errors before reaching Lambda)
+1. **Gateway Responses** (4xx/5xx errors that occur at API Gateway level, before reaching Lambda)
+
+**Why not use Method/Integration Responses for CORS?**
+Using `integration_response` with `HTTP_PROXY` forces API Gateway to **buffer the entire response** before forwarding, adding significant latency. Since Lambda Function URL already returns CORS headers, they pass through the proxy automatically without buffering.
 
 **Example:**
 ```bash
@@ -240,10 +242,10 @@ curl -X OPTIONS \
   -H "Origin: https://vlm-app.example.com" \
   -H "Access-Control-Request-Method: POST"
 
-# Response includes CORS headers
+# Response includes CORS headers (from Lambda Function URL)
 HTTP/1.1 200 OK
 Access-Control-Allow-Origin: *
-Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Methods: POST, GET
 Access-Control-Allow-Credentials: true
 ```
 ---
@@ -487,6 +489,44 @@ Preprod API Gateway (one API ID)
 - ✅ Consumers can safely hardcode the base URL
 - ✅ Normal deployments require no consumer changes
 - ⚠️ Only stage renames or API recreation require consumer updates
+
+#### Triggering Spacelift Deployment
+
+**Spacelift Stack:** `hermes-preprod-shared-infrastructure`
+
+**Project Root:** `terraform/accounts/preprod/shared-infrastructure`
+
+**How Spacelift Detects Changes:**
+- Spacelift monitors the `project_root` directory for changes
+- Module changes in `terraform/modules/` may NOT automatically trigger a plan (depends on `additional_project_globs` configuration)
+
+**Steps to Force a Deployment:**
+
+1. **If changing only modules** (e.g., `terraform/modules/api-gateway/`):
+   - Make a small change in `terraform/accounts/preprod/shared-infrastructure/` (e.g., update a comment)
+   - This ensures Spacelift detects the change and runs a plan
+
+2. **If forcing API Gateway redeployment:**
+   - Add/update a version string in the deployment triggers:
+   ```hcl
+   triggers = {
+     redeployment = sha1(jsonencode([
+       aws_api_gateway_resource.proxy.id,
+       aws_api_gateway_method.proxy_any.id,
+       aws_api_gateway_integration.proxy.id,
+       "v2-description-of-change",  # Bump this to force redeployment
+     ]))
+   }
+   ```
+
+3. **Merge to main:**
+   - Spacelift triggers automatically on push to `main` branch
+   - `autodeploy = false` means you must manually confirm the apply in Spacelift UI
+
+4. **Confirm in Spacelift:**
+   - Go to [Spacelift](https://crisistextline.app.spacelift.io)
+   - Find the `hermes-preprod-shared-infrastructure` stack
+   - Review the plan and click "Confirm" to apply
 
 ---
 
