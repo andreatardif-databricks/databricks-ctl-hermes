@@ -113,8 +113,8 @@ jobs:
         run: |
           cd ${{ env.LAMBDA_SOURCE_DIR }}
           
-          # Copy Lambda code to package directory
-          cp -r bl_summaries bl_texter_simulator bl_training_final_assessment router.py package/
+          # Copy Lambda code to package directory (all bl_* modules + router.py)
+          cp -r bl_* router.py package/
           
           # Create deployment zip
           cd package
