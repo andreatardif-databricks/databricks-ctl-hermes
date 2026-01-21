@@ -78,6 +78,43 @@ module "github_oidc" {
         ]
         Resource = "*"
       },
+      # SSM Parameter Store - for reading Lambda configuration parameters
+      {
+        Sid    = "SSMParameterAccess"
+        Effect = "Allow"
+        Action = [
+          "ssm:GetParameter",
+          "ssm:GetParameters"
+        ]
+        Resource = [
+          # Router API key ARNs
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-dev-*/api/v*/router/*",
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-stage-*/api/v*/router/*",
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-prod-*/api/v*/router/*",
+          # Endpoint URLs
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-dev-*/api/v*/*/endpoint_url",
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-stage-*/api/v*/*/endpoint_url",
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-prod-*/api/v*/*/endpoint_url",
+          # Endpoint bearer token ARNs
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-dev-*/api/v*/*/endpoint_bearer_token_link",
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-stage-*/api/v*/*/endpoint_bearer_token_link",
+          "arn:aws:ssm:${local.region}:${local.account_id}:parameter/ctl-prod-*/api/v*/*/endpoint_bearer_token_link"
+        ]
+      },
+      # Secrets Manager - for reading router API keys and endpoint tokens
+      {
+        Sid    = "SecretsManagerAPIAccess"
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue"
+        ]
+        Resource = [
+          # Router API keys
+          "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:ctl-dev-*/api/v*/router/*",
+          "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:ctl-stage-*/api/v*/router/*",
+          "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:ctl-prod-*/api/v*/router/*"
+        ]
+      },
       # Secrets Manager - for Databricks credentials access
       {
         Sid    = "AllowReadDatabricksSecrets"
