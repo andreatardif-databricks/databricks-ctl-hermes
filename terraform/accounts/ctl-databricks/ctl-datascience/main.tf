@@ -194,3 +194,15 @@ module "serving_endpoint_permissions" {
   service_principal_id = module.serving_endpoint_service_principals[each.key].application_id
   permission_level     = each.value.permission_level
 }
+
+# ------------------------------------------------------------------------------
+# Serving Endpoint Group Permissions
+# ------------------------------------------------------------------------------
+module "serving_endpoint_group_permissions" {
+  source   = "../../../modules/databricks/serving-endpoint"
+  for_each = var.serving_endpoint_group_permissions
+
+  endpoint_names   = each.value.endpoints
+  group_name       = each.value.group_name
+  permission_level = each.value.permission_level
+}

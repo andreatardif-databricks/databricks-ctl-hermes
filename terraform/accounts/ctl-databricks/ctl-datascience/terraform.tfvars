@@ -39,6 +39,16 @@ serving_endpoint_access = {
   }
 }
 
+# Group permissions for serving endpoints
+# Allows groups to access endpoints without creating service principals
+serving_endpoint_group_permissions = {
+  data_science_team = {
+    group_name       = "databricks-ctl-datascience-us-east-1-data-science"
+    endpoints        = ["guided_simulations_llm"]
+    permission_level = "CAN_QUERY"
+  }
+}
+
 # ==============================================================================
 # COMMON CONFIGURATION
 # ==============================================================================
