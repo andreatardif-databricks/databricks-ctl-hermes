@@ -89,6 +89,11 @@ locals {
           "kms:UntagResource",
           "kms:ListKeys",
           "kms:ListResourceTags",
+          # KMS cryptographic operations (needed for Secrets Manager with CMK)
+          "kms:Encrypt",
+          "kms:Decrypt",
+          "kms:GenerateDataKey",
+          "kms:GenerateDataKey*",
           # CloudWatch Logs
           "logs:*",
           # Application Load Balancer
