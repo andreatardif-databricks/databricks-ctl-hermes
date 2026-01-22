@@ -157,8 +157,6 @@ resource "aws_api_gateway_stage" "this" {
     })
   }
 
-  depends_on = [aws_api_gateway_account.this]
-
   tags = merge(var.common_tags, {
     Name        = "${var.api_name}-${each.key}"
     Description = each.value.description
@@ -183,6 +181,4 @@ resource "aws_api_gateway_method_settings" "all" {
     data_trace_enabled = each.value.data_trace_enabled
     metrics_enabled    = each.value.metrics_enabled
   }
-
-  depends_on = [aws_api_gateway_account.this]
 }

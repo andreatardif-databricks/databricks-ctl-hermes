@@ -8,7 +8,10 @@
 # - Proxies requests to Lambda Function URL in ctl-databricks account
 # - Pass-through authentication (Lambda handles app-level auth)
 # - CORS handled by Lambda Function URL (removed redundant API Gateway CORS config)
-# - CloudWatch execution logging requires account-level IAM role configuration
+#
+# CloudWatch Logging:
+# - Account-level IAM role defined in api_gateway_account.tf
+# - Role is shared by all API Gateways in this account (AWS limitation)
 
 module "convosim_api_gateway" {
   source = "../../../modules/api-gateway"
@@ -19,4 +22,6 @@ module "convosim_api_gateway" {
   stages = var.stages
 
   common_tags = var.common_tags
+
+  depends_on = [aws_api_gateway_account.this]
 }

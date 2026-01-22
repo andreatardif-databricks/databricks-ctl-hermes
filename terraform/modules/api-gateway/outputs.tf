@@ -35,8 +35,3 @@ output "cloudwatch_log_group_arns" {
     for stage_name, log_group in aws_cloudwatch_log_group.api_gateway : stage_name => log_group.arn
   }
 }
-
-output "cloudwatch_role_arn" {
-  description = "ARN of the IAM role for API Gateway CloudWatch logging"
-  value       = aws_iam_role.api_gateway_cloudwatch.arn
-}
