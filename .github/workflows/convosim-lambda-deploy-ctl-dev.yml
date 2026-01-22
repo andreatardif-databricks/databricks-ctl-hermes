@@ -329,15 +329,16 @@ jobs:
           echo "✅ API Key retrieved"
 
           # Step 4: Create test payload for message_monitoring endpoint
+          # NOTE: message_monitoring endpoint expects plain strings, NOT arrays
           echo "Step 4: Creating test payload..."
           cat > /tmp/test_payload_message_monitoring.json << 'EOF'
           {
             "inputs": {
-              "previous_messages": ["\ntexter: I need help \ncounselor: Hi my name is Daniella how can I help you \ntexter: I'm in need of help \ncounselor: Have you had any thought of suicide in the last few days, including today? \ntexter: Yes, I have had those thoughts. \ncounselor: Have you taken any actions to harm yourself today? \ntexter: No. I haven't done anything to hurt myself. \ntexter: I don't have any intention to do so. "],
-              "current_message": ["counselor: Have you had any thoughts of suicide in the last few days, including today?"],
-              "language": ["en"],
-              "message_id": ["smoke-test-${{ github.run_id }}"],
-              "conversation_id": ["smoke-test-${{ github.run_id }}"]
+              "previous_messages": "\ntexter: I need help \ncounselor: Hi my name is Daniella how can I help you \ntexter: I'm in need of help \ncounselor: Have you had any thought of suicide in the last few days, including today? \ntexter: Yes, I have had those thoughts. \ncounselor: Have you taken any actions to harm yourself today? \ntexter: No. I haven't done anything to hurt myself. \ntexter: I don't have any intention to do so. ",
+              "current_message": "counselor: Have you had any thoughts of suicide in the last few days, including today?",
+              "language": "en",
+              "message_id": "smoke-test-${{ github.run_id }}",
+              "conversation_id": "smoke-test-${{ github.run_id }}"
             }
           }
           EOF
