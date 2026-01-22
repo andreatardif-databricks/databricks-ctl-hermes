@@ -1,0 +1,284 @@
+name: Bootstrap Infrastructure
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'terraform/bootstrap/**'
+      - '.github/workflows/bootstrap.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'terraform/bootstrap/**'
+      - '.github/workflows/bootstrap.yml'
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: 'Bootstrap folder to apply (leave empty for all changed)'
+        required: false
+        type: choice
+        options:
+          - ''
+          - shared-infra
+          - us-staging
+          - data-sandbox
+          - ca-primary
+          - preprod
+          - ctl-databricks
+
+# Bootstrap folder configuration
+# Each folder maps to a specific AWS account, region, and IAM role
+env:
+  BOOTSTRAP_CONFIG: |
+    {
+      "shared-infra": {
+        "account_id": "905418297396",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::905418297396:role/hermes-us-east-1-github-actions"
+      },
+      "us-staging": {
+        "account_id": "092841053073",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::092841053073:role/hermes-us-east-1-github-actions"
+      },
+      "data-sandbox": {
+        "account_id": "851725615284",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::851725615284:role/hermes-data-sandbox-github-actions"
+      },
+      "ca-primary": {
+        "account_id": "347084598518",
+        "region": "ca-central-1",
+        "role_arn": "arn:aws:iam::347084598518:role/hermes-ca-central-1-github-actions"
+      },
+      "preprod": {
+        "account_id": "533267194638",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::533267194638:role/hermes-us-east-1-github-actions"
+      },
+      "ctl-databricks": {
+        "account_id": "135624721198",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::135624721198:role/hermes-us-east-1-github-actions"
+      }
+    }
+
+jobs:
+  detect-changes:
+    name: Detect Bootstrap Changes
+    runs-on: ubuntu-latest
+    outputs:
+      folders: ${{ steps.detect.outputs.folders }}
+      has_changes: ${{ steps.detect.outputs.has_changes }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed bootstrap folders
+        id: detect
+        run: |
+          # If workflow_dispatch with specific folder, use that
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ] && [ -n "${{ inputs.folder }}" ]; then
+            FOLDERS='["${{ inputs.folder }}"]'
+            echo "Manual trigger for folder: ${{ inputs.folder }}"
+          else
+            # Detect changed folders
+            if [ "${{ github.event_name }}" == "pull_request" ]; then
+              BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            else
+              BASE_SHA="${{ github.event.before }}"
+            fi
+
+            # Get unique bootstrap folders with changes
+            CHANGED_FOLDERS=$(git diff --name-only $BASE_SHA ${{ github.sha }} | \
+              grep '^terraform/bootstrap/' | \
+              sed 's|terraform/bootstrap/||' | \
+              cut -d'/' -f1 | \
+              sort -u | \
+              jq -R -s -c 'split("\n") | map(select(length > 0))')
+
+            FOLDERS="$CHANGED_FOLDERS"
+            echo "Detected changed folders: $FOLDERS"
+          fi
+
+          if [ "$FOLDERS" == "[]" ] || [ -z "$FOLDERS" ]; then
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+            echo "folders=[]" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+            echo "folders=$FOLDERS" >> $GITHUB_OUTPUT
+          fi
+
+  plan:
+    name: Plan - ${{ matrix.folder }}
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: needs.detect-changes.outputs.has_changes == 'true'
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: ${{ fromJson(needs.detect-changes.outputs.folders) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Get folder configuration
+        id: config
+        run: |
+          CONFIG=$(echo '${{ env.BOOTSTRAP_CONFIG }}' | jq -r '.["${{ matrix.folder }}"]')
+          echo "account_id=$(echo $CONFIG | jq -r '.account_id')" >> $GITHUB_OUTPUT
+          echo "region=$(echo $CONFIG | jq -r '.region')" >> $GITHUB_OUTPUT
+          echo "role_arn=$(echo $CONFIG | jq -r '.role_arn')" >> $GITHUB_OUTPUT
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ steps.config.outputs.role_arn }}
+          aws-region: ${{ steps.config.outputs.region }}
+          role-session-name: GitHubActions-Bootstrap-${{ matrix.folder }}
+
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.10.7
+
+      - name: Tofu Init
+        id: init
+        working-directory: terraform/bootstrap/${{ matrix.folder }}
+        run: tofu init -no-color
+
+      - name: Tofu Plan
+        id: plan
+        working-directory: terraform/bootstrap/${{ matrix.folder }}
+        run: |
+          tofu plan -no-color -out=tfplan 2>&1 | tee plan_output.txt
+          # Extract plan summary for PR comment
+          echo "plan_summary<<EOF" >> $GITHUB_OUTPUT
+          tail -20 plan_output.txt >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+        continue-on-error: true
+
+      - name: Comment PR with Plan
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const planOutput = fs.readFileSync('terraform/bootstrap/${{ matrix.folder }}/plan_output.txt', 'utf8');
+
+            // Truncate if too long
+            const maxLength = 60000;
+            let planText = planOutput;
+            if (planText.length > maxLength) {
+              planText = planText.substring(0, maxLength) + '\n... (truncated)';
+            }
+
+            const output = `### Bootstrap Plan: \`${{ matrix.folder }}\`
+
+            **Account:** ${{ steps.config.outputs.account_id }}
+            **Region:** ${{ steps.config.outputs.region }}
+            **Status:** ${{ steps.plan.outcome }}
+
+            <details>
+            <summary>Show Plan Output</summary>
+
+            \`\`\`hcl
+            ${planText}
+            \`\`\`
+            </details>
+
+            *Triggered by @${{ github.actor }} via ${{ github.event_name }}*`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: output
+            });
+
+      - name: Plan Status
+        if: steps.plan.outcome == 'failure'
+        run: exit 1
+
+  apply:
+    name: Apply - ${{ matrix.folder }}
+    runs-on: ubuntu-latest
+    needs: [detect-changes, plan]
+    if: |
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.detect-changes.outputs.has_changes == 'true'
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1  # Apply one at a time to avoid conflicts
+      matrix:
+        folder: ${{ fromJson(needs.detect-changes.outputs.folders) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Get folder configuration
+        id: config
+        run: |
+          CONFIG=$(echo '${{ env.BOOTSTRAP_CONFIG }}' | jq -r '.["${{ matrix.folder }}"]')
+          echo "account_id=$(echo $CONFIG | jq -r '.account_id')" >> $GITHUB_OUTPUT
+          echo "region=$(echo $CONFIG | jq -r '.region')" >> $GITHUB_OUTPUT
+          echo "role_arn=$(echo $CONFIG | jq -r '.role_arn')" >> $GITHUB_OUTPUT
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ steps.config.outputs.role_arn }}
+          aws-region: ${{ steps.config.outputs.region }}
+          role-session-name: GitHubActions-Bootstrap-${{ matrix.folder }}
+
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.10.7
+
+      - name: Tofu Init
+        working-directory: terraform/bootstrap/${{ matrix.folder }}
+        run: tofu init -no-color
+
+      - name: Tofu Apply
+        working-directory: terraform/bootstrap/${{ matrix.folder }}
+        run: tofu apply -auto-approve -no-color
+
+      - name: Apply Summary
+        run: |
+          echo "### Bootstrap Apply Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Folder:** ${{ matrix.folder }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Account:** ${{ steps.config.outputs.account_id }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Region:** ${{ steps.config.outputs.region }}" >> $GITHUB_STEP_SUMMARY
+
+  summary:
+    name: Bootstrap Summary
+    runs-on: ubuntu-latest
+    needs: [detect-changes, plan]
+    if: always() && github.event_name == 'pull_request'
+    steps:
+      - name: Summary
+        run: |
+          if [ "${{ needs.detect-changes.outputs.has_changes }}" == "true" ]; then
+            if [ "${{ needs.plan.result }}" == "success" ]; then
+              echo "All bootstrap plans succeeded!"
+            else
+              echo "Some bootstrap plans failed"
+              exit 1
+            fi
+          else
+            echo "No bootstrap changes detected"
+          fi

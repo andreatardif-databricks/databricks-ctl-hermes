@@ -70,16 +70,7 @@ module "github_oidc" {
       ]
       Resource = ["arn:aws:lambda:${local.region}:${local.account_id}:function:${var.project_name}-${var.environment}-*"]
     },
-    # CloudWatch Logs - for viewing Lambda logs
-    {
-      Sid    = "CloudWatchLogs"
-      Effect = "Allow"
-      Action = [
-        "logs:DescribeLogGroups",
-        "logs:DescribeLogStreams"
-      ]
-      Resource = ["*"]
-    },
+    # Note: CloudWatchLogs is already included in base gha-oidc module
     # Secrets Manager - for Databricks credentials access
     {
       Sid      = "AllowReadDatabricksSecrets"

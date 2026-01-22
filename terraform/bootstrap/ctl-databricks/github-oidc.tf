@@ -82,16 +82,7 @@ module "github_oidc" {
         "arn:aws:lambda:${local.region}:${local.account_id}:function:ctl-prod-*"
       ]
     },
-    # CloudWatch Logs - for viewing Lambda logs
-    {
-      Sid    = "CloudWatchLogs"
-      Effect = "Allow"
-      Action = [
-        "logs:DescribeLogGroups",
-        "logs:DescribeLogStreams"
-      ]
-      Resource = ["*"]
-    },
+    # Note: CloudWatchLogs is already included in base gha-oidc module
     # SSM Parameter Store - for reading Lambda configuration parameters
     {
       Sid    = "SSMParameterAccess"
