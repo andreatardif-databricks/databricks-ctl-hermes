@@ -33,7 +33,12 @@ resource "aws_iam_role_policy_attachment" "api_gateway_cloudwatch" {
 # API GATEWAY ACCOUNT SETTINGS
 # ==============================================================================
 # Sets the CloudWatch role ARN at the API Gateway account level
+# This is an account-wide setting required for execution logging
 
 resource "aws_api_gateway_account" "this" {
   cloudwatch_role_arn = aws_iam_role.api_gateway_cloudwatch.arn
+
+  depends_on = [
+    aws_iam_role_policy_attachment.api_gateway_cloudwatch
+  ]
 }
