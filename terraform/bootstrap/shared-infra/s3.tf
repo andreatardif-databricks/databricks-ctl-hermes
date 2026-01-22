@@ -47,7 +47,7 @@ locals {
   bucket_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      # Allow cross-account GHA roles to list the bucket (required for terraform state operations)
+      # Allow cross-account GHA roles to list the bucket with prefix restriction
       {
         Sid    = "AllowCrossAccountListBucket"
         Effect = "Allow"
@@ -56,7 +56,7 @@ locals {
             "arn:aws:iam::${access.account_id}:role/${access.role_name}"
           ]
         }
-        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Action   = "s3:ListBucket"
         Resource = "arn:aws:s3:::${local.bucket_name}"
         Condition = {
           StringLike = {
@@ -65,6 +65,18 @@ locals {
             ]
           }
         }
+      },
+      # Allow cross-account GHA roles to get bucket location (no condition needed)
+      {
+        Sid    = "AllowCrossAccountGetBucketLocation"
+        Effect = "Allow"
+        Principal = {
+          AWS = [for access in local.cross_account_bootstrap_access :
+            "arn:aws:iam::${access.account_id}:role/${access.role_name}"
+          ]
+        }
+        Action   = "s3:GetBucketLocation"
+        Resource = "arn:aws:s3:::${local.bucket_name}"
       },
       # Allow each cross-account GHA role to access only their bootstrap prefix
       {
