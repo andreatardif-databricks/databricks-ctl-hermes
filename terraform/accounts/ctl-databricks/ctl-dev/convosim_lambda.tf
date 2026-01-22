@@ -140,7 +140,7 @@ module "convosim_lambda" {
   # Lambda configuration - Zip deployment (code deployed via GitHub Actions)
   package_type = "Zip"
   handler      = "router.main"
-  runtime      = "python3.8"
+  runtime      = "python3.12"
 
   lambda_timeout     = 800
   lambda_memory_size = 512
