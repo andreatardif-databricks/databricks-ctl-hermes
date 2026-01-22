@@ -7,6 +7,7 @@ import boto3
 import bl_texter_simulator.main as bl_texter_simulator
 import bl_summaries.main as bl_summaries
 import bl_training_final_assessment.main as bl_training_final_assessment
+import bl_message_monitoring.main as bl_message_monitoring
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -56,6 +57,9 @@ def main(event, context):
     elif (path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training") and method == "POST"):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator_training")
         return bl_training_final_assessment.function_handler(event=event, workspace=workspace, aws_region=aws_region)
+    elif (path.startswith(f"/{BASE_URI_PREFIX}/v2/message_monitoring") and method == "POST"):
+        logger.info(f"Calling /{BASE_URI_PREFIX}/v2/message_monitoring")
+        return bl_message_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region)
     else:
         logger.info(f"Called unknown endpoint: /{BASE_URI_PREFIX}/{path}")
         return {
