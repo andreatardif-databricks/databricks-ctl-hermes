@@ -86,6 +86,40 @@ data "aws_ssm_parameter" "summary_bearer_token_link" {
 }
 
 # ------------------------------------------------------------------------------
+# SSM Parameters - Message Monitoring (Created by Hermes)
+# ------------------------------------------------------------------------------
+# These parameters are created to support the message_monitoring endpoint
+module "message_monitoring_endpoint_url" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/${local.convosim_workspace_name}/api/v1/message_monitoring/endpoint_url"
+  parameter_description = "Databricks serving endpoint URL for message_monitoring_llm"
+  parameter_type        = "String"
+  parameter_value       = local.message_monitoring_endpoint_url
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    component = "convosim-lambda"
+    purpose   = "message-monitoring-endpoint-config"
+  }
+}
+
+module "message_monitoring_bearer_token_link" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/${local.convosim_workspace_name}/api/v1/message_monitoring/endpoint_bearer_token_link"
+  parameter_description = "Secrets Manager ARN for message_monitoring_llm OBO token"
+  parameter_type        = "String"
+  parameter_value       = local.enable_message_monitoring_access ? data.aws_secretsmanager_secret.message_monitoring_obo_token[0].arn : ""
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    component = "convosim-lambda"
+    purpose   = "message-monitoring-token-link"
+  }
+}
+
+# ------------------------------------------------------------------------------
 # Lambda Function - Endpoint API Router
 # ------------------------------------------------------------------------------
 # IMPORTANT: If you change 'environment' or 'function_name' values below,
@@ -109,7 +143,7 @@ module "convosim_lambda" {
   runtime      = "python3.8"
 
   lambda_timeout     = 800
-  lambda_memory_size = 256
+  lambda_memory_size = 512
 
   # Lambda environment variables
   lambda_environment_variables = {
@@ -140,6 +174,8 @@ module "convosim_lambda" {
         data.aws_ssm_parameter.router_api_key_arn.arn,
         data.aws_ssm_parameter.summary_endpoint_url.arn,
         data.aws_ssm_parameter.summary_bearer_token_link.arn,
+        module.message_monitoring_endpoint_url.parameter_arn,
+        module.message_monitoring_bearer_token_link.parameter_arn,
         "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
       ]
     },
@@ -170,6 +206,8 @@ module "convosim_lambda" {
     data.aws_ssm_parameter.texter_simulator_bearer_token_link,
     data.aws_ssm_parameter.router_api_key_arn,
     data.aws_ssm_parameter.summary_endpoint_url,
-    data.aws_ssm_parameter.summary_bearer_token_link
+    data.aws_ssm_parameter.summary_bearer_token_link,
+    module.message_monitoring_endpoint_url,
+    module.message_monitoring_bearer_token_link
   ]
 }
