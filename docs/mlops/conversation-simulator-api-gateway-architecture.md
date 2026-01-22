@@ -304,6 +304,7 @@ curl -X POST \
 - **Log Group per Stage:** `/aws/apigateway/convosim-api/{stage}` (e.g., `/aws/apigateway/convosim-api/dev`)
 - **Retention:** 30 days (configurable)
 - **Format:** JSON with request details (IP, method, path, status, response time)
+- **IAM Role:** Account-wide CloudWatch role (see [API Gateway CloudWatch IAM Role](./api-gateway-cloudwatch-iam-role.md))
 
 **Log Format:**
 ```json
