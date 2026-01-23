@@ -355,12 +355,6 @@ module "estuary_storage" {
   common_tags = var.common_tags
 }
 
-# Import existing S3 bucket into Terraform state
-import {
-  to = module.estuary_storage.aws_s3_bucket.this
-  id = "hermes-data-sandbox-estuary-data"
-}
-
 # OIDC Module for Estuary web identity federation
 module "estuary_oidc" {
   source = "../../modules/oidc/estuary"
