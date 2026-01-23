@@ -125,8 +125,8 @@ variable "github_org" {
   default     = "CrisisTextLine"
 }
 
-variable "github_repo" {
-  description = "GitHub repository name for OIDC authentication"
-  type        = string
-  default     = "alchemy"
+variable "github_repos" {
+  description = "List of GitHub repository names that can assume this role"
+  type        = list(string)
+  default     = ["hermes"]
 }

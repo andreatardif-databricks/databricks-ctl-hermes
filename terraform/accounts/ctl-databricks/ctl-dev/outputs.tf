@@ -44,6 +44,25 @@ output "catalog_names" {
 }
 
 # ==============================================================================
+# CONVOSIM LAMBDA OUTPUTS
+# ==============================================================================
+
+output "convosim_lambda_function_name" {
+  description = "Name of the ConvoSim Lambda function"
+  value       = module.convosim_lambda.lambda_function_name
+}
+
+output "convosim_lambda_function_url" {
+  description = "Public HTTPS endpoint for the ConvoSim Lambda"
+  value       = module.convosim_lambda.lambda_function_url
+}
+
+output "convosim_lambda_arn" {
+  description = "ARN of the ConvoSim Lambda function"
+  value       = module.convosim_lambda.lambda_function_arn
+}
+
+# ==============================================================================
 # SCHEMA OUTPUTS (Uncomment when schemas module is enabled)
 # ==============================================================================
 
@@ -108,4 +127,18 @@ output "chimera_dev_connection_name" {
 output "chimera_dev_connection_url" {
   description = "URL of the chimera-dev PostgreSQL connection"
   value       = module.chimera_dev_connection.url
+}
+
+# ==============================================================================
+# DATADOG SECRET SCOPE OUTPUTS
+# ==============================================================================
+
+output "datadog_secret_scope_name" {
+  description = "Name of the Databricks secret scope for Datadog"
+  value       = module.datadog_secret_scope.scope_name
+}
+
+output "datadog_secret_keys" {
+  description = "List of secret keys in the Datadog secret scope"
+  value       = module.datadog_secret_scope.secret_keys
 }

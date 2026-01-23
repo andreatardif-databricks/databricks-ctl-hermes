@@ -64,15 +64,15 @@ variable "enable_ipv6" {
 }
 
 variable "transit_gateway_default_route_table_association" {
-  description = "Whether to associate with the Transit Gateway default route table (deprecated - use transit_gateway_route_table_id instead)"
+  description = "Whether to associate with the Transit Gateway default route table. Set to true for cross-account attachments (AWS defaults to true anyway)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "transit_gateway_default_route_table_propagation" {
-  description = "Whether to propagate routes to the Transit Gateway default route table (deprecated)"
+  description = "Whether to propagate routes to the Transit Gateway default route table. Set to true for cross-account attachments (AWS defaults to true anyway)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "transit_gateway_route_table_id" {

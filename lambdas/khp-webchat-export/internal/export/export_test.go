@@ -2,6 +2,7 @@ package export
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -62,19 +63,13 @@ func TestIntegration_FullPipeline(t *testing.T) {
 	})
 	t.Logf("Decryption completed in %v", time.Since(start))
 
-	// Generate CSV file
+	// Generate CSV to bytes
 	t.Log("Generating CSV...")
 	csvStart := time.Now()
-	outputFile := GenerateFilename("khp_webchat_export_2025")
-	filePath, rowCount, err := ToCSV(records, outputFile)
+	csvData, rowCount, err := ToBytes(records)
 	require.NoError(t, err, "CSV generation failed")
 	t.Logf("CSV generation completed in %v", time.Since(csvStart))
 
-	t.Logf("✅ CSV saved to: %s", outputFile)
-	t.Logf("✅ Total rows: %d", len(records))
-}
-	t.Logf("CSV generation completed in %v", time.Since(csvStart))
-
-	t.Logf("✅ CSV saved to: %s", filePath)
+	t.Logf("✅ CSV size: %d bytes", len(csvData))
 	t.Logf("✅ Total rows: %d", rowCount)
 }

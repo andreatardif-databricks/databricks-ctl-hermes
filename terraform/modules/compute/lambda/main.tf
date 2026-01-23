@@ -93,14 +93,47 @@ resource "aws_iam_role_policy" "custom" {
   })
 }
 
-# Lambda function (using container image from ECR)
+# Placeholder archive for initial Zip Lambda creation (Zip Lambdas cannot be created empty)
+# This minimal handler is immediately replaced by CI/CD (GitHub Actions)
+# Only created when package_type = "Zip" and no source_dir provided
+# Location: lambdas/lambda_placeholder/ (temporary handler for Terraform provisioning)
+data "archive_file" "lambda_placeholder" {
+  count       = var.package_type == "Zip" && var.source_dir == null ? 1 : 0
+  type        = "zip"
+  source_file = "${path.module}/../../../../lambdas/lambda_placeholder/lambda_handler.py"
+  output_path = "${path.module}/.terraform/lambda_placeholder_${local.function_name}.zip"
+}
+
+# Archive from source directory (legacy support for Lambdas still deployed via Terraform)
+# For new CI/CD-managed Lambdas, use placeholder instead (source_dir = null)
+data "archive_file" "lambda_source" {
+  count       = var.package_type == "Zip" && var.source_dir != null ? 1 : 0
+  type        = "zip"
+  source_dir  = var.source_dir
+  output_path = "${path.module}/.terraform/lambda_${local.function_name}.zip"
+}
+
+# Lambda function (supporting both container and zip deployments)
 resource "aws_lambda_function" "this" {
   function_name = local.function_name
   role          = aws_iam_role.this.arn
 
-  # Container image configuration
-  package_type = "Image"
-  image_uri    = var.ecr_image_uri
+  # Package type and deployment artifact
+  package_type = var.package_type
+
+  # Container image configuration (when package_type = "Image")
+  image_uri = var.package_type == "Image" ? var.ecr_image_uri : null
+
+  # Zip deployment configuration (when package_type = "Zip")
+  # Uses placeholder for CI/CD-managed Lambdas (source_dir = null) or source archive for legacy
+  filename = var.package_type == "Zip" ? (
+    var.source_dir != null ? data.archive_file.lambda_source[0].output_path : data.archive_file.lambda_placeholder[0].output_path
+  ) : null
+  source_code_hash = var.package_type == "Zip" ? (
+    var.source_dir != null ? data.archive_file.lambda_source[0].output_base64sha256 : data.archive_file.lambda_placeholder[0].output_base64sha256
+  ) : null
+  handler = var.package_type == "Zip" ? var.handler : null
+  runtime = var.package_type == "Zip" ? var.runtime : null
 
   # Lambda configuration
   timeout     = var.lambda_timeout
@@ -131,10 +164,45 @@ resource "aws_lambda_function" "this" {
     Purpose = var.lambda_purpose
   })
 
-  # Prevent deployment until image is pushed to ECR
+  # Prevent Terraform from updating deployment artifacts after initial deployment
+  # This allows CI/CD to deploy new code without Terraform reverting changes
   lifecycle {
-    ignore_changes = [image_uri]
+    ignore_changes = [
+      image_uri,
+      filename,
+      source_code_hash,
+    ]
   }
+}
+
+# Lambda Function URL (optional public HTTPS endpoint)
+resource "aws_lambda_function_url" "this" {
+  count              = var.create_function_url ? 1 : 0
+  function_name      = aws_lambda_function.this.function_name
+  authorization_type = "NONE" # Custom auth implemented in Lambda code
+
+  dynamic "cors" {
+    for_each = var.function_url_cors_config != null ? [var.function_url_cors_config] : []
+    content {
+      allow_credentials = cors.value.allow_credentials
+      allow_origins     = cors.value.allow_origins
+      allow_methods     = cors.value.allow_methods
+      allow_headers     = cors.value.allow_headers
+      max_age           = cors.value.max_age
+    }
+  }
+
+  depends_on = [aws_lambda_function.this]
+}
+
+# Permission for public Function URL access
+resource "aws_lambda_permission" "function_url_public" {
+  count                  = var.create_function_url ? 1 : 0
+  statement_id           = "AllowFunctionUrlPublicAccess"
+  action                 = "lambda:InvokeFunctionUrl"
+  function_name          = aws_lambda_function.this.function_name
+  principal              = "*"
+  function_url_auth_type = "NONE"
 }
 
 # CloudWatch Log Group for Lambda

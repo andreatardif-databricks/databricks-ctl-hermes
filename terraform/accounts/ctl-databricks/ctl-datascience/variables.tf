@@ -60,3 +60,25 @@ variable "serving_endpoint_access" {
   }))
   default = {}
 }
+
+variable "serving_endpoint_group_permissions" {
+  description = <<-EOT
+    Map of group permissions to grant on serving endpoints.
+    Key is a descriptive name, value contains group name, endpoints, and permission level.
+    
+    Example:
+    {
+      data_science_team = {
+        group_name = "databricks-ctl-datascience-us-east-1-data-science"
+        endpoints = ["guided_simulations_llm"]
+        permission_level = "CAN_QUERY"
+      }
+    }
+  EOT
+  type = map(object({
+    group_name       = string
+    endpoints        = list(string)
+    permission_level = optional(string, "CAN_QUERY")
+  }))
+  default = {}
+}

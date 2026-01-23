@@ -23,8 +23,8 @@ resource "aws_iam_role" "spacelift_deploy" {
         }
       },
       {
-        # Allow us-staging Spacelift role to assume this role for cross-account
-        # access (e.g., ctl-stage workspace reading secrets from ctl-databricks)
+        # us-staging cross-account access (for reading ctl-databricks secrets)
+        # Used by: terraform/spacelift/us-staging/multi-account/ctl-stage
         Effect = "Allow"
         Principal = {
           AWS = "arn:aws:iam::092841053073:role/hermes-us-staging-spacelift-deploy"

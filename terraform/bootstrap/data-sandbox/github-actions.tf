@@ -1,73 +1,72 @@
 # ==============================================================================
-# GITHUB ACTIONS OIDC PROVIDER AND ROLE
+# GITHUB ACTIONS OIDC PROVIDER AND ROLE FOR BOOTSTRAP AUTOMATION
 # ==============================================================================
-# This creates an OIDC provider for GitHub Actions to authenticate to AWS
-# without storing long-lived credentials in GitHub Secrets.
+# Uses the bootstrap gha-oidc module for standardized bootstrap management
+# permissions, plus additional ECR/Lambda permissions for app deployments.
 #
-# GitHub Actions will use this to:
-# - Build and push Docker images to ECR
-# - Update Lambda function code
-#
-# Security: Uses OpenID Connect (OIDC) federation instead of static credentials
+# NOTE: The initial creation of this OIDC role must be done manually (one-time).
+# After that, updates to this bootstrap (including the OIDC role) can be managed
+# via GitHub Actions.
 
 module "github_oidc" {
-  source = "../../modules/oidc/github"
+  source = "../../modules/bootstrap/gha-oidc"
   count  = var.create_github_oidc_provider ? 1 : 0
 
-  name_prefix = "${var.project_name}-${var.environment}"
-  github_org  = "CrisisTextLine"
-  github_repo = var.github_repo
+  # Naming
+  name_prefix  = "${var.project_name}-${var.environment}"
+  project_name = var.project_name
+  environment  = var.environment
+  region       = local.region
+  account_id   = local.account_id
 
-  # IAM policy for GitHub Actions - ECR and Lambda permissions
-  iam_policy_json = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "ECRAuthentication"
-        Effect = "Allow"
-        Action = [
-          "ecr:GetAuthorizationToken"
-        ]
-        Resource = "*"
-      },
-      {
-        Sid    = "ECRPushPull"
-        Effect = "Allow"
-        Action = [
-          "ecr:BatchCheckLayerAvailability",
-          "ecr:CompleteLayerUpload",
-          "ecr:InitiateLayerUpload",
-          "ecr:PutImage",
-          "ecr:UploadLayerPart",
-          "ecr:BatchGetImage",
-          "ecr:GetDownloadUrlForLayer",
-          "ecr:DescribeRepositories",
-          "ecr:DescribeImages",
-          "ecr:ListImages"
-        ]
-        Resource = "arn:aws:ecr:${var.aws_region}:*:repository/${var.project_name}-${var.environment}-*"
-      },
-      {
-        Sid    = "LambdaUpdate"
-        Effect = "Allow"
-        Action = [
-          "lambda:GetFunction",
-          "lambda:UpdateFunctionCode",
-          "lambda:GetFunctionConfiguration"
-        ]
-        Resource = "arn:aws:lambda:${var.aws_region}:*:function:${var.project_name}-${var.environment}-*"
-      },
-      {
-        Sid    = "CloudWatchLogs"
-        Effect = "Allow"
-        Action = [
-          "logs:DescribeLogGroups",
-          "logs:DescribeLogStreams"
-        ]
-        Resource = "*"
-      }
-    ]
-  })
+  # GitHub configuration
+  github_org   = "CrisisTextLine"
+  github_repos = ["hermes"]
+
+  # State bucket configuration - cross-account access to shared-infra bucket
+  is_state_bucket_owner = false
+  state_bucket_name     = "hermes-shared-infra-terraform-state"
+
+  # Features
+  create_oidc_provider  = true
+  enable_kms_management = true
+
+  # Additional permissions for app deployments (ECR, Lambda)
+  additional_policy_statements = [
+    {
+      Sid      = "ECRAuthentication"
+      Effect   = "Allow"
+      Action   = ["ecr:GetAuthorizationToken"]
+      Resource = "*"
+    },
+    {
+      Sid    = "ECRPushPull"
+      Effect = "Allow"
+      Action = [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:CompleteLayerUpload",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage",
+        "ecr:UploadLayerPart",
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:DescribeRepositories",
+        "ecr:DescribeImages",
+        "ecr:ListImages"
+      ]
+      Resource = "arn:aws:ecr:${local.region}:${local.account_id}:repository/${var.project_name}-${var.environment}-*"
+    },
+    {
+      Sid    = "LambdaUpdate"
+      Effect = "Allow"
+      Action = [
+        "lambda:GetFunction",
+        "lambda:UpdateFunctionCode",
+        "lambda:GetFunctionConfiguration"
+      ]
+      Resource = "arn:aws:lambda:${local.region}:${local.account_id}:function:${var.project_name}-${var.environment}-*"
+    }
+  ]
 
   common_tags = local.common_tags
 }

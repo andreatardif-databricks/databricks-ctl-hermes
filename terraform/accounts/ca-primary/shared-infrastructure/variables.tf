@@ -91,24 +91,37 @@ variable "db_credentials_secret_arn" {
 # ------------------------------------------------------------------------------
 # KHP S3 Cross-Account Configuration
 # ------------------------------------------------------------------------------
-# These values will be provided by KHP once they set up their S3 bucket
+# These values are provided by KHP for cross-account S3 bucket access
 
 variable "khp_aws_account_id" {
-  description = "KHP AWS account ID for cross-account S3 access (Pending from KHP)"
+  description = "KHP AWS account ID for cross-account S3 access"
   type        = string
-  default     = "TBD"
+  default     = "580357164695"
 }
 
 variable "khp_s3_bucket_name" {
-  description = "KHP S3 bucket name for CSV delivery (Pending from KHP)"
+  description = "KHP S3 bucket name for CSV delivery"
   type        = string
-  default     = "TBD"
+  default     = "ctls3bucket"
 }
 
 variable "khp_s3_prefix" {
-  description = "S3 key prefix for CSV files (Pending from KHP)"
+  description = "S3 key prefix for CSV files"
   type        = string
-  default     = "ctl-exports/"
+  default     = ""
+}
+
+variable "khp_cross_account_role_arn" {
+  description = "ARN of the IAM role in KHP account to assume for S3 access"
+  type        = string
+  default     = ""
+}
+
+variable "khp_external_id" {
+  description = "External ID for cross-account role assumption (security measure)"
+  type        = string
+  default     = ""
+  sensitive   = true
 }
 
 # ------------------------------------------------------------------------------

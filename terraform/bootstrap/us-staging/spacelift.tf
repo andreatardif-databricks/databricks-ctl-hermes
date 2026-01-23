@@ -82,12 +82,18 @@ locals {
           "kms:PutKeyPolicy",
           "kms:ListAliases",
           "kms:EnableKeyRotation",
+          "kms:GetKeyRotationStatus",
           "kms:DisableKey",
           "kms:ScheduleKeyDeletion",
           "kms:TagResource",
           "kms:UntagResource",
           "kms:ListKeys",
           "kms:ListResourceTags",
+          # KMS cryptographic operations (needed for Secrets Manager with CMK)
+          "kms:Encrypt",
+          "kms:Decrypt",
+          "kms:GenerateDataKey",
+          "kms:GenerateDataKey*",
           # CloudWatch Logs
           "logs:*",
           # Application Load Balancer

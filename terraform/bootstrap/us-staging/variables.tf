@@ -92,3 +92,22 @@ variable "enable_kms_encryption" {
   type        = bool
   default     = false
 }
+
+# GitHub Actions OIDC Configuration
+variable "create_github_oidc_provider" {
+  description = "Create OIDC provider for GitHub Actions authentication"
+  type        = bool
+  default     = true
+}
+
+variable "github_org" {
+  description = "GitHub organization name (e.g., 'CrisisTextLine')"
+  type        = string
+  default     = "CrisisTextLine"
+}
+
+variable "github_repos" {
+  description = "List of GitHub repository names that can assume this role"
+  type        = list(string)
+  default     = ["hermes"]
+}

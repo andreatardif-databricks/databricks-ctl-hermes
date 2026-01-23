@@ -61,4 +61,15 @@ resource "databricks_permissions" "endpoint_access" {
       permission_level = var.permission_level
     }
   }
+
+  # Additional access controls (e.g., for preserving existing group permissions)
+  dynamic "access_control" {
+    for_each = var.additional_access_controls
+    content {
+      service_principal_name = access_control.value.service_principal_id
+      group_name             = access_control.value.group_name
+      user_name              = access_control.value.user_name
+      permission_level       = access_control.value.permission_level
+    }
+  }
 }

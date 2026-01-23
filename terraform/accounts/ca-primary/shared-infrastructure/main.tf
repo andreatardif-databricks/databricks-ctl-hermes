@@ -83,6 +83,13 @@ module "khp_export_lambda_sg" {
       to_port     = 443
       protocol    = "tcp"
       self        = true
+    },
+    {
+      description = "HTTPS to internet for cross-account S3 access point (via NAT Gateway)"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
     }
   ]
 
@@ -115,8 +122,15 @@ module "rds_lambda_ingress" {
 # ==============================================================================
 # VPC ENDPOINTS MODULE
 # ==============================================================================
-# Use the VPC module in existing VPC mode to create only the Secrets Manager
-# endpoint needed for Lambda to access secrets in a private subnet
+# Use the VPC module in existing VPC mode to create VPC endpoints:
+# - Secrets Manager endpoint for Lambda to access secrets in private subnet
+# - S3 Gateway endpoint for Lambda to upload CSV to KHP S3 access point
+
+# Lookup route tables for Lambda's private subnets (required for S3 Gateway endpoint)
+data "aws_route_table" "lambda_subnets" {
+  for_each  = toset(var.subnet_ids)
+  subnet_id = each.value
+}
 
 module "vpc_endpoints" {
   source = "../../../modules/vpc"
@@ -130,20 +144,21 @@ module "vpc_endpoints" {
   existing_vpc_id             = var.vpc_id
   existing_subnet_ids         = var.subnet_ids
   existing_security_group_ids = [module.khp_export_lambda_sg.security_group_id]
+  existing_route_table_ids    = [for rt in data.aws_route_table.lambda_subnets : rt.route_table_id]
 
   # Disable private DNS since existing VPC lacks DNS support/hostnames attributes
   enable_private_dns = false
 
-  # Enable only Secrets Manager endpoint (the only one we need)
+  # Enable Secrets Manager and S3 endpoints
   enable_vpc_endpoints = true
   vpc_endpoints = {
-    s3             = false
+    s3             = true # Required for Lambda to upload CSV to KHP S3 bucket
     ec2            = false
     ssm            = false
     ssmmessages    = false
     ec2messages    = false
-    sts            = false
-    secretsmanager = true
+    sts            = true # Required for Lambda to assume cross-account role
+    secretsmanager = true # Required for Lambda to access secrets
   }
 }
 
@@ -186,8 +201,10 @@ module "khp_webchat_export_lambda" {
   lambda_environment_variables = {
     ENCRYPTION_SECRET_ARN    = var.encryption_key_secret_arn
     DB_SECRET_ARN            = var.db_credentials_secret_arn
-    DESTINATION_BUCKET       = var.khp_s3_bucket_name
+    S3_BUCKET_NAME           = var.khp_s3_bucket_name
     DESTINATION_PREFIX       = var.khp_s3_prefix
+    CROSS_ACCOUNT_ROLE_ARN   = var.khp_cross_account_role_arn
+    EXTERNAL_ID              = var.khp_external_id
     SECRETS_MANAGER_ENDPOINT = "https://${module.vpc_endpoints.vpc_endpoint_dns_names.secretsmanager}"
   }
 
@@ -207,19 +224,35 @@ module "khp_webchat_export_lambda" {
         var.db_credentials_secret_arn
       ]
     },
-    # Cross-account S3 write access for CSV delivery to KHP
+    # S3 bucket write access for CSV delivery to KHP (cross-account)
     {
-      Sid    = "S3CrossAccountWrite"
+      Sid    = "S3BucketWrite"
       Effect = "Allow"
       Action = [
         "s3:PutObject",
-        "s3:PutObjectAcl"
+        "s3:PutObjectAcl",
+        "s3:GetObject",
+        "s3:ListBucket"
       ]
-      Resource = ["arn:aws:s3:::${var.khp_s3_bucket_name}/${var.khp_s3_prefix}*"]
+      Resource = [
+        "arn:aws:s3:::${var.khp_s3_bucket_name}",
+        "arn:aws:s3:::${var.khp_s3_bucket_name}/*"
+      ]
+    },
+    # STS AssumeRole permission for cross-account access
+    {
+      Sid    = "STSAssumeRole"
+      Effect = "Allow"
+      Action = [
+        "sts:AssumeRole"
+      ]
+      Resource = [
+        var.khp_cross_account_role_arn
+      ]
     }
   ]
 
-  # No cross-account role needed (setting to null uses default)
-  cross_account_role_arn = null
-  external_id            = null
+  # Cross-account role information (passed to Lambda module for documentation)
+  cross_account_role_arn = var.khp_cross_account_role_arn
+  external_id            = var.khp_external_id
 }
