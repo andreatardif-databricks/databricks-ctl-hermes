@@ -205,8 +205,9 @@ module "estuary_to_default_vpc_peering" {
 }
 
 # ==============================================================================
-# EC2 INSTANCE - Chimera JMeter Load Testing
+# EC2 INSTANCE - Chimera Dev Ingest Dry Run
 # ==============================================================================
+# EC2 instance for testing Chimera database ingest dry run milestone
 # Uses the generic ec2 module with Chimera-specific user data template and IAM policy
 
 locals {
@@ -231,13 +232,13 @@ locals {
   })
 }
 
-module "chimera_jmeter_ec2" {
+module "chimera_dev_ingest_dry_run" {
   source = "../../modules/compute/ec2"
 
   # Required
   project_name  = var.project_name
   environment   = var.environment
-  instance_name = "chimera-jmeter"
+  instance_name = "chimera-dev-ingest-dry-run"
   vpc_id        = module.estuary_vpc.vpc_id
   subnet_id     = module.estuary_vpc.private_subnet_ids[0]
 
@@ -245,7 +246,7 @@ module "chimera_jmeter_ec2" {
   instance_type    = var.jmeter_instance_type
   key_name         = var.jmeter_key_name
   root_volume_size = 50
-  purpose          = "chimera-jmeter-load-testing"
+  purpose          = "chimera-dev-ingest-dry-run"
 
   # User data - pre-rendered in local context (plain text, AWS will base64-encode automatically)
   user_data_base64 = local.chimera_jmeter_user_data
