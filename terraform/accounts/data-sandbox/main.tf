@@ -214,7 +214,7 @@ locals {
   chimera_cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
 
   # Render the user data template in this module's context to ensure proper path resolution
-  chimera_jmeter_user_data = templatefile("${path.module}/templates/chimera_jmeter_user_data.sh.tpl", {
+  chimera_dry_run_config = templatefile("${path.module}/../../../templates/chimera/db_connect.sh.tpl", {
     project_name              = var.project_name
     environment               = var.environment
     aws_region                = var.aws_region
@@ -249,7 +249,7 @@ module "chimera_dev_ingest_dry_run" {
   purpose          = "chimera-dev-ingest-dry-run"
 
   # User data - pre-rendered in local context (plain text, AWS will base64-encode automatically)
-  user_data_base64 = local.chimera_jmeter_user_data
+  user_data_base64 = local.chimera_dry_run_config
 
   # Security group configuration
   security_group_ingress_rules = [
