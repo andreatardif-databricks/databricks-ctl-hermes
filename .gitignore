@@ -29,3 +29,6 @@ __pycache__/
 
 # Lambda test outputs
 **/response.json
+
+# Go binaries
+dataops-cli/dataops-cli
