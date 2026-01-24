@@ -1,7 +1,7 @@
 # terraform/bootstrap/ctl-databricks/terraform.tfvars
 
 # AWS Configuration
-aws_profile = "ctl-databricks-sso-administrator-access"
+aws_profile = "ctl-databricks"
 aws_region  = "us-east-1"
 
 # Project Configuration

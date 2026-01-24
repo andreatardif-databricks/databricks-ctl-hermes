@@ -53,3 +53,21 @@ variable "metastore_id" {
   description = "Databricks metastore ID"
   type        = string
 }
+
+# ==============================================================================
+# LAKEFLOW CONNECT VARIABLES
+# ==============================================================================
+
+variable "chimera_dev_secret_arn" {
+  description = "ARN of the AWS Secrets Manager secret containing chimera-dev database credentials (in preprod account)"
+  type        = string
+}
+
+# ==============================================================================
+# DATADOG VARIABLES
+# ==============================================================================
+
+variable "datadog_api_key_secret_arn" {
+  description = "ARN of the Datadog API key secret in Secrets Manager (ctl-databricks account)"
+  type        = string
+}

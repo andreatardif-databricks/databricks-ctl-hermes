@@ -4,25 +4,35 @@
 
 output "lambda_function_arn" {
   description = "ARN of the Lambda function"
-  value       = aws_lambda_function.chimera_cdc_reader.arn
+  value       = aws_lambda_function.this.arn
 }
 
 output "lambda_function_name" {
   description = "Name of the Lambda function"
-  value       = aws_lambda_function.chimera_cdc_reader.function_name
+  value       = aws_lambda_function.this.function_name
 }
 
 output "lambda_role_arn" {
   description = "ARN of the Lambda execution role"
-  value       = aws_iam_role.chimera_cdc_reader.arn
+  value       = aws_iam_role.this.arn
 }
 
 output "lambda_role_name" {
   description = "Name of the Lambda execution role"
-  value       = aws_iam_role.chimera_cdc_reader.name
+  value       = aws_iam_role.this.name
 }
 
 output "cloudwatch_log_group_name" {
   description = "Name of the CloudWatch log group"
-  value       = aws_cloudwatch_log_group.chimera_cdc_reader.name
+  value       = aws_cloudwatch_log_group.this.name
+}
+
+output "lambda_function_url" {
+  description = "The URL of the Lambda Function URL (if enabled)"
+  value       = var.create_function_url ? aws_lambda_function_url.this[0].function_url : null
+}
+
+output "lambda_function_url_id" {
+  description = "The unique identifier for the Lambda Function URL"
+  value       = var.create_function_url ? aws_lambda_function_url.this[0].url_id : null
 }

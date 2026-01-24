@@ -1,0 +1,17 @@
+schema-version: v2.2
+dd-service: hermes-repository
+team: data-engineering
+application: hermes
+description: Infrastructure-as-code for CTL data platform and cloud resources
+lifecycle: production
+tier: "2"
+contacts:
+  - type: slack
+    contact: https://crisistextline.slack.com/archives/C049JHX5XM1 #build-data-eng-internal
+links:
+  - name: GitHub Repo
+    type: repo
+    url: https://github.com/CrisisTextLine/hermes
+  - name: Documentation
+    type: doc
+    url: https://github.com/CrisisTextLine/hermes/tree/main/docs

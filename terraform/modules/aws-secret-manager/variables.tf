@@ -47,3 +47,15 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "cross_account_read_principals" {
+  description = "List of IAM ARNs (roles/users) to grant cross-account read access to this secret"
+  type        = list(string)
+  default     = []
+}
+
+variable "kms_key_id" {
+  description = "KMS key ID or ARN to encrypt the secret. Required for cross-account access (default AWS-managed key doesn't support cross-account)."
+  type        = string
+  default     = null
+}

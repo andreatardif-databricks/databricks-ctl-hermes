@@ -2,17 +2,31 @@
 # GITHUB OIDC MODULE
 # ==============================================================================
 # Reusable module for GitHub Actions OIDC authentication to AWS
-# Creates an OIDC provider and IAM role for GitHub Actions to assume
+# Creates OIDC provider (if needed) and IAM role for GitHub Actions to assume
 
-# Local to determine if we should create a new provider
-# Since the data source lookup failed, we know the provider doesn't exist
+# Get AWS account ID for constructing ARN
+data "aws_caller_identity" "current" {}
+
 locals {
-  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
   oidc_provider_url = "https://token.actions.githubusercontent.com"
+
+  # Construct the ARN for GitHub OIDC provider
+  # If we're creating it, use the resource ARN; otherwise construct from account ID
+  oidc_provider_arn = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/token.actions.githubusercontent.com"
+
+  # Support both single repo (deprecated) and list of repos
+  # If github_repos is provided, use it; otherwise fall back to github_repo for backward compatibility
+  repos = length(var.github_repos) > 0 ? var.github_repos : (var.github_repo != null ? [var.github_repo] : [])
+
+  # Build the list of repo patterns for the trust policy
+  repo_patterns = [for repo in local.repos : "repo:${var.github_org}/${repo}:*"]
 }
 
-# GitHub OIDC Provider - create it since it doesn't exist
+# GitHub OIDC Provider - only create if create_oidc_provider is true
+# Set to false if another team/project already created the GitHub OIDC provider in this account
 resource "aws_iam_openid_connect_provider" "github" {
+  count = var.create_oidc_provider ? 1 : 0
+
   url = "https://token.actions.githubusercontent.com"
 
   client_id_list = [
@@ -52,9 +66,9 @@ resource "aws_iam_role" "github_actions" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            # Allow the specified repository to assume this role
+            # Allow the specified repositories to assume this role
             # Format: "repo:owner/repo:*" allows all branches/tags
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_org}/${var.github_repo}:*"
+            "token.actions.githubusercontent.com:sub" = local.repo_patterns
           }
         }
       }

@@ -205,38 +205,110 @@ module "estuary_to_default_vpc_peering" {
 }
 
 # ==============================================================================
-# EC2 INSTANCE - Chimera Database Testing
+# EC2 INSTANCE - Chimera JMeter Load Testing
 # ==============================================================================
+# Uses the generic ec2 module with Chimera-specific user data template and IAM policy
 
-# EC2 Instance for testing Chimera database connectivity
-module "chimera_test_ec2" {
-  source = "../../modules/compute/chimera-test-ec2"
+locals {
+  chimera_cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
 
-  project_name = var.project_name
-  environment  = var.environment
-  aws_region   = var.aws_region
-  common_tags  = var.common_tags
+  # Render the user data template in this module's context to ensure proper path resolution
+  chimera_jmeter_user_data = templatefile("${path.module}/templates/chimera_jmeter_user_data.sh.tpl", {
+    project_name              = var.project_name
+    environment               = var.environment
+    aws_region                = var.aws_region
+    chimera_account_id        = var.chimera_account_id
+    chimera_environment       = var.chimera_environment
+    chimera_db_endpoint       = var.chimera_db_endpoint
+    chimera_db_name           = var.chimera_database_name
+    chimera_db_user           = var.chimera_database_user
+    chimera_external_id       = var.chimera_external_id
+    cross_account_role_arn    = local.chimera_cross_account_role_arn
+    install_jmeter            = true
+    enable_password_auth      = true
+    password_auth_secret_name = var.jmeter_chimera_secret_name
+    password_auth_db_user     = var.jmeter_chimera_db_user
+  })
+}
 
-  # Network Configuration
-  vpc_id    = module.estuary_vpc.vpc_id
-  subnet_id = module.estuary_vpc.private_subnet_ids[0] # Use first private subnet
+module "chimera_jmeter_ec2" {
+  source = "../../modules/compute/ec2"
+
+  # Required
+  project_name  = var.project_name
+  environment   = var.environment
+  instance_name = "chimera-jmeter"
+  vpc_id        = module.estuary_vpc.vpc_id
+  subnet_id     = module.estuary_vpc.private_subnet_ids[0]
 
   # EC2 Configuration
-  instance_type    = "t3.small"
-  key_name         = var.jmeter_key_name # Reuse JMeter SSH key
-  root_volume_size = 30
+  instance_type    = var.jmeter_instance_type
+  key_name         = var.jmeter_key_name
+  root_volume_size = 50
+  purpose          = "chimera-jmeter-load-testing"
 
-  # SSH Access - restrict this to your IP in production
-  allowed_ssh_cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+  # User data - pre-rendered in local context (plain text, AWS will base64-encode automatically)
+  user_data_base64 = local.chimera_jmeter_user_data
 
-  # Chimera Database Configuration
-  chimera_account_id     = var.chimera_account_id
-  chimera_environment    = var.chimera_environment
-  chimera_db_endpoint    = var.chimera_db_endpoint
-  chimera_db_name        = var.chimera_database_name
-  chimera_db_user        = var.chimera_database_user
-  chimera_external_id    = var.chimera_external_id
-  cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
+  # Security group configuration
+  security_group_ingress_rules = [
+    {
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+      description = "SSH access"
+    }
+  ]
+
+  # IAM configuration - custom policy for Chimera cross-account access
+  enable_ssm = true
+  custom_iam_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "AllowAssumeChimeraCrossAccountRole"
+        Effect   = "Allow"
+        Action   = ["sts:AssumeRole"]
+        Resource = local.chimera_cross_account_role_arn
+        Condition = {
+          StringEquals = {
+            "sts:ExternalId" = var.chimera_external_id
+          }
+        }
+      },
+      {
+        Sid    = "AllowDescribeRDS"
+        Effect = "Allow"
+        Action = [
+          "rds:DescribeDBInstances",
+          "rds:DescribeDBClusters"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowCrossAccountSecretsAccess"
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ]
+        Resource = var.jmeter_chimera_secret_arns
+      },
+      {
+        Sid    = "AllowKMSDecrypt"
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt",
+          "kms:DescribeKey"
+        ]
+        Resource = var.jmeter_chimera_kms_key_arns
+      }
+    ]
+  })
+  custom_iam_policy_name = "chimera-cross-account-access"
+
+  common_tags = var.common_tags
 }
 
 # ==============================================================================
@@ -281,12 +353,6 @@ module "estuary_storage" {
 
   bucket_name = "${var.project_name}-${var.environment}-estuary-data"
   common_tags = var.common_tags
-}
-
-# Import existing S3 bucket into Terraform state
-import {
-  to = module.estuary_storage.aws_s3_bucket.this
-  id = "hermes-data-sandbox-estuary-data"
 }
 
 # OIDC Module for Estuary web identity federation

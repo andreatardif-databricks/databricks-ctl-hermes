@@ -1,0 +1,79 @@
+name: Invoke KHP Webchat Export Lambda
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (test invocation without writing to S3)'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  AWS_REGION: ca-central-1
+  LAMBDA_FUNCTION_NAME: hermes-ca-primary-khp-webchat-export
+
+jobs:
+  invoke-lambda:
+    name: Invoke KHP Export Lambda
+    runs-on: ubuntu-latest
+    environment: ca-primary
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.GH_AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-KHPLambdaInvoke
+
+      - name: Invoke Lambda function
+        id: invoke
+        run: |
+          echo "### 🚀 Invoking KHP Webchat Export Lambda" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Function:** \`${{ env.LAMBDA_FUNCTION_NAME }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Region:** \`${{ env.AWS_REGION }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Dry Run:** \`${{ inputs.dry_run }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Triggered by:** @${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # Build payload
+          PAYLOAD='{"dry_run": ${{ inputs.dry_run }}}'
+
+          # Invoke Lambda synchronously with increased timeout
+          # With 3008 MB Lambda, execution should complete in 25-40 seconds
+          aws lambda invoke \
+            --function-name ${{ env.LAMBDA_FUNCTION_NAME }} \
+            --payload "$PAYLOAD" \
+            --cli-binary-format raw-in-base64-out \
+            --cli-read-timeout 120 \
+            --log-type Tail \
+            --query 'LogResult' \
+            --output text response.json | base64 --decode > logs.txt
+
+          # Display response
+          echo "#### Response:" >> $GITHUB_STEP_SUMMARY
+          echo '```json' >> $GITHUB_STEP_SUMMARY
+          jq . response.json >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+          # Display logs
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "#### Lambda Logs:" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat logs.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+          # Check for errors
+          if jq -e .errorMessage response.json >/dev/null 2>&1; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "❌ **Lambda execution failed**" >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✅ **Lambda executed successfully**" >> $GITHUB_STEP_SUMMARY
