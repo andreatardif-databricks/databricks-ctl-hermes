@@ -18,8 +18,8 @@
 # ==============================================================================
 
 locals {
-  # Redpanda cluster ID for CDC pipeline
-  redpanda_cdc_cluster_id = "d3s1m116d6ke8a40a370"
+  # Redpanda cluster ID for CDC pipeline (chimera-dev-db runs on the newer cluster)
+  redpanda_cdc_cluster_id = "d4rimigoh6b6hpa1dvig"
 
   # Preprod account where chimera-dev database lives
   preprod_account_id = "533267194638"
