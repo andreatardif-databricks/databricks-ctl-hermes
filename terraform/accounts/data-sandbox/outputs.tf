@@ -216,12 +216,12 @@ output "chimera_access_test_connection_info" {
 
 output "chimera_jmeter_instance_id" {
   description = "Instance ID of the Chimera JMeter EC2"
-  value       = module.chimera_jmeter_ec2.instance_id
+  value       = module.chimera_dev_ingest_dry_run.instance_id
 }
 
 output "chimera_jmeter_private_ip" {
   description = "Private IP address of the Chimera JMeter EC2"
-  value       = module.chimera_jmeter_ec2.instance_private_ip
+  value       = module.chimera_dev_ingest_dry_run.instance_private_ip
 }
 
 output "chimera_jmeter_connection_info" {
@@ -232,8 +232,8 @@ output "chimera_jmeter_connection_info" {
   Chimera JMeter Load Testing EC2 Instance
   ================================================
 
-  Instance ID: ${module.chimera_jmeter_ec2.instance_id}
-  Private IP: ${module.chimera_jmeter_ec2.instance_private_ip}
+  Instance ID: ${module.chimera_dev_ingest_dry_run.instance_id}
+  Private IP: ${module.chimera_dev_ingest_dry_run.instance_private_ip}
   Instance Type: ${var.jmeter_instance_type}
   AMI: Amazon Linux 2023
 
@@ -241,11 +241,11 @@ output "chimera_jmeter_connection_info" {
   ---------------
   Use AWS Systems Manager Session Manager (no SSH key needed):
 
-    aws ssm start-session --target ${module.chimera_jmeter_ec2.instance_id}
+    aws ssm start-session --target ${module.chimera_dev_ingest_dry_run.instance_id}
 
   Or use the AWS Console:
   1. Go to EC2 > Instances
-  2. Select instance: ${module.chimera_jmeter_ec2.instance_id}
+  2. Select instance: ${module.chimera_dev_ingest_dry_run.instance_id}
   3. Click "Connect" > "Session Manager" > "Connect"
 
   ONCE CONNECTED:

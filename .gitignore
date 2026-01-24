@@ -10,7 +10,6 @@
 
 # Local development - for all kinds of documents that Claude spits out and not ready to share.
 local-docs/
-scripts/
 .env
 
 
