@@ -21,3 +21,22 @@ output "api_gateway_cloudwatch_role_arn" {
   description = "ARN of the IAM role for API Gateway CloudWatch logging (account-wide)"
   value       = module.api_gateway_cloudwatch_role.role_arn
 }
+
+# ==============================================================================
+# CUSTOM DOMAIN OUTPUTS
+# ==============================================================================
+
+output "ai_api_custom_domain" {
+  description = "Custom domain name for the AI API"
+  value       = module.ai_api_custom_domain.domain_name
+}
+
+output "ai_api_regional_domain_name" {
+  description = "Regional domain name for the AI API custom domain"
+  value       = module.ai_api_custom_domain.regional_domain_name
+}
+
+output "ai_api_certificate_arn" {
+  description = "ARN of the ACM certificate for the AI API custom domain"
+  value       = module.ai_api_certificate.validated_certificate_arn
+}
