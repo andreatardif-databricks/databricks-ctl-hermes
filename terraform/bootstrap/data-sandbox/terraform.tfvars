@@ -28,8 +28,8 @@ enable_kms_encryption = false # Use AES256 for simplicity, set to true for enhan
 
 # GitHub Actions Configuration
 create_github_oidc_provider = true
-github_repo                 = "hermes"
-use_admin_policy            = false # Use custom policy for better security
+# Note: github_repos defaults to ["hermes"] in variables.tf
+use_admin_policy = false # Use custom policy for better security
 
 # External Data Plane Access Configuration
 # Using direct trust relationship without external ID
