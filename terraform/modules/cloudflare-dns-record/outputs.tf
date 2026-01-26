@@ -9,7 +9,7 @@ output "record_id" {
 
 output "hostname" {
   description = "The FQDN of the DNS record"
-  value       = cloudflare_dns_record.this.hostname
+  value       = "${var.name}.${var.zone_name}"
 }
 
 output "zone_id" {
