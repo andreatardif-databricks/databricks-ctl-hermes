@@ -50,13 +50,28 @@
  * ```
  */
 
-resource "redpanda_network" "this" {
+# Dedicated network (uses cidr_block)
+resource "redpanda_network" "dedicated" {
+  count = var.customer_managed_resources == null ? 1 : 0
+
+  name              = var.name
+  resource_group_id = var.resource_group_id
+  cloud_provider    = var.cloud_provider
+  region            = var.region
+  cluster_type      = var.cluster_type
+  cidr_block        = var.cidr_block
+  timeouts          = var.timeouts
+}
+
+# BYOC/BYOVPC network (uses customer_managed_resources)
+resource "redpanda_network" "byoc" {
+  count = var.customer_managed_resources != null ? 1 : 0
+
   name                       = var.name
   resource_group_id          = var.resource_group_id
   cloud_provider             = var.cloud_provider
   region                     = var.region
   cluster_type               = var.cluster_type
-  cidr_block                 = var.cidr_block
   customer_managed_resources = var.customer_managed_resources
   timeouts                   = var.timeouts
 }
