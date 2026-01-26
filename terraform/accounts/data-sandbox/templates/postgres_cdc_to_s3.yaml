@@ -1,0 +1,227 @@
+# ==============================================================================
+# REDPANDA PIPELINE CONFIGURATION: PostgreSQL CDC to S3
+# ==============================================================================
+# 這個 YAML 配置定義了從 Chimera PostgreSQL 到 S3 的資料管道
+#
+# 流程：PostgreSQL CDC → 資料轉換 → S3 批次寫入
+# 認證：IAM 認證（PostgreSQL 和 S3）
+# ==============================================================================
+
+input:
+  # PostgreSQL CDC 輸入
+  postgres_cdc:
+    # 資料庫連線字串
+    # 格式：postgres://username@hostname:port/database?sslmode=require
+    dsn: "${postgres_dsn}"
+    
+    # 如果使用 IAM 認證
+    %{ if postgres_use_iam_auth ~}
+    # AWS IAM 認證配置
+    aws_iam_authentication:
+      enabled: true
+      region: "${postgres_aws_region}"
+      # 跨帳號存取配置
+      assume_role:
+        role_arn: "${chimera_cross_account_role}"
+        external_id: "${chimera_external_id}"
+    %{ endif ~}
+    
+    # 要監聽的表格清單
+    tables: ${postgres_tables}
+    
+    # PostgreSQL 複製槽名稱
+    slot_name: "${postgres_slot_name}"
+    
+    # PostgreSQL 發布名稱
+    publication_name: "${postgres_publication}"
+    
+    # 快照模式
+    # - initial: 先進行完整快照載入，再開始 CDC
+    # - never: 僅捕獲變更，不載入現有資料
+    snapshot_mode: "${postgres_snapshot_mode}"
+    
+    # 檢查點限制（控制記憶體使用）
+    checkpoint_limit: 2048
+    
+    # 輪詢間隔（檢查新變更的頻率）
+    poll_interval: "100ms"
+
+# ==============================================================================
+# PIPELINE PROCESSING（資料處理）
+# ==============================================================================
+pipeline:
+  processors:
+    # 處理器 1: 資料標準化和清理
+    - bloblang: |
+        # 建立根物件
+        root = {}
+        
+        # 基本元資料
+        root.event_id = uuid_v4()
+        root.ingestion_timestamp = timestamp_unix()
+        root.pipeline_name = "${redpanda_pipeline_name}"
+        
+        # CDC 特定資訊
+        root.cdc_operation = match this.op {
+          "c" => "CREATE",
+          "u" => "UPDATE",
+          "d" => "DELETE",
+          "r" => "READ",
+          _ => "UNKNOWN"
+        }
+        
+        # 來源資訊
+        root.source = {
+          "database": this.source.db,
+          "schema": this.source.schema,
+          "table": this.source.table,
+          "lsn": this.source.lsn,
+          "txId": this.source.txId,
+          "timestamp": this.source.ts_ms
+        }
+        
+        # 資料內容
+        root.data = this.after
+        
+        # 對於 UPDATE 操作，保留變更前的資料
+        root.data_before = if this.op == "u" { this.before } else { null }
+        
+        # 分區鍵（用於 S3 路徑）
+        root.partition_date = timestamp_unix().format_timestamp("2006-01-02")
+        root.partition_hour = timestamp_unix().format_timestamp("15")
+    
+    # 處理器 2: 資料驗證（選用）
+    - bloblang: |
+        # 確保必要欄位存在
+        if !this.source.table.exists() {
+          throw("Missing required field: source.table")
+        }
+        
+        # 驗證操作類型
+        if ![["CREATE", "UPDATE", "DELETE", "READ"]].contains(this.cdc_operation) {
+          throw("Invalid CDC operation: %v".format(this.cdc_operation))
+        }
+        
+        # 通過驗證，保留原始資料
+        root = this
+
+# ==============================================================================
+# OUTPUT CONFIGURATION（輸出配置）
+# ==============================================================================
+output:
+  # AWS S3 輸出
+  aws_s3:
+    # S3 Bucket 名稱
+    bucket: "${s3_bucket}"
+    
+    # 物件路徑（使用分區方式組織）
+    # 範例：chimera-cdc/table=messages/date=2026-01-23/hour=14/data-1706023456.json
+    path: "${s3_path_prefix}/table=$${!json("source.table")}/date=$${!json("partition_date")}/hour=$${!json("partition_hour")}/data-$${!timestamp_unix()}.json"
+    
+    # AWS 區域
+    region: "${s3_region}"
+    
+    # 認證方式
+    %{ if s3_use_iam_role ~}
+    credentials:
+      # 使用 EC2/ECS/Lambda 的 IAM role
+      from_ec2_role: true
+    %{ else ~}
+    credentials:
+      # 使用 access keys（從環境變數或 secrets 讀取）
+      id: "$${AWS_ACCESS_KEY_ID}"
+      secret: "$${AWS_SECRET_ACCESS_KEY}"
+    %{ endif ~}
+    
+    # 內容類型
+    content_type: "application/json"
+    
+    # 儲存類別
+    storage_class: "STANDARD"
+    
+    # 伺服器端加密
+    server_side_encryption: "AES256"
+    
+    # 批次處理設定
+    batching:
+      # 累積訊息數量
+      count: ${s3_batching_count}
+      
+      # 時間間隔
+      period: "${s3_batching_period}"
+      
+      # 累積大小（bytes）
+      byte_size: ${s3_batching_size}
+      
+      # 批次處理器：將多個 JSON 物件合併成 JSON Lines 格式
+      processors:
+        - archive:
+            format: "json_array"
+    
+    # 重試設定
+    max_in_flight: 64
+    
+    # 超時設定
+    timeout: "30s"
+
+# ==============================================================================
+# METRICS & MONITORING（監控）
+# ==============================================================================
+metrics:
+  # Prometheus metrics 端點
+  prometheus:
+    # 啟用
+    enabled: true
+    
+    # 指標路徑
+    path: "/metrics"
+
+# ==============================================================================
+# LOGGER CONFIGURATION（日誌）
+# ==============================================================================
+logger:
+  # 日誌級別：DEBUG, INFO, WARN, ERROR
+  level: INFO
+  
+  # 日誌格式
+  format: json
+  
+  # 包含時間戳
+  add_timestamp: true
+  
+  # 時間戳格式
+  timestamp_name: "timestamp"
+
+# ==============================================================================
+# BUFFER CONFIGURATION（緩衝）
+# ==============================================================================
+# 在記憶體中緩衝訊息，提高吞吐量
+buffer:
+  memory:
+    # 最大緩衝訊息數
+    limit: 10000
+    
+    # 批次大小
+    batch_policy:
+      enabled: true
+      count: 100
+      period: "1s"
+
+# ==============================================================================
+# ERROR HANDLING（錯誤處理）
+# ==============================================================================
+# 發生錯誤時的處理策略
+output:
+  aws_s3:
+    # ... (上面的 S3 配置)
+    
+    # 錯誤處理策略
+    retry_backoff:
+      # 初始退避時間
+      initial_interval: "1s"
+      
+      # 最大退避時間
+      max_interval: "30s"
+      
+      # 最大重試次數
+      max_retries: 3

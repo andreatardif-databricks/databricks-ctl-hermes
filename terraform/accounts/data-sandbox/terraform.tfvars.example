@@ -1,0 +1,123 @@
+# ==============================================================================
+# REDPANDA CONFIGURATION VALUES
+# ==============================================================================
+# 這個檔案包含所有 Redpanda 配置的實際值
+# 複製此檔案為 terraform.tfvars 並填入實際值
+
+# ------------------------------------------------------------------------------
+# 🔐 AWS SECRETS MANAGER（必填 - 需先手動建立）
+# ------------------------------------------------------------------------------
+# Redpanda Cloud API credentials 儲存在 AWS Secrets Manager
+# 
+# 建立 secret 指令：
+# aws secretsmanager create-secret \
+#     --name redpanda/cloud/api-credentials \
+#     --secret-string '{"client_id": "rpk_xxx", "client_secret": "secret_xxx"}' \
+#     --region us-east-1
+
+# 注意：不需要在此檔案設定 redpanda_client_id 和 redpanda_client_secret
+# 這些會自動從 AWS Secrets Manager 讀取
+
+# ------------------------------------------------------------------------------
+# 🏗️ RESOURCE GROUP（選填）
+# ------------------------------------------------------------------------------
+
+redpanda_resource_group_name = "chimera-cdc-resource-group"
+
+# ------------------------------------------------------------------------------
+# 🌐 NETWORK（必填）
+# ------------------------------------------------------------------------------
+
+redpanda_network_name = "private-network-ctl-chimera-dev-db"
+
+# BYOVPC 配置（如果使用現有 VPC）
+redpanda_byovpc_enabled = false # 設為 true 啟用 BYOVPC
+
+# 如果 redpanda_byovpc_enabled = true，需要提供以下值：
+# redpanda_vpc_arn                = "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-xxxxx"
+# redpanda_private_subnet_arns    = ["arn:aws:ec2:us-east-1:123456789012:subnet/subnet-xxxxx"]
+# redpanda_dynamodb_table_arn     = "arn:aws:dynamodb:us-east-1:123456789012:table/redpanda-xxx"
+# redpanda_management_bucket_arn  = "arn:aws:s3:::redpanda-management-xxx"
+
+# ------------------------------------------------------------------------------
+# 🖥️ CLUSTER（必填）
+# ------------------------------------------------------------------------------
+
+redpanda_cluster_name    = "ctl-chimera-dev-db"
+redpanda_throughput_tier = "tier-2-aws-v3-arm"
+redpanda_zones           = ["use1-az1"]
+redpanda_version         = "25.3.5"
+redpanda_allow_deletion  = false # 生產環境保持 false
+
+# ------------------------------------------------------------------------------
+# 🐘 POSTGRESQL SOURCE（必填）
+# ------------------------------------------------------------------------------
+
+# PostgreSQL 連線字串
+# 格式：postgres://username@hostname:port/database?sslmode=require
+postgres_dsn = "postgres://chimera_data_eng_ro@shared-chimera-dev-backend.cluster-ro-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432/shared_chimera_db?sslmode=require"
+
+# 要監聽的表格清單
+postgres_tables = [
+  "public.messages",
+  "public.conversations",
+  "public.users"
+]
+
+# PostgreSQL CDC 配置
+postgres_slot_name         = "redpanda_chimera_cdc_slot"
+postgres_publication_name  = "redpanda_chimera_pub"
+postgres_snapshot_mode     = "initial" # 或 "never"
+
+# IAM 認證配置
+postgres_use_iam_auth = true
+
+# Chimera 跨帳號存取
+chimera_cross_account_role_arn = "arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-chimera_data_eng_ro"
+chimera_external_id            = "hermes-sandbox-chimera-access"
+
+# ------------------------------------------------------------------------------
+# 🪣 S3 DESTINATION（必填）
+# ------------------------------------------------------------------------------
+
+redpanda_s3_bucket      = "your-s3-bucket-name"
+redpanda_s3_path_prefix = "chimera-cdc"
+
+# S3 認證方式
+redpanda_s3_use_iam_role = true # true = 使用 IAM role, false = 使用 access keys
+
+# 如果 redpanda_s3_use_iam_role = true，需要提供：
+redpanda_service_account_arn = "arn:aws:iam::REDPANDA_ACCOUNT:role/redpanda-service-role"
+redpanda_external_id         = "your-redpanda-external-id"
+
+# S3 批次處理配置
+redpanda_s3_batching_count  = 1000
+redpanda_s3_batching_period = "60s"
+redpanda_s3_batching_size   = 10485760 # 10MB
+
+# ------------------------------------------------------------------------------
+# 🔄 PIPELINE（必填）
+# ------------------------------------------------------------------------------
+
+redpanda_pipeline_name   = "chimera-dev-cdc-to-s3"
+redpanda_pipeline_state  = "stopped" # 部署後手動啟動，設為 "running"
+redpanda_pipeline_memory = "2Gi"
+redpanda_pipeline_cpu    = "1000m"
+
+# ------------------------------------------------------------------------------
+# 🔒 SECRETS MANAGEMENT（選填）
+# ------------------------------------------------------------------------------
+
+store_redpanda_secrets = true # 是否將憑證儲存在 AWS Secrets Manager
+
+# ------------------------------------------------------------------------------
+# 🏷️ COMMON TAGS
+# ------------------------------------------------------------------------------
+
+common_tags = {
+  Environment = "data-sandbox"
+  Project     = "hermes"
+  Team        = "data-engineering"
+  ManagedBy   = "terraform"
+  Purpose     = "chimera-cdc-pipeline"
+}
