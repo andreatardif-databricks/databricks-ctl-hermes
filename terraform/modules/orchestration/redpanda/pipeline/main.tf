@@ -48,23 +48,7 @@ resource "redpanda_pipeline" "this" {
   config_yaml     = var.config_yaml
   state           = var.state
   allow_deletion  = var.allow_deletion
-
-  dynamic "resources" {
-    for_each = var.resources != null ? [var.resources] : []
-    content {
-      memory_shares = resources.value.memory_shares
-      cpu_shares    = resources.value.cpu_shares
-    }
-  }
-
-  tags = var.tags
-
-  dynamic "timeouts" {
-    for_each = var.timeouts != null ? [var.timeouts] : []
-    content {
-      create = timeouts.value.create
-      update = timeouts.value.update
-      delete = timeouts.value.delete
-    }
-  }
+  resources       = var.resources
+  tags            = var.tags
+  timeouts        = var.timeouts
 }
