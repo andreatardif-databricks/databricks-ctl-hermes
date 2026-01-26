@@ -166,3 +166,17 @@ module "redpanda_external_location" {
 
   depends_on = [module.redpanda_storage_credential]
 }
+
+# ==============================================================================
+# CROSS-WORKSPACE CATALOG BINDING
+# ==============================================================================
+# Bind ctl_dev_transformation catalog to ctl-external-contractors workspace
+# The transformation catalog is managed by Wakanda but binding is owned by hermes
+
+module "bind_transformation_to_external_contractors" {
+  source = "../../../modules/databricks/catalog-workspace-binding"
+
+  catalog_name = "ctl_dev_transformation"
+  workspace_id = var.external_contractors_workspace_id
+  binding_type = "BINDING_TYPE_READ_ONLY"
+}

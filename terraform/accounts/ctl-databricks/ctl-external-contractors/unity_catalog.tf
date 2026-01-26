@@ -26,6 +26,9 @@ locals {
       "group:v4c"     = "admin"
       "sp:hermes-dev" = "admin"
     }
+    "ctl_dev_transformation.alchemerdb_privateai" = {
+      "group:v4c" = "read_only"
+    }
   }
 }
 
