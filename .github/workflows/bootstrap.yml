@@ -201,11 +201,17 @@ jobs:
               planText = planText.substring(0, maxLength) + '\n... (truncated)';
             }
 
+            // Determine actual plan status from output content
+            const planFailed = planOutput.includes('Planning failed') ||
+                               planOutput.includes('Error:') ||
+                               planOutput.includes('::error::');
+            const planStatus = planFailed ? 'failed' : 'success';
+
             const output = `### Bootstrap Plan: \`${{ matrix.folder }}\`
 
             **Account:** ${{ steps.config.outputs.account_id }}
             **Region:** ${{ steps.config.outputs.region }}
-            **Status:** ${{ steps.plan.outcome }}
+            **Status:** ${planStatus}
 
             <details>
             <summary>Show Plan Output</summary>

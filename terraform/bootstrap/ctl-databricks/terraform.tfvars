@@ -1,8 +1,9 @@
 # terraform/bootstrap/ctl-databricks/terraform.tfvars
 
 # AWS Configuration
-aws_profile = "ctl-databricks"
-aws_region  = "us-east-1"
+# aws_profile is intentionally not set here - CI uses OIDC credentials.
+# For local development, use: TF_VAR_aws_profile=ctl-databricks
+aws_region = "us-east-1"
 
 # Project Configuration
 project_name = "hermes"
