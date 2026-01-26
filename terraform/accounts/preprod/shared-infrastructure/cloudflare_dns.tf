@@ -12,6 +12,7 @@ locals {
   ai_api_domain    = "ai-api.crisistextline.org"
   ai_api_subdomain = "ai-api"
   cloudflare_zone  = "crisistextline.org"
+  ai_api_stage     = "dev" # API Gateway stage for custom domain mapping
 }
 
 # ------------------------------------------------------------------------------
@@ -55,7 +56,7 @@ module "ai_api_custom_domain" {
   domain_name     = local.ai_api_domain
   certificate_arn = module.ai_api_certificate.validated_certificate_arn
   rest_api_id     = module.convosim_api_gateway.rest_api_id
-  stage_name      = "dev"
+  stage_name      = local.ai_api_stage
   endpoint_type   = "REGIONAL"
 
   common_tags = var.common_tags
