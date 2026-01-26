@@ -16,10 +16,11 @@ terraform {
 # BIND CATALOG TO WORKSPACE
 # ==============================================================================
 
-resource "databricks_catalog_workspace_binding" "main" {
-  catalog_name = var.catalog_name
-  workspace_id = var.workspace_id
-  binding_type = var.binding_type
+resource "databricks_workspace_binding" "main" {
+  securable_name = var.catalog_name
+  securable_type = "catalog"
+  workspace_id   = var.workspace_id
+  binding_type   = var.binding_type
 
   depends_on = [var.depends_on_resources]
 }
