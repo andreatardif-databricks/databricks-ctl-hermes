@@ -1,8 +1,9 @@
 # terraform/bootstrap/ca-primary/terraform.tfvars
 
 # AWS Configuration
-aws_profile = "ca-primary"
-aws_region  = "ca-central-1"
+# aws_profile is intentionally not set here - CI uses OIDC credentials.
+# For local development, use: TF_VAR_aws_profile=ca-primary
+aws_region = "ca-central-1"
 
 # Project Configuration
 project_name = "hermes"
