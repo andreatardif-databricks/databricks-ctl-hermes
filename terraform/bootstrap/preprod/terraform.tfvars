@@ -30,7 +30,7 @@ enable_kms_encryption = false # Use AES256 for simplicity, set to true for enhan
 use_admin_policy = false # Use custom policy for better security
 
 # GitHub Actions Configuration
-github_repo          = "hermes"
+# Note: github_repos defaults to ["hermes"] in variables.tf
 create_oidc_provider = false # GitHub OIDC provider already exists in preprod
 
 # Common Tags

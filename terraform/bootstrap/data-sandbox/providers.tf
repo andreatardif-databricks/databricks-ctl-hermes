@@ -1,5 +1,6 @@
 provider "aws" {
-  profile = var.aws_profile
+  # Only use profile for local development; CI uses OIDC env credentials
+  profile = var.aws_profile != "" ? var.aws_profile : null
   region  = var.aws_region
 }
 
