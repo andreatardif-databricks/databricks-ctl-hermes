@@ -173,6 +173,8 @@ locals {
         "s3:PutBucketLifecycleConfiguration",
         "s3:GetBucketTagging",
         "s3:PutBucketTagging",
+        "s3:GetBucketCors",
+        "s3:PutBucketCors",
         "s3:ListBucket",
         "s3:GetBucketLocation"
       ]
