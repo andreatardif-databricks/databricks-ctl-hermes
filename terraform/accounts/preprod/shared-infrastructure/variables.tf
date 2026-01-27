@@ -9,6 +9,15 @@ variable "aws_region" {
 }
 
 # ==============================================================================
+# DATABRICKS WORKSPACE CONFIGURATION
+# ==============================================================================
+
+variable "workspace_name" {
+  description = "Databricks workspace name (e.g., ctl-dev). Used for SSM parameter paths and secret names."
+  type        = string
+}
+
+# ==============================================================================
 # API GATEWAY CONFIGURATION
 # ==============================================================================
 
