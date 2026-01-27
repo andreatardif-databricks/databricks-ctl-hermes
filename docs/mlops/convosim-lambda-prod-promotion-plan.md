@@ -234,6 +234,178 @@ hermes/lambdas/endpoint_api/
 
 ---
 
+## Data Science End-to-End Workflow (Post-Infrastructure)
+
+Once Data Engineering completes the initial infrastructure setup, Data Science can independently manage the following workflows:
+
+### Workflow 1: Update Lambda Business Logic
+
+**Use Case:** Modify guardrails, prompts, input/output processing, or add new features.
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  1. Clone Hermes repo and create feature branch                             │
+│     git checkout -b feature/update-texter-guardrails                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  2. Edit business logic files in lambdas/endpoint_api/                      │
+│     • bl_texter_simulator/config.py          (guardrail thresholds)         │
+│     • bl_texter_simulator/prompt_generation.py (prompt templates)           │
+│     • bl_texter_simulator/input_processing.py  (jailbreak detection)        │
+│     • bl_message_monitoring/business_logic.py  (monitoring rules)           │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  3. Test locally (optional)                                                 │
+│     cd lambdas/endpoint_api && python -m pytest                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  4. Create PR → Get review → Merge to main                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  5. GHA auto-deploys to ctl-dev (on merge)                                  │
+│     • Packages Lambda code                                                  │
+│     • Deploys to ctl-dev-us-east-1-serving_endpoint-api_router              │
+│     • Runs smoke tests                                                      │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  6. Validate in dev environment                                             │
+│     curl -X POST https://<dev-lambda-url>/api/v2/texter_simulator           │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  7. GHA auto-deploys to ctl-prod (same merge triggers prod workflow)        │
+│     • Deploys to ctl-prod-us-east-1-serving_endpoint-api_router             │
+│     • Runs prod smoke tests                                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Time to Production:** ~30 minutes (PR review + auto-deploy)
+
+---
+
+### Workflow 2: Update Model Version in Serving Endpoint
+
+**Use Case:** Deploy a new model version to an existing serving endpoint.
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  1. Register new model version in Unity Catalog                             │
+│     import mlflow                                                           │
+│     mlflow.set_registry_uri("databricks-uc")                                │
+│     mlflow.register_model(                                                  │
+│         model_uri="runs:/<run_id>/model",                                   │
+│         name="ctl_prod_presentation.served_models.texter_simulator_llm"     │
+│     )                                                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  2. Update serving endpoint in Databricks UI                                │
+│     • Navigate to: Serving → texter_simulator_llm_v2                        │
+│     • Edit endpoint → Update model version → Save                           │
+│     OR use Databricks SDK:                                                  │
+│     w.serving_endpoints.update_config(                                      │
+│         name="texter_simulator_llm_v2",                                     │
+│         served_entities=[{"entity_version": "3", ...}]                      │
+│     )                                                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  3. Validate endpoint is serving new model                                  │
+│     curl -X POST https://dbc-4c23fcf2-fac4.cloud.databricks.com/            │
+│       serving-endpoints/texter_simulator_llm_v2/invocations                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Time to Production:** ~5-10 minutes  
+**No Hermes/Terraform changes required**
+
+---
+
+### Workflow 3: Add New API Route/Endpoint
+
+**Use Case:** Add a new business logic module (e.g., `bl_sentiment_analysis`).
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  1. Create serving endpoint in Databricks (ctl-prod)                        │
+│     • Register model in Unity Catalog                                       │
+│     • Create serving endpoint via UI or SDK                                 │
+│     • Note the endpoint URL                                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  2. Request Data Eng to add SSM parameters (one-time)                       │
+│     • Create Jira ticket with:                                              │
+│       - Endpoint name and URL                                               │
+│       - API route path (e.g., /api/v1/sentiment)                            │
+│     • Data Eng adds to convosim_lambda.tf:                                  │
+│       - SSM parameter for endpoint URL                                      │
+│       - SSM parameter for bearer token link                                 │
+│       - Service principal permissions                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  3. Add business logic module in Hermes (DS self-serve)                     │
+│     lambdas/endpoint_api/                                                   │
+│     └── bl_sentiment_analysis/                                              │
+│         ├── __init__.py                                                     │
+│         ├── main.py                                                         │
+│         ├── business_logic.py                                               │
+│         ├── config.py                                                       │
+│         └── ...                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  4. Update router.py to include new route                                   │
+│     routes = {                                                              │
+│         "/api/v2/texter_simulator": bl_texter_simulator,                    │
+│         "/api/v1/message_monitoring": bl_message_monitoring,                │
+│         "/api/v1/sentiment": bl_sentiment_analysis,  # NEW                  │
+│     }                                                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  5. Create PR → Merge → Auto-deploy via GHA                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Time to Production:** 1-2 days (includes Data Eng SSM setup)  
+**Data Eng involvement:** One-time SSM/permissions setup per new endpoint
+
+---
+
+### Quick Reference: What Requires Data Eng vs DS Self-Serve
+
+| Task | Owner | How |
+|------|-------|-----|
+| Update prompts/guardrails | DS ✅ | Edit `bl_*/config.py`, `prompt_generation.py` → PR → merge |
+| Update business logic | DS ✅ | Edit `bl_*/business_logic.py` → PR → merge |
+| Update model version | DS ✅ | MLflow register → Databricks UI update |
+| Add Python dependencies | DS ✅ | Edit `requirements.txt` → PR → merge |
+| Create new serving endpoint | DS ✅ | Databricks UI/SDK |
+| Add new API route (first time) | Data Eng 🔧 | Add SSM params + service principal in Terraform |
+| Add new API route (code) | DS ✅ | Add `bl_*/` module + update `router.py` |
+| Infrastructure changes | Data Eng 🔧 | Modify Terraform files |
+
+---
+
 ## Open Questions / Decisions Needed
 
 ### 1. Message Monitoring Endpoint Location
