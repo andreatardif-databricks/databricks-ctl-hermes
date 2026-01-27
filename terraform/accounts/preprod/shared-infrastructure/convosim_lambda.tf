@@ -363,6 +363,7 @@ module "convosim_lambda" {
   function_name = "api-router"
 
   package_type = "Zip"
+  source_dir   = "${path.module}/../../../../lambdas/endpoint_api_preprod"
   handler      = "router.main"
   runtime      = "python3.12"
 
