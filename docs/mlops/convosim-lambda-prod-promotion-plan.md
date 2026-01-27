@@ -8,6 +8,19 @@
 
 Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be done in **Hermes only** (no Wakanda changes). The goal is to enable **Data Science self-service** for business logic and model updates after initial infrastructure setup.
 
+---
+
+## Key Decisions
+
+| Decision | Choice | Rationale |
+|----------|--------|----------|
+| Message monitoring endpoint | Dedicated endpoint in ctl-prod | Production isolation, dedicated capacity |
+| Model promotion path | DS registers via MLflow in ctl-prod Unity Catalog | Self-serve model management |
+| Serving endpoint ownership | Data Eng creates via Terraform | Simpler ownership model, fewer handoffs |
+| PR strategy | Keep PRs separate (3 PRs) | Clear separation of concerns |
+
+---
+
 ## Current State (Dev)
 
 | Component | Location |
@@ -33,40 +46,6 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 | Workspace ID | 8325806705324807 |
 | Databricks Host | `dbc-4c23fcf2-fac4.cloud.databricks.com` |
 | texter_simulator URL | `https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations` |
-
----
-
-## Data Science Self-Service Capabilities (Post-Infrastructure)
-
-After infrastructure is deployed, Data Science can self-serve:
-
-| Self-Serve ✅ | How |
-|--------------|-----|
-| **Lambda business logic** | Edit `bl_texter_simulator/`, `bl_message_monitoring/` → merge PR → auto-deploys via GHA |
-| **Model version updates** | Update serving endpoint via Databricks UI or MLflow |
-| **Guardrails/prompts** | Edit `config.py`, `prompt_generation.py` in `bl_*` modules |
-| **New serving endpoints** | Create via Databricks UI/DAB, then request Hermes integration from Data Eng |
-
-### Lambda Code Structure (DS Modification Points)
-
-```
-hermes/lambdas/endpoint_api/
-├── router.py                      # Request routing (rarely changes)
-├── requirements.txt               # Python dependencies
-├── bl_texter_simulator/           # ConvoSim business logic
-│   ├── main.py                   # Entry point
-│   ├── business_logic.py         # ⭐ Main processing logic
-│   ├── config.py                 # ⭐ Guardrail configs
-│   ├── input_processing.py       # ⭐ Request parsing, jailbreak detection
-│   ├── prompt_generation.py      # ⭐ Prompt templates
-│   ├── response_generation.py    # Databricks endpoint calls
-│   └── response_processing.py    # ⭐ Output guardrails
-├── bl_message_monitoring/         # Message monitoring logic
-├── bl_summaries/                  # Summary endpoint logic
-└── bl_training_final_assessment/  # Training assessment logic
-```
-
-**⭐ = Files DS commonly modifies**
 
 ---
 
@@ -228,7 +207,7 @@ hermes/lambdas/endpoint_api/
                          │         DATABRICKS SERVING ENDPOINTS       │
                          │  (ctl-prod workspace)                      │
                          │  • texter_simulator_llm_v2                 │
-                         │  • message_monitoring_llm (TBD)            │
+                         │  • message_monitoring_llm                  │
                          └────────────────────────────────────────────┘
 ```
 
@@ -236,7 +215,30 @@ hermes/lambdas/endpoint_api/
 
 ## Data Science End-to-End Workflow (Post-Infrastructure)
 
-Once Data Engineering completes the initial infrastructure setup, Data Science can independently manage the following workflows:
+Once Data Engineering completes the initial infrastructure setup, Data Science can independently manage the following workflows.
+
+### Lambda Code Structure
+
+DS modifies business logic in `lambdas/endpoint_api/`:
+
+```
+hermes/lambdas/endpoint_api/
+├── router.py                      # Request routing (rarely changes)
+├── requirements.txt               # Python dependencies
+├── bl_texter_simulator/           # ConvoSim business logic
+│   ├── main.py                   # Entry point
+│   ├── business_logic.py         # ⭐ Main processing logic
+│   ├── config.py                 # ⭐ Guardrail configs
+│   ├── input_processing.py       # ⭐ Request parsing, jailbreak detection
+│   ├── prompt_generation.py      # ⭐ Prompt templates
+│   ├── response_generation.py    # Databricks endpoint calls
+│   └── response_processing.py    # ⭐ Output guardrails
+├── bl_message_monitoring/         # Message monitoring logic
+├── bl_summaries/                  # Summary endpoint logic
+└── bl_training_final_assessment/  # Training assessment logic
+```
+
+**⭐ = Files DS commonly modifies**
 
 ### Workflow 1: Update Lambda Business Logic
 
@@ -340,27 +342,37 @@ Once Data Engineering completes the initial infrastructure setup, Data Science c
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  1. Create serving endpoint in Databricks (ctl-prod)                        │
-│     • Register model in Unity Catalog                                       │
-│     • Create serving endpoint via UI or SDK                                 │
-│     • Note the endpoint URL                                                 │
+│  1. DS registers model in Unity Catalog (ctl-prod)                          │
+│     import mlflow                                                           │
+│     mlflow.set_registry_uri("databricks-uc")                                │
+│     mlflow.register_model(                                                  │
+│         model_uri="runs:/<run_id>/model",                                   │
+│         name="ctl_prod_presentation.served_models.sentiment_llm"            │
+│     )                                                                       │
 └─────────────────────────────────────────────────────────────────────────────┘
                                     │
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  2. Request Data Eng to add SSM parameters (one-time)                       │
-│     • Create Jira ticket with:                                              │
-│       - Endpoint name and URL                                               │
-│       - API route path (e.g., /api/v1/sentiment)                            │
-│     • Data Eng adds to convosim_lambda.tf:                                  │
-│       - SSM parameter for endpoint URL                                      │
-│       - SSM parameter for bearer token link                                 │
-│       - Service principal permissions                                       │
+│  2. DS creates Jira ticket for Data Eng with:                               │
+│     • Model name in Unity Catalog                                           │
+│     • Desired endpoint name (e.g., sentiment_llm)                           │
+│     • API route path (e.g., /api/v1/sentiment)                              │
+│     • Scaling requirements (min/max throughput)                             │
 └─────────────────────────────────────────────────────────────────────────────┘
                                     │
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  3. Add business logic module in Hermes (DS self-serve)                     │
+│  3. Data Eng creates serving endpoint + infrastructure                      │
+│     • Create serving endpoint in Databricks (Terraform)                     │
+│     • Add SSM parameter for endpoint URL                                    │
+│     • Add SSM parameter for bearer token link                               │
+│     • Create service principal with CAN_QUERY permission                    │
+│     • Generate OBO token and store in Secrets Manager                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  4. DS adds business logic module in Hermes (self-serve)                    │
 │     lambdas/endpoint_api/                                                   │
 │     └── bl_sentiment_analysis/                                              │
 │         ├── __init__.py                                                     │
@@ -372,7 +384,7 @@ Once Data Engineering completes the initial infrastructure setup, Data Science c
                                     │
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  4. Update router.py to include new route                                   │
+│  5. DS updates router.py to include new route                               │
 │     routes = {                                                              │
 │         "/api/v2/texter_simulator": bl_texter_simulator,                    │
 │         "/api/v1/message_monitoring": bl_message_monitoring,                │
@@ -382,12 +394,12 @@ Once Data Engineering completes the initial infrastructure setup, Data Science c
                                     │
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  5. Create PR → Merge → Auto-deploy via GHA                                 │
+│  6. DS creates PR → Merge → Auto-deploy via GHA                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Time to Production:** 1-2 days (includes Data Eng SSM setup)  
-**Data Eng involvement:** One-time SSM/permissions setup per new endpoint
+**Time to Production:** 1-2 days (includes Data Eng infrastructure setup)  
+**Data Eng involvement:** One-time serving endpoint + SSM/permissions setup per new endpoint
 
 ---
 
@@ -399,54 +411,19 @@ Once Data Engineering completes the initial infrastructure setup, Data Science c
 | Update business logic | DS ✅ | Edit `bl_*/business_logic.py` → PR → merge |
 | Update model version | DS ✅ | MLflow register → Databricks UI update |
 | Add Python dependencies | DS ✅ | Edit `requirements.txt` → PR → merge |
-| Create new serving endpoint | DS ✅ | Databricks UI/SDK |
-| Add new API route (first time) | Data Eng 🔧 | Add SSM params + service principal in Terraform |
+| Register model in Unity Catalog | DS ✅ | MLflow notebook in ctl-prod workspace |
+| Create new serving endpoint | Data Eng 🔧 | Terraform (endpoint + SSM + service principal + OBO token) |
 | Add new API route (code) | DS ✅ | Add `bl_*/` module + update `router.py` |
 | Infrastructure changes | Data Eng 🔧 | Modify Terraform files |
 
 ---
 
-## Open Questions / Decisions Needed
-
-### 1. Message Monitoring Endpoint Location
-
-**Current state:** Dev Lambda calls `message_monitoring_llm` in ctl-datascience workspace.
-
-**Options for Prod:**
-
-| Option | Pros | Cons |
-|--------|------|------|
-| **A: Share ctl-datascience endpoint** | No new endpoint needed | Cross-workspace latency, shared capacity |
-| **B: Create dedicated endpoint in ctl-prod** | Production isolation, dedicated capacity | DS needs to create endpoint + register model |
-
-**Recommendation:** Option B for production isolation. DS creates endpoint via Databricks UI, then Data Eng adds Hermes integration.
-
-### 2. Model Promotion Path
-
-**Question:** How will DS copy/register models to ctl-prod?
-
-**Options:**
-- Use Unity Catalog cross-workspace model sharing
-- Register models directly in `ctl_prod_presentation.served_models` via MLflow
-- Use Databricks Asset Bundles for endpoint + model deployment
-
-**Note:** No Terraform needed for models—only for Lambda + service principal access.
-
-### 3. PR Consolidation
-
-**Question:** Should PR 1 and PR 2 be combined?
-
-Since Spacelift stack and Terraform infra are tightly coupled, consider combining into single PR for simpler review/deployment.
-
----
-
-## Prerequisites Checklist
+## Prerequisites
 
 - [ ] Confirm ctl-prod Databricks workspace is ready
-- [ ] Verify `texter_simulator_llm_v2` endpoint exists in ctl-prod
-- [ ] Decide on message_monitoring_llm endpoint location
-- [ ] DS registers required models in ctl-prod Unity Catalog
-- [ ] Obtain AWS account access for ctl-prod (should be same account: `135624721198`)
+- [ ] Verify `texter_simulator_llm_v2` endpoint exists in ctl-prod (or Data Eng creates it)
+- [ ] DS registers `message_monitoring_llm` model in ctl-prod Unity Catalog
+- [ ] AWS account access for ctl-prod (same account: `135624721198`)
 
 ---
 
