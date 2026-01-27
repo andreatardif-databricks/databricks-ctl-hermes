@@ -18,7 +18,7 @@ locals {
   databricks_principals = {
     "sp:github-actions-hermes"       = module.github_actions_service_principal.application_id
     "group:data_eng"                 = data.databricks_group.data_eng.display_name
-    "group:external-contractors-v4c" = data.databricks_group.external_contractors_v4c.display_name
+    "group:external-contractors-v4c" = "databricks-ctl-external-contractors-us-east-1-v4c"
   }
 
   # Define permission matrix for catalogs (catalog -> principal -> role)
@@ -39,6 +39,7 @@ locals {
 
   # Schema-level permissions for cross-workspace access
   # Grants on ctl_dev_transformation catalog (managed by Wakanda) for external contractors
+  # Using group name string directly (account-level group) following Wakanda pattern
   external_contractors_transformation_grants = {
     "ctl_dev_transformation.alchemerdb_privateai" = {
       "group:external-contractors-v4c" = "read_only"
@@ -182,6 +183,9 @@ module "redpanda_external_location" {
 # Grant permissions on ctl_dev_transformation schemas to external contractors
 # These grants must be done from ctl-dev workspace since the catalog is owned here
 # and is bound as READ_ONLY to ctl-external-contractors
+#
+# Uses account-level group name string directly (following Wakanda pattern)
+# instead of data source lookup which only works for workspace-local groups
 
 module "external_contractors_transformation_grants" {
   source = "../../../modules/databricks/schema"
@@ -196,7 +200,6 @@ module "external_contractors_transformation_grants" {
   schema_permissions = local.external_contractors_transformation_grants
 
   depends_on = [
-    data.databricks_group.external_contractors_v4c,
     module.bind_transformation_to_external_contractors
   ]
 }

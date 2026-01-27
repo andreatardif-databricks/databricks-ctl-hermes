@@ -27,8 +27,7 @@ locals {
       "sp:hermes-dev" = "admin"
     }
     # NOTE: Permissions for ctl_dev_transformation.alchemerdb_privateai are granted
-    # from ctl-dev workspace, not here, because the catalog is bound as read-only.
-    # Grants on read-only bound catalogs must originate from the owning workspace.
+    # from ctl-dev workspace (where catalog is owned) using account-level group name.
   }
 }
 
