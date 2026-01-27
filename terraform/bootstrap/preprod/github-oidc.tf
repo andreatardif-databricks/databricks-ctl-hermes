@@ -54,12 +54,12 @@ module "github_oidc" {
       Effect = "Allow"
       Action = [
         "secretsmanager:CreateSecret",
-        "secretsmanager:DeleteSecret",
         "secretsmanager:DescribeSecret",
-        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:UpdateSecret",
+        "secretsmanager:DeleteSecret",
         "secretsmanager:PutSecretValue",
-        "secretsmanager:TagResource",
-        "secretsmanager:UpdateSecret"
+        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:TagResource"
       ]
       Resource = ["*"]
     }
