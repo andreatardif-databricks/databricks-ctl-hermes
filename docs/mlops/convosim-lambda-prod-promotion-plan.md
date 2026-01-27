@@ -6,7 +6,14 @@
 
 ## Overview
 
-Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be done in **Hermes only** (no Wakanda changes). The goal is to enable **Data Science self-service** for business logic and model updates after initial infrastructure setup.
+Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be done in **Hermes only** (no Wakanda changes). The goal is to enable **Data Science self-service** for business logic and model updates.
+
+**Data Engineering Work Required:**
+- Create ctl-prod Terraform infrastructure (Lambda, IAM, SSM parameters, Secrets Manager)
+- Set up Spacelift stack for ctl-prod environment
+- Configure GitHub Actions workflow for prod deployments
+- Create message_monitoring_llm serving endpoint in ctl-prod Databricks
+- Set up service principals and OBO tokens for Lambda → Databricks authentication
 
 ---
 
@@ -398,8 +405,14 @@ hermes/lambdas/endpoint_api/
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Time to Production:** 1-2 days (includes Data Eng infrastructure setup)  
-**Data Eng involvement:** One-time serving endpoint + SSM/permissions setup per new endpoint
+**Time to Production:** Depends on Data Eng capacity
+
+**Data Eng Work (one-time per endpoint):**
+- Create serving endpoint in Databricks via Terraform
+- Add SSM parameters for endpoint URL and bearer token
+- Create service principal with CAN_QUERY permission
+- Generate and store OBO token in Secrets Manager
+- Update Lambda IAM role permissions if needed
 
 ---
 
@@ -437,12 +450,24 @@ hermes/lambdas/endpoint_api/
 
 ---
 
-## Timeline Estimate
+## Data Engineering Work Breakdown
 
-| PR | Effort | Dependencies |
-|----|--------|--------------|
-| PR 1: Terraform Infrastructure | 2-3 days | Prerequisites checklist |
-| PR 2: Spacelift Stack | 0.5 day | PR 1 merged |
-| PR 3: GHA Workflow | 0.5 day | PR 1 merged, GitHub environment configured |
+### PR 1: Terraform Infrastructure (Estimated: 2-3 days)
+- Create ctl-prod directory structure with Terraform files
+- Configure service principal and OBO token generation
+- Set up SSM parameters for both serving endpoints
+- Create Secrets Manager secrets and references
+- Test Lambda connectivity to Databricks endpoints
 
-**Total:** ~3-4 days of Data Eng work
+### PR 2: Spacelift Stack (Estimated: 0.5 day)
+- Copy and adapt Spacelift configuration from ctl-dev
+- Verify IAM role permissions for Spacelift
+- Configure auto-deploy settings
+
+### PR 3: GHA Workflow (Estimated: 0.5 day)
+- Create prod workflow from dev template
+- Configure GitHub Environment with AWS credentials
+- Update smoke tests for prod endpoints
+- Test end-to-end deployment
+
+**Dependencies:** Prerequisites checklist must be complete before starting PR 1
