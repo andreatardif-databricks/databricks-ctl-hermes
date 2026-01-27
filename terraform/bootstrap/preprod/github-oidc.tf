@@ -57,6 +57,7 @@ module "github_oidc" {
         "secretsmanager:CreateSecret",
         "secretsmanager:DeleteSecret",
         "secretsmanager:DescribeSecret",
+        "secretsmanager:GetResourcePolicy",
         "secretsmanager:TagResource"
       ]
       Resource = ["*"]
