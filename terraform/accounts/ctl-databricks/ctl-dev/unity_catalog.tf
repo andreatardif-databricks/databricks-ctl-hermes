@@ -37,6 +37,14 @@ locals {
     }
   }
 
+  # Catalog-level permissions for external contractors on transformation catalog
+  # The transformation catalog is managed by Wakanda but grants are managed here
+  external_contractors_catalog_permissions = {
+    "ctl_dev_transformation" = {
+      "group:external-contractors-v4c" = "use_catalog_only"
+    }
+  }
+
   # Schema-level permissions for cross-workspace access
   # Grants on ctl_dev_transformation catalog (managed by Wakanda) for external contractors
   # Using group name string directly (account-level group) following Wakanda pattern
@@ -72,11 +80,17 @@ module "catalog_creation_and_permissions" {
     }
   }
 
-  # NEW: Role-based permission configuration
+  # Role-based permission configuration for created catalogs
   principals          = local.databricks_principals
   catalog_permissions = local.dev_catalog_permissions
 
-  depends_on = [module.github_actions_service_principal]
+  # Grant permissions on external catalogs (not created by this module)
+  external_catalog_permissions = local.external_contractors_catalog_permissions
+
+  depends_on = [
+    module.github_actions_service_principal,
+    module.bind_transformation_to_external_contractors
+  ]
 }
 
 # ==============================================================================
@@ -178,6 +192,20 @@ module "redpanda_external_location" {
 }
 
 # ==============================================================================
+# CROSS-WORKSPACE CATALOG BINDING
+# ==============================================================================
+# Bind ctl_dev_transformation catalog to ctl-external-contractors workspace
+# The transformation catalog is managed by Wakanda but binding is owned by hermes
+
+module "bind_transformation_to_external_contractors" {
+  source = "../../../modules/databricks/catalog-workspace-binding"
+
+  catalog_name = "ctl_dev_transformation"
+  workspace_id = var.external_contractors_workspace_id
+  binding_type = "BINDING_TYPE_READ_ONLY"
+}
+
+# ==============================================================================
 # CROSS-WORKSPACE SCHEMA PERMISSIONS
 # ==============================================================================
 # Grant permissions on ctl_dev_transformation schemas to external contractors
@@ -186,6 +214,7 @@ module "redpanda_external_location" {
 #
 # Uses account-level group name string directly (following Wakanda pattern)
 # instead of data source lookup which only works for workspace-local groups
+# NOTE: Catalog-level USE_CATALOG permission is granted via catalog module above
 
 module "external_contractors_transformation_grants" {
   source = "../../../modules/databricks/schema"
@@ -200,20 +229,6 @@ module "external_contractors_transformation_grants" {
   schema_permissions = local.external_contractors_transformation_grants
 
   depends_on = [
-    module.bind_transformation_to_external_contractors
+    module.catalog_creation_and_permissions
   ]
-}
-
-# ==============================================================================
-# CROSS-WORKSPACE CATALOG BINDING
-# ==============================================================================
-# Bind ctl_dev_transformation catalog to ctl-external-contractors workspace
-# The transformation catalog is managed by Wakanda but binding is owned by hermes
-
-module "bind_transformation_to_external_contractors" {
-  source = "../../../modules/databricks/catalog-workspace-binding"
-
-  catalog_name = "ctl_dev_transformation"
-  workspace_id = var.external_contractors_workspace_id
-  binding_type = "BINDING_TYPE_READ_ONLY"
 }
