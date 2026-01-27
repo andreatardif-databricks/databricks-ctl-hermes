@@ -48,8 +48,7 @@ module "github_oidc" {
       Action   = ["secretsmanager:ListSecrets"]
       Resource = ["*"]
     },
-    # Minimal permissions for Terraform to manage bootstrap secrets (create, read state, tag, delete)
-    # Note: Does not include GetSecretValue - secret values are set once and not read back
+    # Minimum permissions for Terraform to manage bootstrap secrets lifecycle
     {
       Sid    = "AllowBootstrapSecretManagement"
       Effect = "Allow"
@@ -58,7 +57,9 @@ module "github_oidc" {
         "secretsmanager:DeleteSecret",
         "secretsmanager:DescribeSecret",
         "secretsmanager:GetResourcePolicy",
-        "secretsmanager:TagResource"
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:TagResource",
+        "secretsmanager:UpdateSecret"
       ]
       Resource = ["*"]
     }
