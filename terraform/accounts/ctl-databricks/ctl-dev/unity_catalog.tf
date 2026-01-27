@@ -39,7 +39,7 @@ locals {
 
   # Schema-level permissions for cross-workspace access
   # Grants on ctl_dev_transformation catalog (managed by Wakanda) for external contractors
-  transformation_schema_permissions = {
+  external_contractors_transformation_grants = {
     "ctl_dev_transformation.alchemerdb_privateai" = {
       "group:external-contractors-v4c" = "read_only"
     }
@@ -183,7 +183,7 @@ module "redpanda_external_location" {
 # These grants must be done from ctl-dev workspace since the catalog is owned here
 # and is bound as READ_ONLY to ctl-external-contractors
 
-module "transformation_schema_permissions" {
+module "external_contractors_transformation_grants" {
   source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
@@ -193,7 +193,7 @@ module "transformation_schema_permissions" {
 
   # Grant read-only access to external contractors v4c group
   principals         = local.databricks_principals
-  schema_permissions = local.transformation_schema_permissions
+  schema_permissions = local.external_contractors_transformation_grants
 
   depends_on = [
     data.databricks_group.external_contractors_v4c,
