@@ -452,22 +452,11 @@ hermes/lambdas/endpoint_api/
 
 ## Data Engineering Work Breakdown
 
-### PR 1: Terraform Infrastructure (Estimated: 2-3 days)
-- Create ctl-prod directory structure with Terraform files
-- Configure service principal and OBO token generation
-- Set up SSM parameters for both serving endpoints
-- Create Secrets Manager secrets and references
-- Test Lambda connectivity to Databricks endpoints
+**Overall work required across 3 PRs:**
+- Create ctl-prod Terraform infrastructure (Lambda, service principals, SSM parameters, Secrets Manager)
+- Set up Spacelift stack for ctl-prod environment with auto-deploy configuration
+- Configure GitHub Actions workflow and GitHub Environment for prod deployments
+- Create message_monitoring_llm serving endpoint in ctl-prod Databricks workspace
+- Test end-to-end Lambda connectivity to Databricks serving endpoints
 
-### PR 2: Spacelift Stack (Estimated: 0.5 day)
-- Copy and adapt Spacelift configuration from ctl-dev
-- Verify IAM role permissions for Spacelift
-- Configure auto-deploy settings
-
-### PR 3: GHA Workflow (Estimated: 0.5 day)
-- Create prod workflow from dev template
-- Configure GitHub Environment with AWS credentials
-- Update smoke tests for prod endpoints
-- Test end-to-end deployment
-
-**Dependencies:** Prerequisites checklist must be complete before starting PR 1
+**Dependencies:** Prerequisites checklist must be complete before starting
