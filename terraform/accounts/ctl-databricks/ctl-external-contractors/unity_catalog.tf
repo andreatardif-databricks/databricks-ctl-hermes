@@ -26,9 +26,9 @@ locals {
       "group:v4c"     = "admin"
       "sp:hermes-dev" = "admin"
     }
-    "ctl_dev_transformation.alchemerdb_privateai" = {
-      "group:v4c" = "read_only"
-    }
+    # NOTE: Permissions for ctl_dev_transformation.alchemerdb_privateai are granted
+    # from ctl-dev workspace, not here, because the catalog is bound as read-only.
+    # Grants on read-only bound catalogs must originate from the owning workspace.
   }
 }
 

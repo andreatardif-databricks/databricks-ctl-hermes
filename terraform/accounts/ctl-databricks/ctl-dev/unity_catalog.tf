@@ -16,8 +16,9 @@
 
 locals {
   databricks_principals = {
-    "sp:github-actions-hermes" = module.github_actions_service_principal.application_id
-    "group:data_eng"           = data.databricks_group.data_eng.display_name
+    "sp:github-actions-hermes"       = module.github_actions_service_principal.application_id
+    "group:data_eng"                 = data.databricks_group.data_eng.display_name
+    "group:external-contractors-v4c" = data.databricks_group.external_contractors_v4c.display_name
   }
 
   # Define permission matrix for catalogs (catalog -> principal -> role)
@@ -33,6 +34,14 @@ locals {
     "silver" = {
       "sp:github-actions-hermes" = "admin"
       "group:data_eng"           = "admin"
+    }
+  }
+
+  # Schema-level permissions for cross-workspace access
+  # Grants on ctl_dev_transformation catalog (managed by Wakanda) for external contractors
+  transformation_schema_permissions = {
+    "ctl_dev_transformation.alchemerdb_privateai" = {
+      "group:external-contractors-v4c" = "read_only"
     }
   }
 }
@@ -165,6 +174,31 @@ module "redpanda_external_location" {
   }
 
   depends_on = [module.redpanda_storage_credential]
+}
+
+# ==============================================================================
+# CROSS-WORKSPACE SCHEMA PERMISSIONS
+# ==============================================================================
+# Grant permissions on ctl_dev_transformation schemas to external contractors
+# These grants must be done from ctl-dev workspace since the catalog is owned here
+# and is bound as READ_ONLY to ctl-external-contractors
+
+module "transformation_schema_permissions" {
+  source = "../../../modules/databricks/schema"
+
+  metastore_id = var.metastore_id
+
+  # Do not create any schemas - only grant permissions on existing schemas
+  schemas = {}
+
+  # Grant read-only access to external contractors v4c group
+  principals         = local.databricks_principals
+  schema_permissions = local.transformation_schema_permissions
+
+  depends_on = [
+    data.databricks_group.external_contractors_v4c,
+    module.bind_transformation_to_external_contractors
+  ]
 }
 
 # ==============================================================================
