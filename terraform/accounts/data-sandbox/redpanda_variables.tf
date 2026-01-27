@@ -1,7 +1,7 @@
 # ==============================================================================
 # REDPANDA VARIABLES
 # ==============================================================================
-# 所有 Redpanda 相關配置的變數定義
+# All Redpanda-related configuration variable definitions
 
 # ------------------------------------------------------------------------------
 # REDPANDA PROVIDER CREDENTIALS
@@ -24,7 +24,7 @@ variable "redpanda_client_secret" {
 # ------------------------------------------------------------------------------
 
 variable "redpanda_resource_group_name" {
-  description = "Redpanda 資源群組名稱"
+  description = "Redpanda resource group name"
   type        = string
   default     = "chimera-cdc-resource-group"
 }
@@ -32,39 +32,28 @@ variable "redpanda_resource_group_name" {
 # ------------------------------------------------------------------------------
 # NETWORK
 # ------------------------------------------------------------------------------
+# Note: VPC-related variables have been moved to redpanda_vpc_config.tf
+# This section only contains basic configuration variables for the Network Module
 
 variable "redpanda_network_name" {
-  description = "Redpanda 網路名稱"
+  description = "Redpanda network name"
   type        = string
   default     = "private-network-ctl-chimera-dev-db"
 }
 
-variable "redpanda_byovpc_enabled" {
-  description = "是否使用 BYOVPC（自帶 VPC）模式"
-  type        = bool
-  default     = false
-}
-
-variable "redpanda_vpc_arn" {
-  description = "現有 VPC 的 ARN（BYOVPC 模式需要）"
-  type        = string
-  default     = null
-}
-
-variable "redpanda_private_subnet_arns" {
-  description = "私有子網路的 ARN 清單（BYOVPC 模式需要）"
-  type        = list(string)
-  default     = []
-}
+# The following variables are deprecated, replaced by conditional logic in redpanda_vpc_config.tf
+# variable "redpanda_byovpc_enabled" - replaced by redpanda_use_existing_vpc
+# variable "redpanda_vpc_arn" - automatically calculated by local.redpanda_vpc_arn
+# variable "redpanda_private_subnet_arns" - automatically calculated by local.redpanda_private_subnet_arns
 
 variable "redpanda_dynamodb_table_arn" {
-  description = "DynamoDB 表格 ARN（BYOVPC 模式需要）"
+  description = "DynamoDB table ARN (required for BYOVPC mode)"
   type        = string
   default     = null
 }
 
 variable "redpanda_management_bucket_arn" {
-  description = "管理 S3 bucket ARN（BYOVPC 模式需要）"
+  description = "Management S3 bucket ARN (required for BYOVPC mode)"
   type        = string
   default     = null
 }
@@ -74,13 +63,13 @@ variable "redpanda_management_bucket_arn" {
 # ------------------------------------------------------------------------------
 
 variable "redpanda_cluster_name" {
-  description = "Redpanda 叢集名稱"
+  description = "Redpanda cluster name"
   type        = string
   default     = "ctl-chimera-dev-db"
 }
 
 variable "redpanda_throughput_tier" {
-  description = "叢集吞吐量等級"
+  description = "Cluster throughput tier"
   type        = string
   default     = "tier-2-aws-v3-arm"
 
@@ -91,24 +80,24 @@ variable "redpanda_throughput_tier" {
 }
 
 variable "redpanda_zones" {
-  description = "可用區清單"
+  description = "List of availability zones"
   type        = list(string)
   default     = ["use1-az1"]
 
   validation {
     condition     = length(var.redpanda_zones) >= 1 && length(var.redpanda_zones) <= 3
-    error_message = "必須提供 1-3 個可用區"
+    error_message = "Must provide 1-3 availability zones"
   }
 }
 
 variable "redpanda_version" {
-  description = "Redpanda 版本"
+  description = "Redpanda version"
   type        = string
   default     = "25.3.5"
 }
 
 variable "redpanda_allow_deletion" {
-  description = "是否允許刪除 Redpanda 資源（生產環境應設為 false）"
+  description = "Whether to allow deletion of Redpanda resources (set to false for production)"
   type        = bool
   default     = false
 }
@@ -118,52 +107,52 @@ variable "redpanda_allow_deletion" {
 # ------------------------------------------------------------------------------
 
 variable "postgres_dsn" {
-  description = "PostgreSQL 連線字串（DSN）"
+  description = "PostgreSQL connection string (DSN)"
   type        = string
   sensitive   = true
-  # 格式：postgres://username@hostname:port/database?sslmode=require
+  # Format: postgres://username@hostname:port/database?sslmode=require
 }
 
 variable "postgres_tables" {
-  description = "要監聽的 PostgreSQL 表格清單"
+  description = "List of PostgreSQL tables to monitor"
   type        = list(string)
   default     = ["public.messages", "public.conversations"]
 }
 
 variable "postgres_slot_name" {
-  description = "PostgreSQL 複製槽名稱"
+  description = "PostgreSQL replication slot name"
   type        = string
   default     = "redpanda_chimera_cdc_slot"
 }
 
 variable "postgres_publication_name" {
-  description = "PostgreSQL 發布名稱"
+  description = "PostgreSQL publication name"
   type        = string
   default     = "redpanda_chimera_pub"
 }
 
 variable "postgres_snapshot_mode" {
-  description = "快照模式：initial（初始載入）或 never（僅 CDC）"
+  description = "Snapshot mode: initial (initial load) or never (CDC only)"
   type        = string
   default     = "initial"
 
   validation {
     condition     = contains(["initial", "never"], var.postgres_snapshot_mode)
-    error_message = "快照模式必須是 'initial' 或 'never'"
+    error_message = "Snapshot mode must be 'initial' or 'never'"
   }
 }
 
 variable "postgres_use_iam_auth" {
-  description = "是否使用 IAM 認證連接 PostgreSQL"
+  description = "Whether to use IAM authentication to connect to PostgreSQL"
   type        = bool
   default     = true
 }
 
 variable "chimera_cross_account_role_arn" {
-  description = "Chimera 跨帳號存取的 IAM Role ARN"
+  description = "Chimera cross-account access IAM Role ARN"
   type        = string
   default     = ""
-  # 格式：arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-xxx
+  # Format: arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-xxx
 }
 
 # ------------------------------------------------------------------------------
@@ -171,48 +160,48 @@ variable "chimera_cross_account_role_arn" {
 # ------------------------------------------------------------------------------
 
 variable "redpanda_s3_bucket" {
-  description = "S3 目標 bucket 名稱"
+  description = "S3 destination bucket name"
   type        = string
 }
 
 variable "redpanda_s3_path_prefix" {
-  description = "S3 物件路徑前綴"
+  description = "S3 object path prefix"
   type        = string
   default     = "chimera-cdc"
 }
 
 variable "redpanda_s3_use_iam_role" {
-  description = "是否使用 IAM role 存取 S3（否則使用 access keys）"
+  description = "Whether to use IAM role to access S3 (otherwise use access keys)"
   type        = bool
   default     = true
 }
 
 variable "redpanda_s3_batching_count" {
-  description = "批次寫入 S3 的訊息數量"
+  description = "Number of messages per batch write to S3"
   type        = number
   default     = 1000
 }
 
 variable "redpanda_s3_batching_period" {
-  description = "批次寫入 S3 的時間間隔"
+  description = "Time interval for batch writes to S3"
   type        = string
   default     = "60s"
 }
 
 variable "redpanda_s3_batching_size" {
-  description = "批次寫入 S3 的大小（bytes）"
+  description = "Batch write size to S3 (bytes)"
   type        = number
   default     = 10485760 # 10MB
 }
 
 variable "redpanda_service_account_arn" {
-  description = "Redpanda 服務帳號 ARN（用於 S3 IAM role assumption）"
+  description = "Redpanda service account ARN (for S3 IAM role assumption)"
   type        = string
   default     = ""
 }
 
 variable "redpanda_external_id" {
-  description = "Redpanda 外部 ID（用於 IAM role assumption）"
+  description = "Redpanda external ID (for IAM role assumption)"
   type        = string
   default     = ""
 }
@@ -222,32 +211,32 @@ variable "redpanda_external_id" {
 # ------------------------------------------------------------------------------
 
 variable "redpanda_pipeline_name" {
-  description = "Pipeline 顯示名稱"
+  description = "Pipeline display name"
   type        = string
   default     = "chimera-dev-cdc-to-s3"
 }
 
 variable "redpanda_pipeline_state" {
-  description = "Pipeline 初始狀態：running 或 stopped"
+  description = "Pipeline initial state: running or stopped"
   type        = string
   default     = "stopped"
 
   validation {
     condition     = contains(["running", "stopped"], var.redpanda_pipeline_state)
-    error_message = "Pipeline 狀態必須是 'running' 或 'stopped'"
+    error_message = "Pipeline state must be 'running' or 'stopped'"
   }
 }
 
 variable "redpanda_pipeline_memory" {
-  description = "Pipeline 記憶體配置"
+  description = "Pipeline memory allocation"
   type        = string
   default     = "2Gi"
 }
 
 variable "redpanda_pipeline_cpu" {
-  description = "Pipeline CPU 配置"
+  description = "Pipeline CPU allocation"
   type        = string
-  default     = "1000m" # 1 CPU 核心
+  default     = "1000m" # 1 CPU core
 }
 
 # ------------------------------------------------------------------------------
@@ -255,7 +244,7 @@ variable "redpanda_pipeline_cpu" {
 # ------------------------------------------------------------------------------
 
 variable "store_redpanda_secrets" {
-  description = "是否將 Redpanda 憑證儲存在 AWS Secrets Manager"
+  description = "Whether to store Redpanda credentials in AWS Secrets Manager"
   type        = bool
   default     = true
 }

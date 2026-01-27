@@ -1,21 +1,21 @@
 # ==============================================================================
 # REDPANDA CLOUD INFRASTRUCTURE - PostgreSQL CDC to S3
 # ==============================================================================
-# 完整的 Redpanda 配置，用於從 Chimera PostgreSQL 透過 CDC 串流到 S3
+# Complete Redpanda configuration for streaming CDC from Chimera PostgreSQL to S3
 #
-# 架構：PostgreSQL (Chimera) → Redpanda Connect Pipeline → S3
-# 認證：PostgreSQL IAM Auth + AWS S3 IAM Role
+# Architecture: PostgreSQL (Chimera) → Redpanda Connect Pipeline → S3
+# Authentication: PostgreSQL IAM Auth + AWS S3 IAM Role
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
 # PROVIDER CONFIGURATION
 # ------------------------------------------------------------------------------
-# Redpanda provider 需要在 providers.tf 中配置
+# Redpanda provider must be configured in providers.tf
 
 # ------------------------------------------------------------------------------
-# 1. RESOURCE GROUP（資源群組）
+# 1. RESOURCE GROUP
 # ------------------------------------------------------------------------------
-# 用於組織和管理所有 Redpanda 相關資源的邏輯容器
+# Logical container for organizing and managing all Redpanda-related resources
 
 module "redpanda_resource_group" {
   source = "../../modules/orchestration/redpanda/resource_group"
@@ -29,9 +29,10 @@ module "redpanda_resource_group" {
 }
 
 # ------------------------------------------------------------------------------
-# 2. NETWORK（網路）
+# 2. NETWORK
 # ------------------------------------------------------------------------------
-# 定義 Redpanda 叢集的網路環境（BYOC 模式）
+# Define the network environment for Redpanda cluster (BYOC mode)
+# VPC configuration is centrally managed by redpanda_vpc_config.tf
 
 module "redpanda_network" {
   source = "../../modules/orchestration/redpanda/network"
@@ -42,26 +43,32 @@ module "redpanda_network" {
   region            = var.aws_region
   cluster_type      = "byoc" # Bring Your Own Cloud
 
-  # BYOVPC 配置 - 使用現有的 VPC 資源
-  customer_managed_resources = var.redpanda_byovpc_enabled ? {
+  # BYOVPC configuration - Using unified VPC config (from redpanda_vpc_config.tf)
+  customer_managed_resources = {
     aws = {
-      vpc_arn                = var.redpanda_vpc_arn
-      private_subnet_arns    = var.redpanda_private_subnet_arns
-      dynamodb_table_arn     = var.redpanda_dynamodb_table_arn
-      management_bucket_arn  = var.redpanda_management_bucket_arn
+      # VPC and Subnet ARNs automatically retrieved from redpanda_vpc_config.tf locals
+      vpc_arn             = local.redpanda_vpc_arn
+      private_subnet_arns = local.redpanda_private_subnet_arns
+      
+      # DynamoDB and S3 resources (not affected by VPC mode)
+      dynamodb_table_arn    = var.redpanda_dynamodb_table_arn
+      management_bucket_arn = var.redpanda_management_bucket_arn
     }
-  } : null
+  }
 
   timeouts = {
     create = "30m"
     delete = "30m"
   }
+
+  # Dependency: If creating new VPC, ensure VPC is created first
+  depends_on = var.redpanda_use_existing_vpc ? [] : [module.redpanda_new_vpc]
 }
 
 # ------------------------------------------------------------------------------
-# 3. CLUSTER（叢集）
+# 3. CLUSTER
 # ------------------------------------------------------------------------------
-# 核心 Redpanda 叢集 - BYOC 模式，私有連線
+# Core Redpanda cluster - BYOC mode with private connection
 
 module "redpanda_cluster" {
   source = "../../modules/orchestration/redpanda/cluster"
@@ -72,23 +79,17 @@ module "redpanda_cluster" {
   cloud_provider    = "aws"
   region            = var.aws_region
   cluster_type      = "byoc"
-  connection_type   = "private" # 私有連線
+  connection_type   = "private" # Private connection
   throughput_tier   = var.redpanda_throughput_tier
   zones             = var.redpanda_zones
 
-  # 刪除保護
+  # Deletion protection
   allow_deletion = var.redpanda_allow_deletion
 
-  # Redpanda 版本
+  # Redpanda version
   redpanda_version = var.redpanda_version
 
-  # 叢集配置
-  cluster_configuration = {
-    # Schema Registry 授權
-    schema_registry_enable_authorization = true
-  }
-
-  # 標籤
+  # Tags
   tags = merge(var.common_tags, {
     Name        = var.redpanda_cluster_name
     Environment = var.environment
@@ -103,22 +104,22 @@ module "redpanda_cluster" {
 }
 
 # ------------------------------------------------------------------------------
-# 4. PIPELINE（資料管道）- 直接從 PostgreSQL 到 S3
+# 4. PIPELINE - PostgreSQL to S3 Direct Pipeline
 # ------------------------------------------------------------------------------
-# PostgreSQL CDC to S3 pipeline（不使用 Kafka Topic）
+# PostgreSQL CDC to S3 pipeline (no Kafka Topic intermediary)
 
 module "redpanda_postgres_to_s3_pipeline" {
   source = "../../modules/orchestration/redpanda/pipeline"
 
   display_name    = var.redpanda_pipeline_name
-  description     = "Chimera PostgreSQL CDC 到 S3 的資料管道（直接寫入，不經過 Kafka）"
+  description     = "Chimera PostgreSQL CDC to S3 pipeline (direct write, no Kafka)"
   cluster_api_url = module.redpanda_cluster.cluster_api_url
   state           = var.redpanda_pipeline_state
   allow_deletion  = var.redpanda_allow_deletion
 
-  # Pipeline 配置 - 使用模板檔案
+  # Pipeline configuration - Using template file
   config_yaml = templatefile("${path.module}/templates/postgres_cdc_to_s3.yaml", {
-    # PostgreSQL 配置
+    # PostgreSQL configuration
     postgres_dsn             = var.postgres_dsn
     postgres_tables          = jsonencode(var.postgres_tables)
     postgres_slot_name       = var.postgres_slot_name
@@ -128,8 +129,9 @@ module "redpanda_postgres_to_s3_pipeline" {
     postgres_aws_region      = var.aws_region
     chimera_cross_account_role = var.chimera_cross_account_role_arn
     chimera_external_id      = var.chimera_external_id
+    environment              = var.environment
 
-    # S3 配置
+    # S3 configuration
     s3_bucket           = var.redpanda_s3_bucket
     s3_region           = var.aws_region
     s3_path_prefix      = var.redpanda_s3_path_prefix
@@ -139,7 +141,7 @@ module "redpanda_postgres_to_s3_pipeline" {
     s3_batching_size    = var.redpanda_s3_batching_size
   })
 
-  # 資源配置
+  # Resource configuration
   resources = {
     memory_shares = var.redpanda_pipeline_memory
     cpu_shares    = var.redpanda_pipeline_cpu
@@ -159,9 +161,9 @@ module "redpanda_postgres_to_s3_pipeline" {
 }
 
 # ------------------------------------------------------------------------------
-# 5. IAM ROLE FOR S3 ACCESS（選用）
+# 5. IAM ROLE FOR S3 ACCESS (Optional)
 # ------------------------------------------------------------------------------
-# 如果使用 IAM role 而非 access keys 存取 S3
+# If using IAM role instead of access keys to access S3
 
 resource "aws_iam_role" "redpanda_s3_access" {
   count = var.redpanda_s3_use_iam_role ? 1 : 0
@@ -174,7 +176,7 @@ resource "aws_iam_role" "redpanda_s3_access" {
       {
         Effect = "Allow"
         Principal = {
-          # Redpanda 服務帳號需要能夠 assume 這個 role
+          # Redpanda service account must be able to assume this role
           AWS = var.redpanda_service_account_arn
         }
         Action = "sts:AssumeRole"
@@ -225,9 +227,9 @@ resource "aws_iam_role_policy" "redpanda_s3_access" {
 }
 
 # ------------------------------------------------------------------------------
-# 6. SECRETS MANAGEMENT（選用）
+# 6. SECRETS MANAGEMENT (Optional)
 # ------------------------------------------------------------------------------
-# 將 Redpanda 憑證儲存在 AWS Secrets Manager
+# Store Redpanda credentials in AWS Secrets Manager
 
 resource "aws_secretsmanager_secret" "redpanda_credentials" {
   count = var.store_redpanda_secrets ? 1 : 0
@@ -248,8 +250,9 @@ resource "aws_secretsmanager_secret_version" "redpanda_credentials" {
   secret_string = jsonencode({
     cluster_api_url = module.redpanda_cluster.cluster_api_url
     kafka_brokers   = module.redpanda_cluster.kafka_api.seed_brokers
-    username        = module.redpanda_pipeline_user.name
-    password        = var.redpanda_pipeline_user_password
-    topic           = module.redpanda_cdc_topic.name
+    pipeline_id     = module.redpanda_postgres_to_s3_pipeline.id
+    pipeline_name   = module.redpanda_postgres_to_s3_pipeline.display_name
+    s3_bucket       = var.redpanda_s3_bucket
+    s3_path_prefix  = var.redpanda_s3_path_prefix
   })
 }
