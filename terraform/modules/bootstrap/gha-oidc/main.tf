@@ -167,6 +167,8 @@ locals {
         "s3:PutBucketVersioning",
         "s3:GetBucketEncryption",
         "s3:PutBucketEncryption",
+        "s3:GetEncryptionConfiguration",
+        "s3:PutEncryptionConfiguration",
         "s3:GetBucketPublicAccessBlock",
         "s3:PutBucketPublicAccessBlock",
         "s3:GetBucketLifecycleConfiguration",
