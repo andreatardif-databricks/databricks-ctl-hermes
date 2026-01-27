@@ -171,6 +171,8 @@ locals {
         "s3:PutBucketPublicAccessBlock",
         "s3:GetBucketLifecycleConfiguration",
         "s3:PutBucketLifecycleConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:PutLifecycleConfiguration",
         "s3:GetBucketTagging",
         "s3:PutBucketTagging",
         "s3:GetBucketCors",
