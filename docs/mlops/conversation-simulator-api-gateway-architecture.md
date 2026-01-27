@@ -164,16 +164,18 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-### Pending Implementation
+### Implementation Status
 
-> **Lambda Migration Pending**
+> **Preprod Lambda Deployed** ✅
 >
-> Currently, all Lambdas live in the `ctl-databricks` account (as shown in the Current State diagram above).
-> Migration to same-account deployment is tracked in [DATA-1636](https://crisistextline.atlassian.net/browse/DATA-1636).
+> The preprod Lambda has been deployed to the preprod AWS account as part of [DATA-1674](https://crisistextline.atlassian.net/browse/DATA-1674).
+> - Lambda function: `preprod-convosim-api-router`
+> - Terraform: `terraform/accounts/preprod/shared-infrastructure/convosim_lambda.tf`
 >
-> Once migrated:
-> - Preprod account will have its own dev/staging Lambdas
-> - Prod account will have its own prod Lambda
+> **Prod Lambda Migration Pending**
+>
+> Prod account Lambda deployment is still pending.
+> Once deployed, prod account will have its own Lambda connecting to ctl-prod Databricks workspace.
 
 > **Integration Approach Pending**
 >
