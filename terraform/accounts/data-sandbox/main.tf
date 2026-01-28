@@ -205,15 +205,16 @@ module "estuary_to_default_vpc_peering" {
 }
 
 # ==============================================================================
-# EC2 INSTANCE - Chimera JMeter Load Testing
+# EC2 INSTANCE - Chimera Dev Ingest Dry Run
 # ==============================================================================
+# EC2 instance for testing Chimera database ingest dry run milestone
 # Uses the generic ec2 module with Chimera-specific user data template and IAM policy
 
 locals {
   chimera_cross_account_role_arn = "arn:aws:iam::${var.chimera_account_id}:role/chimera-${var.chimera_environment}-cross-account-db-${var.chimera_database_user}"
 
   # Render the user data template in this module's context to ensure proper path resolution
-  chimera_jmeter_user_data = templatefile("${path.module}/templates/chimera_jmeter_user_data.sh.tpl", {
+  chimera_dry_run_config = templatefile("${path.module}/../../../templates/chimera/db_connect.sh.tpl", {
     project_name              = var.project_name
     environment               = var.environment
     aws_region                = var.aws_region
@@ -231,13 +232,13 @@ locals {
   })
 }
 
-module "chimera_jmeter_ec2" {
+module "chimera_dev_ingest_dry_run" {
   source = "../../modules/compute/ec2"
 
   # Required
   project_name  = var.project_name
   environment   = var.environment
-  instance_name = "chimera-jmeter"
+  instance_name = "chimera-dev-ingest-dry-run"
   vpc_id        = module.estuary_vpc.vpc_id
   subnet_id     = module.estuary_vpc.private_subnet_ids[0]
 
@@ -245,10 +246,11 @@ module "chimera_jmeter_ec2" {
   instance_type    = var.jmeter_instance_type
   key_name         = var.jmeter_key_name
   root_volume_size = 50
-  purpose          = "chimera-jmeter-load-testing"
+  purpose          = "chimera-dev-ingest-dry-run"
 
   # User data - pre-rendered in local context (plain text, AWS will base64-encode automatically)
-  user_data_base64 = local.chimera_jmeter_user_data
+  user_data_base64            = local.chimera_dry_run_config
+  user_data_replace_on_change = true
 
   # Security group configuration
   security_group_ingress_rules = [
@@ -353,12 +355,6 @@ module "estuary_storage" {
 
   bucket_name = "${var.project_name}-${var.environment}-estuary-data"
   common_tags = var.common_tags
-}
-
-# Import existing S3 bucket into Terraform state
-import {
-  to = module.estuary_storage.aws_s3_bucket.this
-  id = "hermes-data-sandbox-estuary-data"
 }
 
 # OIDC Module for Estuary web identity federation
@@ -476,7 +472,7 @@ module "jmeter_ec2" {
   root_volume_size    = 30
   purpose             = "load-testing"
 
-  # User data - JMeter installation
+  # User data - JMeter installation for Aurora testing
   user_data_template_path = "${path.module}/../../modules/compute/ec2/examples/jmeter/user_data_jmeter.sh.tpl"
   user_data_template_vars = {
     project_name = var.project_name
@@ -486,6 +482,13 @@ module "jmeter_ec2" {
     rds_database = var.aurora_database_name
     rds_username = var.aurora_username
     aws_region   = var.aws_region
+
+    # No Chimera access for this instance
+    chimera_db_endpoint = ""
+    chimera_db_name     = ""
+    chimera_db_user     = ""
+    chimera_secret_name = ""
+    chimera_account_id  = ""
   }
 
   # Security group configuration - SSH access
@@ -499,7 +502,7 @@ module "jmeter_ec2" {
     }
   ]
 
-  # Database access configuration
+  # Database access configuration (Aurora in data-sandbox)
   database_config = {
     security_group_id = var.aurora_security_group_id
     port              = var.aurora_port

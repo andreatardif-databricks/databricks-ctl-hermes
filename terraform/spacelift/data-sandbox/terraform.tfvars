@@ -8,7 +8,7 @@ repository   = "hermes"
 branch       = "main"
 project_root = "terraform/accounts/data-sandbox"
 
-autodeploy        = false # Set to true to enable auto-deployment
+autodeploy        = true # Auto-deploy on merge to main
 terraform_version = "1.10.6"
 
 labels = ["hermes", "data-sandbox", "github"]

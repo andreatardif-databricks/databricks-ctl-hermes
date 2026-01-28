@@ -1,8 +1,9 @@
 # terraform/bootstrap/preprod/terraform.tfvars
 
 # AWS Configuration
-aws_profile = "preprod-sso-administrator-access"
-aws_region  = "us-east-1"
+# aws_profile is intentionally not set here - CI uses OIDC credentials.
+# For local development, use: TF_VAR_aws_profile=preprod-sso-administrator-access
+aws_region = "us-east-1"
 
 # Project Configuration
 project_name = "hermes"
@@ -30,7 +31,7 @@ enable_kms_encryption = false # Use AES256 for simplicity, set to true for enhan
 use_admin_policy = false # Use custom policy for better security
 
 # GitHub Actions Configuration
-github_repo          = "hermes"
+# Note: github_repos defaults to ["hermes"] in variables.tf
 create_oidc_provider = false # GitHub OIDC provider already exists in preprod
 
 # Common Tags

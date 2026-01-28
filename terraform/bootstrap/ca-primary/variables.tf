@@ -1,9 +1,9 @@
 # terraform/bootstrap/ca-primary/variables.tf
 
 variable "aws_profile" {
-  description = "AWS profile to use for authentication"
+  description = "AWS profile to use for local authentication (leave empty for CI/OIDC credentials)"
   type        = string
-  default     = "ca-primary"
+  default     = ""
 }
 
 variable "aws_region" {

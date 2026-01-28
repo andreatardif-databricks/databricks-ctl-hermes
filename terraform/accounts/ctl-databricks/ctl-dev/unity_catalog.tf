@@ -16,8 +16,9 @@
 
 locals {
   databricks_principals = {
-    "sp:github-actions-hermes" = module.github_actions_service_principal.application_id
-    "group:data_eng"           = data.databricks_group.data_eng.display_name
+    "sp:github-actions-hermes"       = module.github_actions_service_principal.application_id
+    "group:data_eng"                 = data.databricks_group.data_eng.display_name
+    "group:external-contractors-v4c" = "databricks-ctl-external-contractors-us-east-1-v4c"
   }
 
   # Define permission matrix for catalogs (catalog -> principal -> role)
@@ -33,6 +34,23 @@ locals {
     "silver" = {
       "sp:github-actions-hermes" = "admin"
       "group:data_eng"           = "admin"
+    }
+  }
+
+  # Catalog-level permissions for external contractors on transformation catalog
+  # The transformation catalog is managed by Wakanda but grants are managed here
+  external_contractors_catalog_permissions = {
+    "ctl_dev_transformation" = {
+      "group:external-contractors-v4c" = "use_catalog_only"
+    }
+  }
+
+  # Schema-level permissions for cross-workspace access
+  # Grants on ctl_dev_transformation catalog (managed by Wakanda) for external contractors
+  # Using group name string directly (account-level group) following Wakanda pattern
+  external_contractors_transformation_grants = {
+    "ctl_dev_transformation.alchemerdb_privateai" = {
+      "group:external-contractors-v4c" = "read_only"
     }
   }
 }
@@ -62,11 +80,17 @@ module "catalog_creation_and_permissions" {
     }
   }
 
-  # NEW: Role-based permission configuration
+  # Role-based permission configuration for created catalogs
   principals          = local.databricks_principals
   catalog_permissions = local.dev_catalog_permissions
 
-  depends_on = [module.github_actions_service_principal]
+  # Grant permissions on external catalogs (not created by this module)
+  external_catalog_permissions = local.external_contractors_catalog_permissions
+
+  depends_on = [
+    module.github_actions_service_principal,
+    module.bind_transformation_to_external_contractors
+  ]
 }
 
 # ==============================================================================
@@ -165,4 +189,46 @@ module "redpanda_external_location" {
   }
 
   depends_on = [module.redpanda_storage_credential]
+}
+
+# ==============================================================================
+# CROSS-WORKSPACE CATALOG BINDING
+# ==============================================================================
+# Bind ctl_dev_transformation catalog to ctl-external-contractors workspace
+# The transformation catalog is managed by Wakanda but binding is owned by hermes
+
+module "bind_transformation_to_external_contractors" {
+  source = "../../../modules/databricks/catalog-workspace-binding"
+
+  catalog_name = "ctl_dev_transformation"
+  workspace_id = var.external_contractors_workspace_id
+  binding_type = "BINDING_TYPE_READ_ONLY"
+}
+
+# ==============================================================================
+# CROSS-WORKSPACE SCHEMA PERMISSIONS
+# ==============================================================================
+# Grant permissions on ctl_dev_transformation schemas to external contractors
+# These grants must be done from ctl-dev workspace since the catalog is owned here
+# and is bound as READ_ONLY to ctl-external-contractors
+#
+# Uses account-level group name string directly (following Wakanda pattern)
+# instead of data source lookup which only works for workspace-local groups
+# NOTE: Catalog-level USE_CATALOG permission is granted via catalog module above
+
+module "external_contractors_transformation_grants" {
+  source = "../../../modules/databricks/schema"
+
+  metastore_id = var.metastore_id
+
+  # Do not create any schemas - only grant permissions on existing schemas
+  schemas = {}
+
+  # Grant read-only access to external contractors v4c group
+  principals         = local.databricks_principals
+  schema_permissions = local.external_contractors_transformation_grants
+
+  depends_on = [
+    module.catalog_creation_and_permissions
+  ]
 }

@@ -10,7 +10,6 @@
 
 # Local development - for all kinds of documents that Claude spits out and not ready to share.
 local-docs/
-scripts/
 .env
 
 
@@ -30,3 +29,6 @@ __pycache__/
 
 # Lambda test outputs
 **/response.json
+
+# Go binaries
+dataops-cli/dataops-cli

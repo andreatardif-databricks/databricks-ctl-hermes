@@ -1,7 +1,7 @@
 variable "aws_profile" {
-  description = "AWS profile to use for authentication"
+  description = "AWS profile to use for local authentication (leave empty for CI/OIDC credentials)"
   type        = string
-  default     = "shared-infra"
+  default     = ""
 }
 
 variable "aws_region" {
