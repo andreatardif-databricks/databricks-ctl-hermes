@@ -71,18 +71,13 @@ module "github_oidc" {
       Resource = ["arn:aws:lambda:${local.region}:${local.account_id}:function:${var.project_name}-${var.environment}-*"]
     },
     # Note: CloudWatchLogs is already included in base gha-oidc module
-    # Secrets Manager - for Databricks credentials access
+    # Secrets Manager - for Databricks credentials access (scoped to specific ARNs)
+    # Note: ListSecrets and bootstrap secret lifecycle are now in the gha-oidc module
     {
       Sid      = "AllowReadDatabricksSecrets"
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
       Resource = local.databricks_secret_arns
-    },
-    {
-      Sid      = "AllowListSecrets"
-      Effect   = "Allow"
-      Action   = ["secretsmanager:ListSecrets"]
-      Resource = ["*"]
     }
   ]
 
