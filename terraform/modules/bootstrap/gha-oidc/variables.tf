@@ -70,6 +70,12 @@ variable "enable_kms_management" {
   default     = false
 }
 
+variable "enable_secrets_management" {
+  description = "Whether to include Secrets Manager lifecycle permissions for managing bootstrap secrets"
+  type        = bool
+  default     = true
+}
+
 variable "additional_policy_statements" {
   description = "Additional IAM policy statements to include"
   type = list(object({
