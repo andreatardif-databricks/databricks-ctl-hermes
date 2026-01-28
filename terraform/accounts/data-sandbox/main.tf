@@ -249,7 +249,8 @@ module "chimera_dev_ingest_dry_run" {
   purpose          = "chimera-dev-ingest-dry-run"
 
   # User data - pre-rendered in local context (plain text, AWS will base64-encode automatically)
-  user_data_base64 = local.chimera_dry_run_config
+  user_data_base64            = local.chimera_dry_run_config
+  user_data_replace_on_change = true
 
   # Security group configuration
   security_group_ingress_rules = [
