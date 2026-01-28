@@ -23,12 +23,6 @@ provider "databricks" {
   token = jsondecode(data.aws_secretsmanager_secret_version.ctl_dev_workspace_config.secret_string).workspace_token
 }
 
-provider "databricks" {
-  alias = "ctl_datascience"
-  host  = jsondecode(data.aws_secretsmanager_secret_version.ctl_datascience_workspace_config.secret_string).workspace_host
-  token = jsondecode(data.aws_secretsmanager_secret_version.ctl_datascience_workspace_config.secret_string).workspace_token
-}
-
 # ------------------------------------------------------------------------------
 # LOCALS
 # ------------------------------------------------------------------------------
@@ -56,14 +50,6 @@ data "aws_secretsmanager_secret_version" "ctl_dev_workspace_config" {
   secret_id = data.aws_secretsmanager_secret.ctl_dev_workspace_config.id
 }
 
-data "aws_secretsmanager_secret" "ctl_datascience_workspace_config" {
-  name = "databricks/workspace-tf-tokens/ctl-datascience-us-east-1"
-}
-
-data "aws_secretsmanager_secret_version" "ctl_datascience_workspace_config" {
-  secret_id = data.aws_secretsmanager_secret.ctl_datascience_workspace_config.id
-}
-
 # ------------------------------------------------------------------------------
 # DATA SOURCES - DATABRICKS GROUPS (for access control)
 # ------------------------------------------------------------------------------
@@ -71,11 +57,6 @@ data "aws_secretsmanager_secret_version" "ctl_datascience_workspace_config" {
 data "databricks_group" "ctl_dev_data_eng" {
   provider     = databricks.ctl_dev
   display_name = "databricks-ctl-dev-us-east-1-data-eng"
-}
-
-data "databricks_group" "ctl_datascience_data_eng" {
-  provider     = databricks.ctl_datascience
-  display_name = "databricks-ctl-datascience-us-east-1-data-eng"
 }
 
 # ==============================================================================
@@ -152,9 +133,21 @@ module "ctl_dev_endpoint_permissions" {
 # ==============================================================================
 # CTL-DATASCIENCE WORKSPACE RESOURCES
 # ==============================================================================
+# SECURITY NOTE: Unlike ctl-dev, we do NOT configure a Databricks provider or
+# create service principal resources for ctl-datascience from this preprod account.
+#
+# Reason: The ctl-datascience workspace has access to production data. Using
+# workspace-level credentials (as required for provider configuration) would grant
+# broader access than needed and introduce security concerns. From preprod, the
+# Lambda should only access dev data.
+#
+# Approach: We create only a secret placeholder here. The OBO token for the
+# message_monitoring_llm endpoint will be manually populated by reusing the already
+# existing service principal from ctl-databricks AWS account.
+# ==============================================================================
 
 # ------------------------------------------------------------------------------
-# OBO Token Secret - ctl-datascience
+# OBO Token Secret - ctl-datascience (placeholder, manually populated)
 # ------------------------------------------------------------------------------
 
 module "ctl_datascience_obo_token_secret" {
@@ -170,54 +163,6 @@ module "ctl_datascience_obo_token_secret" {
     Workspace = "ctl-datascience"
     Component = "convosim-lambda"
   })
-}
-
-# ------------------------------------------------------------------------------
-# Service Principal - ctl-datascience
-# ------------------------------------------------------------------------------
-
-module "ctl_datascience_service_principal" {
-  source = "../../../modules/databricks/service-principal"
-
-  providers = {
-    databricks = databricks.ctl_datascience
-  }
-
-  service_display_name = "preprod-api-router"
-  workspace_name       = "ctl-datascience"
-  region               = "us-east-1"
-  allow_cluster_create = false
-
-  add_to_pat_group           = true
-  create_obo_token           = true
-  obo_token_comment          = "Preprod ConvoSim Lambda API Router access for ctl-datascience serving endpoints"
-  obo_token_lifetime_seconds = 31536000 # 1 year
-
-  store_token_in_secrets_manager  = true
-  secret_manager_arn_for_sp_token = module.ctl_datascience_obo_token_secret.secret_arn
-
-  databricks_access_control_rule_set = [
-    {
-      permission = "roles/servicePrincipal.user"
-      principals = [data.databricks_group.ctl_datascience_data_eng.acl_principal_id]
-    }
-  ]
-}
-
-# ------------------------------------------------------------------------------
-# Endpoint Permissions - ctl-datascience
-# ------------------------------------------------------------------------------
-
-module "ctl_datascience_endpoint_permissions" {
-  source = "../../../modules/databricks/serving-endpoint"
-
-  providers = {
-    databricks = databricks.ctl_datascience
-  }
-
-  endpoint_names       = ["message_monitoring_llm"]
-  service_principal_id = module.ctl_datascience_service_principal.application_id
-  permission_level     = "CAN_QUERY"
 }
 
 # ==============================================================================
