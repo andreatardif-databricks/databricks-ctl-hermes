@@ -1,5 +1,6 @@
+# Secret bootstrapped in terraform/bootstrap/preprod/cloudflare_secrets.tf
 data "aws_secretsmanager_secret_version" "cloudflare_api_token" {
-  secret_id = "cloudflare/api-token"
+  secret_id = "cloudflare/hermes/api-token"
 }
 
 locals {
