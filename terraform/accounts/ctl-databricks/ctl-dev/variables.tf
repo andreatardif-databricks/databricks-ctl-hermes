@@ -54,6 +54,11 @@ variable "metastore_id" {
   type        = string
 }
 
+variable "external_contractors_workspace_id" {
+  description = "Databricks workspace ID for ctl-external-contractors (for catalog binding)"
+  type        = string
+}
+
 # ==============================================================================
 # LAKEFLOW CONNECT VARIABLES
 # ==============================================================================

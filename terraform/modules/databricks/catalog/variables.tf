@@ -34,10 +34,11 @@ variable "permission_roles" {
   description = "Reusable permission role definitions with catalog privileges"
   type        = map(list(string))
   default = {
-    admin      = ["ALL_PRIVILEGES"]
-    read_write = ["USE_CATALOG", "USE_SCHEMA", "SELECT", "MODIFY", "CREATE"]
-    read_only  = ["USE_CATALOG", "USE_SCHEMA", "SELECT"]
-    etl        = ["USE_CATALOG", "USE_SCHEMA", "SELECT", "MODIFY", "CREATE", "EXECUTE"]
+    admin            = ["ALL_PRIVILEGES"]
+    read_write       = ["USE_CATALOG", "USE_SCHEMA", "SELECT", "MODIFY", "CREATE"]
+    read_only        = ["USE_CATALOG", "USE_SCHEMA", "SELECT"]
+    etl              = ["USE_CATALOG", "USE_SCHEMA", "SELECT", "MODIFY", "CREATE", "EXECUTE"]
+    use_catalog_only = ["USE_CATALOG"]
   }
 }
 
@@ -59,4 +60,22 @@ variable "catalog_permissions" {
   #     "group:analysts"    = "read_only"
   #   }
   # }
+}
+
+variable "external_catalog_permissions" {
+  description = "Permission matrix for external catalogs (not created by this module): catalog_full_name -> principal_key -> role_name"
+  type        = map(map(string))
+  default     = {}
+  # Example:
+  # {
+  #   "ctl_dev_transformation" = {
+  #     "group:external-contractors-v4c" = "use_catalog_only"
+  #   }
+  # }
+}
+
+variable "workspace_name_prefix" {
+  description = "Optional workspace name prefix override. If not provided, uses workspace_name."
+  type        = string
+  default     = ""
 }
