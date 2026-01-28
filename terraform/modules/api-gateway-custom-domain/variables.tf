@@ -38,6 +38,16 @@ variable "endpoint_type" {
   }
 }
 
+variable "security_policy" {
+  description = "TLS security policy for the custom domain. TLS_1_2 is recommended."
+  type        = string
+  default     = "TLS_1_2"
+  validation {
+    condition     = contains(["TLS_1_0", "TLS_1_2"], var.security_policy)
+    error_message = "Security policy must be TLS_1_0 or TLS_1_2."
+  }
+}
+
 variable "common_tags" {
   description = "Tags to apply to resources"
   type        = map(string)
