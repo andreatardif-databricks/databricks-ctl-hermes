@@ -1,18 +1,27 @@
 # ==============================================================================
 # AI API CUSTOM DOMAIN - CLOUDFLARE DNS + ACM + API GATEWAY
 # ==============================================================================
-# Orchestrates reusable modules to create:
+# Orchestrates resources to create:
 # 1. ACM certificate for ai-api.crisistextline.org
 # 2. Cloudflare DNS records for certificate validation
 # 3. API Gateway custom domain
 # 4. Cloudflare CNAME pointing to API Gateway
 # ==============================================================================
 
+# ------------------------------------------------------------------------------
+# Cloudflare Zone Lookup
+# ------------------------------------------------------------------------------
+
+data "cloudflare_zones" "crisistextline" {
+  name = local.cloudflare_zone
+}
+
 locals {
-  ai_api_domain    = "ai-api.crisistextline.org"
-  ai_api_subdomain = "ai-api"
-  cloudflare_zone  = "crisistextline.org"
-  ai_api_stage     = "dev" # API Gateway stage for custom domain mapping
+  ai_api_domain      = "ai-api.crisistextline.org"
+  ai_api_subdomain   = "ai-api"
+  cloudflare_zone    = "crisistextline.org"
+  cloudflare_zone_id = data.cloudflare_zones.crisistextline.result[0].id
+  ai_api_stage       = "dev" # API Gateway stage for custom domain mapping
 }
 
 # ------------------------------------------------------------------------------
@@ -24,7 +33,7 @@ module "ai_api_certificate" {
 
   domain_name             = local.ai_api_domain
   wait_for_validation     = true
-  validation_record_fqdns = [for r in module.ai_api_cert_validation : r.hostname]
+  validation_record_fqdns = [for r in cloudflare_dns_record.ai_api_cert_validation : "${r.name}.${local.cloudflare_zone}"]
 
   common_tags = var.common_tags
 }
@@ -33,17 +42,16 @@ module "ai_api_certificate" {
 # Step 2: Certificate Validation DNS Records (Cloudflare)
 # ------------------------------------------------------------------------------
 
-module "ai_api_cert_validation" {
-  source   = "../../../modules/cloudflare-dns-record"
+resource "cloudflare_dns_record" "ai_api_cert_validation" {
   for_each = module.ai_api_certificate.domain_validation_options
 
-  zone_name = local.cloudflare_zone
-  name      = trimsuffix(each.value.name, ".${local.cloudflare_zone}.")
-  type      = each.value.type
-  content   = trimsuffix(each.value.value, ".")
-  ttl       = 60
-  proxied   = false # Must be false for ACM validation
-  comment   = "ACM validation for ${local.ai_api_domain}"
+  zone_id = local.cloudflare_zone_id
+  name    = trimsuffix(each.value.name, ".${local.cloudflare_zone}.")
+  type    = each.value.type
+  content = trimsuffix(each.value.value, ".")
+  ttl     = 60
+  proxied = false # Must be false for ACM validation
+  comment = "ACM validation for ${local.ai_api_domain}"
 }
 
 # ------------------------------------------------------------------------------
@@ -66,14 +74,12 @@ module "ai_api_custom_domain" {
 # Step 4: DNS CNAME to API Gateway
 # ------------------------------------------------------------------------------
 
-module "ai_api_dns_cname" {
-  source = "../../../modules/cloudflare-dns-record"
-
-  zone_name = local.cloudflare_zone
-  name      = local.ai_api_subdomain
-  type      = "CNAME"
-  content   = module.ai_api_custom_domain.regional_domain_name
-  ttl       = 60
-  proxied   = false # No Cloudflare proxy for now
-  comment   = "API Gateway endpoint for ${local.ai_api_domain}"
+resource "cloudflare_dns_record" "ai_api_dns_cname" {
+  zone_id = local.cloudflare_zone_id
+  name    = local.ai_api_subdomain
+  type    = "CNAME"
+  content = module.ai_api_custom_domain.regional_domain_name
+  ttl     = 60
+  proxied = false # No Cloudflare proxy for now
+  comment = "API Gateway endpoint for ${local.ai_api_domain}"
 }
