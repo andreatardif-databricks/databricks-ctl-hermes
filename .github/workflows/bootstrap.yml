@@ -8,11 +8,11 @@ on:
       - 'terraform/bootstrap/**'
       - '.github/workflows/bootstrap.yml'
   pull_request:
+    # No paths filter - workflow runs on all PRs so "Bootstrap Summary" can be
+    # a required status check. The detect-changes job quickly skips if no
+    # bootstrap files changed (~5 seconds overhead).
     branches:
       - main
-    paths:
-      - 'terraform/bootstrap/**'
-      - '.github/workflows/bootstrap.yml'
   workflow_dispatch:
     inputs:
       folder:
