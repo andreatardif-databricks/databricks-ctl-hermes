@@ -58,6 +58,7 @@ module "github_oidc" {
         "secretsmanager:UpdateSecret",
         "secretsmanager:DeleteSecret",
         "secretsmanager:PutSecretValue",
+        "secretsmanager:GetSecretValue",
         "secretsmanager:GetResourcePolicy",
         "secretsmanager:TagResource"
       ]
