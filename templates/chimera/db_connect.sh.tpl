@@ -2,6 +2,8 @@
 # ==============================================================================
 # USER DATA SCRIPT FOR CHIMERA JMETER EC2
 # ==============================================================================
+# Version: 2026-01-27-v1 (refresh for SSM agent fix)
+#
 # This script runs on first boot and installs all necessary tools for
 # testing Chimera database connectivity and JMeter load testing
 #
