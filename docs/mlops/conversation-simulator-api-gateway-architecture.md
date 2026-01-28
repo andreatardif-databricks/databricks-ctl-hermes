@@ -272,19 +272,19 @@ The API Gateway is accessible via a custom domain `ai-api.crisistextline.org` in
 5. Certificate issued and attached to API Gateway custom domain
 ```
 
-### Terraform Modules
+### Terraform Resources
 
-Three reusable modules orchestrate the custom domain setup:
+Two reusable modules plus inline Cloudflare resources orchestrate the custom domain setup:
 
-| Module | Purpose |
-|--------|---------|
-| `acm-certificate` | Creates ACM certificate with DNS validation |
-| `cloudflare-dns-record` | Creates DNS records in Cloudflare |
-| `api-gateway-custom-domain` | Creates API Gateway custom domain with base path mapping |
+| Resource | Purpose |
+|----------|---------|
+| `acm-certificate` module | Creates ACM certificate with DNS validation |
+| `cloudflare_dns_record` resource | Creates DNS records in Cloudflare (inline) |
+| `api-gateway-custom-domain` module | Creates API Gateway custom domain with base path mapping |
 
 **Module Location:** `terraform/modules/`
 
-**Orchestration:** `terraform/accounts/preprod/shared-infrastructure/cloudflare_dns.tf`
+**Configuration:** `terraform/accounts/preprod/shared-infrastructure/cloudflare_dns.tf`
 
 ---
 
