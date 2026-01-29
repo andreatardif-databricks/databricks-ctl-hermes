@@ -11,10 +11,18 @@ The Conversation Simulator Lambda Function URL changes every time there's a new 
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│                                    Cloudflare DNS                                       │
+│  ┌───────────────────────────────────────────────────────────────────────────────────┐  │
+│  │  ai-api.crisistextline.org → CNAME → API Gateway (ACM certificate for TLS)        │  │
+│  └───────────────────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+                                          │ HTTPS
+                                          ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │                         AWS Account: preprod (dev/staging only)                         │
 │  ┌─────────────────────────────────────────────────────────┐                            │
 │  │         API Gateway (REST API)                          │                            │
-│  │  URL: https://{api-id}.execute-api.us-east-1.amazon...  │                            │
+│  │  Custom Domain: https://ai-api.crisistextline.org       │                            │
 │  │                                                         │                            │
 │  │          ┌──────────┐   ┌──────────┐                    │  ┌──────────────────────┐  │
 │  │          │   /dev   │   │ /staging │   Stages           │  │ CloudWatch Logs      │  │
@@ -72,10 +80,11 @@ The Conversation Simulator Lambda Function URL changes every time there's a new 
 
 Consumer Teams (VLM, Chimera) - Using Preprod Account
       │
-      └──► Dev:     https://{api-id}.execute-api.us-east-1.amazonaws.com/dev/api/v1/texter_simulator
-                        └──> Lambda alias: dev ──> ctl-dev Databricks workspace
+      └──► Dev:     https://ai-api.crisistextline.org/api/v1/texter_simulator
+                        └──> Cloudflare DNS ──> API Gateway ──> Lambda ──> ctl-dev Databricks
 
-Note: Prod API Gateway will be deployed in a separate prod AWS account (see Environment Isolation Architecture below)
+Note: Custom domain ai-api.crisistextline.org is hosted on Cloudflare with ACM certificate.
+      Prod API Gateway will be deployed in a separate prod AWS account (see Environment Isolation Architecture below)
 ```
 
 ---
@@ -186,9 +195,113 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 
 ---
 
+## Custom Domain with Cloudflare DNS
+
+### Overview
+
+The API Gateway is accessible via a custom domain `ai-api.crisistextline.org` instead of the default AWS-generated URL. This provides:
+
+- **Branded URL:** Professional, memorable endpoint for consumers
+- **URL Stability:** Domain remains constant even if API Gateway is recreated
+- **Future Flexibility:** Can enable Cloudflare CDN/WAF by toggling proxy mode
+
+### Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              Cloudflare DNS                                  │
+│                        (crisistextline.org zone)                            │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │  ai-api.crisistextline.org  CNAME  →  {random}.execute-api...        │  │
+│  │  (proxied = false, DNS-only mode)                                     │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼ HTTPS
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              AWS (preprod account)                           │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │  ACM Certificate                                                      │  │
+│  │  - Domain: ai-api.crisistextline.org                                  │  │
+│  │  - Validation: DNS (via Cloudflare TXT record)                        │  │
+│  │  - Status: Issued                                                     │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+│                                    │                                         │
+│                                    ▼                                         │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │  API Gateway Custom Domain                                            │  │
+│  │  - Domain: ai-api.crisistextline.org                                  │  │
+│  │  - Endpoint Type: REGIONAL                                            │  │
+│  │  - Base Path Mapping: / → dev stage                                   │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+│                                    │                                         │
+│                                    ▼                                         │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │  API Gateway (REST API)                                               │  │
+│  │  - Stage: dev                                                         │  │
+│  │  - Integration: HTTP_PROXY → Lambda Function URL                      │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### DNS Configuration
+
+| Record | Type | Value | Proxied | Purpose |
+|--------|------|-------|---------|---------|
+| `_acme-challenge.ai-api` | CNAME | `{validation}.acm-validations.aws` | No | ACM certificate DNS validation |
+| `ai-api` | CNAME | `{id}.execute-api.us-east-1.amazonaws.com` | No | Route traffic to API Gateway |
+
+**Why `proxied = false`?**
+- ACM validation requires direct DNS resolution (no Cloudflare proxy)
+- API Gateway CNAME currently set to DNS-only mode for simplicity
+- Can enable `proxied = true` later to add Cloudflare CDN/WAF protection
+
+### ACM Certificate
+
+**Certificate Details:**
+- **Domain:** `ai-api.crisistextline.org`
+- **Validation Method:** DNS (automated via Terraform)
+- **Transparency Logging:** Enabled
+
+**Validation Flow:**
+```
+1. Terraform creates ACM certificate request
+2. ACM provides validation CNAME record details
+3. Terraform creates validation record in Cloudflare
+4. ACM validates domain ownership
+5. Certificate issued and attached to API Gateway custom domain
+```
+
+### Terraform Resources
+
+Two reusable modules plus inline Cloudflare resources orchestrate the custom domain setup:
+
+| Resource | Purpose |
+|----------|---------|
+| `acm-certificate` module | Creates ACM certificate with DNS validation |
+| `cloudflare_dns_record` resource | Creates DNS records in Cloudflare (inline) |
+| `api-gateway-custom-domain` module | Creates API Gateway custom domain with base path mapping |
+
+**Module Location:** `terraform/modules/`
+
+**Configuration:** `terraform/accounts/preprod/shared-infrastructure/cloudflare_dns.tf`
+
+---
+
 ## API Gateway URL Format
 
-### Base URL Structure
+### Custom Domain URL (Recommended)
+
+```
+https://ai-api.crisistextline.org/{path}
+```
+
+| Component | Value | Stability | Notes |
+|-----------|-------|-----------|-------|
+| `ai-api.crisistextline.org` | Custom domain | **Stable** | Never changes unless explicitly modified |
+| `{path}` | `/api/v1/texter_simulator` | **Variable** | Application-level paths handled by Lambda |
+
+### Default AWS URL (Internal/Fallback)
 ```
 https://{api-id}.execute-api.{region}.amazonaws.com/{stage}/{path}
 ```
@@ -202,7 +315,19 @@ https://{api-id}.execute-api.{region}.amazonaws.com/{stage}/{path}
 
 ### Real-World Examples
 
-**Dev Stage:**
+**Using Custom Domain (Recommended):**
+```bash
+# Base URL
+https://ai-api.crisistextline.org
+
+# Full endpoint examples
+POST https://ai-api.crisistextline.org/api/v1/texter_simulator
+POST https://ai-api.crisistextline.org/api/v2/texter_simulator
+POST https://ai-api.crisistextline.org/api/v1/summary/invocation
+GET  https://ai-api.crisistextline.org/api/v1/texter_simulator_training
+```
+
+**Using Default AWS URL (Fallback):**
 ```bash
 # Base URL
 https://abc123xyz.execute-api.us-east-1.amazonaws.com/dev
@@ -238,7 +363,7 @@ Using `integration_response` with `HTTP_PROXY` forces API Gateway to **buffer th
 ```bash
 # Preflight request (browser sends OPTIONS)
 curl -X OPTIONS \
-  "https://{api-id}.execute-api.us-east-1.amazonaws.com/dev/api/v1/texter_simulator" \
+  "https://ai-api.crisistextline.org/api/v1/texter_simulator" \
   -H "Origin: https://vlm-app.example.com" \
   -H "Access-Control-Request-Method: POST"
 
@@ -263,11 +388,12 @@ Access-Control-Allow-Credentials: true
 ```bash
 # Consumer sends request with Authorization header
 curl -X POST \
-  "https://{api-id}.execute-api.us-east-1.amazonaws.com/dev/api/v1/texter_simulator" \
+  "https://ai-api.crisistextline.org/api/v1/texter_simulator" \
   -H "Authorization: Bearer abc123token" \
   -H "Content-Type: application/json" \
   -d '{"message": "Hello"}'
 
+# Request flow: Cloudflare DNS → API Gateway → Lambda
 # API Gateway forwards ALL headers (including Authorization) to Lambda
 # Lambda validates token and returns 200 OK or 401 Unauthorized
 ```
@@ -584,7 +710,7 @@ Preprod API Gateway (one API ID)
 
 **Consumer Request Example:**
 ```bash
-curl -X POST "https://{api-id}.execute-api.us-east-1.amazonaws.com/dev/api/v1/texter_simulator" \
+curl -X POST "https://ai-api.crisistextline.org/api/v1/texter_simulator" \
   -H "x-api-key: VLM-API-KEY-12345" \
   -H "Authorization: Bearer token123"
 ```
