@@ -9,17 +9,17 @@ def parse_app_request(app_request: dict) -> tuple:
         prompt (str): Conversation transcript as string.
         conversation_id (str): Conversation id.
     """
-    inputs = app_request.get("inputs", {})
-
     # Extract fields
-    conversation_id = inputs.get("conversation_id", [""])[0]
-    ip_address = inputs.get("ip_address", [""])[0]
-    prompt = inputs.get("prompt", [""])[0]
-    summary_type = inputs.get("summary_type", ["transfer_basic"])[0]
-    language = inputs.get("language", ["en"])[0]
-    temperature = float(inputs.get("temperature", ["0.0001"])[0])
-    max_tokens = int(inputs.get("max_tokens", ["256"])[0])
-    texter_name = inputs.get("texter_name", [None])[0]
+    conversation_id = app_request.get("conversation_id", "")
+    messages = app_request.get("messages", [])
+    transcript = "\n".join([x["role"] + ": " + x['message'] for x in messages])
+    ip_address = app_request.get("ip_address", "")
+    summary_type = app_request.get("summary_type", "transfer_basic")
+    language = app_request.get("language", "en")
+    temperature = 0
+    max_tokens = 512
+    summary_params = app_request.get("summary_params", {"current_convo_phase": None})
+    texter_name = app_request.get("texter_name", None)
 
     # Build the model_input dictionary without messages
     model_input = {
@@ -28,8 +28,9 @@ def parse_app_request(app_request: dict) -> tuple:
         "texter_name": texter_name,
         "messages": [],
         "max_tokens": max_tokens,
-        "temperature": temperature
+        "temperature": temperature,
+        "summary_params": summary_params,
     }
 
-    # Return model_input, prompt, and conversation_id
-    return model_input, prompt, conversation_id
+    # Return model_input, transcript, and conversation_id
+    return model_input, transcript, conversation_id
