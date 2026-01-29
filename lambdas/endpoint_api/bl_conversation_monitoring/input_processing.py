@@ -1,17 +1,16 @@
 import pandas as pd
+
+
 def parse_app_request(app_request: dict) -> dict:
-    """Parse the APP request and convert it to model_input format, returning model_input, prompt, and conversation_id."""   
+    """Parse the APP request and convert it to model_input format, returning model_input, prompt, and conversation_id."""
     # Extract fields
     conversation_id = app_request.get("conversation_id", "")
-    
+
     messages = app_request.get("messages", [])
     messages = pd.DataFrame(messages)
-    messages = pd.concat([
-        messages,
-        pd.json_normalize(messages["metadata"])
-    ], axis=1)
+    messages = pd.concat([messages, pd.json_normalize(messages["metadata"])], axis=1)
     if "tags" in messages.columns:
-        messages['tags'] = messages['tags'].apply(lambda v: [] if pd.isna(v) else v)
+        messages["tags"] = messages["tags"].apply(lambda v: [] if pd.isna(v) else v)
     else:
         messages["tags"] = messages.metadata.apply(lambda x: [])
 

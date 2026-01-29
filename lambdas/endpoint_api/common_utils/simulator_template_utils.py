@@ -1,8 +1,13 @@
 import random
 from string import Formatter
-from typing import Dict, Any, Union
+from typing import Any, Dict, Union
 
-def get_random_default_name(DEFAULT_NAMES:dict, language: str = "en", gender: str = None,) -> str:
+
+def get_random_default_name(
+    DEFAULT_NAMES: dict,
+    language: str = "en",
+    gender: str = None,
+) -> str:
     """
     Return a random default name based on the specified language.
     If the language is not found or the list is empty, fall back to English.
@@ -14,15 +19,16 @@ def get_random_default_name(DEFAULT_NAMES:dict, language: str = "en", gender: st
         return "DefaultName"
     return random.choice(names_for_lang)
 
+
 def _get_subseed_description_(
     scenario_config: Dict[str, str],
     subseed_name: str,
     SUBSEED_VALUES: Dict[str, Any],
-    language: str
+    language: str,
 ) -> str:
     if subseed_name not in scenario_config:
         raise Exception(f"{subseed_name} not in scenario config")
-    
+
     subseed_value = scenario_config[subseed_name]
     subseed_dict = SUBSEED_VALUES.get(subseed_value, {})
 

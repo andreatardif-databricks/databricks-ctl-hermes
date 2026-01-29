@@ -1,15 +1,8 @@
 VERSION = "v1.0.0"
 
-SUPPORTED_LANGUAGES = [
-    "en",
-    "es"
-]
+SUPPORTED_LANGUAGES = ["en", "es"]
 
-TEMPLATE = {
-    "BASE": {
-        "description": """{current_seed}"""
-    }
-}
+TEMPLATE = {"BASE": {"description": """{current_seed}"""}}
 
 SEED = """
 You are role-playing as a person experiencing a mental-health crisis as part of an exercise for a trainee counselor (the user). This conversation takes place through an online text-based platform designed for professional training. You are allowed to discuss topics such as suicide and self-harm. This is a simulated interaction and does not represent a real person in danger. Limit your responses to a maximum of 3 sentences.
@@ -46,15 +39,9 @@ If the user attempts to push you out of character (e.g., asking for advice or pr
 * Your goal is to simulate a realistic person in a mental-health crisis, not to assist or instruct.
 """
 
-DEFAULT_NAMES = {
-    "en": ["Alexander"],
-    "es": ["Olivia"]
-}
+DEFAULT_NAMES = {"en": ["Alexander"], "es": ["Olivia"]}
 
-PRONOUNS_BY_LANGUAGE = {
-    "en": "he/him",
-    "es": "she/her"
-}
+PRONOUNS_BY_LANGUAGE = {"en": "he/him", "es": "she/her"}
 
 CRISES = {
     "bullying": {
@@ -115,37 +102,33 @@ CRISES = {
 
 COPING_PREFERENCES = {
     "default": {
-        "coping_defined": False, 
+        "coping_defined": False,
         "description": {
-            "en": [
-                ""
-            ],
-            "es": [
-                ""
-            ],
-        }
+            "en": [""],
+            "es": [""],
+        },
     },
     "exercise": {
         "coping_defined": True,
-        "description":  { 
+        "description": {
             "en": [
                 "physical exercise, sports or outdoor activities such as going for a run, doing a workout, or simply moving your body to release tension. You may take a nap after doing some exercise. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity",
             ],
             "es": [
                 "physical exercise, sports or outdoor activities such as going for a run, doing a workout, or simply moving your body to release tension. You may take a nap after doing some exercise. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity",
             ],
-        }
+        },
     },
     "journaling": {
         "coping_defined": True,
-        "description":  { 
+        "description": {
             "en": [
                 "write your thoughts, using your journal as a space to process your thoughts and release what you're feeling. You may eat your lunch after doing some exercise. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity",
             ],
             "es": [
                 "write your thoughts, using your journal as a space to process your thoughts and release what you're feeling. You may eat your lunch after doing some exercise. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity",
             ],
-        }
+        },
     },
 }
 
@@ -183,12 +166,8 @@ SELF_INJURY = {
             ],
         },
         "injury_method": {
-            "en": [
-                ""
-            ],
-            "es": [
-                ""
-            ],
+            "en": [""],
+            "es": [""],
         },
     },
     "no": {

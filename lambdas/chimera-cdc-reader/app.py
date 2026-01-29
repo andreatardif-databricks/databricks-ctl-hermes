@@ -7,10 +7,11 @@ import json
 import logging
 import os
 import time
+from contextlib import contextmanager
+from typing import Any, Dict, List
+
 import boto3
 import psycopg2
-from contextlib import contextmanager
-from typing import Dict, Any, List
 
 # Configure logging
 logger = logging.getLogger()
@@ -118,9 +119,7 @@ class ChimeraDBConnection:
             auth_token = self._generate_db_auth_token(credentials)
 
             # Create database connection
-            logger.info(
-                f"Connecting to database: {self.db_endpoint}:{self.db_port}/{self.db_name}"
-            )
+            logger.info(f"Connecting to database: {self.db_endpoint}:{self.db_port}/{self.db_name}")
 
             conn = psycopg2.connect(
                 host=self.db_endpoint,

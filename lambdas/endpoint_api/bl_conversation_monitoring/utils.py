@@ -1,9 +1,11 @@
-import re
 import logging
+import re
+from typing import Dict, List, Tuple
+
 import pandas as pd
-from typing import Dict, Tuple, List
 
 from bl_conversation_monitoring.config import CHAR_VARIANTS
+
 
 def canonical_to_regex(phrase: str) -> str:
     """
@@ -28,7 +30,8 @@ def canonical_to_regex(phrase: str) -> str:
         if char != "...":
             phrase = phrase.replace(char, regex_class)
     return phrase
-    
+
+
 def has_phrases_general(message: str, list_phrases: List[str]) -> bool:
     """
     Check if any phrases from a list match in a message (case-insensitive).
@@ -56,6 +59,7 @@ def has_phrases_general(message: str, list_phrases: List[str]) -> bool:
     )
     findings = pattern.findall(message)
     return len(findings) > 0
+
 
 def search_all_tags(
     messages: pd.DataFrame, tags2filter: List[str] = ["IRA_Thoughts"]
@@ -100,8 +104,9 @@ def search_n_tag(
     if len(filtered) == 0:
         return -1
     else:
-        return filtered.iloc[n].name #index of row account for 0 indexing
-    
+        return filtered.iloc[n].name  # index of row account for 0 indexing
+
+
 def clean_text(
     text,
     remove_underscore=True,
@@ -110,14 +115,14 @@ def clean_text(
     remove_punctuation=True,
     lowercase=True,
     remove_doblespace=True,
-    filler = " ",
-    replacement = "",
+    filler=" ",
+    replacement="",
     **kwargs,
 ):
     if remove_underscore:
         double_underscore_re = r"(__)"
         text = re.sub(double_underscore_re, "_", text)
-        text =  text.replace("_", filler)
+        text = text.replace("_", filler)
     if remove_new_lines:
         text = text.replace("\n", filler)
     if remove_scrubbed:

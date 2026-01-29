@@ -1,0 +1,56 @@
+name: Python Formatting Checks
+
+on:
+  pull_request:
+    paths:
+      - 'lambdas/**/*.py'
+      - '.github/workflows/python-checks.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'lambdas/**/*.py'
+      - '.github/workflows/python-checks.yml'
+
+jobs:
+  python-formatting:
+    name: Python Formatting and Linting
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install formatting tools
+        run: |
+          pip install black==24.10.0 isort==5.13.2 flake8==7.1.1
+
+      - name: Run black
+        run: |
+          black --check --line-length=100 lambdas/
+        continue-on-error: false
+
+      - name: Run isort
+        run: |
+          isort --check-only --profile=black --line-length=100 lambdas/
+        continue-on-error: false
+
+      - name: Run flake8
+        run: |
+          flake8 --max-line-length=100 --extend-ignore=E203,W503 lambdas/
+        continue-on-error: false
+
+      - name: Formatting Summary
+        if: always()
+        run: |
+          echo "## 🐍 Python Formatting Checks" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "All Python code in \`lambdas/\` has been checked for:" >> $GITHUB_STEP_SUMMARY
+          echo "- **black**: Code formatting" >> $GITHUB_STEP_SUMMARY
+          echo "- **isort**: Import sorting" >> $GITHUB_STEP_SUMMARY
+          echo "- **flake8**: Style guide enforcement" >> $GITHUB_STEP_SUMMARY

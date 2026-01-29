@@ -26,11 +26,7 @@ def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_to
     final_response = process_model_response(completion, model_input)
 
     # Format the response for the APP
-    response = {"predictions":
-        [{
-            "0": final_response
-        }]
-    }
+    response = {"predictions": [{"0": final_response}]}
 
     ####################################################################################
 

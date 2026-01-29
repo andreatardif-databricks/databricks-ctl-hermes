@@ -1,17 +1,21 @@
+import json
 import logging
 import os
+
 import boto3
-import json
+
 from bl_texter_simulator.business_logic import process_app_request
+
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+
 
 def function_handler(*, event, workspace, aws_region):
     logger.info(f"Workspace: {workspace}")
     logger.info(f"AWS Region: {aws_region}")
-    
+
     session = boto3.session.Session(region_name=aws_region)
-    ssm_client = session.client('ssm')
+    ssm_client = session.client("ssm")
 
     # Retrieve parameters from SSM
     endpoint_url = ssm_client.get_parameter(
@@ -23,30 +27,24 @@ def function_handler(*, event, workspace, aws_region):
     )["Parameter"]["Value"]
 
     # Retrieve the bearer token from Secrets Manager
-    asm_client = session.client('secretsmanager')
-    endpoint_bearer_token = asm_client.get_secret_value(
-        SecretId=bearer_token_arn
-    )['SecretString']
+    asm_client = session.client("secretsmanager")
+    endpoint_bearer_token = asm_client.get_secret_value(SecretId=bearer_token_arn)["SecretString"]
 
     # Parse the request body
-    if 'body' not in event:
+    if "body" not in event:
         return {
             "statusCode": 400,
-            "headers": {
-                "Content-Type": "application/json"
-            },
-            "body": "Request body is missing"
+            "headers": {"Content-Type": "application/json"},
+            "body": "Request body is missing",
         }
 
     try:
-        app_request = json.loads(event['body'])
+        app_request = json.loads(event["body"])
     except json.JSONDecodeError:
         return {
             "statusCode": 400,
-            "headers": {
-                "Content-Type": "application/json"
-            },
-            "body": "Invalid JSON in request body"
+            "headers": {"Content-Type": "application/json"},
+            "body": "Invalid JSON in request body",
         }
 
     # Process the APP request using BL functions
@@ -56,17 +54,13 @@ def function_handler(*, event, workspace, aws_region):
         logger.exception("Error processing APP request")
         return {
             "statusCode": 500,
-            "headers": {
-                "Content-Type": "application/json"
-            },
-            "body": json.dumps({"error": str(e)})
+            "headers": {"Content-Type": "application/json"},
+            "body": json.dumps({"error": str(e)}),
         }
 
     # Return the response
     return {
         "statusCode": 200,
-        "headers": {
-            "Content-Type": "application/json"
-        },
-        "body": json.dumps(response)
+        "headers": {"Content-Type": "application/json"},
+        "body": json.dumps(response),
     }

@@ -1,9 +1,16 @@
 import random
 from string import Formatter
-from typing import Dict, Any, Union
-from common_utils.simulator_template_utils import _get_subseed_description_, get_random_default_name
-from bl_texter_simulator.config import DEFAULT_NAMES, TEMPLATE, SEED, SUBSEEDS, SUPPORTED_LANGUAGES, COPING_PREFERENCES
+from typing import Any, Dict, Union
 
+from bl_texter_simulator.config import (
+    COPING_PREFERENCES,
+    DEFAULT_NAMES,
+    SEED,
+    SUBSEEDS,
+    SUPPORTED_LANGUAGES,
+    TEMPLATE,
+)
+from common_utils.simulator_template_utils import _get_subseed_description_, get_random_default_name
 
 _LANGUAGE_NAMES = {
     "en": "English",
@@ -14,6 +21,7 @@ _PRONOUNS = {
     "es": "elle/le",
 }
 
+
 def _choose_random_coping_key(exclude_default: bool = True) -> str:
     keys = list(COPING_PREFERENCES.keys())
     if exclude_default and "default" in keys:
@@ -23,15 +31,20 @@ def _choose_random_coping_key(exclude_default: bool = True) -> str:
         return "default"
     return random.choice(keys)
 
+
 def get_seed_description(
     scenario_config: Dict[str, Any],
     texter_name: str,
     SUBSEEDS_MAP: Dict[str, Any],
     SEED_SPEC: Union[str, Dict[str, str]],
-    language: str = "en"
+    language: str = "en",
 ) -> str:
     # 1) Pick seed text
-    seed_text = SEED_SPEC.get(language, SEED_SPEC.get("en", "")) if isinstance(SEED_SPEC, dict) else SEED_SPEC
+    seed_text = (
+        SEED_SPEC.get(language, SEED_SPEC.get("en", ""))
+        if isinstance(SEED_SPEC, dict)
+        else SEED_SPEC
+    )
 
     # 2) Find placeholders in the seed
     placeholders = [fn for _, fn, _, _ in Formatter().parse(seed_text) if fn is not None]
@@ -58,11 +71,9 @@ def get_seed_description(
                 )
     return seed_text.format(**subs)
 
+
 def get_template(
-    language: str = "en",
-    texter_name: str = None,
-    SEED: Union[str, Dict[str, str]] = SEED,
-    **kwargs
+    language: str = "en", texter_name: str = None, SEED: Union[str, Dict[str, str]] = SEED, **kwargs
 ) -> str:
     """
     Generate the conversation template matching config.py's TEMPLATE structure.
@@ -88,7 +99,7 @@ def get_template(
         texter_name=texter_name,
         SUBSEEDS_MAP=SUBSEEDS,
         SEED_SPEC=SEED,
-        language=language
+        language=language,
     )
 
     # Fill template

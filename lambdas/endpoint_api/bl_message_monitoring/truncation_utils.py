@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 from typing import Any, Dict, List, Optional
 
+
 def left_trunc_tokenizer(x: str, tokenizer: Any, max_memory: int) -> str:
     """Truncate text from the left side using a tokenizer.
 
@@ -17,9 +18,8 @@ def left_trunc_tokenizer(x: str, tokenizer: Any, max_memory: int) -> str:
     Returns:
         str: Truncated text decoded from the last max_memory tokens.
     """
-    return tokenizer.decode(
-        tokenizer.encode(x, bos=False, eos=False)[-max_memory:]
-    )
+    return tokenizer.decode(tokenizer.encode(x, bos=False, eos=False)[-max_memory:])
+
 
 def truncate_context(
     context: str,
@@ -53,15 +53,9 @@ def truncate_context(
         str: Truncated context string within token limits.
     """
 
-    texter_prefix = left_trunc_tokenizer(
-        texter_prefix, tokenizer, 0
-    )  # return all tokens
-    helper_prefix = left_trunc_tokenizer(
-        helper_prefix, tokenizer, 0
-    )  # return all tokens
-    len_x = sum(
-        [len(tokenizer.encode(x, bos=False, eos=False)) for x in x_variables]
-    )
+    texter_prefix = left_trunc_tokenizer(texter_prefix, tokenizer, 0)  # return all tokens
+    helper_prefix = left_trunc_tokenizer(helper_prefix, tokenizer, 0)  # return all tokens
+    len_x = sum([len(tokenizer.encode(x, bos=False, eos=False)) for x in x_variables])
     len_y = len(tokenizer.encode(y, bos=False, eos=False))
     max_context = max_seq_length - len_x - len_y
     context_trunc = ""

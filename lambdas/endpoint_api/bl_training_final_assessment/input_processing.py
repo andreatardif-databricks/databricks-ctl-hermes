@@ -1,5 +1,7 @@
 import re
-from common_utils.simulator_utils import parse_messages, check_and_modify_messages
+
+from common_utils.simulator_utils import check_and_modify_messages, parse_messages
+
 
 def parse_app_request(app_request: dict) -> tuple:
     """

@@ -1,5 +1,7 @@
-from bl_summaries.config import CURRENT_PHASE_MAPPING
 import re
+
+from bl_summaries.config import CURRENT_PHASE_MAPPING
+
 
 def postprocess_text(
     text: str,
@@ -7,7 +9,7 @@ def postprocess_text(
     human_prefix: str = "user:",
     assistant_prefix: str = "assistant:",
     strip_name: bool = True,
-    **kwargs
+    **kwargs,
 ) -> str:
     """Eliminates whispers, reactions, ellipses, and quotation marks from generated text by LLMs.
 
@@ -23,7 +25,7 @@ def postprocess_text(
     """
     if text:
         # Replace ellipses with a single period
-        text = re.sub(r'\.\.\.', '.', text)
+        text = re.sub(r"\.\.\.", ".", text)
 
         # Remove unnecessary role prefixes
         text = text.replace(human_prefix, "").replace(assistant_prefix, "")
@@ -35,15 +37,16 @@ def postprocess_text(
         text = reactions.sub("", text)
 
         # Remove double quotation marks
-        text = text.replace('"', '')
+        text = text.replace('"', "")
 
         # Remove stutters of any length (e.g., "M-m-my" or "M-m-m-m-my" or "M-My" to "My")
-        text = re.sub(r'\b(\w)(-\1)+-\1(\w*)', r'\1\3', text, flags=re.IGNORECASE)
+        text = re.sub(r"\b(\w)(-\1)+-\1(\w*)", r"\1\3", text, flags=re.IGNORECASE)
 
         # Normalize spaces
         text = re.sub(r"\s+", " ", text).strip()
 
     return text
+
 
 def extract_summary(response: str, pattern: str = "# Step 4: Summary:", **kwargs) -> str:
     splits_ = response.split(pattern)
@@ -52,7 +55,8 @@ def extract_summary(response: str, pattern: str = "# Step 4: Summary:", **kwargs
     else:
         return splits_[1].strip()
 
-def parse_model_response(response: str, model_input:dict, **kwargs) -> str:
+
+def parse_model_response(response: str, model_input: dict, **kwargs) -> str:
     """
     Parse the LLM response to extract the assistant's message and apply initial post-processing.
 
@@ -68,17 +72,16 @@ def parse_model_response(response: str, model_input:dict, **kwargs) -> str:
 
     language = model_input.get("language", "en")
     current_convo_phase = model_input.get("summary_params", {}).get("current_convo_phase", None)
-    
+
     cleaned_text = postprocess_text(
-        response, 
-        human_prefix="user:",
-        assistant_prefix="assistant:",
-        **kwargs
+        response, human_prefix="user:", assistant_prefix="assistant:", **kwargs
     )
 
     curr_phase_suffix = CURRENT_PHASE_MAPPING.get(current_convo_phase, "")
-    curr_phase_suffix = curr_phase_suffix.get(language, "") if type(curr_phase_suffix) == dict else ""
+    curr_phase_suffix = (
+        curr_phase_suffix.get(language, "") if type(curr_phase_suffix) == dict else ""
+    )
     if curr_phase_suffix != "":
         cleaned_text += " " + curr_phase_suffix
-    
+
     return cleaned_text

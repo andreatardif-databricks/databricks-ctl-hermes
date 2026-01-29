@@ -50,9 +50,7 @@ class CustomJsonOutputParser(JsonOutputParser):
                 del reduced_schema["type"]
 
             reduced_schema["properties"] = {
-                k: v
-                for k, v in reduced_schema["properties"].items()
-                if k in self.parse_items
+                k: v for k, v in reduced_schema["properties"].items() if k in self.parse_items
             }
             reduced_schema["required"] = self.parse_items
             # Ensure json in context is well-formed with double quotes.

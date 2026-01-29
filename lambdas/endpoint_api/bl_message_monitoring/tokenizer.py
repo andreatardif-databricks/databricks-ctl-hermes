@@ -51,8 +51,8 @@ _INSTANCE = None
 # the top-level of this source tree.
 
 import base64
-from pathlib import Path
 import logging
+from pathlib import Path
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +83,7 @@ def load_bpe_file(model_path: Path) -> dict[bytes, int]:
             continue
 
     return mergeable_ranks
+
 
 class Tokenizer:
     """
@@ -130,7 +131,8 @@ class Tokenizer:
             "<|image|>",
         ]
         reserved_tokens = [
-            f"<|reserved_special_token_{2 + i}|>" for i in range(self.num_reserved_special_tokens - len(special_tokens))
+            f"<|reserved_special_token_{2 + i}|>"
+            for i in range(self.num_reserved_special_tokens - len(special_tokens))
         ]
         special_tokens = special_tokens + reserved_tokens
 
@@ -226,7 +228,9 @@ class Tokenizer:
         return self.model.decode(cast(List[int], t))
 
     @staticmethod
-    def _split_whitespaces_or_nonwhitespaces(s: str, max_consecutive_slice_len: int) -> Iterator[str]:
+    def _split_whitespaces_or_nonwhitespaces(
+        s: str, max_consecutive_slice_len: int
+    ) -> Iterator[str]:
         """
         Splits the string `s` so that each substring contains no more than `max_consecutive_slice_len`
         consecutive whitespaces or consecutive non-whitespaces.

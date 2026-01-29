@@ -1,6 +1,22 @@
 # hermes
 A Data engineering project which uses CDC & other methods that carry data over from various dev, staging & prod systems to respective Databricks workspaces. A non-DMS based solution.
 
+## Development Setup
+
+### Python Development
+For Python development (convosim lambdas), install development dependencies:
+```bash
+pip install -r requirements-dev.txt
+pre-commit install
+```
+
+This sets up automatic formatting and linting checks using:
+- **black**: Code formatter
+- **isort**: Import sorter
+- **flake8**: Style guide enforcement
+
+All checks run automatically on commit and in CI/CD on pull requests.
+
 ## Features
 
 ### Cross-Account Database Access

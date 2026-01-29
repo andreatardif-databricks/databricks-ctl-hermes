@@ -3,6 +3,7 @@ from bl_summaries.prompt_generation import consolidate_messages2generation
 from bl_summaries.response_generation import generate_sim
 from bl_summaries.response_processing import parse_model_response
 
+
 def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_token: str) -> dict:
     """Process the app request and return the response in the required format."""
 

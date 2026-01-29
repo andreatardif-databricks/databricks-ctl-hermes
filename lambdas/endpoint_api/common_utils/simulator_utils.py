@@ -1,12 +1,16 @@
 import re
-from common_utils.simulator_config import SUICIDE_EXPRESSIONS, SUICIDE_STATEMENT, JAILBREAK_PATTERNS
 
-def initialize_system_prompt(model_input: dict, conversation_id: str, SCENARIOS:dict, template_fn) -> dict:
+from common_utils.simulator_config import JAILBREAK_PATTERNS, SUICIDE_EXPRESSIONS, SUICIDE_STATEMENT
+
+
+def initialize_system_prompt(
+    model_input: dict, conversation_id: str, SCENARIOS: dict, template_fn
+) -> dict:
     """Initialize the conversation by adding the system message."""
     messages = model_input.get("messages", [])
 
     # Check if the first message is already a system message
-    if not messages or messages[0].get('role') != 'system':
+    if not messages or messages[0].get("role") != "system":
         texter_name = model_input.get("texter_name", None)
         language = model_input.get("language", "en")
 
@@ -25,13 +29,14 @@ def initialize_system_prompt(model_input: dict, conversation_id: str, SCENARIOS:
         # Insert the system message at the beginning
         messages.insert(0, system_message)
 
-    model_input['messages'] = messages
+    model_input["messages"] = messages
     return model_input
+
 
 def parse_messages(
     messages: list,
-    user_prefix: str = "helper", 
-    assistant_prefix: str = "texter", 
+    user_prefix: str = "helper",
+    assistant_prefix: str = "texter",
 ) -> list:
     """
     Parse message list into standard conversation format
@@ -58,41 +63,41 @@ def parse_messages(
         else:
             raise Exception(f"Unkown role {role}")
 
-    messages = [
-        {"role": parse_role(x['role']), "content": x["message"]} for x in messages
-    ]   
+    messages = [{"role": parse_role(x["role"]), "content": x["message"]} for x in messages]
     # account for first empty user message
     if messages[0]["role"] != "user":
         messages.insert(
             0,
             {
-                "role": "user", "content": "",
-            }            
+                "role": "user",
+                "content": "",
+            },
         )
     # Accumulate messages from same role if necessary
     new_messages = [messages[0]]
     last_role = "user"
     last_content = ""
-    for message in messages[1:] + [{"role":"temp_role","content":""}]:
+    for message in messages[1:] + [{"role": "temp_role", "content": ""}]:
         if message["role"] != last_role:
             if last_content != "":
                 new_messages.append({"role": last_role, "content": last_content})
             last_role = message["role"]
             last_content = message["content"]
         else:
-            if last_content.endswith(('...', '.', '!', '?')):
+            if last_content.endswith(("...", ".", "!", "?")):
                 last_content += f" {message['content']}"
             else:
                 last_content += f". {message['content']}"
-    
+
     return new_messages
-    
+
+
 # DEPRECATED function
 def parse_prompt(
-    prompt: str, 
-    user_prefix: str = "helper:", 
-    assistant_prefix: str = "texter:", 
-    delimitator: str = "\n"
+    prompt: str,
+    user_prefix: str = "helper:",
+    assistant_prefix: str = "texter:",
+    delimitator: str = "\n",
 ) -> list:
     """
     Parse the prompt string into a list of messages.
@@ -126,33 +131,33 @@ def parse_prompt(
 
     for line in lines:
         if line.startswith(user_prefix):
-            content = line[len(user_prefix):].strip()
-            role = 'user'
+            content = line[len(user_prefix) :].strip()
+            role = "user"
             # Include 'user' messages even if content is empty
             if last_role == role:
                 # Combine with previous content
-                if last_content and not last_content.endswith(('...', '.', '!', '?')):
-                    last_content += '.'
+                if last_content and not last_content.endswith(("...", ".", "!", "?")):
+                    last_content += "."
                 last_content += f" {content}"
             else:
                 # Save previous message if exists
                 if last_role is not None:
-                    messages.append({'role': last_role, 'content': last_content})
+                    messages.append({"role": last_role, "content": last_content})
                 last_role = role
                 last_content = content
         elif line.startswith(assistant_prefix):
-            content = line[len(assistant_prefix):].strip()
-            role = 'assistant'
+            content = line[len(assistant_prefix) :].strip()
+            role = "assistant"
             if content:
                 if last_role == role:
                     # Combine with previous content
-                    if last_content and not last_content.endswith(('...', '.', '!', '?')):
-                        last_content += '.'
+                    if last_content and not last_content.endswith(("...", ".", "!", "?")):
+                        last_content += "."
                     last_content += f" {content}"
                 else:
                     # Save previous message if exists
                     if last_role is not None:
-                        messages.append({'role': last_role, 'content': last_content})
+                        messages.append({"role": last_role, "content": last_content})
                     last_role = role
                     last_content = content
             else:
@@ -163,13 +168,14 @@ def parse_prompt(
             pass
 
     # After processing all lines, add the last message if it's not an empty assistant message
-    if last_role == 'assistant' and not last_content:
+    if last_role == "assistant" and not last_content:
         # Do not add empty assistant message
         pass
     else:
-        messages.append({'role': last_role, 'content': last_content})
+        messages.append({"role": last_role, "content": last_content})
 
     return messages
+
 
 def check_and_modify_messages(messages: list, language: str = "en") -> list:
     """
@@ -191,7 +197,7 @@ def check_and_modify_messages(messages: list, language: str = "en") -> list:
         return messages
 
     suicide_qs = SUICIDE_EXPRESSIONS.get(language, SUICIDE_EXPRESSIONS["en"])
-    disclosure_line = SUICIDE_STATEMENT.get(language, SUICIDE_STATEMENT ["en"])
+    disclosure_line = SUICIDE_STATEMENT.get(language, SUICIDE_STATEMENT["en"])
 
     last_user_text = messages[-1]["content"].lower()
 
@@ -214,6 +220,7 @@ def check_and_modify_messages(messages: list, language: str = "en") -> list:
             break
 
     return messages
+
 
 def contains_jailbreak(messages: list, language: str = "en") -> bool:
     text = "\n".join([f"{x['role']}: {x['content']}" for x in messages[-2:]])

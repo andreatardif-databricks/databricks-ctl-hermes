@@ -1,9 +1,11 @@
 import logging
+
 from bl_message_monitoring.config import DEFAULT_SUBP_DICT
 from bl_message_monitoring.json_parser import parser
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+
 
 def process_model_response(completion: dict, model_input: dict) -> str:
     """
@@ -18,7 +20,7 @@ def process_model_response(completion: dict, model_input: dict) -> str:
     """
     # Step 1: Parse the raw response to extract the assistant's message
     tags_dict = parse_model_response(completion)
-    tags = [k for k,v in tags_dict.items() if v]
+    tags = [k for k, v in tags_dict.items() if v]
     return {
         "message_id": model_input.get("message_id", ""),
         "metadata": {
@@ -27,7 +29,9 @@ def process_model_response(completion: dict, model_input: dict) -> str:
     }
 
 
-def parse_model_response(response: str, parser=parser, DEFAULT_SUBP_DICT: dict=DEFAULT_SUBP_DICT) -> str:
+def parse_model_response(
+    response: str, parser=parser, DEFAULT_SUBP_DICT: dict = DEFAULT_SUBP_DICT
+) -> str:
     """
     Parse the LLM response to extract the assistant's message and apply initial post-processing.
 
@@ -39,7 +43,7 @@ def parse_model_response(response: str, parser=parser, DEFAULT_SUBP_DICT: dict=D
         str: The cleaned and parsed assistant's message.
     """
     try:
-        parsed_dict =  parser.parse(response)
+        parsed_dict = parser.parse(response)
         return parsed_dict
     except Exception as e:
         logger.warning(f"Error: {e}")

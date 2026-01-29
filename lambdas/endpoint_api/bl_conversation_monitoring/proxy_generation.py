@@ -1,24 +1,30 @@
 import re
-import pandas as pd
-from typing import Dict, Tuple, List
+from typing import Dict, List, Tuple
 
-from bl_conversation_monitoring.config import MESSAGE_THRESHOLD_IRA, STANDARD_THOUGHTS_QUESTION, STANDARD_SELFHARM_QUESTION
-from bl_conversation_monitoring.utils import search_n_tag, clean_text, has_phrases_general
+import pandas as pd
+
+from bl_conversation_monitoring.config import (
+    MESSAGE_THRESHOLD_IRA,
+    STANDARD_SELFHARM_QUESTION,
+    STANDARD_THOUGHTS_QUESTION,
+)
+from bl_conversation_monitoring.utils import clean_text, has_phrases_general, search_n_tag
+
 
 def calculate_indicators(model_input):
     messages = model_input.get("messages", pd.DataFrame())
     phI_indicators = phase_I_indicators(messages)
-    total_indicators = {
-        "phase_I": phI_indicators
-    }
+    total_indicators = {"phase_I": phI_indicators}
     return total_indicators
+
 
 def phase_I_indicators(messages):
     phI_indicators = {}
     phI_indicators = a_1_3(messages, phI_indicators)
     return phI_indicators
 
-def a_1_3(messages: pd.DataFrame, indicators: Dict[str,bool] = {}) -> pd.DataFrame:
+
+def a_1_3(messages: pd.DataFrame, indicators: Dict[str, bool] = {}) -> pd.DataFrame:
     """
     Check Quality Indicator 1.3: Proper risk assessment questions.
 
@@ -34,17 +40,17 @@ def a_1_3(messages: pd.DataFrame, indicators: Dict[str,bool] = {}) -> pd.DataFra
     Returns:
         Updated indicators with 1.3A-E indicators
     """
-    counselor_msgs = messages[messages["role"]=="helper"].reset_index()
+    counselor_msgs = messages[messages["role"] == "helper"].reset_index()
     thoughts = search_n_tag(counselor_msgs, tags2filter=["IRA_Thoughts"], n=0)
     selfharm = search_n_tag(counselor_msgs, tags2filter=["IRA_SelfHarm"], n=0)
 
     # Check if either question was not asked at all
-    indicators.update({f"1.3{chr(x)}": None for x in range(ord('A'), ord('E') + 1)})
+    indicators.update({f"1.3{chr(x)}": None for x in range(ord("A"), ord("E") + 1)})
 
     if thoughts == -1 and selfharm == -1:
         if len(counselor_msgs) > MESSAGE_THRESHOLD_IRA:
             indicators.update({"1.3A": False})
-    
+
     if thoughts != -1:
         x_t = counselor_msgs.iloc[thoughts]
         message_t = x_t["message"].lower()

@@ -1,5 +1,7 @@
 import re
-from common_utils.simulator_utils import parse_messages, check_and_modify_messages
+
+from common_utils.simulator_utils import check_and_modify_messages, parse_messages
+
 
 def parse_app_request(app_request: dict) -> tuple:
     """Parse the APP request and convert it to model_input format, returning model_input, prompt, and conversation_id."""
@@ -25,7 +27,7 @@ def parse_app_request(app_request: dict) -> tuple:
         "texter_name": raw_name,
         "messages": messages,
         "max_tokens": max_tokens,
-        "temperature": temperature
+        "temperature": temperature,
     }
 
     # Return model_input, prompt, and conversation_id

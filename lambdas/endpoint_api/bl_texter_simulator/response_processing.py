@@ -1,8 +1,14 @@
-import re
 import random
+import re
 from collections import Counter
-from common_utils.simulator_response_utils import parse_model_response, apply_guardrails, truncate_response
+
 from bl_texter_simulator.response_generation import generate_sim
+from common_utils.simulator_response_utils import (
+    apply_guardrails,
+    parse_model_response,
+    truncate_response,
+)
+
 
 def split_texter_response(text: str) -> str:
     """
@@ -17,7 +23,7 @@ def split_texter_response(text: str) -> str:
     The first message does not include the '\ntexter:' prefix.
     """
     # Use regex to split text into sentences, keeping the punctuation
-    sentences = re.findall(r'[^.!?]+[.!?]*', text)
+    sentences = re.findall(r"[^.!?]+[.!?]*", text)
     # Remove empty strings from sentences
     sentences = [s.strip() for s in sentences if s.strip()]
 
@@ -38,11 +44,11 @@ def split_texter_response(text: str) -> str:
     split_indices = [int(round(avg * i)) for i in range(1, num_messages)]
 
     # Build the new text
-    new_text = ''
+    new_text = ""
     start = 0
     for i, end in enumerate(split_indices + [len(sentences)]):
         segment_sentences = sentences[start:end]
-        segment_text = ' '.join(segment_sentences).strip()
+        segment_text = " ".join(segment_sentences).strip()
         if i == 0:
             # First segment, do not add '\ntexter:'
             new_text += segment_text
@@ -52,7 +58,10 @@ def split_texter_response(text: str) -> str:
         start = end
     return new_text.strip()
 
-def process_model_response(completion: dict, model_input: dict, endpoint_url: str, endpoint_bearer_token: str) -> str:
+
+def process_model_response(
+    completion: dict, model_input: dict, endpoint_url: str, endpoint_bearer_token: str
+) -> str:
     """
     Process the raw model response, including parsing, applying guardrails,
     truncation, and splitting the response into multiple messages if necessary.
@@ -70,7 +79,9 @@ def process_model_response(completion: dict, model_input: dict, endpoint_url: st
     assistant_message = parse_model_response(completion)
 
     # Step 2: Apply guardrails (handle possible AI responses)
-    guardrail_message = apply_guardrails(model_input, assistant_message, endpoint_url, endpoint_bearer_token)
+    guardrail_message = apply_guardrails(
+        model_input, assistant_message, endpoint_url, endpoint_bearer_token
+    )
 
     # Step 3: Apply response truncation
     truncated_message = truncate_response(guardrail_message)

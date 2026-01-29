@@ -1,9 +1,19 @@
 import random
 from string import Formatter
-from typing import Dict, Any, Union
+from typing import Any, Dict, Union
+
+from bl_training_final_assessment.config import (
+    DEFAULT_NAMES,
+    PRONOUNS_BY_LANGUAGE,
+    SEED,
+    SUBSEEDS,
+    SUPPORTED_LANGUAGES,
+    TEMPLATE,
+)
 from common_utils.simulator_template_utils import _get_subseed_description_, get_random_default_name
-from bl_training_final_assessment.config import DEFAULT_NAMES, TEMPLATE, SEED, SUBSEEDS, SUPPORTED_LANGUAGES, PRONOUNS_BY_LANGUAGE
+
 LANGUAGE_LABEL = {"en": "English", "es": "Spanish"}
+
 
 def get_seed_description(
     scenario_config: Dict[str, Any],
@@ -18,9 +28,7 @@ def get_seed_description(
     """
     seed_text = SEED
 
-    placeholder_names = [
-        fn for _, fn, _, _ in Formatter().parse(seed_text) if fn
-    ]
+    placeholder_names = [fn for _, fn, _, _ in Formatter().parse(seed_text) if fn]
 
     filled: Dict[str, str] = {}
     for name in placeholder_names:
@@ -81,7 +89,5 @@ def get_template(
     )
 
     # clean extra whitespace
-    cleaned = "\n".join(
-        line.strip() for line in full_prompt.splitlines() if line.strip()
-    )
+    cleaned = "\n".join(line.strip() for line in full_prompt.splitlines() if line.strip())
     return cleaned
