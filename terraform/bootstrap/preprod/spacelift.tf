@@ -53,6 +53,15 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
       {
         Effect = "Allow"
         Action = [
+          # ACM permissions (required for custom domain certificate creation and validation)
+          "acm:RequestCertificate",
+          "acm:DescribeCertificate",
+          "acm:ListCertificates",
+          "acm:DeleteCertificate",
+          "acm:GetCertificate",
+          "acm:ListTagsForCertificate",
+          "acm:AddTagsToCertificate",
+          "acm:RemoveTagsFromCertificate",
           # S3 permissions
           "s3:*",
           # EC2 permissions
