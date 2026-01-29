@@ -101,7 +101,7 @@ We accept minor data redundancy (request counts, error counts available in both)
 │  ┌────────────────────┐      ┌────────────────────────────────┐     │
 │  │ Metrics            │      │ Logs                           │     │
 │  │ • aws.apigateway.* │      │ • source:api_gateway           │     │
-│  │ • Dashboards       │      │ • Searchable by requestId, IP  │     │
+│  │ • Dashboards       │      │ • Searchable by requestId      │     │
 │  │ • Alerts           │      │ • Error investigation          │     │
 │  └────────────────────┘      └────────────────────────────────┘     │
 │                                                                     │
@@ -129,6 +129,38 @@ Reduce from 30 days to **3 days**. CloudWatch becomes a transit buffer; Datadog 
 - **Dev**: Verbose logging (`INFO` + request/response bodies) for development debugging
 - **Prod**: Minimal logging (`ERROR` only, no bodies) for security, compliance, and cost
 
+### PII Management
+
+Access logs and execution logs may contain Personally Identifiable Information (PII). This section documents how PII is handled by environment.
+
+#### Access Log Fields
+
+| Field | PII? | Action |
+|-------|:----:|--------|
+| `requestId` | No | Keep - UUID, not identifiable |
+| `ip` (sourceIp) | **Yes** | **Remove** - PII under GDPR |
+| `caller` | No | Keep - empty unless IAM auth |
+| `user` | No | Keep - empty unless IAM auth |
+| `requestTime` | No | Keep |
+| `httpMethod` | No | Keep |
+| `resourcePath` | No | Keep - no user IDs in paths |
+| `status` | No | Keep |
+| `responseLength` | No | Keep |
+
+**Decision:** Remove `ip` (source IP) from access logs to avoid storing PII in CloudWatch and Datadog. This trades off security investigation capability (identifying source of attacks) for privacy compliance.
+
+#### Execution Logs (Request/Response Bodies)
+
+| Environment | `data_trace_enabled` | PII Risk | Mitigation |
+|-------------|:--------------------:|----------|------------|
+| **Dev** | `true` | Medium | Synthetic data only (see assumptions) |
+| **Prod** | `false` | None | Bodies never logged |
+
+#### Assumptions
+
+- **Dev environment uses only synthetic/test data.** No real user conversations or PII should flow through the dev stage. If this assumption changes, `data_trace_enabled` must be set to `false` in dev.
+- **Prod never logs request/response bodies.** The `data_trace_enabled = false` setting ensures no conversation content is captured.
+
 ### Cost
 
 **Metrics:** The Datadog AWS Integration for API Gateway metrics is already configured across CTL AWS accounts. No additional cost beyond current state.
@@ -152,10 +184,9 @@ For typical API Gateway volumes, the Forwarder Lambda will remain within free ti
 
 - Full observability in Datadog: dashboards, alerts, and investigation in one tool
 - Near real-time log delivery (seconds to minutes)
-- On-call engineers can debug specific requests using requestId, IP, path, status
+- On-call engineers can debug specific requests using requestId, path, status
 - Latency metrics available for SLO tracking (not in logs)
 - Request correlation across services via requestId
-- Security audit capability (source IPs, request patterns)
 - Reduced CloudWatch storage costs (3-day vs 30-day retention)
 - Leverages existing AWS Integration (no new metrics setup needed)
 
@@ -164,6 +195,7 @@ For typical API Gateway volumes, the Forwarder Lambda will remain within free ti
 - Minor data redundancy between metrics and logs (count, error rates)
 - Requires maintaining Forwarder Lambda (though Datadog maintains the code)
 - Two subscription filters to manage per API Gateway stage
+- Limited security investigation capability (no source IP tracking) due to PII compliance decision
 
 ### Risks
 
