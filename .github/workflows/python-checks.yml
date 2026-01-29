@@ -16,6 +16,8 @@ jobs:
   python-formatting:
     name: Python Formatting and Linting
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     
     steps:
       - name: Checkout code
