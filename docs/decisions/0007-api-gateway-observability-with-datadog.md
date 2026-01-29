@@ -60,7 +60,7 @@ Export CloudWatch logs to S3 on a schedule, then use Forwarder Lambda to read fr
 We will use **Datadog AWS Integration for metrics AND Datadog Forwarder Lambda for logs**.
 
 This hybrid approach provides:
-- **Metrics** (via AWS Integration): Pre-aggregated data for dashboards, alerting, and latency analysis — already available
+- **Metrics** (via AWS Integration): Pre-aggregated data for dashboards, alerting, and latency analysis — **already available**
 - **Logs** (via Forwarder Lambda): Request-level details for debugging, correlation, and security investigation — **new capability**
 
 The Forwarder Lambda provides **near real-time** log delivery to Datadog (seconds to minutes latency).
@@ -74,7 +74,7 @@ We accept minor data redundancy (request counts, error counts available in both)
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                          AWS (preprod)                              │
+│                                 AWS                                 │
 │                                                                     │
 │  ┌──────────────┐     ┌─────────────────────────────────────────┐   │
 │  │ API Gateway  │────▶│ CloudWatch Logs (3-day retention)       │   │
