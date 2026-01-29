@@ -113,8 +113,15 @@ jobs:
         run: |
           cd ${{ env.LAMBDA_SOURCE_DIR }}
           
-          # Copy Lambda code to package directory (all bl_* modules + router.py)
-          cp -r bl_* router.py package/
+          # Copy all Python packages (directories) and modules (.py files)
+          # Excludes: README, requirements.txt, and build artifacts
+          for item in *; do
+            if [ -d "$item" ] && [ "$item" != "package" ]; then
+              cp -r "$item" package/
+            elif [ -f "$item" ] && [[ "$item" == *.py ]]; then
+              cp "$item" package/
+            fi
+          done
           
           # Create deployment zip
           cd package
