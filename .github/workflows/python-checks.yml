@@ -33,17 +33,14 @@ jobs:
       - name: Run black
         run: |
           black --check --line-length=100 lambdas/
-        continue-on-error: false
 
       - name: Run isort
         run: |
           isort --check-only --profile=black --line-length=100 lambdas/
-        continue-on-error: false
 
       - name: Run flake8
         run: |
-          flake8 --max-line-length=100 --extend-ignore=E203,W503 lambdas/
-        continue-on-error: false
+          flake8 lambdas/
 
       - name: Formatting Summary
         if: always()

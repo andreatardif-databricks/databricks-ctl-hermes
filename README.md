@@ -15,6 +15,11 @@ This sets up automatic formatting and linting checks using:
 - **isort**: Import sorter
 - **flake8**: Style guide enforcement
 
+To format all files initially:
+```bash
+pre-commit run --all-files
+```
+
 All checks run automatically on commit and in CI/CD on pull requests.
 
 ## Features
