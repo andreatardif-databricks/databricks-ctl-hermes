@@ -37,6 +37,8 @@ locals {
     local.s3_management_statements,
     # KMS Management (optional) - use for expression to avoid tuple type mismatch
     [for stmt in local.kms_statements : stmt if var.enable_kms_management],
+    # Secrets Management (optional) - same pattern as KMS
+    [for stmt in local.secrets_management_statements : stmt if var.enable_secrets_management],
     # CloudWatch and STS (always included)
     local.monitoring_statements
   ])
@@ -244,6 +246,33 @@ locals {
       Resource = [
         "arn:aws:kms:${var.region}:${var.account_id}:alias/${var.project_name}-*"
       ]
+    }
+  ]
+
+  # --------------------------------------------------------------------------
+  # Secrets Management Statements (optional)
+  # --------------------------------------------------------------------------
+  secrets_management_statements = [
+    {
+      Sid      = "AllowListSecrets"
+      Effect   = "Allow"
+      Action   = ["secretsmanager:ListSecrets"]
+      Resource = "*"
+    },
+    {
+      Sid    = "AllowBootstrapSecretManagement"
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:UpdateSecret",
+        "secretsmanager:DeleteSecret",
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:TagResource"
+      ]
+      Resource = "*"
     }
   ]
 

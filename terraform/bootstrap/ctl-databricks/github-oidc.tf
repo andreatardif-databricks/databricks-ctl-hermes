@@ -120,18 +120,13 @@ module "github_oidc" {
         "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:ctl-prod-*/api/v*/router/*"
       ]
     },
-    # Secrets Manager - for Databricks credentials access
+    # Secrets Manager - for Databricks credentials access (scoped to specific ARNs)
+    # Note: ListSecrets and bootstrap secret lifecycle are now in the gha-oidc module
     {
       Sid      = "AllowReadDatabricksSecrets"
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
       Resource = local.databricks_secret_arns
-    },
-    {
-      Sid      = "AllowListSecrets"
-      Effect   = "Allow"
-      Action   = ["secretsmanager:ListSecrets"]
-      Resource = ["*"]
     }
   ]
 
