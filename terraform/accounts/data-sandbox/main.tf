@@ -305,6 +305,18 @@ module "chimera_dev_ingest_dry_run" {
           "kms:DescribeKey"
         ]
         Resource = var.jmeter_chimera_kms_key_arns
+      },
+      {
+        Sid    = "AllowS3JMeterArtifacts"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:ListBucket"
+        ]
+        Resource = [
+          module.estuary_storage.bucket_arn,
+          "${module.estuary_storage.bucket_arn}/jmeter/*"
+        ]
       }
     ]
   })
