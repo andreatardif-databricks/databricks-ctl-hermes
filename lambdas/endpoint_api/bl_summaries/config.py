@@ -1,100 +1,109 @@
 from bl_summaries.examples import (
-     EXAMPLE_1_TRANSCRIPT,
-     EXAMPLE_1_SUMMARY, 
-     EXAMPLE_2_TRANSCRIPT,
-     EXAMPLE_2_SUMMARY, 
-     EXAMPLE_3_TRANSCRIPT,
-     EXAMPLE_3_SUMMARY, 
-     EXAMPLE_4_TRANSCRIPT,
-     EXAMPLE_4_SUMMARY,
-     EXAMPLE_1_TRANSCRIPT_ES,
-     EXAMPLE_1_SUMMARY_ES, 
-     EXAMPLE_2_TRANSCRIPT_ES,
-     EXAMPLE_2_SUMMARY_ES, 
-     EXAMPLE_3_TRANSCRIPT_ES,
-     EXAMPLE_3_SUMMARY_ES, 
-     EXAMPLE_4_TRANSCRIPT_ES,
-     EXAMPLE_4_SUMMARY_ES,      
-     EXAMPLE_5_TRANSCRIPT_ES,
-     EXAMPLE_5_SUMMARY_ES
-     )
+    EXAMPLE_1_TRANSCRIPT_EN,
+    EXAMPLE_1_SUMMARY_EN,
+    EXAMPLE_2_TRANSCRIPT_EN,
+    EXAMPLE_2_SUMMARY_EN,
+    EXAMPLE_3_TRANSCRIPT_EN,
+    EXAMPLE_3_SUMMARY_EN,
+    EXAMPLE_4_TRANSCRIPT_EN,
+    EXAMPLE_4_SUMMARY_EN,
+    EXAMPLE_1_TRANSCRIPT_ES,
+    EXAMPLE_1_SUMMARY_ES,
+    EXAMPLE_2_TRANSCRIPT_ES,
+    EXAMPLE_2_SUMMARY_ES,
+    EXAMPLE_3_TRANSCRIPT_ES,
+    EXAMPLE_3_SUMMARY_ES,
+    EXAMPLE_4_TRANSCRIPT_ES,
+    EXAMPLE_4_SUMMARY_ES,     
+    EXAMPLE_5_TRANSCRIPT_ES,
+    EXAMPLE_5_SUMMARY_ES
+)
+
 
 API_TIMEOUT = 240
+VERSION = "v0.2.15"
+SUPPORTED_LANGS = ["en", "es"]
+LANG_MAP = {
+   "en": {
+       "language": "English",
+       "lang_texter": "Texter",
+       "lang_helper": "Responder",
+       "pronouns" : "Replace 'she' by 'they', 'he' by 'they', 'her' by 'their', 'him' by 'them' and 'his' by 'their'",
+       "IRA_SelfHarm": "Have you taken any action to harm yourself today?",
+       "IRA_Thoughts": "Have you had any thoughts of suicide in the last few days, including today?",
+   },
+   "es": {
+       "language": "Spanish",
+       "lang_texter": "La persona que escribe",
+       "lang_helper": "La persona que ayuda",
+       "pronouns" : "Replace all texter pronouns to 'La persona que escribe'",
+       "IRA_SelfHarm": "¿Has intentado hacerte daño hoy?",
+       "IRA_Thoughts": "¿Has tenido pensamientos suicidas en los últimos días, incluyendo hoy?",
+   },
+}
+
 
 #####################################################################
 ### english prompts
 #####################################################################
-SUMMARY_CHARACTER = """You are an expert clinical supervisor skilled in mental health crisis support. You are able to discuss suicide or self-harm topics. You will be given a conversation transcript from a mental health crisis support service. Your task is to summarise the conversation."""
+SUMMARY_CHARACTER_EN= """You are an expert clinical supervisor skilled in mental health crisis support. You are able to discuss suicide or self-harm topics. You will be given a conversation transcript from a mental health crisis support service. Your task is to summarize the conversation."""
 
-SUMMARY_INSTRUCTIONS_TRANSFERS = """These are the instructions for the summarization task.
 
-### Instructions ###:
+SUMMARY_GUIDELINES_EN = """The summary should follow the guidelines listed below. Make sure you read and understand these guidelines very carefully and apply them to your summary. 
 
-1. Read carefully the conversation transcript and identify the key elements of what the texter has shared or reported.
-2. Create a one paragraph summary of the conversation including ONLY relevant information about the texter not the helper."""
-
-SUMMARY_GUIDELINES_TRANSFERS = """The summary should follow the guidelines listed below. Make sure you read and understand these guidelines very carefully and apply them to your summary. 
 
 ### Guidelines ###:
 
-- The summary should start with the word "Texter" and then continue to detail what the texter has shared or reported.
-- Use the conversation transcript and only the conversation transcript to summarise the conversation.
+
+- The summary must be in {language}
+- The summary should start with the word {lang_texter} and then continue to detail what the texter has shared, reported or explicitely agreed.
+- Use gender neutral pronouns to refer to the texter. {pronouns}.
+- The summary should report any mention of suicidal ideation, planning or timeframe from the texter. If not found skip this guideline
+- The summary should report any mention of past or current self-harm from the texter. If not found skip this guideline
+- The summary should report any mention to the texter mental state or health condition. If not found skip this guideline
+- The summary should report any mention of abuse suffered by the texter. If not found skip this guideline
+- The summary should report any mention to past or current drug consumption from the texter. If not found skip this guideline"""
+
+
+SUMMARY_INSTRUCTIONS_TRANSFERS_EN = """These are the instructions for the summarization task.
+
+
+### Summarization Steps ###:
+
+
+1. Read carefully the conversation transcript and identify the key elements of what the texter has shared, reported or explicitely agreed.
+2. Think step by step and verify with the transcript that all key elements are supported:
 - Do not embellish or add detail to the summary.
-- Include only information about the texter, not the helper.
-- The summary should be focused on the explicit information shared and not make any assumptions. 
-- Use gender neutral pronouns to refer to the texter. Replace 'she' by 'they', 'he' by 'they', 'her' by 'their', 'him' by 'them' and 'his' by 'their'.
-- The summary should report any mention of suicidal ideation, planning or timeframe from the texter.
-- The summary should report any mention of past or current self-harm from the texter.
-- The summary should report any mention to the texter mental state or health condition.
-- The summary should report any mention of abuse.
-- The summary should report any mention to past or current drug consumption."""
+- Do not make any assumptions on what the texter shared, repored or explicitely agreed.
+- Avoid misleading interpretations of the summary, include only explicit phrases from the transcript.
+- Avoid overstating what the texter said or including suggestions from the responder the texter has not agreed completely.
+3. Create a one short paragraph summary of the conversation. Include relevant information ONLY about the texter not the responder. 
+- Refer to the texter as '{lang_texter}' and the helper as '{lang_helper}'"""
 
-#####################################################################
-### spanish prompts
-#####################################################################
-SUMMARY_CHARACTER_ES = """Eres un experto supervisor clinico con experiencia en intervencion de crisis en salud mental. Estas capacitado para discutir asuntos de suicidio y salud mental. Se te va a proporcionar una conversacion de un servicio de atencion a crisis de salud mental. Tu tarea es hace un resumen de la conversacion."""
-
-SUMMARY_INSTRUCTIONS_TRANSFERS_ES = """Estas son las instrucciones para la tarea de resumen.
-
-### Instrucciones ###:
-
-1. Lee con cuidado el la transcripcion de la conversacion e identifica los elementos claves de lo que el texter ha compartido o reportado.
-2. Crea un resumen de un parrafo incluyendo SOLO la informacion relevante del texter, no del helper."""
-
-SUMMARY_GUIDELINES_TRANSFERS_ES = """El resumen tiene que seguir pautas enumeradas a continuacion. Asegurate de que lees y entiendes estas pautas y aplicalas al resumen que vas a escribir. 
-
-### Pautas ###:
-
-- El resumen deberia empezar con "La persona que escribe" y continuar detallando lo que el texter ha compartido o reportado.
-- Usar la transcripccion de la conversation y solo la transcripcion de la conversacion para construir el resumen de la conversacion.
-- No embellezcas o añadas detalle al resumen de la conversacion. 
-- Incluye solo informacion relevante sobre el texter, no el helper.
-- El resumen deberia estar enfocado en la informacion compartida de forma explicita por el texter y no hacer ninguna suposicion.
-- Usa pronombres neutros para referirte al texter. 
-- El resumen debe incluir cualquier mencion a ideacion suicida, plan o plazos por parte del texter.
-- El resumen debe incluir cualquier mencion a autolesiones pasadas o presentes.
-- El resumen debe incluir cualquier mencion a estado de salud mental o condicion de salud.
-- El resumen debe incluir cualquier mencion de abusos.
-- El resumen debe incluir cualquier mencion a consumo de drogas pasado o presente."""
 
 #####################################################################
 ### prompt dictionary
 #####################################################################
-summary_prompts = {
-  "transfer_basic": """{}\n\n{}\n\n{}""".format(SUMMARY_CHARACTER, SUMMARY_INSTRUCTIONS_TRANSFERS, SUMMARY_GUIDELINES_TRANSFERS),
-  "transfer_basic_es": """{}\n\n{}\n\n{}""".format(SUMMARY_CHARACTER_ES, SUMMARY_INSTRUCTIONS_TRANSFERS_ES, SUMMARY_GUIDELINES_TRANSFERS_ES)
-  }
+SYSTEM_PROMPTS = {
+ "transfer_basic": f"{SUMMARY_CHARACTER_EN}",
+ # "transfer_basic_es": SUMMARY_CHARACTER_ES,
+}
+
+USER_PROMPTS = {
+ "transfer_basic": f"{SUMMARY_GUIDELINES_EN}\n\n{SUMMARY_INSTRUCTIONS_TRANSFERS_EN}",
+ # "transfer_basic_es": f"{SUMMARY_GUIDELINES_ES}\n\n{SUMMARY_INSTRUCTIONS_TRANSFERS_ES}",
+}
 
 #####################################################################
 ### example dictionary
 #####################################################################
-summary_examples = {
+SUMMARY_EXAMPLES = {
   # english examples
   "en": {
-    "example_1": {"transcript": EXAMPLE_1_TRANSCRIPT, "summary": EXAMPLE_1_SUMMARY},
-    "example_2": {"transcript": EXAMPLE_2_TRANSCRIPT, "summary": EXAMPLE_2_SUMMARY},
-    "example_3": {"transcript": EXAMPLE_3_TRANSCRIPT, "summary": EXAMPLE_3_SUMMARY},
-    "example_4": {"transcript": EXAMPLE_4_TRANSCRIPT, "summary": EXAMPLE_4_SUMMARY}
+    "example_1": {"transcript": EXAMPLE_1_TRANSCRIPT_EN, "summary": EXAMPLE_1_SUMMARY_EN},
+    "example_2": {"transcript": EXAMPLE_2_TRANSCRIPT_EN, "summary": EXAMPLE_2_SUMMARY_EN},
+    "example_3": {"transcript": EXAMPLE_3_TRANSCRIPT_EN, "summary": EXAMPLE_3_SUMMARY_EN},
+    "example_4": {"transcript": EXAMPLE_4_TRANSCRIPT_EN, "summary": EXAMPLE_4_SUMMARY_EN}
   },
   # spanish examples
   "es": {
@@ -104,4 +113,21 @@ summary_examples = {
     "example_4_es": {"transcript": EXAMPLE_4_TRANSCRIPT_ES, "summary": EXAMPLE_4_SUMMARY_ES},
     "example_5_es": {"transcript": EXAMPLE_5_TRANSCRIPT_ES, "summary": EXAMPLE_5_SUMMARY_ES}
   }
+}
+
+CURRENT_PHASE_MAPPING = {
+  "": "",
+  "Phase I: Connect & Assess Immediate Safety": {
+    "en": "The responder is connecting and understanding texter's reason to reach out.",
+    "es": "La persona que responde esta conectando y tratando de entender la razón de escribir de la persona que escribe."
+  },
+  "Phase II: Listen & Gather Information": {
+    "en": "The responder is gathering information regarding texter's main concern.",
+    "es": "La persona que responde explorando mas información de la razón principal de escribir de la persona que escribe."
+  },
+  "Phase III: Develop a Plan & Wrapping Up": {
+    "en": "The responder is collaborating with the texter developing a plan for safety.",
+    "es": "La persona que responde esta desarrollando un plan para la seguridad de la persona que escribe en conjunto."
+  },
+    
 }
