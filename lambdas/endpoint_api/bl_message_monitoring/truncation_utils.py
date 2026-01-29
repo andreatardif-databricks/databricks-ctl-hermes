@@ -1,10 +1,7 @@
 import logging
-import re
-from collections import deque
-from typing import Any, Dict, List, Optional
+from typing import Any, List
 
 logger = logging.getLogger(__name__)
-from typing import Any, Dict, List, Optional
 
 
 def left_trunc_tokenizer(x: str, tokenizer: Any, max_memory: int) -> str:

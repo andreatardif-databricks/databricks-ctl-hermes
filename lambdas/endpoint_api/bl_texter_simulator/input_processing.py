@@ -1,5 +1,3 @@
-import re
-
 from common_utils.simulator_utils import check_and_modify_messages, parse_messages
 
 

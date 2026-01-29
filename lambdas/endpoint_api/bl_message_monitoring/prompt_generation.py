@@ -4,7 +4,6 @@ from bl_message_monitoring.truncation_utils import truncate_context
 
 
 def consolidate_messages2generation(model_input: dict):
-
     # Initialize the summary instruction (adds the system message)
     model_input = initialize_messages_sys(model_input)
 

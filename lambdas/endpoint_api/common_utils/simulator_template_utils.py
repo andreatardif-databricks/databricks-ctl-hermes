@@ -1,6 +1,6 @@
 import random
 from string import Formatter
-from typing import Any, Dict, Union
+from typing import Any, Dict
 
 
 def get_random_default_name(

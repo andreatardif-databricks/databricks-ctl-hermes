@@ -52,7 +52,6 @@ _INSTANCE = None
 
 import base64
 import logging
-from pathlib import Path
 
 log = logging.getLogger(__name__)
 

@@ -94,7 +94,6 @@ def postprocess_text(
         str: Cleaned text.
     """
     if text:
-
         # Remove unnecessary role prefixes
         text = text.replace(human_prefix, "").replace(assistant_prefix, "")
 

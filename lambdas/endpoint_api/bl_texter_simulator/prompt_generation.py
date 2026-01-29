@@ -7,7 +7,6 @@ from bl_texter_simulator.config import (
     DEFAULT_NAMES,
     SEED,
     SUBSEEDS,
-    SUPPORTED_LANGUAGES,
     TEMPLATE,
 )
 from common_utils.simulator_template_utils import _get_subseed_description_, get_random_default_name

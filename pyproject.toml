@@ -1,27 +1,50 @@
 # Python tooling configuration for hermes repository
 
-[tool.black]
-line-length = 100
-target-version = ['py312']
-include = '\.pyi?$'
-extend-exclude = '''
-/(
-  # directories
-  \.eggs
-  | \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | build
-  | dist
-  | node_modules
-  | terraform
-)/
-'''
+[project]
+name = "hermes"
+version = "0.1.0"
+description = "Data engineering project for Crisis Text Line"
+requires-python = ">=3.12"
 
-[tool.isort]
-profile = "black"
-line_length = 100
-skip_gitignore = true
-known_first_party = ["bl_texter_simulator", "bl_summaries", "bl_training_final_assessment", "bl_message_monitoring", "bl_conversation_monitoring", "common_utils"]
+[dependency-groups]
+dev = [
+    "ruff>=0.8.0",
+    "pre-commit>=4.0.1",
+]
+
+[tool.ruff]
+# Ruff configuration
+line-length = 100
+target-version = "py312"
+
+# Exclude directories
+extend-exclude = [
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    ".venv",
+    "terraform",
+    "node_modules",
+]
+
+[tool.ruff.lint]
+# Enable commonly used rule sets
+select = [
+    "E",   # pycodestyle errors
+    "F",   # Pyflakes
+    "I",   # isort
+]
+
+# Ignore specific rules
+ignore = []
+
+[tool.ruff.format]
+# Use double quotes by default
+quote-style = "double"
+
+# Indent with spaces
+indent-style = "space"
+
+[tool.ruff.lint.isort]
+known-first-party = ["bl_texter_simulator", "bl_summaries", "bl_training_final_assessment", "bl_message_monitoring", "bl_conversation_monitoring", "common_utils"]

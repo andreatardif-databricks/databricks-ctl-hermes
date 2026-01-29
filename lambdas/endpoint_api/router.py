@@ -19,7 +19,6 @@ BASE_URI_PREFIX = "api"
 
 
 def main(event, context):
-
     # Extract the path and method from the event object
     path = event.get("rawPath", "")
     method = event.get("requestContext", {}).get("http", {}).get("method", "")

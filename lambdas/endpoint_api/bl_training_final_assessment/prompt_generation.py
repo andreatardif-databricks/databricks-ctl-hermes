@@ -1,4 +1,3 @@
-import random
 from string import Formatter
 from typing import Any, Dict, Union
 
@@ -7,7 +6,6 @@ from bl_training_final_assessment.config import (
     PRONOUNS_BY_LANGUAGE,
     SEED,
     SUBSEEDS,
-    SUPPORTED_LANGUAGES,
     TEMPLATE,
 )
 from common_utils.simulator_template_utils import _get_subseed_description_, get_random_default_name

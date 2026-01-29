@@ -6,17 +6,27 @@ A Data engineering project which uses CDC & other methods that carry data over f
 ### Python Development
 For Python development (convosim lambdas), install development dependencies:
 ```bash
+# Using uv (recommended - fast package manager)
+pip install uv
+uv sync
+
+# Or using pip
 pip install -r requirements-dev.txt
+
+# Install pre-commit hooks
 pre-commit install
 ```
 
 This sets up automatic formatting and linting checks using:
-- **black**: Code formatter
-- **isort**: Import sorter
-- **flake8**: Style guide enforcement
+- **Ruff**: Fast all-in-one Python linter and formatter (replaces black, isort, flake8)
 
 To format all files initially:
 ```bash
+# Using uv
+uv run ruff check --fix .
+uv run ruff format .
+
+# Or using pre-commit
 pre-commit run --all-files
 ```
 

@@ -1,8 +1,6 @@
 from bl_summaries.config import (
     LANG_MAP,
     SUMMARY_EXAMPLES,
-    SUMMARY_GUIDELINES_EN,
-    SUMMARY_INSTRUCTIONS_TRANSFERS_EN,
     SYSTEM_PROMPTS,
     USER_PROMPTS,
 )
@@ -143,7 +141,6 @@ def consolidate_messages2generation(
     USER_PROMPTS=USER_PROMPTS,
     SUMMARY_EXAMPLES=SUMMARY_EXAMPLES,
 ):
-
     # Initialize the summary instruction (adds the system message)
     model_input = initialize_summary_instruction(model_input, conversation_id, SYSTEM_PROMPTS)
 

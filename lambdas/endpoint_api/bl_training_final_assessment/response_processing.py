@@ -1,8 +1,3 @@
-import random
-import re
-from collections import Counter
-
-from bl_training_final_assessment.response_generation import generate_sim
 from common_utils.simulator_response_utils import (
     apply_guardrails,
     parse_model_response,
