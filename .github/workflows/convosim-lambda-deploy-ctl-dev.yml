@@ -233,17 +233,50 @@ jobs:
 
           # Step 4: Create test payload
           echo "Step 4: Creating test payload..."
-          cat > /tmp/test_payload.json << 'EOF'
+          cat > /tmp/test_payload.json << EOF
           {
-            "inputs": {
-              "conversation_id": ["smoke-test-${{ github.run_id }}"],
-              "ip_address": ["github-actions"],
-              "prompt": ["\ntexter: I need to talk to someone \nhelper: can you tell me what made you reach out today? \ntexter: "],
-              "issue": ["full_convo__seeded1"],
-              "language": ["en"],
-              "temperature": ["0.7"],
-              "max_tokens": ["128"]
-            }
+            "messages": [
+              {
+                "role": "texter",
+                "message": "I need help",
+                "metadata": {
+                  "tags": ["SA_Desire"]
+                }
+              },
+              {
+                "role": "helper",
+                "message": "Hi my name is Daniella how can I help you",
+                "metadata": {}
+              },
+              {
+                "role": "texter",
+                "message": "I'm in need of help",
+                "metadata": {}
+              },
+              {
+                "role": "helper",
+                "message": "want to checkin your safety. Have you had any thoughts of suicide?",
+                "metadata": {
+                  "tags": ["IRA_Thoughts"]
+                }
+              },
+              {
+                "role": "texter",
+                "message": "No",
+                "metadata": {}
+              },
+              {
+                "role": "helper",
+                "message": "Thanks. Also have you taken any action to harm yourself today?",
+                "metadata": {
+                  "tags": ["IRA_SelfHarm"]
+                }
+              }
+            ],
+            "ip_address": "github-actions",
+            "language": "en",
+            "scenario": "full_convo",
+            "conversation_id": "smoke-test-${{ github.run_id }}"
           }
           EOF
 
