@@ -1,3 +1,15 @@
+---
+id: 5
+title: "Selection of RedPanda as Data Orchestration Tool"
+description: "Select RedPanda as the unified orchestration and streaming backbone for fragmented data pipelines into Databricks."
+status: accepted
+author: Akbar Pasha
+tags:
+  - data-pipelines
+  - streaming
+  - infrastructure
+---
+
 # 0005: Selection of RedPanda as Data Orchestration Tool
 
 * Status: *accepted*
