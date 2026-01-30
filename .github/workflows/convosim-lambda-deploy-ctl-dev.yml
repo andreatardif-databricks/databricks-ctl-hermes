@@ -101,9 +101,16 @@ jobs:
           mkdir -p package
           
           # Install dependencies to package directory
+          # Use --platform to get Linux-compatible wheels for Lambda (Amazon Linux 2)
           if [ -f requirements.txt ]; then
-            pip install --target ./package -r requirements.txt
-            echo "✅ Dependencies installed"
+            pip install \
+              --target ./package \
+              --platform manylinux2014_x86_64 \
+              --implementation cp \
+              --python-version 3.12 \
+              --only-binary=:all: \
+              -r requirements.txt
+            echo "✅ Dependencies installed (Linux x86_64 wheels)"
           else
             echo "⚠️  No requirements.txt found"
           fi
@@ -113,8 +120,15 @@ jobs:
         run: |
           cd ${{ env.LAMBDA_SOURCE_DIR }}
           
-          # Copy Lambda code to package directory (all bl_* modules + router.py)
-          cp -r bl_* router.py package/
+          # Copy all Python packages (directories) and modules (.py files)
+          # Excludes: README, requirements.txt, and build artifacts
+          for item in *; do
+            if [ -d "$item" ] && [ "$item" != "package" ]; then
+              cp -r "$item" package/
+            elif [ -f "$item" ] && [[ "$item" == *.py ]]; then
+              cp "$item" package/
+            fi
+          done
           
           # Create deployment zip
           cd package
