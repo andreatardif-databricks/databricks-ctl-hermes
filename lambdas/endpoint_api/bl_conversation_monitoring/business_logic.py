@@ -2,7 +2,7 @@ from bl_conversation_monitoring.input_processing import parse_app_request
 from bl_conversation_monitoring.proxy_generation import calculate_indicators
 
 
-def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_token: str) -> dict:
+def process_app_request(app_request: dict) -> dict:
     """Process the app request and return the response in the required format."""
 
     ############################# Input Processing ###################################
