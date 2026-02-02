@@ -1,3 +1,14 @@
+---
+id: 4
+title: "Databricks Connect vs Local PySpark"
+description: "Use Databricks Connect for local development instead of a local PySpark installation for easier setup and DLT integration."
+status: accepted
+author: Akbar Pasha
+tags:
+  - databricks
+  - developer-experience
+---
+
 # Databricks Connect vs local PySpark dev environment
 Setup of local dev environment for data engineers
 

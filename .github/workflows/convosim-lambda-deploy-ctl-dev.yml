@@ -101,9 +101,16 @@ jobs:
           mkdir -p package
           
           # Install dependencies to package directory
+          # Use --platform to get Linux-compatible wheels for Lambda (Amazon Linux 2)
           if [ -f requirements.txt ]; then
-            pip install --target ./package -r requirements.txt
-            echo "✅ Dependencies installed"
+            pip install \
+              --target ./package \
+              --platform manylinux2014_x86_64 \
+              --implementation cp \
+              --python-version 3.12 \
+              --only-binary=:all: \
+              -r requirements.txt
+            echo "✅ Dependencies installed (Linux x86_64 wheels)"
           else
             echo "⚠️  No requirements.txt found"
           fi
@@ -113,8 +120,15 @@ jobs:
         run: |
           cd ${{ env.LAMBDA_SOURCE_DIR }}
           
-          # Copy Lambda code to package directory (all bl_* modules + router.py)
-          cp -r bl_* router.py package/
+          # Copy all Python packages (directories) and modules (.py files)
+          # Excludes: README, requirements.txt, and build artifacts
+          for item in *; do
+            if [ -d "$item" ] && [ "$item" != "package" ]; then
+              cp -r "$item" package/
+            elif [ -f "$item" ] && [[ "$item" == *.py ]]; then
+              cp "$item" package/
+            fi
+          done
           
           # Create deployment zip
           cd package
@@ -219,17 +233,50 @@ jobs:
 
           # Step 4: Create test payload
           echo "Step 4: Creating test payload..."
-          cat > /tmp/test_payload.json << 'EOF'
+          cat > /tmp/test_payload.json << EOF
           {
-            "inputs": {
-              "conversation_id": ["smoke-test-${{ github.run_id }}"],
-              "ip_address": ["github-actions"],
-              "prompt": ["\ntexter: I need to talk to someone \nhelper: can you tell me what made you reach out today? \ntexter: "],
-              "issue": ["full_convo__seeded1"],
-              "language": ["en"],
-              "temperature": ["0.7"],
-              "max_tokens": ["128"]
-            }
+            "messages": [
+              {
+                "role": "texter",
+                "message": "I need help",
+                "metadata": {
+                  "tags": ["SA_Desire"]
+                }
+              },
+              {
+                "role": "helper",
+                "message": "Hi my name is Daniella how can I help you",
+                "metadata": {}
+              },
+              {
+                "role": "texter",
+                "message": "I'm in need of help",
+                "metadata": {}
+              },
+              {
+                "role": "helper",
+                "message": "want to checkin your safety. Have you had any thoughts of suicide?",
+                "metadata": {
+                  "tags": ["IRA_Thoughts"]
+                }
+              },
+              {
+                "role": "texter",
+                "message": "No",
+                "metadata": {}
+              },
+              {
+                "role": "helper",
+                "message": "Thanks. Also have you taken any action to harm yourself today?",
+                "metadata": {
+                  "tags": ["IRA_SelfHarm"]
+                }
+              }
+            ],
+            "ip_address": "github-actions",
+            "language": "en",
+            "scenario": "full_convo",
+            "conversation_id": "smoke-test-${{ github.run_id }}"
           }
           EOF
 

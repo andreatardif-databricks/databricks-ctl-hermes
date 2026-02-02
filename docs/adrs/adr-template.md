@@ -1,4 +1,14 @@
-{short title, representative of solved problem and found solution}
+---
+id:
+title: "{short title}"
+description: "{one-sentence summary of the decision}"
+status: proposed
+author: "{author name}"
+tags:
+  - "{tag}"
+---
+
+# {short title, representative of solved problem and found solution}
 Context and Problem Statement
 {Describe the context and problem statement, e.g., in free form using two to three sentences or in the form of an illustrative story. You may want to articulate the problem in form of a question and add links to collaboration boards or issue management systems.}
 
