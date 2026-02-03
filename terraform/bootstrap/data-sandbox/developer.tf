@@ -55,8 +55,8 @@ resource "aws_iam_role_policy" "developer_readonly" {
           "s3:GetBucketVersioning"
         ]
         Resource = [
-          aws_s3_bucket.terraform_state.arn,
-          "${aws_s3_bucket.terraform_state.arn}/*"
+          module.terraform_state_bucket.bucket_arn,
+          "${module.terraform_state_bucket.bucket_arn}/*"
         ]
       },
       # Allow reading S3 lock files (for state locking)
@@ -66,7 +66,7 @@ resource "aws_iam_role_policy" "developer_readonly" {
           "s3:GetObject"
         ]
         Resource = [
-          "${aws_s3_bucket.terraform_state.arn}/*.tflock"
+          "${module.terraform_state_bucket.bucket_arn}/*.tflock"
         ]
       },
       # Allow all read-only AWS operations for planning
