@@ -4,17 +4,21 @@
 
 output "endpoint_ids" {
   description = "Map of endpoint names to their serving endpoint IDs"
-  value       = var.create_endpoint ? { var.endpoint_name = databricks_model_serving.endpoint[0].serving_endpoint_id } : { for name in var.endpoint_names : name => local.endpoint_map[name] }
+  value = var.create_endpoint ? {
+    var.endpoint_name = local.created_endpoint_id
+    } : {
+    for name in var.endpoint_names : name => local.endpoint_map[name]
+  }
 }
 
-output "endpoint_url" {
-  description = "URL of the created endpoint (only populated if create_endpoint = true)"
-  value       = var.create_endpoint ? databricks_model_serving.endpoint[0].url : null
+output "endpoint_name" {
+  description = "Name of the created endpoint (only populated if create_endpoint = true)"
+  value       = var.create_endpoint ? var.endpoint_name : null
 }
 
 output "created_endpoint_id" {
   description = "ID of the created endpoint (only populated if create_endpoint = true)"
-  value       = var.create_endpoint ? databricks_model_serving.endpoint[0].serving_endpoint_id : null
+  value       = var.create_endpoint ? local.created_endpoint_id : null
 }
 
 output "permission_ids" {
