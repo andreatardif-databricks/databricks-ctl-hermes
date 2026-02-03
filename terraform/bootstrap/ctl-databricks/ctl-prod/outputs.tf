@@ -25,6 +25,7 @@ output "secret_name" {
 
 output "workspace_info" {
   description = "Workspace connection details"
+  sensitive   = true
   value = {
     workspace_name = local.workspace_name
     host           = local.databricks_host
