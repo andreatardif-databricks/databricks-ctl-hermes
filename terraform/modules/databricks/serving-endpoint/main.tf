@@ -90,14 +90,20 @@ resource "databricks_model_serving" "endpoint_with_ignore" {
     }
   }
 
-  tags = merge(
-    {
-      "environment" = var.environment
-      "workspace"   = var.workspace
-      "customer"    = var.customer
-    },
-    var.custom_tags
-  )
+  dynamic "tags" {
+    for_each = merge(
+      {
+        "environment" = var.environment
+        "workspace"   = var.workspace
+        "customer"    = var.customer
+      },
+      var.custom_tags
+    )
+    content {
+      key   = tags.key
+      value = tags.value
+    }
+  }
 
   timeouts {
     create = "60m"
@@ -151,14 +157,20 @@ resource "databricks_model_serving" "endpoint" {
     }
   }
 
-  tags = merge(
-    {
-      "environment" = var.environment
-      "workspace"   = var.workspace
-      "customer"    = var.customer
-    },
-    var.custom_tags
-  )
+  dynamic "tags" {
+    for_each = merge(
+      {
+        "environment" = var.environment
+        "workspace"   = var.workspace
+        "customer"    = var.customer
+      },
+      var.custom_tags
+    )
+    content {
+      key   = tags.key
+      value = tags.value
+    }
+  }
 
   timeouts {
     create = "60m"
