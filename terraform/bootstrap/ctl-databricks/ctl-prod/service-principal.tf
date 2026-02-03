@@ -21,9 +21,10 @@
 # Lookup the run_as service principal used in alchemy's databricks.yml
 # NOTE: This SP was created outside of Terraform (manually or via UI).
 # Consider importing it to Terraform for proper lifecycle management.
-data "databricks_service_principal" "hermes" {
-  display_name = "ctl-prod-us-east-1-hermes"
-}
+# TODO: Create hermes SP first, then uncomment this to enable run_as permissions
+# data "databricks_service_principal" "hermes" {
+#   display_name = "ctl-prod-us-east-1-hermes"
+# }
 
 module "github_actions_service_principal" {
   source = "../../../modules/databricks/service-principal"
@@ -39,7 +40,8 @@ module "github_actions_service_principal" {
   # Grant permission to use hermes SP for "run_as" in DAB deployments.
   # This creates an access control rule ON the hermes SP, granting
   # this github-actions SP the servicePrincipal.user role.
-  run_as_service_principal_ids = [
-    data.databricks_service_principal.hermes.application_id
-  ]
+  # TODO: Uncomment once hermes SP exists
+  # run_as_service_principal_ids = [
+  #   data.databricks_service_principal.hermes.application_id
+  # ]
 }
