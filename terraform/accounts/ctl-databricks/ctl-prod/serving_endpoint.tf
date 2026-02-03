@@ -34,7 +34,7 @@ module "message_monitoring_endpoint" {
   ignore_served_models_changes = true
 
   # Permissions
-  service_principal_id = module.message_monitoring_service_principal.service_principal_application_id
+  service_principal_id = module.message_monitoring_service_principal.application_id
   permission_level     = "CAN_MANAGE"
 
   additional_access_controls = [

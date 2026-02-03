@@ -43,7 +43,7 @@ variable "customer" {
 variable "served_models" {
   description = <<-DESC
     List of models to serve (required if create_endpoint = true).
-    Each model must specify EITHER workload_size/workload_type OR throughput settings.
+    Each model must specify at least one configuration pattern (can specify both).
     
     Required fields:
     - name: Logical name for the served model
@@ -52,12 +52,14 @@ variable "served_models" {
     
     Configuration pattern A (workload-based):
     - workload_size: Size of the workload (Small, Medium, Large)
-    - workload_type: Type of workload (CPU, GPU_SMALL, GPU_LARGE)
+    - workload_type: Type of workload (CPU, GPU_SMALL, GPU_LARGE, GPU_XLARGE_8, etc.)
     
     Configuration pattern B (throughput-based):
     - min_provisioned_throughput: Minimum throughput in tokens per second
     - max_provisioned_throughput: Maximum throughput in tokens per second
     - scale_to_zero_enabled: Whether to scale to zero when idle
+    
+    Note: Both patterns can be specified together. Databricks will use the appropriate settings.
     
     Optional:
     - traffic_percentage: Percentage of traffic to route (default 100)
@@ -78,11 +80,14 @@ variable "served_models" {
   validation {
     condition = alltrue([
       for model in var.served_models :
-      (model.workload_size != null && model.workload_type != null && model.min_provisioned_throughput == null && model.max_provisioned_throughput == null) ||
-      (model.workload_size == null && model.workload_type == null && model.min_provisioned_throughput != null && model.max_provisioned_throughput != null) ||
+      (
+        # Must have workload config OR throughput config (or both)
+        (model.workload_size != null && model.workload_type != null) ||
+        (model.min_provisioned_throughput != null && model.max_provisioned_throughput != null)
+      ) ||
       length(var.served_models) == 0
     ])
-    error_message = "Each served_model must specify EITHER (workload_size + workload_type) OR (min_provisioned_throughput + max_provisioned_throughput), but not both."
+    error_message = "Each served_model must specify at least one of: (workload_size + workload_type) OR (min_provisioned_throughput + max_provisioned_throughput). Both can be specified together."
   }
 }
 
