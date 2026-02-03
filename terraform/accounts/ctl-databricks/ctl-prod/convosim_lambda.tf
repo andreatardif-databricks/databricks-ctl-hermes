@@ -19,15 +19,37 @@ locals {
 # Creates service principal for texter_simulator_llm_v2 endpoint access
 # Note: The endpoint already exists in ctl-prod, created by DS team
 
+# Create Secrets Manager secret for the OBO token
+resource "aws_secretsmanager_secret" "texter_simulator_obo_token" {
+  name        = "${local.workspace_vars.workspace}/api/v2/texter_simulator/service-principal-token"
+  description = "OBO token for texter_simulator_llm_v2 serving endpoint in ${local.workspace_vars.workspace}"
+
+  tags = merge(
+    var.common_tags,
+    {
+      Name      = "texter-simulator-obo-token"
+      Workspace = local.workspace_vars.workspace
+      Purpose   = "serving-endpoint-auth"
+    }
+  )
+}
+
 module "texter_simulator_service_principal" {
   source = "../../../modules/databricks/service-principal"
 
-  service_display_name = "texter_simulator_api_router"
-  workspace_name       = local.workspace_vars.workspace
-  region               = local.workspace_vars.region
-  add_to_pat_group     = true
-  create_obo_token     = true
-  obo_token_comment    = "OBO token for Lambda to access texter_simulator_llm_v2"
+  service_display_name  = "texter_simulator_api_router"
+  workspace_name        = local.workspace_vars.workspace_name
+  region                = local.workspace_vars.region
+  databricks_account_id = local.workspace_vars.databricks_account_id
+
+  add_to_pat_group           = true
+  create_obo_token           = true
+  obo_token_comment          = "OBO token for Lambda to access texter_simulator_llm_v2"
+  obo_token_lifetime_seconds = 31536000 # 365 days
+
+  # Store token in Secrets Manager for Lambda access
+  store_token_in_secrets_manager  = true
+  secret_manager_arn_for_sp_token = aws_secretsmanager_secret.texter_simulator_obo_token.arn
 
   databricks_access_control_rule_set = [
     {
@@ -47,7 +69,7 @@ module "texter_simulator_endpoint_permissions" {
   create_endpoint = false
   endpoint_names  = ["texter_simulator_llm_v2"]
 
-  service_principal_id = module.texter_simulator_service_principal.service_principal_application_id
+  service_principal_id = module.texter_simulator_service_principal.application_id
   permission_level     = "CAN_QUERY"
 
   # Preserve existing data-science permissions
@@ -84,7 +106,7 @@ module "texter_simulator_bearer_token_link" {
   parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
   parameter_description = "Secrets Manager ARN for texter_simulator_llm_v2 OBO token"
   parameter_type        = "String"
-  parameter_value       = module.texter_simulator_service_principal.obo_token_secret_arn
+  parameter_value       = aws_secretsmanager_secret.texter_simulator_obo_token.arn
 
   common_tags = var.common_tags
   parameter_tags = {
@@ -119,7 +141,7 @@ module "message_monitoring_bearer_token_link" {
   parameter_name        = "/${local.convosim_workspace_name}/api/v1/message_monitoring/endpoint_bearer_token_link"
   parameter_description = "Secrets Manager ARN for message_monitoring_llm OBO token"
   parameter_type        = "String"
-  parameter_value       = module.message_monitoring_service_principal.obo_token_secret_arn
+  parameter_value       = aws_secretsmanager_secret.message_monitoring_obo_token.arn
 
   common_tags = var.common_tags
   parameter_tags = {
@@ -230,8 +252,8 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        module.texter_simulator_service_principal.obo_token_secret_arn,
-        module.message_monitoring_service_principal.obo_token_secret_arn,
+        aws_secretsmanager_secret.texter_simulator_obo_token.arn,
+        aws_secretsmanager_secret.message_monitoring_obo_token.arn,
         module.router_api_key_secret.secret_arn
       ]
     }
