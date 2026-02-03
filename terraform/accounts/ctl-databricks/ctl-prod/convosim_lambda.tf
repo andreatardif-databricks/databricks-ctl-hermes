@@ -11,10 +11,6 @@ locals {
   # Lambda configuration - derived from workspace vars
   convosim_workspace_name = "${local.workspace_vars.workspace}-${local.workspace_vars.region}" # "ctl-prod-us-east-1"
   convosim_workspace      = local.workspace_vars.workspace                                     # "ctl-prod"
-
-  # Databricks endpoint URLs in ctl-prod workspace
-  texter_simulator_endpoint_url   = "https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
-  message_monitoring_endpoint_url = "https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations"
 }
 
 # ==============================================================================
