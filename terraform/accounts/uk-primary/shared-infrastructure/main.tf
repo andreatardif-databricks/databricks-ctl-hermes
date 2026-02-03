@@ -155,13 +155,13 @@ module "vpc_endpoints" {
   # Enable Secrets Manager and S3 endpoints
   enable_vpc_endpoints = true
   vpc_endpoints = {
-    s3             = true  # Required for Lambda to upload Parquet to MHI S3 bucket
+    s3             = true # Required for Lambda to upload Parquet to MHI S3 bucket
     ec2            = false
     ssm            = false
     ssmmessages    = false
     ec2messages    = false
-    sts            = true  # Required for Lambda to assume cross-account role
-    secretsmanager = true  # Required for Lambda to access DB credentials
+    sts            = true # Required for Lambda to assume cross-account role
+    secretsmanager = true # Required for Lambda to access DB credentials
   }
 }
 
