@@ -8,7 +8,7 @@ repository   = "hermes"
 branch       = "main"
 project_root = "terraform/accounts/ctl-databricks/ctl-prod"
 
-autodeploy        = true
+autodeploy        = false
 terraform_version = "1.10.6"
 
 labels = ["hermes", "ctl-databricks", "ctl-prod", "github"]
