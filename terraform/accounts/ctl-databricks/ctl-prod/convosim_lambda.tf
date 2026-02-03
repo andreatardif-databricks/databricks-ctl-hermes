@@ -14,105 +14,27 @@ locals {
 }
 
 # ==============================================================================
-# SERVICE PRINCIPAL - TEXTER SIMULATOR
+# SERVICE PRINCIPAL - TEXTER SIMULATOR (EXISTING)
 # ==============================================================================
-# Creates service principal for texter_simulator_llm_v2 endpoint access
-# Note: The endpoint already exists in ctl-prod, created by DS team
+# Reference existing service principal and OBO token used by the existing Lambda
+# Both old and new Lambdas will share the same Databricks credentials
 
-# Create Secrets Manager secret for the OBO token
-module "texter_simulator_obo_token_secret" {
-  source = "../../../modules/aws-secret-manager"
-
-  secret_name        = "${local.workspace_vars.workspace}/api/v2/texter_simulator/service-principal-token"
-  secret_description = "OBO token for texter_simulator_llm_v2 serving endpoint in ${local.workspace_vars.workspace}"
-  secret_value       = "placeholder" # Will be updated by service principal module
-
-  recovery_window_days  = 30
-  ignore_secret_changes = true # Token is managed by Databricks service principal module
-
-  purpose_tag = "serving-endpoint-auth"
-  common_tags = var.common_tags
-}
-
-module "texter_simulator_service_principal" {
-  source = "../../../modules/databricks/service-principal"
-
-  service_display_name  = "texter_simulator_api_router"
-  workspace_name        = local.workspace_vars.workspace_name
-  region                = local.workspace_vars.region
-  databricks_account_id = local.workspace_vars.databricks_account_id
-
-  add_to_pat_group           = true
-  create_obo_token           = true
-  obo_token_comment          = "OBO token for Lambda to access texter_simulator_llm_v2"
-  obo_token_lifetime_seconds = 31536000 # 365 days
-
-  # Store token in Secrets Manager for Lambda access
-  store_token_in_secrets_manager  = true
-  secret_manager_arn_for_sp_token = module.texter_simulator_obo_token_secret.secret_arn
-
-  databricks_access_control_rule_set = [
-    {
-      permission = "roles/servicePrincipal.user"
-      principals = [
-        data.databricks_group.data_eng.acl_principal_id
-      ]
-    }
-  ]
-}
-
-# Grant permissions to existing texter_simulator_llm_v2 endpoint
-module "texter_simulator_endpoint_permissions" {
-  source = "../../../modules/databricks/serving-endpoint"
-
-  # Permission-only mode (endpoint already exists)
-  create_endpoint = false
-  endpoint_names  = ["texter_simulator_llm_v2"]
-
-  service_principal_id = module.texter_simulator_service_principal.application_id
-  permission_level     = "CAN_QUERY"
-
-  # Preserve existing data-science permissions
-  additional_access_controls = [
-    {
-      group_name       = "databricks-ctl-prod-us-east-1-data-science"
-      permission_level = "CAN_MANAGE"
-    }
-  ]
+# Reference existing OBO token secret (shared with existing Lambda)
+data "aws_secretsmanager_secret" "texter_simulator_obo_token" {
+  name = "${local.workspace_vars.workspace}/api/v2/texter_simulator/service-principal-token"
 }
 
 # ==============================================================================
-# SSM PARAMETERS - TEXTER SIMULATOR ENDPOINT
+# SSM PARAMETERS - TEXTER SIMULATOR ENDPOINT (EXISTING)
 # ==============================================================================
+# Reference existing SSM parameters created by prior deployments
 
-module "texter_simulator_endpoint_url" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
-  parameter_description = "Databricks serving endpoint URL for texter_simulator_llm_v2"
-  parameter_type        = "String"
-  parameter_value       = local.texter_simulator_endpoint_url
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    component = "convosim-lambda"
-    purpose   = "texter-simulator-endpoint-config"
-  }
+data "aws_ssm_parameter" "texter_simulator_endpoint_url" {
+  name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
 }
 
-module "texter_simulator_bearer_token_link" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
-  parameter_description = "Secrets Manager ARN for texter_simulator_llm_v2 OBO token"
-  parameter_type        = "String"
-  parameter_value       = module.texter_simulator_obo_token_secret.secret_arn
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    component = "convosim-lambda"
-    purpose   = "texter-simulator-token-link"
-  }
+data "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
+  name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
 }
 
 # ==============================================================================
@@ -151,42 +73,16 @@ module "message_monitoring_bearer_token_link" {
 }
 
 # ==============================================================================
-# ROUTER API KEY
+# ROUTER API KEY (EXISTING)
 # ==============================================================================
-# Create API key for Lambda authentication (used by clients calling the Lambda)
+# Reference existing router API key created by prior deployments
 
-resource "random_password" "router_api_key" {
-  length  = 64
-  special = true
+data "aws_secretsmanager_secret" "router_api_key" {
+  name = "${local.convosim_workspace_name}/api/v1/router/router_api_key"
 }
 
-module "router_api_key_secret" {
-  source = "../../../modules/aws-secret-manager"
-
-  secret_name        = "${local.convosim_workspace_name}/api/v1/router/router_api_key"
-  secret_description = "API key for authenticating requests to ConvoSim Lambda"
-  secret_value       = random_password.router_api_key.result
-
-  recovery_window_days  = 30
-  ignore_secret_changes = false
-
-  purpose_tag = "lambda-api-authentication"
-  common_tags = var.common_tags
-}
-
-module "router_api_key_arn" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
-  parameter_description = "Secrets Manager ARN for router API key"
-  parameter_type        = "String"
-  parameter_value       = module.router_api_key_secret.secret_arn
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    component = "convosim-lambda"
-    purpose   = "router-api-key-link"
-  }
+data "aws_ssm_parameter" "router_api_key_arn" {
+  name = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
 }
 
 # ==============================================================================
@@ -238,11 +134,11 @@ module "convosim_lambda" {
         "ssm:GetParametersByPath"
       ]
       Resource = [
-        module.texter_simulator_endpoint_url.parameter_arn,
-        module.texter_simulator_bearer_token_link.parameter_arn,
+        data.aws_ssm_parameter.texter_simulator_endpoint_url.arn,
+        data.aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_link.parameter_arn,
-        module.router_api_key_arn.parameter_arn,
+        data.aws_ssm_parameter.router_api_key_arn.arn,
         "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
       ]
     },
@@ -252,9 +148,9 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        module.texter_simulator_obo_token_secret.secret_arn,
+        data.aws_secretsmanager_secret.texter_simulator_obo_token.arn,
         aws_secretsmanager_secret.message_monitoring_obo_token.arn,
-        module.router_api_key_secret.secret_arn
+        data.aws_secretsmanager_secret.router_api_key.arn
       ]
     }
   ]
@@ -269,11 +165,8 @@ module "convosim_lambda" {
   })
 
   depends_on = [
-    module.texter_simulator_endpoint_url,
-    module.texter_simulator_bearer_token_link,
     module.message_monitoring_endpoint_url,
-    module.message_monitoring_bearer_token_link,
-    module.router_api_key_arn
+    module.message_monitoring_bearer_token_link
   ]
 }
 
@@ -293,6 +186,6 @@ output "lambda_function_url" {
 
 output "router_api_key_secret_arn" {
   description = "ARN of the router API key secret"
-  value       = module.router_api_key_secret.secret_arn
+  value       = data.aws_secretsmanager_secret.router_api_key.arn
   sensitive   = true
 }
