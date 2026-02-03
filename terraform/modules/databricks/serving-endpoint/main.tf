@@ -48,9 +48,9 @@
 # DATABRICKS SERVING ENDPOINT MODULE
 # ==============================================================================
 
-# Create new endpoint (if create_endpoint = true)
-resource "databricks_model_serving" "endpoint" {
-  count = var.create_endpoint ? 1 : 0
+# Create new endpoint WITH lifecycle ignore_changes (if create_endpoint = true AND ignore_served_models_changes = true)
+resource "databricks_model_serving" "endpoint_with_ignore" {
+  count = var.create_endpoint && var.ignore_served_models_changes ? 1 : 0
 
   name = var.endpoint_name
 
@@ -90,14 +90,14 @@ resource "databricks_model_serving" "endpoint" {
     }
   }
 
-  tags = var.create_endpoint ? merge(
+  tags = merge(
     {
       "environment" = var.environment
       "workspace"   = var.workspace
       "customer"    = var.customer
     },
     var.custom_tags
-  ) : {}
+  )
 
   timeouts {
     create = "60m"
@@ -105,7 +105,64 @@ resource "databricks_model_serving" "endpoint" {
   }
 
   lifecycle {
-    ignore_changes = var.ignore_served_models_changes ? [config[0].served_entities] : []
+    ignore_changes = [config[0].served_entities]
+  }
+}
+
+# Create new endpoint WITHOUT lifecycle ignore_changes (if create_endpoint = true AND ignore_served_models_changes = false)
+resource "databricks_model_serving" "endpoint" {
+  count = var.create_endpoint && !var.ignore_served_models_changes ? 1 : 0
+
+  name = var.endpoint_name
+
+  config {
+    dynamic "served_entities" {
+      for_each = var.served_models
+      content {
+        name                       = served_entities.value.name
+        entity_name                = served_entities.value.entity_name
+        entity_version             = served_entities.value.entity_version
+        workload_size              = lookup(served_entities.value, "workload_size", null)
+        workload_type              = lookup(served_entities.value, "workload_type", null)
+        min_provisioned_throughput = lookup(served_entities.value, "min_provisioned_throughput", null)
+        max_provisioned_throughput = lookup(served_entities.value, "max_provisioned_throughput", null)
+        scale_to_zero_enabled      = lookup(served_entities.value, "scale_to_zero_enabled", null)
+      }
+    }
+
+    traffic_config {
+      dynamic "routes" {
+        for_each = var.served_models
+        content {
+          served_model_name  = routes.value.name
+          traffic_percentage = lookup(routes.value, "traffic_percentage", 100)
+        }
+      }
+    }
+
+    dynamic "auto_capture_config" {
+      for_each = var.auto_capture_config != null ? [var.auto_capture_config] : []
+      content {
+        catalog_name      = auto_capture_config.value.catalog_name
+        schema_name       = auto_capture_config.value.schema_name
+        table_name_prefix = auto_capture_config.value.table_name_prefix
+        enabled           = auto_capture_config.value.enabled
+      }
+    }
+  }
+
+  tags = merge(
+    {
+      "environment" = var.environment
+      "workspace"   = var.workspace
+      "customer"    = var.customer
+    },
+    var.custom_tags
+  )
+
+  timeouts {
+    create = "60m"
+    update = "60m"
   }
 }
 
@@ -116,10 +173,16 @@ data "databricks_serving_endpoints" "all" {
 
 # Create a map of endpoint names to their IDs
 locals {
-  # If creating endpoint, use the created endpoint
+  # If creating endpoint, use the created endpoint (either with or without ignore_changes)
   # Otherwise, look up existing endpoints
+  created_endpoint_id = var.create_endpoint ? (
+    var.ignore_served_models_changes ?
+    databricks_model_serving.endpoint_with_ignore[0].serving_endpoint_id :
+    databricks_model_serving.endpoint[0].serving_endpoint_id
+  ) : null
+
   endpoint_map = var.create_endpoint ? {
-    var.endpoint_name = databricks_model_serving.endpoint[0].serving_endpoint_id
+    var.endpoint_name = local.created_endpoint_id
     } : {
     for endpoint in data.databricks_serving_endpoints.all[0].endpoints :
     endpoint.name => endpoint.id
