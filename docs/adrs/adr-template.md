@@ -1,8 +1,8 @@
 ---
-id:
+id: {int}
 title: "{short title}"
 description: "{one-sentence summary of the decision}"
-status: proposed
+status: Accepted | Deprecated | Superceded # "Proposed" is implied by unmerged PR status. 
 author: "{author name}"
 tags:
   - "{tag}"
