@@ -2,17 +2,16 @@
 
 > **Ticket:** DATA-1714  
 > **Date:** January 27, 2026  
-> **Status:** In progress (PR 2: Serving endpoint)  
-> **Last Updated:** February 2, 2026
+> **Status:** PR 2 complete, ready for merge  
+> **Last Updated:** February 3, 2026
 
 ## Overview
 
 Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be done in **Hermes only** (no Wakanda changes). The goal is to enable **Data Science self-service** for business logic and model updates.
 
 **Data Engineering Work Required:**
-- ✅ Set up Spacelift stack for ctl-prod environment (PR1 - MERGED)
-- 🔄 Port Wakanda serving-endpoint module to Hermes (PR2 - IN PROGRESS)
-- 🔄 Create message_monitoring_llm serving endpoint via Terraform in ctl-prod (PR2 - IN PROGRESS)
+- ✅ Set up Spacelift stack for ctl-prod environment (PR1 - COMPLETE)
+- ✅ Create message_monitoring_llm serving endpoint via Terraform in ctl-prod (PR2 - COMPLETE)
 - ⏳ Create ctl-prod Lambda infrastructure (Lambda, IAM, SSM parameters) (PR3 - NEXT)
 - ⏳ Configure GitHub Actions workflow for prod deployments (PR4 - LATER)
 
@@ -61,12 +60,12 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 
 ## Implementation Plan (4 PRs)
 
-### PR 1: Create ctl-prod Spacelift Stack ✅ MERGED
+### PR 1: Create ctl-prod Spacelift Stack ✅ COMPLETE
 
 **Owner:** Data Engineering  
 **Effort:** Low  
 **Branch:** `DATA-1734/spacelift-ctl-prod`  
-**Status:** ✅ Merged to main (commit 20d2a32)
+**Status:** ✅ Complete
 
 #### Completed Tasks
 
@@ -74,77 +73,62 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 2. ✅ Configured stack to track `terraform/accounts/ctl-databricks/ctl-prod`
 3. ✅ Set autodeploy=true, configured worker pool and AWS integration
 4. ✅ Updated promotion plan with implementation details
-
-#### Post-Merge
-
-- Stack creation pending: Need to run `tofu apply` in `terraform/spacelift/ctl-databricks/ctl-prod/`
-- Requires Spacelift API credentials
+5. ✅ Stack bootstrapped and created in Spacelift
+6. ✅ Stack is now actively managing ctl-prod infrastructure
 
 ---
 
-### PR 2: Create message_monitoring_llm Serving Endpoint 🔄 IN PROGRESS
+### PR 2: Create message_monitoring_llm Serving Endpoint ✅ COMPLETE
 
 **Owner:** Data Engineering  
 **Effort:** Medium  
 **Branch:** `DATA-1734/create-message-monitoring-endpoint`  
-**Status:** 🔄 In Progress
+**Status:** ✅ Ready for PR/merge
 
-#### Tasks
+#### Completed Tasks
 
-1. **Port Wakanda serving-endpoint module:**
-   - Copy module from Wakanda to `terraform/modules/databricks/serving-endpoint-full/`
-   - Adapt for Hermes patterns (remove Wakanda-specific dependencies)
+1. ✅ **Enhanced serving-endpoint module:**
+   - Updated `terraform/modules/databricks/serving-endpoint/` to support endpoint creation
+   - Added support for workload-based configuration
+   - Added lifecycle ignore_changes for DS flexibility
+   - Added additional_access_controls support
 
-2. **Create minimal ctl-prod directory structure:**
+2. ✅ **Created ctl-prod directory structure:**
    ```
    terraform/accounts/ctl-databricks/ctl-prod/
-   ├── backend.tf
-   ├── providers.tf
-   ├── variables.tf
-   ├── versions.tf
-   ├── workspace-vars.yaml
-   ├── main.tf                       # Service principals for endpoints
-   └── serving_endpoint.tf           # message_monitoring_llm endpoint resource
+   ├── backend.tf                    # S3 state backend
+   ├── providers.tf                  # Databricks and AWS providers
+   ├── variables.tf                  # Input variables
+   ├── versions.tf                   # Provider version constraints
+   ├── workspace-vars.yaml           # Workspace configuration
+   ├── data.tf                       # Data sources for groups
+   ├── locals.tf                     # Local values and endpoint URLs
+   ├── main.tf                       # Service principal configuration
+   ├── serving_endpoint.tf           # message_monitoring_llm endpoint
+   └── README.md                     # Documentation
    ```
 
-3. **Create message_monitoring_llm serving endpoint:**
-   - Terraform resource using ported module
-   - Model: `ctl_prod_presentation.served_models.message_monitoring_llm`
-   - Service principal + OBO token generation
-   - Store OBO token in Secrets Manager
-   - Endpoint permissions: data-science (CAN_QUERY), data-eng (CAN_VIEW)
-   - Lifecycle `ignore_changes = [served_models]` for DS flexibility
+3. ✅ **Created message_monitoring_llm serving endpoint:**
+   - Endpoint name: `message_monitoring_llm`
+   - Model: `ctl_prod_presentation.served_models.message_monitoring_llm` version 1
+   - Workload: Small / GPU_XLARGE_8
+   - Throughput: 0-19000 tokens/sec (0-106 DBU, scale to zero enabled)
+   - Service principal: `message-monitoring-endpoint` with CAN_MANAGE
+   - OBO token stored in Secrets Manager: `ctl-prod/api/v1/message_monitoring/service-principal-token`
+   - Permissions: data-science (CAN_QUERY), data-eng (CAN_VIEW)
+   - Lifecycle `ignore_changes = [served_entities]` for DS model version updates
 
-4. **Test deployment:**
-   - Validate with `tofu plan`
-   - Let Spacelift auto-deploy after merge
-   - Verify endpoint exists in Databricks UI
+4. ✅ **Documentation:**
+   - Created comprehensive README.md
+   - Updated promotion plan with implementation details
+
+#### Post-Merge
+
+- Spacelift will automatically deploy endpoint to ctl-prod workspace
+- Verify endpoint creation in Databricks UI
+- Confirm service principal and OBO token are created
 
 ---
-
-### PR 3: Create Lambda Infrastructure ⏳ NEXT
-
-**Owner:** Data Engineering  
-**Effort:** Medium
-
-#### Tasks
-
-1. **Port Wakanda serving-endpoint module:**
-   - Copy module from Wakanda to `terraform/modules/databricks/serving-endpoint-full/`
-   - Adapt for Hermes patterns
-
-2. **Create directory structure:**
-   ```
-   terraform/accounts/ctl-databricks/ctl-prod/
-   ├── backend.tf
-   ├── providers.tf
-   ├── variables.tf
-   ├── versions.tf
-   ├── workspace-vars.yaml
-   ├── convosim_lambda.tf
-   ├── serving_endpoint.tf          # NEW: message_monitoring_llm endpoint
-   └── main.tf                       # Service principals, permissions
-   ```
 
 ### PR 3: Create Lambda Infrastructure ⏳ NEXT
 

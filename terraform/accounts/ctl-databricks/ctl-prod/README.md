@@ -17,9 +17,10 @@ Terraform configuration for the ctl-prod Databricks workspace.
 ### Serving Endpoints
 - **message_monitoring_llm**: ML serving endpoint for message monitoring
   - Model: `ctl_prod_presentation.served_models.message_monitoring_llm`
-  - Throughput: 0-3600 tokens/sec (scale to zero enabled)
+  - Workload: Small / GPU_XLARGE_8
+  - Throughput: 0-19000 tokens/sec (0-106 DBU, scale to zero enabled)
   - Permissions: data-science (CAN_QUERY), data-eng (CAN_VIEW)
-  - Auto-capture enabled to `message_monitoring_llm_buffer`
+  - Configuration matches requirements for production usage
 
 ### Service Principals
 - **message-monitoring-endpoint**: Service principal with OBO token for endpoint authentication

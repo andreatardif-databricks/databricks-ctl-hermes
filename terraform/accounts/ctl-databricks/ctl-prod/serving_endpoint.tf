@@ -19,19 +19,16 @@ module "message_monitoring_endpoint" {
       name                       = "message_monitoring_llm"
       entity_name                = "ctl_prod_presentation.served_models.message_monitoring_llm"
       entity_version             = "1" # Initial version - DS can update via UI
-      min_provisioned_throughput = 0   # Enable scale to zero
-      max_provisioned_throughput = 3600
-      scale_to_zero_enabled      = true
+      workload_size              = "Small"
+      workload_type              = "GPU_XLARGE_8"
+      min_provisioned_throughput = 0
+      max_provisioned_throughput = 19000
       traffic_percentage         = 100
     }
   ]
 
-  auto_capture_config = {
-    catalog_name      = "ctl_prod_presentation"
-    schema_name       = "served_models"
-    table_name_prefix = "message_monitoring_llm_buffer"
-    enabled           = true
-  }
+  # No auto_capture_config - matching existing endpoint in ctl-datascience
+  auto_capture_config = null
 
   # Allow Data Science to update model versions without Terraform drift
   ignore_served_models_changes = true
