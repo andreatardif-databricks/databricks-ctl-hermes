@@ -2,19 +2,18 @@
 
 > **Ticket:** DATA-1714  
 > **Date:** January 27, 2026  
-> **Status:** In progress (PR 1: Spacelift stack)
+> **Status:** PR 3 complete, ready for PR4 (GHA workflow)  
+> **Last Updated:** February 3, 2026
 
 ## Overview
 
 Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be done in **Hermes only** (no Wakanda changes). The goal is to enable **Data Science self-service** for business logic and model updates.
 
 **Data Engineering Work Required:**
-- Set up Spacelift stack for ctl-prod environment (PR1 - in progress)
-- Port Wakanda serving-endpoint module to Hermes
-- Create message_monitoring_llm serving endpoint via Terraform in ctl-prod
-- Create ctl-prod Terraform infrastructure (Lambda, IAM, SSM parameters, Secrets Manager)
-- Set up service principals and OBO tokens for Lambda → Databricks authentication
-- Configure GitHub Actions workflow for prod deployments
+- ✅ Set up Spacelift stack for ctl-prod environment (PR1 - COMPLETE)
+- ✅ Create message_monitoring_llm serving endpoint via Terraform in ctl-prod (PR2 - COMPLETE)
+- ✅ Create ctl-prod Lambda infrastructure (Lambda, IAM, SSM parameters) (PR3 - COMPLETE)
+- ⏳ Configure GitHub Actions workflow for prod deployments (PR4 - NEXT)
 
 ---
 
@@ -27,7 +26,7 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 | Model promotion path | DS registers via MLflow in ctl-prod Unity Catalog | Self-serve model management |
 | Serving endpoint creation | Data Eng creates via Terraform (borrow Wakanda patterns) | IaC benefits, version control, reproducibility |
 | Serving endpoint updates | DS can update model versions via Databricks UI | Flexibility for rapid model iteration |
-| PR strategy | Spacelift stack first, then infrastructure, then GHA | Stack must exist before auto-deploy works |
+| PR strategy | 4 PRs: Spacelift, endpoint, Lambda, GHA | Smaller PRs for easier review and testing |
 
 ---
 
@@ -59,123 +58,182 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 
 ---
 
-## Implementation Plan (3 PRs)
+## Implementation Plan (4 PRs)
 
-### PR 1: Create ctl-prod Spacelift Stack (in progress)
+### PR 1: Create ctl-prod Spacelift Stack ✅ COMPLETE
 
 **Owner:** Data Engineering  
-**Effort:** Low
+**Effort:** Low  
+**Branch:** `DATA-1734/spacelift-ctl-prod`  
+**Status:** ✅ Complete
 
-#### Tasks
+#### Completed Tasks
 
-1. **Create Spacelift stack directory:**
-   ```
-   terraform/spacelift/ctl-databricks/ctl-prod/
-   ├── main.tf
-   ├── README.md
-   ├── outputs.tf
-   ├── terraform.tfvars
-   └── variables.tf
-   ```
-
-2. **Configure stack values:**
-   ```hcl
-   stack_name        = "hermes-ctl-databricks-ctl-prod"
-   stack_description = "Hermes infrastructure for ctl-databricks/ctl-prod environment"
-   repository        = "hermes"
-   branch            = "main"
-   project_root      = "terraform/accounts/ctl-databricks/ctl-prod"
-   autodeploy        = true
-   terraform_version = "1.10.6"
-   labels            = ["hermes", "ctl-databricks", "ctl-prod", "github"]
-   space_id          = "hermes-01K70EXQZMX84E859QSVVS2TFW"
-   worker_pool_id    = "01JK9J498KJQXQ3S4QWQ0TJ1GV"
-   aws_role_arn      = "arn:aws:iam::135624721198:role/hermes-ctl-databricks-spacelift-deploy"
-   ```
-
-3. **Status:** Branch `DATA-1734/spacelift-ctl-prod` open, files added (Spacelift stack only).
+1. ✅ Created Spacelift stack directory with all config files
+2. ✅ Configured stack to track `terraform/accounts/ctl-databricks/ctl-prod`
+3. ✅ Set autodeploy=true, configured worker pool and AWS integration
+4. ✅ Updated promotion plan with implementation details
+5. ✅ Stack bootstrapped and created in Spacelift
+6. ✅ Stack is now actively managing ctl-prod infrastructure
 
 ---
 
-### PR 2: Create ctl-prod Terraform Infrastructure (up next)
+### PR 2: Create message_monitoring_llm Serving Endpoint ✅ COMPLETE
 
 **Owner:** Data Engineering  
-**Effort:** Medium
+**Effort:** Medium  
+**Branch:** `DATA-1734/create-message-monitoring-endpoint`  
+**Status:** ✅ Ready for PR/merge
 
-#### Tasks
+#### Completed Tasks
 
-1. **Port Wakanda serving-endpoint module:**
-   - Copy module from Wakanda to `terraform/modules/databricks/serving-endpoint-full/`
-   - Adapt for Hermes patterns
+1. ✅ **Enhanced serving-endpoint module:**
+   - Updated `terraform/modules/databricks/serving-endpoint/` to support endpoint creation
+   - Added support for workload-based configuration
+   - Added lifecycle ignore_changes for DS flexibility
+   - Added additional_access_controls support
 
-2. **Create directory structure:**
+2. ✅ **Created ctl-prod directory structure:**
    ```
    terraform/accounts/ctl-databricks/ctl-prod/
-   ├── backend.tf
-   ├── providers.tf
-   ├── variables.tf
-   ├── versions.tf
-   ├── workspace-vars.yaml
-   ├── convosim_lambda.tf
-   ├── serving_endpoint.tf          # NEW: message_monitoring_llm endpoint
-   └── main.tf                       # Service principals, permissions
+   ├── backend.tf                    # S3 state backend
+   ├── providers.tf                  # Databricks and AWS providers
+   ├── variables.tf                  # Input variables
+   ├── versions.tf                   # Provider version constraints
+   ├── workspace-vars.yaml           # Workspace configuration
+   ├── data.tf                       # Data sources for groups
+   ├── locals.tf                     # Local values and endpoint URLs
+   ├── main.tf                       # Service principal configuration
+   ├── serving_endpoint.tf           # message_monitoring_llm endpoint
+   └── README.md                     # Documentation
    ```
 
-3. **Create message_monitoring_llm serving endpoint:**
-   - Terraform resource using ported module
-   - Model: `ctl_prod_presentation.served_models.message_monitoring_llm`
-   - Service principal + OBO token
-   - Endpoint permissions (data-science: CAN_QUERY)
-   - Lifecycle ignore_changes for model versions (DS can update via UI)
+3. ✅ **Created message_monitoring_llm serving endpoint:**
+   - Endpoint name: `message_monitoring_llm`
+   - Model: `ctl_prod_presentation.served_models.message_monitoring_llm` version 1
+   - Workload: Small / GPU_XLARGE_8
+   - Throughput: 0-19000 tokens/sec (0-106 DBU, scale to zero enabled)
+   - Service principal: `message-monitoring-endpoint` with CAN_MANAGE
+   - OBO token stored in Secrets Manager: `ctl-prod/api/v1/message_monitoring/service-principal-token`
+   - Permissions: data-science (CAN_QUERY), data-eng (CAN_VIEW)
+   - Lifecycle `ignore_changes = [served_entities]` for DS model version updates
 
-4. **Copy and adapt Lambda infrastructure from ctl-dev:**
-   - Update `workspace-vars.yaml` with ctl-prod workspace ID `8325806705324807`
-   - Update endpoint URLs to use `dbc-4c23fcf2-fac4.cloud.databricks.com`
+4. ✅ **Documentation:**
+   - Created comprehensive README.md
+   - Updated promotion plan with implementation details
 
-5. **Create SSM parameters:**
-   - `ctl-prod/api/v2/texter_simulator/endpoint_url`
-   - `ctl-prod/api/v2/texter_simulator/endpoint_bearer_token_link`
-   - `ctl-prod/api/v1/message_monitoring/endpoint_url`
-   - `ctl-prod/api/v1/message_monitoring/endpoint_bearer_token_link`
+#### Post-Merge
 
-6. **Reference existing Wakanda-created secrets:**
-   - texter_simulator OBO token (created by Wakanda)
-   - Create new OBO token for message_monitoring (Hermes-managed)
-   - Router API key
+- Spacelift will automatically deploy endpoint to ctl-prod workspace
+- Verify endpoint creation in Databricks UI
+- Confirm service principal and OBO token are created
 
 ---
 
-### PR 3: Create Prod GHA Deployment Workflow
+### PR 3: Create Lambda Infrastructure ✅ COMPLETE
+
+**Owner:** Data Engineering  
+**Effort:** Medium  
+**Branch:** `DATA-1734/lambda-infrastructure`  
+**Status:** ✅ Complete, ready for merge
+
+#### Completed Tasks
+
+1. ✅ **Added Lambda infrastructure to ctl-prod:**
+   - Created `convosim_lambda.tf` in `terraform/accounts/ctl-databricks/ctl-prod/`
+   - Updated workspace ID and endpoint URLs for ctl-prod workspace
+   - Referenced PR2's message_monitoring service principal and OBO token
+   - Lambda name: `ctl-prod-us-east-1-serving_endpoint-api_router`
+
+2. ✅ **Created service principals and OBO tokens:**
+   - `texter_simulator_api_router` service principal with CAN_QUERY permission on texter_simulator_llm_v2
+   - OBO token stored in Secrets Manager for texter_simulator
+   - References message_monitoring service principal from PR2
+
+3. ✅ **Created SSM parameters:**
+   - `/ctl-prod-us-east-1/api/v2/texter_simulator/endpoint_url`
+   - `/ctl-prod-us-east-1/api/v2/texter_simulator/endpoint_bearer_token_link`
+   - `/ctl-prod-us-east-1/api/v1/message_monitoring/endpoint_url`
+   - `/ctl-prod-us-east-1/api/v1/message_monitoring/endpoint_bearer_token_link`
+   - `/ctl-prod-us-east-1/api/v1/router/router_api_key_arn`
+
+4. ✅ **Created Lambda function:**
+   - Runtime: Python 3.12
+   - Handler: `router.main`
+   - Timeout: 800 seconds
+   - Memory: 512 MB
+   - Package type: Zip (code deployed via GitHub Actions)
+   - Function URL enabled with CORS support
+   - IAM permissions for SSM and Secrets Manager access
+
+5. ✅ **Created router API key:**
+   - Random 64-character password generated via Terraform
+   - Stored in Secrets Manager: `ctl-prod-us-east-1/api/v1/router/router_api_key`
+   - ARN referenced in SSM for Lambda access
+
+6. ✅ **Configured endpoint URLs:**
+   - Endpoint URLs now centralized in `locals.tf`
+   - texter_simulator: `https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations`
+   - message_monitoring: `https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations`
+
+#### Post-Merge
+
+- Spacelift will automatically deploy Lambda infrastructure to ctl-prod
+- Lambda function will be created (code deployment happens via GitHub Actions in PR4)
+- Service principals and OBO tokens will be created
+- SSM parameters and Secrets Manager secrets will be created
+- Verify Lambda function exists in AWS Console
+- Verify IAM permissions are correctly configured
+
+---
+
+### PR 4: Create Prod GHA Deployment Workflow ⏳ NEXT
 
 **Owner:** Data Engineering (initial), then DS self-serve  
-**Effort:** Low
+**Effort:** Low  
+**Dependencies:** PR3 must be deployed first (Lambda infrastructure exists)
 
 #### Tasks
 
 1. **Create workflow file:**
    - Copy `.github/workflows/convosim-lambda-deploy-ctl-dev.yml`
    - Rename to `convosim-lambda-deploy-ctl-prod.yml`
+   - Update lambda name to: `ctl-prod-us-east-1-serving_endpoint-api_router`
 
 2. **Update environment variables:**
    ```yaml
    env:
      ENVIRONMENT: ctl-prod
-     LAMBDA_NAME: serving_endpoint-api_router
+     LAMBDA_NAME: ctl-prod-us-east-1-serving_endpoint-api_router
      AWS_REGION: us-east-1
    ```
 
 3. **Configure GitHub Environment:**
    - Create `ctl-prod` environment in GitHub repo settings
    - Add `GH_AWS_ROLE` variable with prod IAM role ARN
+   - Configure branch protection rules for prod deployments
 
 4. **Update smoke tests:**
    - Point to prod endpoint URLs
+   - Update test assertions for prod environment
+   - Verify connectivity to both serving endpoints
+
+5. **Test deployment:**
+   - Manually trigger workflow to deploy Lambda code
+   - Verify Lambda function is updated successfully
+   - Run smoke tests to validate end-to-end functionality
 
 #### Files to Create
 
 | File | Action |
 |------|--------|
 | `.github/workflows/convosim-lambda-deploy-ctl-prod.yml` | Create (copy and update from ctl-dev) |
+
+#### Notes
+
+- Lambda infrastructure (created in PR3) must be deployed via Spacelift before this workflow can run
+- This workflow only deploys Lambda **code**, not infrastructure
+- After PR4, DS can self-serve Lambda code updates via PRs to main branch
 
 ---
 
