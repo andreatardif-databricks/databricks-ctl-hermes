@@ -5,7 +5,7 @@
 output "endpoint_ids" {
   description = "Map of endpoint names to their serving endpoint IDs"
   value = var.create_endpoint ? {
-    var.endpoint_name = local.created_endpoint_id
+    (var.endpoint_name) = local.created_endpoint_id
     } : {
     for name in var.endpoint_names : name => local.endpoint_map[name]
   }
