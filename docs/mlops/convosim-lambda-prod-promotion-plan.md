@@ -9,11 +9,12 @@
 Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be done in **Hermes only** (no Wakanda changes). The goal is to enable **Data Science self-service** for business logic and model updates.
 
 **Data Engineering Work Required:**
+- Set up Spacelift stack for ctl-prod environment (PR1 - in progress)
+- Port Wakanda serving-endpoint module to Hermes
+- Create message_monitoring_llm serving endpoint via Terraform in ctl-prod
 - Create ctl-prod Terraform infrastructure (Lambda, IAM, SSM parameters, Secrets Manager)
-- Set up Spacelift stack for ctl-prod environment
-- Configure GitHub Actions workflow for prod deployments
-- Create message_monitoring_llm serving endpoint in ctl-prod Databricks
 - Set up service principals and OBO tokens for Lambda → Databricks authentication
+- Configure GitHub Actions workflow for prod deployments
 
 ---
 
@@ -21,10 +22,12 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 
 | Decision | Choice | Rationale |
 |----------|--------|----------|
+| Infrastructure repository | Hermes only (Wakanda deprecated) | Consolidate infrastructure in one repo |
 | Message monitoring endpoint | Dedicated endpoint in ctl-prod | Production isolation, dedicated capacity |
 | Model promotion path | DS registers via MLflow in ctl-prod Unity Catalog | Self-serve model management |
-| Serving endpoint ownership | Data Eng creates via Terraform | Simpler ownership model, fewer handoffs |
-| PR strategy | Keep PRs separate (3 PRs) | Clear separation of concerns |
+| Serving endpoint creation | Data Eng creates via Terraform (borrow Wakanda patterns) | IaC benefits, version control, reproducibility |
+| Serving endpoint updates | DS can update model versions via Databricks UI | Flexibility for rapid model iteration |
+| PR strategy | Spacelift stack first, then infrastructure, then GHA | Stack must exist before auto-deploy works |
 
 ---
 
@@ -101,7 +104,11 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 
 #### Tasks
 
-1. **Create directory structure:**
+1. **Port Wakanda serving-endpoint module:**
+   - Copy module from Wakanda to `terraform/modules/databricks/serving-endpoint-full/`
+   - Adapt for Hermes patterns
+
+2. **Create directory structure:**
    ```
    terraform/accounts/ctl-databricks/ctl-prod/
    ├── backend.tf
@@ -109,26 +116,31 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
    ├── variables.tf
    ├── versions.tf
    ├── workspace-vars.yaml
-   └── convosim_lambda.tf
+   ├── convosim_lambda.tf
+   ├── serving_endpoint.tf          # NEW: message_monitoring_llm endpoint
+   └── main.tf                       # Service principals, permissions
    ```
 
-2. **Copy and adapt from ctl-dev:**
+3. **Create message_monitoring_llm serving endpoint:**
+   - Terraform resource using ported module
+   - Model: `ctl_prod_presentation.served_models.message_monitoring_llm`
+   - Service principal + OBO token
+   - Endpoint permissions (data-science: CAN_QUERY)
+   - Lifecycle ignore_changes for model versions (DS can update via UI)
+
+4. **Copy and adapt Lambda infrastructure from ctl-dev:**
    - Update `workspace-vars.yaml` with ctl-prod workspace ID `8325806705324807`
    - Update endpoint URLs to use `dbc-4c23fcf2-fac4.cloud.databricks.com`
 
-3. **Create service principal:**
-   - Service principal with OBO token for Lambda → Databricks access
-   - Grant `CAN_QUERY` permission on serving endpoints
-
-4. **Create SSM parameters:**
+5. **Create SSM parameters:**
    - `ctl-prod/api/v2/texter_simulator/endpoint_url`
    - `ctl-prod/api/v2/texter_simulator/endpoint_bearer_token_link`
    - `ctl-prod/api/v1/message_monitoring/endpoint_url`
    - `ctl-prod/api/v1/message_monitoring/endpoint_bearer_token_link`
 
-5. **Create Secrets Manager references:**
-   - OBO token for texter_simulator
-   - OBO token for message_monitoring
+6. **Reference existing Wakanda-created secrets:**
+   - texter_simulator OBO token (created by Wakanda)
+   - Create new OBO token for message_monitoring (Hermes-managed)
    - Router API key
 
 ---
