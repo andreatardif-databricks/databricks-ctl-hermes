@@ -31,7 +31,7 @@ variable "project_root" {
 variable "autodeploy" {
   description = "Enable automatic deployment on push to tracked branch"
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "terraform_version" {
