@@ -2,18 +2,19 @@
 
 > **Ticket:** DATA-1714  
 > **Date:** January 27, 2026  
-> **Status:** Planning
+> **Status:** In progress (PR 1: Spacelift stack)
 
 ## Overview
 
 Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be done in **Hermes only** (no Wakanda changes). The goal is to enable **Data Science self-service** for business logic and model updates.
 
 **Data Engineering Work Required:**
+- Set up Spacelift stack for ctl-prod environment (PR1 - in progress)
+- Port Wakanda serving-endpoint module to Hermes
+- Create message_monitoring_llm serving endpoint via Terraform in ctl-prod
 - Create ctl-prod Terraform infrastructure (Lambda, IAM, SSM parameters, Secrets Manager)
-- Set up Spacelift stack for ctl-prod environment
-- Configure GitHub Actions workflow for prod deployments
-- Create message_monitoring_llm serving endpoint in ctl-prod Databricks
 - Set up service principals and OBO tokens for Lambda → Databricks authentication
+- Configure GitHub Actions workflow for prod deployments
 
 ---
 
@@ -21,10 +22,12 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 
 | Decision | Choice | Rationale |
 |----------|--------|----------|
+| Infrastructure repository | Hermes only (Wakanda deprecated) | Consolidate infrastructure in one repo |
 | Message monitoring endpoint | Dedicated endpoint in ctl-prod | Production isolation, dedicated capacity |
 | Model promotion path | DS registers via MLflow in ctl-prod Unity Catalog | Self-serve model management |
-| Serving endpoint ownership | Data Eng creates via Terraform | Simpler ownership model, fewer handoffs |
-| PR strategy | Keep PRs separate (3 PRs) | Clear separation of concerns |
+| Serving endpoint creation | Data Eng creates via Terraform (borrow Wakanda patterns) | IaC benefits, version control, reproducibility |
+| Serving endpoint updates | DS can update model versions via Databricks UI | Flexibility for rapid model iteration |
+| PR strategy | Spacelift stack first, then infrastructure, then GHA | Stack must exist before auto-deploy works |
 
 ---
 
@@ -58,57 +61,7 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 
 ## Implementation Plan (3 PRs)
 
-### PR 1: Create ctl-prod Terraform Infrastructure
-
-**Owner:** Data Engineering  
-**Effort:** Medium
-
-#### Tasks
-
-1. **Create directory structure:**
-   ```
-   terraform/accounts/ctl-databricks/ctl-prod/
-   ├── backend.tf
-   ├── providers.tf
-   ├── variables.tf
-   ├── versions.tf
-   ├── workspace-vars.yaml
-   └── convosim_lambda.tf
-   ```
-
-2. **Copy and adapt from ctl-dev:**
-   - Update `workspace-vars.yaml` with ctl-prod workspace ID `8325806705324807`
-   - Update endpoint URLs to use `dbc-4c23fcf2-fac4.cloud.databricks.com`
-
-3. **Create service principal:**
-   - Service principal with OBO token for Lambda → Databricks access
-   - Grant `CAN_QUERY` permission on serving endpoints
-
-4. **Create SSM parameters:**
-   - `ctl-prod/api/v2/texter_simulator/endpoint_url`
-   - `ctl-prod/api/v2/texter_simulator/endpoint_bearer_token_link`
-   - `ctl-prod/api/v1/message_monitoring/endpoint_url`
-   - `ctl-prod/api/v1/message_monitoring/endpoint_bearer_token_link`
-
-5. **Create Secrets Manager references:**
-   - OBO token for texter_simulator
-   - OBO token for message_monitoring
-   - Router API key
-
-#### Files to Create/Modify
-
-| File | Action |
-|------|--------|
-| `terraform/accounts/ctl-databricks/ctl-prod/backend.tf` | Create (copy from ctl-dev, update paths) |
-| `terraform/accounts/ctl-databricks/ctl-prod/providers.tf` | Create (copy from ctl-dev) |
-| `terraform/accounts/ctl-databricks/ctl-prod/variables.tf` | Create (copy from ctl-dev) |
-| `terraform/accounts/ctl-databricks/ctl-prod/versions.tf` | Create (copy from ctl-dev) |
-| `terraform/accounts/ctl-databricks/ctl-prod/workspace-vars.yaml` | Create (update workspace ID) |
-| `terraform/accounts/ctl-databricks/ctl-prod/convosim_lambda.tf` | Create (update endpoints to ctl-prod) |
-
----
-
-### PR 2: Create ctl-prod Spacelift Stack
+### PR 1: Create ctl-prod Spacelift Stack (in progress)
 
 **Owner:** Data Engineering  
 **Effort:** Low
@@ -119,13 +72,13 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
    ```
    terraform/spacelift/ctl-databricks/ctl-prod/
    ├── main.tf
-   ├── backend.tf
-   ├── providers.tf
+   ├── README.md
+   ├── outputs.tf
    ├── terraform.tfvars
-   └── versions.tf
+   └── variables.tf
    ```
 
-2. **Update terraform.tfvars:**
+2. **Configure stack values:**
    ```hcl
    stack_name        = "hermes-ctl-databricks-ctl-prod"
    stack_description = "Hermes infrastructure for ctl-databricks/ctl-prod environment"
@@ -135,21 +88,60 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
    autodeploy        = true
    terraform_version = "1.10.6"
    labels            = ["hermes", "ctl-databricks", "ctl-prod", "github"]
+   space_id          = "hermes-01K70EXQZMX84E859QSVVS2TFW"
+   worker_pool_id    = "01JK9J498KJQXQ3S4QWQ0TJ1GV"
+   aws_role_arn      = "arn:aws:iam::135624721198:role/hermes-ctl-databricks-spacelift-deploy"
    ```
 
-3. **Create/verify IAM role:**
-   - Role: `hermes-ctl-databricks-ctl-prod-spacelift-deploy`
-   - Or use existing pattern from ctl-dev
+3. **Status:** Branch `DATA-1734/spacelift-ctl-prod` open, files added (Spacelift stack only).
 
-#### Files to Create
+---
 
-| File | Action |
-|------|--------|
-| `terraform/spacelift/ctl-databricks/ctl-prod/main.tf` | Create (copy from ctl-dev) |
-| `terraform/spacelift/ctl-databricks/ctl-prod/backend.tf` | Create (copy from ctl-dev) |
-| `terraform/spacelift/ctl-databricks/ctl-prod/providers.tf` | Create (copy from ctl-dev) |
-| `terraform/spacelift/ctl-databricks/ctl-prod/terraform.tfvars` | Create (update values) |
-| `terraform/spacelift/ctl-databricks/ctl-prod/versions.tf` | Create (copy from ctl-dev) |
+### PR 2: Create ctl-prod Terraform Infrastructure (up next)
+
+**Owner:** Data Engineering  
+**Effort:** Medium
+
+#### Tasks
+
+1. **Port Wakanda serving-endpoint module:**
+   - Copy module from Wakanda to `terraform/modules/databricks/serving-endpoint-full/`
+   - Adapt for Hermes patterns
+
+2. **Create directory structure:**
+   ```
+   terraform/accounts/ctl-databricks/ctl-prod/
+   ├── backend.tf
+   ├── providers.tf
+   ├── variables.tf
+   ├── versions.tf
+   ├── workspace-vars.yaml
+   ├── convosim_lambda.tf
+   ├── serving_endpoint.tf          # NEW: message_monitoring_llm endpoint
+   └── main.tf                       # Service principals, permissions
+   ```
+
+3. **Create message_monitoring_llm serving endpoint:**
+   - Terraform resource using ported module
+   - Model: `ctl_prod_presentation.served_models.message_monitoring_llm`
+   - Service principal + OBO token
+   - Endpoint permissions (data-science: CAN_QUERY)
+   - Lifecycle ignore_changes for model versions (DS can update via UI)
+
+4. **Copy and adapt Lambda infrastructure from ctl-dev:**
+   - Update `workspace-vars.yaml` with ctl-prod workspace ID `8325806705324807`
+   - Update endpoint URLs to use `dbc-4c23fcf2-fac4.cloud.databricks.com`
+
+5. **Create SSM parameters:**
+   - `ctl-prod/api/v2/texter_simulator/endpoint_url`
+   - `ctl-prod/api/v2/texter_simulator/endpoint_bearer_token_link`
+   - `ctl-prod/api/v1/message_monitoring/endpoint_url`
+   - `ctl-prod/api/v1/message_monitoring/endpoint_bearer_token_link`
+
+6. **Reference existing Wakanda-created secrets:**
+   - texter_simulator OBO token (created by Wakanda)
+   - Create new OBO token for message_monitoring (Hermes-managed)
+   - Router API key
 
 ---
 
