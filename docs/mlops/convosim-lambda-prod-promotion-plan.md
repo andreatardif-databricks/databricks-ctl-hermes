@@ -2,7 +2,7 @@
 
 > **Ticket:** DATA-1714  
 > **Date:** January 27, 2026  
-> **Status:** PR 2 complete, ready for merge  
+> **Status:** PR 3 complete, ready for PR4 (GHA workflow)  
 > **Last Updated:** February 3, 2026
 
 ## Overview
@@ -12,8 +12,8 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 **Data Engineering Work Required:**
 - ✅ Set up Spacelift stack for ctl-prod environment (PR1 - COMPLETE)
 - ✅ Create message_monitoring_llm serving endpoint via Terraform in ctl-prod (PR2 - COMPLETE)
-- ⏳ Create ctl-prod Lambda infrastructure (Lambda, IAM, SSM parameters) (PR3 - NEXT)
-- ⏳ Configure GitHub Actions workflow for prod deployments (PR4 - LATER)
+- ✅ Create ctl-prod Lambda infrastructure (Lambda, IAM, SSM parameters) (PR3 - COMPLETE)
+- ⏳ Configure GitHub Actions workflow for prod deployments (PR4 - NEXT)
 
 ---
 
@@ -130,85 +130,110 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 
 ---
 
-### PR 3: Create Lambda Infrastructure ⏳ NEXT
+### PR 3: Create Lambda Infrastructure ✅ COMPLETE
 
 **Owner:** Data Engineering  
-**Effort:** Medium
+**Effort:** Medium  
+**Branch:** `DATA-1734/lambda-infrastructure`  
+**Status:** ✅ Complete, ready for merge
 
-#### Tasks
+#### Completed Tasks
 
-1. **Add Lambda infrastructure to ctl-prod:**
-   - Copy `convosim_lambda.tf` from ctl-dev
-   - Update workspace ID and endpoint URLs for prod
-   - Reference PR2's message_monitoring OBO token
+1. ✅ **Added Lambda infrastructure to ctl-prod:**
+   - Created `convosim_lambda.tf` in `terraform/accounts/ctl-databricks/ctl-prod/`
+   - Updated workspace ID and endpoint URLs for ctl-prod workspace
+   - Referenced PR2's message_monitoring service principal and OBO token
+   - Lambda name: `ctl-prod-us-east-1-serving_endpoint-api_router`
 
-2. **Create SSM parameters:**
-   - `ctl-prod/api/v2/texter_simulator/endpoint_url`
-   - `ctl-prod/api/v2/texter_simulator/endpoint_bearer_token_link`
-   - `ctl-prod/api/v1/message_monitoring/endpoint_url`
-   - `ctl-prod/api/v1/message_monitoring/endpoint_bearer_token_link`
+2. ✅ **Created service principals and OBO tokens:**
+   - `texter_simulator_api_router` service principal with CAN_QUERY permission on texter_simulator_llm_v2
+   - OBO token stored in Secrets Manager for texter_simulator
+   - References message_monitoring service principal from PR2
 
-3. **Reference existing Wakanda secrets:**
-   - texter_simulator OBO token (created by Wakanda)
-   - Router API key
+3. ✅ **Created SSM parameters:**
+   - `/ctl-prod-us-east-1/api/v2/texter_simulator/endpoint_url`
+   - `/ctl-prod-us-east-1/api/v2/texter_simulator/endpoint_bearer_token_link`
+   - `/ctl-prod-us-east-1/api/v1/message_monitoring/endpoint_url`
+   - `/ctl-prod-us-east-1/api/v1/message_monitoring/endpoint_bearer_token_link`
+   - `/ctl-prod-us-east-1/api/v1/router/router_api_key_arn`
+
+4. ✅ **Created Lambda function:**
+   - Runtime: Python 3.12
+   - Handler: `router.main`
+   - Timeout: 800 seconds
+   - Memory: 512 MB
+   - Package type: Zip (code deployed via GitHub Actions)
+   - Function URL enabled with CORS support
+   - IAM permissions for SSM and Secrets Manager access
+
+5. ✅ **Created router API key:**
+   - Random 64-character password generated via Terraform
+   - Stored in Secrets Manager: `ctl-prod-us-east-1/api/v1/router/router_api_key`
+   - ARN referenced in SSM for Lambda access
+
+6. ✅ **Configured endpoint URLs:**
+   - Endpoint URLs now centralized in `locals.tf`
+   - texter_simulator: `https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations`
+   - message_monitoring: `https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations`
+
+#### Post-Merge
+
+- Spacelift will automatically deploy Lambda infrastructure to ctl-prod
+- Lambda function will be created (code deployment happens via GitHub Actions in PR4)
+- Service principals and OBO tokens will be created
+- SSM parameters and Secrets Manager secrets will be created
+- Verify Lambda function exists in AWS Console
+- Verify IAM permissions are correctly configured
 
 ---
 
-### PR 4: Create Prod GHA Deployment Workflow ⏳ LATER
+### PR 4: Create Prod GHA Deployment Workflow ⏳ NEXT
 
 **Owner:** Data Engineering (initial), then DS self-serve  
-**Effort:** Low
+**Effort:** Low  
+**Dependencies:** PR3 must be deployed first (Lambda infrastructure exists)
 
 #### Tasks
 
 1. **Create workflow file:**
    - Copy `.github/workflows/convosim-lambda-deploy-ctl-dev.yml`
    - Rename to `convosim-lambda-deploy-ctl-prod.yml`
+   - Update lambda name to: `ctl-prod-us-east-1-serving_endpoint-api_router`
 
 2. **Update environment variables:**
    ```yaml
    env:
      ENVIRONMENT: ctl-prod
-     LAMBDA_NAME: serving_endpoint-api_router
+     LAMBDA_NAME: ctl-prod-us-east-1-serving_endpoint-api_router
      AWS_REGION: us-east-1
    ```
 
 3. **Configure GitHub Environment:**
    - Create `ctl-prod` environment in GitHub repo settings
    - Add `GH_AWS_ROLE` variable with prod IAM role ARN
+   - Configure branch protection rules for prod deployments
 
 4. **Update smoke tests:**
    - Point to prod endpoint URLs
+   - Update test assertions for prod environment
+   - Verify connectivity to both serving endpoints
 
-**Owner:** Data Engineering (initial), then DS self-serve  
-**Effort:** Low
-
-#### Tasks
-
-1. **Create workflow file:**
-   - Copy `.github/workflows/convosim-lambda-deploy-ctl-dev.yml`
-   - Rename to `convosim-lambda-deploy-ctl-prod.yml`
-
-2. **Update environment variables:**
-   ```yaml
-   env:
-     ENVIRONMENT: ctl-prod
-     LAMBDA_NAME: serving_endpoint-api_router
-     AWS_REGION: us-east-1
-   ```
-
-3. **Configure GitHub Environment:**
-   - Create `ctl-prod` environment in GitHub repo settings
-   - Add `GH_AWS_ROLE` variable with prod IAM role ARN
-
-4. **Update smoke tests:**
-   - Point to prod endpoint URLs
+5. **Test deployment:**
+   - Manually trigger workflow to deploy Lambda code
+   - Verify Lambda function is updated successfully
+   - Run smoke tests to validate end-to-end functionality
 
 #### Files to Create
 
 | File | Action |
 |------|--------|
 | `.github/workflows/convosim-lambda-deploy-ctl-prod.yml` | Create (copy and update from ctl-dev) |
+
+#### Notes
+
+- Lambda infrastructure (created in PR3) must be deployed via Spacelift before this workflow can run
+- This workflow only deploys Lambda **code**, not infrastructure
+- After PR4, DS can self-serve Lambda code updates via PRs to main branch
 
 ---
 
