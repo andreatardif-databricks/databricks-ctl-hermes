@@ -2,7 +2,7 @@
 
 > **Ticket:** DATA-1714  
 > **Date:** January 27, 2026  
-> **Status:** Planning
+> **Status:** In progress (PR 1: Spacelift stack)
 
 ## Overview
 
@@ -58,7 +58,43 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
 
 ## Implementation Plan (3 PRs)
 
-### PR 1: Create ctl-prod Terraform Infrastructure
+### PR 1: Create ctl-prod Spacelift Stack (in progress)
+
+**Owner:** Data Engineering  
+**Effort:** Low
+
+#### Tasks
+
+1. **Create Spacelift stack directory:**
+   ```
+   terraform/spacelift/ctl-databricks/ctl-prod/
+   ├── main.tf
+   ├── README.md
+   ├── outputs.tf
+   ├── terraform.tfvars
+   └── variables.tf
+   ```
+
+2. **Configure stack values:**
+   ```hcl
+   stack_name        = "hermes-ctl-databricks-ctl-prod"
+   stack_description = "Hermes infrastructure for ctl-databricks/ctl-prod environment"
+   repository        = "hermes"
+   branch            = "main"
+   project_root      = "terraform/accounts/ctl-databricks/ctl-prod"
+   autodeploy        = true
+   terraform_version = "1.10.6"
+   labels            = ["hermes", "ctl-databricks", "ctl-prod", "github"]
+   space_id          = "hermes-01K70EXQZMX84E859QSVVS2TFW"
+   worker_pool_id    = "01JK9J498KJQXQ3S4QWQ0TJ1GV"
+   aws_role_arn      = "arn:aws:iam::135624721198:role/hermes-ctl-databricks-spacelift-deploy"
+   ```
+
+3. **Status:** Branch `DATA-1734/spacelift-ctl-prod` open, files added (Spacelift stack only).
+
+---
+
+### PR 2: Create ctl-prod Terraform Infrastructure (up next)
 
 **Owner:** Data Engineering  
 **Effort:** Medium
@@ -94,62 +130,6 @@ Promote the ConvoSim Lambda from ctl-dev to ctl-prod. All implementation will be
    - OBO token for texter_simulator
    - OBO token for message_monitoring
    - Router API key
-
-#### Files to Create/Modify
-
-| File | Action |
-|------|--------|
-| `terraform/accounts/ctl-databricks/ctl-prod/backend.tf` | Create (copy from ctl-dev, update paths) |
-| `terraform/accounts/ctl-databricks/ctl-prod/providers.tf` | Create (copy from ctl-dev) |
-| `terraform/accounts/ctl-databricks/ctl-prod/variables.tf` | Create (copy from ctl-dev) |
-| `terraform/accounts/ctl-databricks/ctl-prod/versions.tf` | Create (copy from ctl-dev) |
-| `terraform/accounts/ctl-databricks/ctl-prod/workspace-vars.yaml` | Create (update workspace ID) |
-| `terraform/accounts/ctl-databricks/ctl-prod/convosim_lambda.tf` | Create (update endpoints to ctl-prod) |
-
----
-
-### PR 2: Create ctl-prod Spacelift Stack
-
-**Owner:** Data Engineering  
-**Effort:** Low
-
-#### Tasks
-
-1. **Create Spacelift stack directory:**
-   ```
-   terraform/spacelift/ctl-databricks/ctl-prod/
-   ├── main.tf
-   ├── backend.tf
-   ├── providers.tf
-   ├── terraform.tfvars
-   └── versions.tf
-   ```
-
-2. **Update terraform.tfvars:**
-   ```hcl
-   stack_name        = "hermes-ctl-databricks-ctl-prod"
-   stack_description = "Hermes infrastructure for ctl-databricks/ctl-prod environment"
-   repository        = "hermes"
-   branch            = "main"
-   project_root      = "terraform/accounts/ctl-databricks/ctl-prod"
-   autodeploy        = true
-   terraform_version = "1.10.6"
-   labels            = ["hermes", "ctl-databricks", "ctl-prod", "github"]
-   ```
-
-3. **Create/verify IAM role:**
-   - Role: `hermes-ctl-databricks-ctl-prod-spacelift-deploy`
-   - Or use existing pattern from ctl-dev
-
-#### Files to Create
-
-| File | Action |
-|------|--------|
-| `terraform/spacelift/ctl-databricks/ctl-prod/main.tf` | Create (copy from ctl-dev) |
-| `terraform/spacelift/ctl-databricks/ctl-prod/backend.tf` | Create (copy from ctl-dev) |
-| `terraform/spacelift/ctl-databricks/ctl-prod/providers.tf` | Create (copy from ctl-dev) |
-| `terraform/spacelift/ctl-databricks/ctl-prod/terraform.tfvars` | Create (update values) |
-| `terraform/spacelift/ctl-databricks/ctl-prod/versions.tf` | Create (copy from ctl-dev) |
 
 ---
 
