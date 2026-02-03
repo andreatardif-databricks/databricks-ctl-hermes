@@ -194,7 +194,7 @@ locals {
   ) : null
 
   endpoint_map = var.create_endpoint ? {
-    var.endpoint_name = local.created_endpoint_id
+    (var.endpoint_name) = local.created_endpoint_id
     } : {
     for endpoint in data.databricks_serving_endpoints.all[0].endpoints :
     endpoint.name => endpoint.id
