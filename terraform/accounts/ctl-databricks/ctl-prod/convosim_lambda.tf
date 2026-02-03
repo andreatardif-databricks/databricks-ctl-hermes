@@ -20,18 +20,18 @@ locals {
 # Note: The endpoint already exists in ctl-prod, created by DS team
 
 # Create Secrets Manager secret for the OBO token
-resource "aws_secretsmanager_secret" "texter_simulator_obo_token" {
-  name        = "${local.workspace_vars.workspace}/api/v2/texter_simulator/service-principal-token"
-  description = "OBO token for texter_simulator_llm_v2 serving endpoint in ${local.workspace_vars.workspace}"
+module "texter_simulator_obo_token_secret" {
+  source = "../../../modules/aws-secret-manager"
 
-  tags = merge(
-    var.common_tags,
-    {
-      Name      = "texter-simulator-obo-token"
-      Workspace = local.workspace_vars.workspace
-      Purpose   = "serving-endpoint-auth"
-    }
-  )
+  secret_name        = "${local.workspace_vars.workspace}/api/v2/texter_simulator/service-principal-token"
+  secret_description = "OBO token for texter_simulator_llm_v2 serving endpoint in ${local.workspace_vars.workspace}"
+  secret_value       = "placeholder" # Will be updated by service principal module
+
+  recovery_window_days  = 30
+  ignore_secret_changes = true # Token is managed by Databricks service principal module
+
+  purpose_tag = "serving-endpoint-auth"
+  common_tags = var.common_tags
 }
 
 module "texter_simulator_service_principal" {
@@ -49,7 +49,7 @@ module "texter_simulator_service_principal" {
 
   # Store token in Secrets Manager for Lambda access
   store_token_in_secrets_manager  = true
-  secret_manager_arn_for_sp_token = aws_secretsmanager_secret.texter_simulator_obo_token.arn
+  secret_manager_arn_for_sp_token = module.texter_simulator_obo_token_secret.secret_arn
 
   databricks_access_control_rule_set = [
     {
@@ -106,7 +106,7 @@ module "texter_simulator_bearer_token_link" {
   parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
   parameter_description = "Secrets Manager ARN for texter_simulator_llm_v2 OBO token"
   parameter_type        = "String"
-  parameter_value       = aws_secretsmanager_secret.texter_simulator_obo_token.arn
+  parameter_value       = module.texter_simulator_obo_token_secret.secret_arn
 
   common_tags = var.common_tags
   parameter_tags = {
@@ -252,7 +252,7 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        aws_secretsmanager_secret.texter_simulator_obo_token.arn,
+        module.texter_simulator_obo_token_secret.secret_arn,
         aws_secretsmanager_secret.message_monitoring_obo_token.arn,
         module.router_api_key_secret.secret_arn
       ]
