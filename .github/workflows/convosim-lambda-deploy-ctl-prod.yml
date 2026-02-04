@@ -1,14 +1,24 @@
 name: Deploy ConvoSim Lambda to ctl-prod
 
 on:
-  # Only allow manual triggering for production deployments
-  # No automatic deployment on push
+  # Auto-trigger on merge to main (when Lambda code changes)
+  # Deployment will PAUSE waiting for approval via GitHub Environment protection
+  push:
+    branches:
+      - main
+    paths:
+      - 'lambdas/endpoint_api/**'
+      - '.github/workflows/convosim-lambda-deploy-ctl-prod.yml'
+  
+  # Also allow manual triggering for emergency deployments or re-runs
   workflow_dispatch:
-    inputs:
-      confirm_deployment:
-        description: 'Type "DEPLOY TO PRODUCTION" to confirm'
-        required: true
-        type: string
+
+# IMPORTANT: GitHub Environment "ctl-prod" must have protection rules configured:
+# 1. Go to Settings → Environments → ctl-prod
+# 2. Enable "Required reviewers" and add approvers
+# 3. Optionally restrict to "main" branch only
+#
+# This ensures deployments PAUSE and wait for approval before proceeding.
 
 env:
   AWS_REGION: us-east-1
@@ -32,25 +42,11 @@ env:
 #   - secretsmanager:GetSecretValue (for router_api_key secret)
 
 jobs:
-  validate-deployment:
-    name: Validate Deployment Request
-    runs-on: ubuntu-latest
-    
-    steps:
-      - name: Validate confirmation
-        run: |
-          if [ "${{ github.event.inputs.confirm_deployment }}" != "DEPLOY TO PRODUCTION" ]; then
-            echo "❌ Deployment confirmation invalid"
-            echo "Expected: 'DEPLOY TO PRODUCTION'"
-            echo "Received: '${{ github.event.inputs.confirm_deployment }}'"
-            exit 1
-          fi
-          echo "✅ Production deployment confirmed"
-
   deploy:
     name: Deploy to ctl-prod
     runs-on: ubuntu-latest
-    needs: validate-deployment
+    # GitHub Environment protection rules will pause here waiting for approval
+    # Configure in: Settings → Environments → ctl-prod → Required reviewers
     environment: ctl-prod
     permissions:
       id-token: write  # Required for AWS OIDC
