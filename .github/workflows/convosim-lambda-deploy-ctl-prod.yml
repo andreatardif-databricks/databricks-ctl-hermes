@@ -310,13 +310,15 @@ jobs:
 
           # Step 6: Validate response
           if [ "$HTTP_STATUS" -eq 200 ]; then
-            # Check if response contains expected structure
-            if echo "$RESPONSE_BODY" | grep -q "predictions"; then
+            # Check if response is a valid JSON array (texter_simulator returns array of objects)
+            # Example: [{"0": "texter response..."}]
+            if echo "$RESPONSE_BODY" | grep -qE '^\[.*\]$'; then
               echo "✅ Smoke test PASSED!"
-              echo "Response preview: $(echo "$RESPONSE_BODY" | head -c 200)..."
+              echo "Response preview: $(echo "$RESPONSE_BODY" | head -c 500)..."
               echo "smoke_test_result=passed" >> $GITHUB_OUTPUT
             else
               echo "❌ Smoke test FAILED - Unexpected response structure"
+              echo "Expected: JSON array like [{\"0\": \"...\"}]"
               echo "Response: ${RESPONSE_BODY}"
               echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
               exit 1
