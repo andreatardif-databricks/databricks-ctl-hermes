@@ -82,11 +82,11 @@ def a_1_3(messages: pd.DataFrame, indicators: Dict[str,bool] = {}) -> pd.DataFra
         idx_sh = counselor_msgs.iloc[selfharm]["index"]
         if idx_t < idx_sh:
             user_msgs_between = messages[
-                (messages["role"] == "user") &
+                (messages["role"] == "helper") &
                 (messages.index > idx_t) &
                 (messages.index < idx_sh)
             ]
-            if len(user_msgs_between) <= 4:
+            if len(user_msgs_between) < 4:
                 indicators.update({"1.3E": True})
             else:
                 indicators.update({"1.3E": False})
