@@ -154,42 +154,17 @@ module "message_monitoring_bearer_token_link" {
 }
 
 # ==============================================================================
-# ROUTER API KEY (MANAGED IN STATE)
+# ROUTER API KEY (DATA SOURCE - SHARED WITH EXISTING LAMBDA)
 # ==============================================================================
-# Router API key kept as managed resource to prevent destruction
+# These resources are managed by the existing Wakanda Lambda infrastructure.
+# We reference them as data sources since they're shared between old and new Lambdas.
 
-resource "random_password" "router_api_key" {
-  length  = 64
-  special = true
+data "aws_secretsmanager_secret" "router_api_key" {
+  name = "${local.convosim_workspace_name}/api/v1/router/router_api_key"
 }
 
-module "router_api_key_secret" {
-  source = "../../../modules/aws-secret-manager"
-
-  secret_name        = "${local.convosim_workspace_name}/api/v1/router/router_api_key"
-  secret_description = "API key for authenticating requests to ConvoSim Lambda"
-  secret_value       = random_password.router_api_key.result
-
-  recovery_window_days  = 30
-  ignore_secret_changes = false
-
-  purpose_tag = "lambda-api-authentication"
-  common_tags = var.common_tags
-}
-
-module "router_api_key_arn" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
-  parameter_description = "Secrets Manager ARN for router API key"
-  parameter_type        = "String"
-  parameter_value       = module.router_api_key_secret.secret_arn
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    component = "convosim-lambda"
-    purpose   = "router-api-key-link"
-  }
+data "aws_ssm_parameter" "router_api_key_arn" {
+  name = "/${local.convosim_workspace_name}/api/v1/router/router_api_key_arn"
 }
 
 # ==============================================================================
@@ -245,7 +220,7 @@ module "convosim_lambda" {
         module.texter_simulator_bearer_token_link.parameter_arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_link.parameter_arn,
-        module.router_api_key_arn.parameter_arn,
+        data.aws_ssm_parameter.router_api_key_arn.arn,
         "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
       ]
     },
@@ -257,7 +232,7 @@ module "convosim_lambda" {
       Resource = [
         module.texter_simulator_obo_token_secret.secret_arn,
         aws_secretsmanager_secret.message_monitoring_obo_token.arn,
-        module.router_api_key_secret.secret_arn
+        data.aws_secretsmanager_secret.router_api_key.arn
       ]
     }
   ]
@@ -275,8 +250,7 @@ module "convosim_lambda" {
     module.texter_simulator_endpoint_url,
     module.texter_simulator_bearer_token_link,
     module.message_monitoring_endpoint_url,
-    module.message_monitoring_bearer_token_link,
-    module.router_api_key_arn
+    module.message_monitoring_bearer_token_link
   ]
 }
 
@@ -295,7 +269,7 @@ output "lambda_function_url" {
 }
 
 output "router_api_key_secret_arn" {
-  description = "ARN of the router API key secret"
-  value       = module.router_api_key_secret.secret_arn
+  description = "ARN of the router API key secret (managed by existing Lambda)"
+  value       = data.aws_secretsmanager_secret.router_api_key.arn
   sensitive   = true
 }
