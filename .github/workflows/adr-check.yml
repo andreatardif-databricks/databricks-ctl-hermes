@@ -1,0 +1,14 @@
+name: ADR Check
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+    paths:
+      - 'docs/adrs/**'
+
+permissions:
+  contents: read
+
+jobs:
+  adr-check:
+    uses: CrisisTextLine/devops/.github/workflows/adr-check.yaml@v1.6.2
