@@ -411,7 +411,7 @@ jobs:
             -X POST \
             -H "Content-Type: application/json" \
             -d @/tmp/test_payload_message_monitoring.json \
-            "${FUNCTION_URL}api/v2/message_monitoring" \
+            "${FUNCTION_URL}api/v1/message_monitoring" \
             --max-time 120)
 
           # Extract HTTP status code and response body
@@ -467,7 +467,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Message Monitoring Endpoint:**" >> $GITHUB_STEP_SUMMARY
           if [ "${{ steps.smoke-test-message-monitoring.outputs.smoke_test_result }}" == "passed" ]; then
-            echo "✅ **PASSED** - /api/v2/message_monitoring responding correctly" >> $GITHUB_STEP_SUMMARY
+            echo "✅ **PASSED** - /api/v1/message_monitoring responding correctly" >> $GITHUB_STEP_SUMMARY
           else
             echo "❌ **FAILED** - Check workflow logs for details" >> $GITHUB_STEP_SUMMARY
           fi
