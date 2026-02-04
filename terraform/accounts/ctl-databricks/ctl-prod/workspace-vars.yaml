@@ -1,0 +1,8 @@
+customer: ctl
+environment: prod
+region: us-east-1
+workspace_name: ctl-prod-us-east-1
+workspace: ctl-prod
+workspace_id: "8325806705324807"
+databricks_host: dbc-4c23fcf2-fac4.cloud.databricks.com
+databricks_account_id: 2d75495c-f726-4a26-92a0-4d969b1874be
