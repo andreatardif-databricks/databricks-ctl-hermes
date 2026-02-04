@@ -1,0 +1,10 @@
+name: ADR Check
+
+on:
+  pull_request:
+    paths:
+      - 'docs/adrs/**'
+
+jobs:
+  adr-check:
+    uses: CrisisTextLine/devops/.github/workflows/adr-check.yaml@v1.6.2
