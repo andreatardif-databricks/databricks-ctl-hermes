@@ -7,6 +7,35 @@
 # Related: docs/mlops/business-logic-lambda-architecture.md
 # ==============================================================================
 
+# ==============================================================================
+# IMPORT BLOCKS - EXISTING WAKANDA-MANAGED RESOURCES
+# ==============================================================================
+# These resources were originally created by Wakanda provisioning.
+# We import them into Hermes state so both Lambdas can coexist:
+# - Existing: ctl-prod-serving_endpoint-api_router (Wakanda)
+# - New: ctl-prod-us-east-1-serving_endpoint-api_router (Hermes)
+#
+# After successful import, these blocks can be removed in a follow-up PR.
+# ==============================================================================
+
+# Import existing router API key secret (created by Wakanda)
+import {
+  to = module.router_api_key_secret.aws_secretsmanager_secret.this
+  id = "ctl-prod-us-east-1/api/v1/router/router_api_key"
+}
+
+# Import existing texter_simulator endpoint URL parameter (created by Wakanda)
+import {
+  to = module.texter_simulator_endpoint_url.aws_ssm_parameter.this
+  id = "/ctl-prod-us-east-1/api/v2/texter_simulator/endpoint_url"
+}
+
+# Import existing texter_simulator bearer token link parameter (created by Wakanda)
+import {
+  to = module.texter_simulator_bearer_token_link.aws_ssm_parameter.this
+  id = "/ctl-prod-us-east-1/api/v2/texter_simulator/endpoint_bearer_token_link"
+}
+
 locals {
   # Lambda configuration - derived from workspace vars
   convosim_workspace_name = "${local.workspace_vars.workspace}-${local.workspace_vars.region}" # "ctl-prod-us-east-1"
@@ -153,22 +182,18 @@ module "message_monitoring_bearer_token_link" {
 # ==============================================================================
 # ROUTER API KEY
 # ==============================================================================
-# Create API key for Lambda authentication (used by clients calling the Lambda)
-
-resource "random_password" "router_api_key" {
-  length  = 64
-  special = true
-}
+# Import existing API key from Wakanda - DO NOT regenerate the secret value
+# The existing Lambda depends on this credential remaining unchanged.
 
 module "router_api_key_secret" {
   source = "../../../modules/aws-secret-manager"
 
   secret_name        = "${local.convosim_workspace_name}/api/v1/router/router_api_key"
   secret_description = "API key for authenticating requests to ConvoSim Lambda"
-  secret_value       = random_password.router_api_key.result
+  secret_value       = "imported-from-wakanda" # Placeholder - actual value preserved via ignore_secret_changes
 
   recovery_window_days  = 30
-  ignore_secret_changes = false
+  ignore_secret_changes = true # IMPORTANT: Preserve existing Wakanda-created secret value
 
   purpose_tag = "lambda-api-authentication"
   common_tags = var.common_tags
