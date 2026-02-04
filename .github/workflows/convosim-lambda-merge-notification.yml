@@ -1,0 +1,96 @@
+name: ConvoSim Lambda Merge Notification
+
+# This workflow posts a helpful comment when a PR with Lambda changes is merged
+# It guides users unfamiliar with GitHub Actions on how to deploy to production
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+    paths:
+      - 'lambdas/endpoint_api/**'
+
+jobs:
+  notify-on-merge:
+    name: Post Deployment Instructions
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.merged == true
+    
+    permissions:
+      pull-requests: write
+      actions: read
+    
+    steps:
+      - name: Post merge comment with next steps
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = context.payload.pull_request.number;
+            const prAuthor = context.payload.pull_request.user.login;
+            const repoUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}`;
+            
+            const comment = `## 🚀 Lambda Code Merged Successfully!
+
+            Hey @${prAuthor}, your Lambda code changes have been merged to \`main\`.
+
+            ---
+
+            ### ✅ DEV Environment
+            **Status:** Auto-deploying now  
+            The \`ctl-dev\` Lambda is being updated automatically. Check the [Actions tab](${repoUrl}/actions/workflows/convosim-lambda-deploy-ctl-dev.yml) to monitor progress.
+
+            ---
+
+            ### 🔴 PROD Environment - Action Required
+            **Status:** ⏳ Waiting for your approval
+
+            The production deployment workflow has started but is **paused, waiting for approval**.
+
+            #### 📋 Next Steps:
+
+            1. **Go to the Actions tab:**  
+               👉 [Click here to view pending deployments](${repoUrl}/actions/workflows/convosim-lambda-deploy-ctl-prod.yml)
+
+            2. **Find the running workflow** (it will show a yellow "Waiting" status)
+
+            3. **Click on the workflow run** to open it
+
+            4. **Look for the "Review pending deployments" button** (yellow banner at the top)
+
+            5. **Click "Review pending deployments"** → Select \`ctl-prod\` → Click **"Approve and deploy"**
+
+            ---
+
+            ### 🖼️ What You'll See:
+
+            \`\`\`
+            ┌─────────────────────────────────────────────────────────────┐
+            │  ⏳ Waiting for review                                      │
+            │                                                             │
+            │  This workflow is waiting for deployment approval.          │
+            │  Environment: ctl-prod                                      │
+            │                                                             │
+            │  [ Review pending deployments ]  ← Click this button!       │
+            └─────────────────────────────────────────────────────────────┘
+            \`\`\`
+
+            ---
+
+            ### ❓ Need Help?
+            - Check the [ConvoSim Deployment Checklist](${repoUrl}/blob/main/docs/mlops/ConvoSim-Deployment-Checklist.md)
+            - Contact the Data Engineering team on Slack
+
+            ---
+            
+            *This is an automated message from the ConvoSim Lambda deployment pipeline.*
+            `;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: comment
+            });
+
+            console.log(`Posted deployment instructions to PR #${prNumber}`);
