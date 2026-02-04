@@ -86,7 +86,7 @@ def a_1_3(messages: pd.DataFrame, indicators: Dict[str,bool] = {}) -> pd.DataFra
                 (messages.index > idx_t) &
                 (messages.index < idx_sh)
             ]
-            if len(user_msgs_between) < 4:
+            if len(user_msgs_between) <= 4:
                 indicators.update({"1.3E": True})
             else:
                 indicators.update({"1.3E": False})
