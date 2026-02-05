@@ -48,7 +48,7 @@ func DefaultConfig() *Config {
 				ClusterName: "private-ai-prod",
 				ServiceName: "private-ai-prod",
 				Domain:      "private-ai.private.ctl-prod.ctlinternal.org",
-				AWSProfile:  "ctl-databricks-prod-rw",
+				AWSProfile:  "ctl-databricks-dev-rw",
 			},
 			"ctl-external-contractors": {
 				Name:        "ctl-external-contractors",
