@@ -156,9 +156,9 @@ variable "jmeter_key_name" {
 }
 
 variable "jmeter_allowed_ssh_cidr_blocks" {
-  description = "CIDR blocks allowed to SSH into JMeter instance"
+  description = "CIDR blocks allowed to SSH into test EC2 instances. Never use 0.0.0.0/0."
   type        = list(string)
-  default     = ["0.0.0.0/0"] # WARNING: Restrict this to your IP in production
+  default     = [] # No default - must be explicitly set if EC2 instances are recreated
 }
 
 # Aurora RDS Configuration
