@@ -172,43 +172,7 @@ output "vpc_peering_info" {
   }
 }
 
-# ==============================================================================
-# CHIMERA ACCESS TEST EC2 OUTPUTS (Legacy - to be removed)
-# ==============================================================================
-
-output "chimera_access_test_instance_id" {
-  description = "Instance ID of the Chimera access testing EC2"
-  value       = aws_instance.chimera_access_test.id
-}
-
-output "chimera_access_test_private_ip" {
-  description = "Private IP address of the Chimera access testing EC2"
-  value       = aws_instance.chimera_access_test.private_ip
-}
-
-output "chimera_access_test_connection_info" {
-  description = "Connection instructions for Chimera access testing EC2"
-  value       = <<-EOT
-  ================================================
-  Chimera Access Testing EC2 Instance
-  ================================================
-
-  Instance ID: ${aws_instance.chimera_access_test.id}
-  Private IP: ${aws_instance.chimera_access_test.private_ip}
-
-  HOW TO CONNECT:
-  ---------------
-  Use AWS Systems Manager Session Manager:
-    aws ssm start-session --target ${aws_instance.chimera_access_test.id}
-
-  CLEANUP:
-  --------
-  To remove this testing infrastructure:
-  1. Delete chimera_access_testing.tf
-  2. Remove these outputs from outputs.tf
-  3. Run: terraform plan && terraform apply
-  EOT
-}
+# REMOVED: Chimera access test EC2 outputs (PR #1 of 3)
 
 # ==============================================================================
 # CHIMERA JMETER EC2 OUTPUTS
