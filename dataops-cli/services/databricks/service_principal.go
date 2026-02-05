@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/CrisisTextLine/dataops-cli/services/util"
 )
@@ -76,6 +78,7 @@ func GetServicePrincipalReport(client *Client, applicationID, displayName string
 
 	spName := sp["displayName"].(string)
 	spAppID := sp["applicationId"].(string)
+	spID := sp["id"].(string)
 
 	report := map[string]interface{}{
 		"service_principal": sp,
@@ -83,29 +86,91 @@ func GetServicePrincipalReport(client *Client, applicationID, displayName string
 		"generated_at":      util.GetCurrentTimestamp(),
 	}
 
+	// Collect all report sections concurrently since they are independent API calls.
+	// Uses a mutex to safely write into the shared report map.
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+
+	wg.Add(7)
+
 	// Get jobs - pass both name and app ID since run_as can be either
-	jobs, _ := getJobs(client, spName, spAppID)
-	if jobs != nil {
-		report["jobs"] = jobs
-	}
+	go func() {
+		defer wg.Done()
+		jobs, _ := getJobs(client, spName, spAppID)
+		if jobs != nil {
+			mu.Lock()
+			report["jobs"] = jobs
+			mu.Unlock()
+		}
+	}()
 
 	// Get clusters
-	clusters, _ := getClusters(client, spName, spAppID)
-	if clusters != nil {
-		report["clusters"] = clusters
-	}
+	go func() {
+		defer wg.Done()
+		clusters, _ := getClusters(client, spName, spAppID)
+		if clusters != nil {
+			mu.Lock()
+			report["clusters"] = clusters
+			mu.Unlock()
+		}
+	}()
 
 	// Get secret scopes
-	scopes, _ := getSecretScopes(client, spName)
-	if scopes != nil {
-		report["secret_scopes"] = scopes
-	}
+	go func() {
+		defer wg.Done()
+		scopes, _ := getSecretScopes(client, spName)
+		if scopes != nil {
+			mu.Lock()
+			report["secret_scopes"] = scopes
+			mu.Unlock()
+		}
+	}()
 
 	// Get catalog grants (Unity Catalog permissions)
-	grants, _ := getCatalogGrants(client, spName, spAppID)
-	if grants != nil {
-		report["catalog_grants"] = grants
-	}
+	go func() {
+		defer wg.Done()
+		grants, _ := getCatalogGrants(client, spName, spAppID)
+		if grants != nil {
+			mu.Lock()
+			report["catalog_grants"] = grants
+			mu.Unlock()
+		}
+	}()
+
+	// Get serving endpoint permissions
+	go func() {
+		defer wg.Done()
+		servingEndpoints, _ := getServingEndpoints(client, spName, spAppID)
+		if servingEndpoints != nil {
+			mu.Lock()
+			report["serving_endpoints"] = servingEndpoints
+			mu.Unlock()
+		}
+	}()
+
+	// Get OAuth tokens for expiry warnings
+	go func() {
+		defer wg.Done()
+		tokens, _ := getOAuthTokens(client, spID)
+		if tokens != nil {
+			mu.Lock()
+			report["oauth_tokens"] = tokens
+			mu.Unlock()
+		}
+	}()
+
+	// Get recent job runs for failure analysis
+	go func() {
+		defer wg.Done()
+		recentRuns, _ := getRecentJobRuns(client, spName, spAppID)
+		if recentRuns != nil {
+			mu.Lock()
+			report["recent_job_runs"] = recentRuns
+			mu.Unlock()
+		}
+	}()
+
+	wg.Wait()
 
 	return report, nil
 }
@@ -352,38 +417,64 @@ func getSecretScopes(client *Client, spName string) ([]map[string]interface{}, e
 		return nil, nil
 	}
 
-	var filtered []map[string]interface{}
-	for _, scope := range scopes {
-		s := scope.(map[string]interface{})
-		scopeName := s["name"].(string)
+	// Check ACLs for each scope concurrently using ParallelExecutor
+	executor := util.NewParallelExecutor[map[string]interface{}](0)
+
+	scopeItems := make([]interface{}, len(scopes))
+	for i, s := range scopes {
+		scopeItems[i] = s
+	}
+
+	results := executor.Execute(scopeItems, func(item interface{}) map[string]interface{} {
+		s, ok := item.(map[string]interface{})
+		if !ok {
+			return nil
+		}
+
+		scopeName, _ := s["name"].(string)
+		if scopeName == "" {
+			return nil
+		}
 
 		// Check ACLs
 		aclPath := fmt.Sprintf("/api/2.0/secrets/acls/list?scope=%s", url.QueryEscape(scopeName))
 		aclResp, err := client.Get(context.Background(), aclPath)
 		if err != nil {
-			continue
+			return nil
 		}
 
 		var aclResult map[string]interface{}
 		if err := client.ParseJSONResponse(aclResp, &aclResult); err != nil {
-			continue
+			return nil
 		}
 
 		items, ok := aclResult["items"].([]interface{})
 		if !ok {
-			continue
+			return nil
 		}
 
 		for _, item := range items {
-			acl := item.(map[string]interface{})
-			if acl["principal"].(string) == spName {
-				filtered = append(filtered, map[string]interface{}{
+			acl, ok := item.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			principal, _ := acl["principal"].(string)
+			if principal == spName {
+				return map[string]interface{}{
 					"scope_name":   scopeName,
 					"backend_type": s["backend_type"],
 					"permission":   acl["permission"],
-				})
-				break
+				}
 			}
+		}
+		return nil
+	})
+
+	// Collect non-nil results
+	var filtered []map[string]interface{}
+	for _, r := range results {
+		if r != nil {
+			filtered = append(filtered, r)
 		}
 	}
 
@@ -477,6 +568,267 @@ func getCatalogGrants(client *Client, spName, spAppID string) ([]map[string]inte
 
 	util.Debug("Found %d catalog/schema grants", len(allGrants))
 	return allGrants, nil
+}
+
+// getServingEndpoints retrieves serving endpoints and checks permissions for the service principal.
+// It lists all serving endpoints, then checks the permissions (ACLs) on each endpoint to find
+// entries matching the SP by display name or application ID.
+// For each endpoint, it also captures the creator, served models (with model name, version,
+// workload size/type, and scale-to-zero config), and the endpoint state.
+func getServingEndpoints(client *Client, spName, spAppID string) ([]map[string]interface{}, error) {
+	// List all serving endpoints
+	resp, err := client.Get(context.Background(), "/api/2.0/serving-endpoints")
+	if err != nil {
+		util.Debug("Failed to list serving endpoints: %v", err)
+		return nil, err
+	}
+
+	var result map[string]interface{}
+	if err := client.ParseJSONResponse(resp, &result); err != nil {
+		util.Debug("Failed to parse serving endpoints response: %v", err)
+		return nil, err
+	}
+
+	endpoints, ok := result["endpoints"].([]interface{})
+	if !ok || len(endpoints) == 0 {
+		util.Debug("No serving endpoints found")
+		return nil, nil
+	}
+
+	util.Debug("Found %d serving endpoints in workspace", len(endpoints))
+
+	// Use ParallelExecutor for concurrent permission checks
+	executor := util.NewParallelExecutor[map[string]interface{}](0)
+
+	endpointItems := make([]interface{}, len(endpoints))
+	for i, ep := range endpoints {
+		endpointItems[i] = ep
+	}
+
+	results := executor.Execute(endpointItems, func(item interface{}) map[string]interface{} {
+		ep, ok := item.(map[string]interface{})
+		if !ok {
+			return nil
+		}
+
+		endpointName, _ := ep["name"].(string)
+		creator, _ := ep["creator"].(string)
+
+		// Determine if this SP is the creator
+		isCreator := principalMatches(creator, spName, spAppID)
+
+		// Check permissions on this endpoint
+		permPath := fmt.Sprintf("/api/2.0/permissions/serving-endpoints/%s", url.QueryEscape(endpointName))
+		permResp, err := client.Get(context.Background(), permPath)
+
+		var spPermission string
+		if err == nil {
+			var permResult map[string]interface{}
+			if err := client.ParseJSONResponse(permResp, &permResult); err == nil {
+				if acls, ok := permResult["access_control_list"].([]interface{}); ok {
+					for _, acl := range acls {
+						aclMap, ok := acl.(map[string]interface{})
+						if !ok {
+							continue
+						}
+
+						// Check if this ACL entry matches our SP
+						// ACL entries can have service_principal_name or user_name
+						principal := ""
+						principalType := ""
+						if spn, ok := aclMap["service_principal_name"].(string); ok {
+							principal = spn
+							principalType = "service_principal_name"
+						} else if un, ok := aclMap["user_name"].(string); ok {
+							principal = un
+							principalType = "user_name"
+						} else if gn, ok := aclMap["group_name"].(string); ok {
+							// Skip group entries - we're looking for direct SP grants
+							_ = gn
+							continue
+						}
+
+						if principalMatches(principal, spName, spAppID) {
+							util.Debug("Found permission match for SP on endpoint %s (matched via %s=%s)", endpointName, principalType, principal)
+
+							// Extract the highest permission from all_permissions
+							if allPerms, ok := aclMap["all_permissions"].([]interface{}); ok {
+								for _, perm := range allPerms {
+									permMap, ok := perm.(map[string]interface{})
+									if !ok {
+										continue
+									}
+									if permLevel, ok := permMap["permission_level"].(string); ok {
+										// Keep the highest permission found
+										if spPermission == "" || permissionRank(permLevel) > permissionRank(spPermission) {
+											spPermission = permLevel
+										}
+									}
+								}
+							}
+							break
+						}
+					}
+				}
+			}
+		} else {
+			util.Debug("Failed to get permissions for endpoint %s: %v", endpointName, err)
+		}
+
+		// Only include this endpoint if the SP has access (is creator or has explicit permissions)
+		if !isCreator && spPermission == "" {
+			return nil
+		}
+
+		// Build endpoint info
+		endpointInfo := map[string]interface{}{
+			"endpoint_name": endpointName,
+			"creator":       creator,
+			"is_creator":    isCreator,
+		}
+
+		if spPermission != "" {
+			endpointInfo["permission"] = spPermission
+		}
+
+		// Extract state
+		if state, ok := ep["state"].(map[string]interface{}); ok {
+			if ready, ok := state["ready"].(string); ok {
+				endpointInfo["state"] = ready
+			}
+			if configUpdate, ok := state["config_update"].(string); ok && configUpdate != "" {
+				endpointInfo["config_update"] = configUpdate
+			}
+		}
+
+		// Extract served models from the active config
+		if config, ok := ep["config"].(map[string]interface{}); ok {
+			if servedModels, ok := config["served_models"].([]interface{}); ok && len(servedModels) > 0 {
+				var models []map[string]interface{}
+				for _, sm := range servedModels {
+					model, ok := sm.(map[string]interface{})
+					if !ok {
+						continue
+					}
+
+					modelInfo := map[string]interface{}{}
+
+					if name, ok := model["model_name"].(string); ok {
+						modelInfo["model_name"] = name
+					}
+					if version, ok := model["model_version"].(string); ok {
+						modelInfo["model_version"] = version
+					}
+					if name, ok := model["name"].(string); ok {
+						modelInfo["served_model_name"] = name
+					}
+
+					// Workload sizing
+					if ws, ok := model["workload_size"].(string); ok {
+						modelInfo["workload_size"] = ws
+					}
+					if wt, ok := model["workload_type"].(string); ok && wt != "" {
+						modelInfo["workload_type"] = wt
+					}
+
+					// Throughput-based scaling
+					if minThroughput, ok := model["min_provisioned_throughput"].(float64); ok && minThroughput > 0 {
+						modelInfo["min_provisioned_throughput"] = int(minThroughput)
+					}
+					if maxThroughput, ok := model["max_provisioned_throughput"].(float64); ok && maxThroughput > 0 {
+						modelInfo["max_provisioned_throughput"] = int(maxThroughput)
+					}
+
+					// Scale to zero
+					if scaleToZero, ok := model["scale_to_zero_enabled"].(bool); ok {
+						modelInfo["scale_to_zero_enabled"] = scaleToZero
+					}
+
+					models = append(models, modelInfo)
+				}
+				if len(models) > 0 {
+					endpointInfo["served_models"] = models
+				}
+			}
+
+			// Also check served_entities (newer API format)
+			if servedEntities, ok := config["served_entities"].([]interface{}); ok && len(servedEntities) > 0 {
+				var entities []map[string]interface{}
+				for _, se := range servedEntities {
+					entity, ok := se.(map[string]interface{})
+					if !ok {
+						continue
+					}
+
+					entityInfo := map[string]interface{}{}
+
+					if name, ok := entity["entity_name"].(string); ok {
+						entityInfo["entity_name"] = name
+					}
+					if version, ok := entity["entity_version"].(string); ok {
+						entityInfo["entity_version"] = version
+					}
+					if name, ok := entity["name"].(string); ok {
+						entityInfo["served_entity_name"] = name
+					}
+
+					// Workload sizing
+					if ws, ok := entity["workload_size"].(string); ok {
+						entityInfo["workload_size"] = ws
+					}
+					if wt, ok := entity["workload_type"].(string); ok && wt != "" {
+						entityInfo["workload_type"] = wt
+					}
+
+					// Throughput-based scaling
+					if minThroughput, ok := entity["min_provisioned_throughput"].(float64); ok && minThroughput > 0 {
+						entityInfo["min_provisioned_throughput"] = int(minThroughput)
+					}
+					if maxThroughput, ok := entity["max_provisioned_throughput"].(float64); ok && maxThroughput > 0 {
+						entityInfo["max_provisioned_throughput"] = int(maxThroughput)
+					}
+
+					// Scale to zero
+					if scaleToZero, ok := entity["scale_to_zero_enabled"].(bool); ok {
+						entityInfo["scale_to_zero_enabled"] = scaleToZero
+					}
+
+					entities = append(entities, entityInfo)
+				}
+				if len(entities) > 0 {
+					endpointInfo["served_entities"] = entities
+				}
+			}
+		}
+
+		return endpointInfo
+	})
+
+	// Collect non-nil results
+	var filtered []map[string]interface{}
+	for _, r := range results {
+		if r != nil {
+			filtered = append(filtered, r)
+		}
+	}
+
+	util.Debug("Found %d serving endpoints for service principal", len(filtered))
+	return filtered, nil
+}
+
+// permissionRank returns the numeric rank of a serving endpoint permission level
+// Higher rank = more permissive
+func permissionRank(permission string) int {
+	switch permission {
+	case "CAN_VIEW":
+		return 1
+	case "CAN_QUERY":
+		return 2
+	case "CAN_MANAGE":
+		return 3
+	default:
+		return 0
+	}
 }
 
 func checkCatalogAndSchemas(client *Client, catalogName, spName, spAppID string) []map[string]interface{} {
@@ -591,4 +943,238 @@ func checkCatalogAndSchemas(client *Client, catalogName, spName, spAppID string)
 	}
 
 	return grants
+}
+
+// getOAuthTokens retrieves OAuth tokens for the service principal and checks for expiry warnings
+func getOAuthTokens(client *Client, spID string) ([]map[string]interface{}, error) {
+	// Get tokens using the SCIM API - service principal tokens endpoint
+	path := fmt.Sprintf("/api/2.0/token-management/tokens?created_by_id=%s", spID)
+	resp, err := client.Get(context.Background(), path)
+	if err != nil {
+		util.Debug("Failed to get OAuth tokens: %v", err)
+		return nil, err
+	}
+
+	var result map[string]interface{}
+	if err := client.ParseJSONResponse(resp, &result); err != nil {
+		util.Debug("Failed to parse OAuth tokens response: %v", err)
+		return nil, err
+	}
+
+	tokenInfos, ok := result["token_infos"].([]interface{})
+	if !ok || len(tokenInfos) == 0 {
+		util.Debug("No tokens found for service principal")
+		return nil, nil
+	}
+
+	util.Debug("Found %d tokens for service principal", len(tokenInfos))
+
+	var tokens []map[string]interface{}
+	now := time.Now()
+	warningThreshold := 14 * 24 * time.Hour // 14 days
+
+	for _, t := range tokenInfos {
+		token, ok := t.(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		tokenInfo := map[string]interface{}{}
+
+		// Token ID
+		if tokenID, ok := token["token_id"].(string); ok {
+			tokenInfo["token_id"] = tokenID
+		}
+
+		// Comment/description
+		if comment, ok := token["comment"].(string); ok {
+			tokenInfo["comment"] = comment
+		}
+
+		// Created by
+		if createdByUsername, ok := token["created_by_username"].(string); ok {
+			tokenInfo["created_by"] = createdByUsername
+		}
+
+		// Creation time
+		if creationTime, ok := token["creation_time"].(float64); ok {
+			createdAt := time.Unix(int64(creationTime)/1000, 0)
+			tokenInfo["created_at"] = createdAt.Format("2006-01-02 15:04:05")
+		}
+
+		// Expiry time - check for warnings
+		if expiryTime, ok := token["expiry_time"].(float64); ok && expiryTime > 0 {
+			expiresAt := time.Unix(int64(expiryTime)/1000, 0)
+			tokenInfo["expires_at"] = expiresAt.Format("2006-01-02 15:04:05")
+
+			timeUntilExpiry := expiresAt.Sub(now)
+			if timeUntilExpiry <= 0 {
+				tokenInfo["status"] = "EXPIRED"
+				tokenInfo["status_message"] = "Token has expired"
+			} else if timeUntilExpiry <= warningThreshold {
+				daysLeft := int(timeUntilExpiry.Hours() / 24)
+				tokenInfo["status"] = "EXPIRING_SOON"
+				tokenInfo["status_message"] = fmt.Sprintf("Expires in %d days", daysLeft)
+				tokenInfo["days_until_expiry"] = daysLeft
+			} else {
+				daysLeft := int(timeUntilExpiry.Hours() / 24)
+				tokenInfo["status"] = "ACTIVE"
+				tokenInfo["days_until_expiry"] = daysLeft
+			}
+		} else {
+			tokenInfo["status"] = "NO_EXPIRY"
+			tokenInfo["status_message"] = "Token has no expiry date"
+		}
+
+		tokens = append(tokens, tokenInfo)
+	}
+
+	return tokens, nil
+}
+
+// getRecentJobRuns retrieves recent job runs for jobs owned by or running as the service principal
+// It returns the last 5 runs for each job with their status
+func getRecentJobRuns(client *Client, spName, spAppID string) ([]map[string]interface{}, error) {
+	// First get the jobs that belong to this SP
+	jobs, err := getJobs(client, spName, spAppID)
+	if err != nil || len(jobs) == 0 {
+		util.Debug("No jobs found for service principal, skipping recent runs")
+		return nil, nil
+	}
+
+	util.Debug("Fetching recent runs for %d jobs", len(jobs))
+
+	// Use ParallelExecutor to fetch runs concurrently
+	executor := util.NewParallelExecutor[map[string]interface{}](0)
+
+	jobItems := make([]interface{}, len(jobs))
+	for i, j := range jobs {
+		jobItems[i] = j
+	}
+
+	results := executor.Execute(jobItems, func(item interface{}) map[string]interface{} {
+		job, ok := item.(map[string]interface{})
+		if !ok {
+			return nil
+		}
+
+		jobID := job["job_id"]
+		jobName, _ := job["name"].(string)
+
+		// Convert job ID to string for API call
+		var jobIDStr string
+		switch v := jobID.(type) {
+		case float64:
+			jobIDStr = fmt.Sprintf("%.0f", v)
+		case int, int64:
+			jobIDStr = fmt.Sprintf("%d", v)
+		default:
+			jobIDStr = fmt.Sprintf("%v", v)
+		}
+
+		// Get last 5 runs for this job
+		path := fmt.Sprintf("/api/2.1/jobs/runs/list?job_id=%s&limit=5", jobIDStr)
+		resp, err := client.Get(context.Background(), path)
+		if err != nil {
+			util.Debug("Failed to get runs for job %s: %v", jobIDStr, err)
+			return nil
+		}
+
+		var runsResult map[string]interface{}
+		if err := client.ParseJSONResponse(resp, &runsResult); err != nil {
+			return nil
+		}
+
+		runs, ok := runsResult["runs"].([]interface{})
+		if !ok || len(runs) == 0 {
+			return nil
+		}
+
+		var recentRuns []map[string]interface{}
+		failureCount := 0
+		successCount := 0
+
+		for _, r := range runs {
+			run, ok := r.(map[string]interface{})
+			if !ok {
+				continue
+			}
+
+			runInfo := map[string]interface{}{}
+
+			// Run ID
+			if runID, ok := run["run_id"].(float64); ok {
+				runInfo["run_id"] = int64(runID)
+			}
+
+			// State
+			if state, ok := run["state"].(map[string]interface{}); ok {
+				if lifeCycleState, ok := state["life_cycle_state"].(string); ok {
+					runInfo["life_cycle_state"] = lifeCycleState
+				}
+				if resultState, ok := state["result_state"].(string); ok {
+					runInfo["result_state"] = resultState
+					if resultState == "SUCCESS" {
+						successCount++
+					} else if resultState == "FAILED" || resultState == "TIMEDOUT" || resultState == "CANCELED" {
+						failureCount++
+					}
+				}
+				if stateMessage, ok := state["state_message"].(string); ok && stateMessage != "" {
+					// Truncate long messages
+					if len(stateMessage) > 100 {
+						stateMessage = stateMessage[:100] + "..."
+					}
+					runInfo["state_message"] = stateMessage
+				}
+			}
+
+			// Start time
+			if startTime, ok := run["start_time"].(float64); ok && startTime > 0 {
+				startedAt := time.Unix(int64(startTime)/1000, 0)
+				runInfo["started_at"] = startedAt.Format("2006-01-02 15:04:05")
+			}
+
+			// End time
+			if endTime, ok := run["end_time"].(float64); ok && endTime > 0 {
+				endedAt := time.Unix(int64(endTime)/1000, 0)
+				runInfo["ended_at"] = endedAt.Format("2006-01-02 15:04:05")
+			}
+
+			// Run duration
+			if duration, ok := run["run_duration"].(float64); ok && duration > 0 {
+				durationSec := int(duration / 1000)
+				if durationSec >= 3600 {
+					runInfo["duration"] = fmt.Sprintf("%dh %dm", durationSec/3600, (durationSec%3600)/60)
+				} else if durationSec >= 60 {
+					runInfo["duration"] = fmt.Sprintf("%dm %ds", durationSec/60, durationSec%60)
+				} else {
+					runInfo["duration"] = fmt.Sprintf("%ds", durationSec)
+				}
+			}
+
+			recentRuns = append(recentRuns, runInfo)
+		}
+
+		// Return job info with runs
+		return map[string]interface{}{
+			"job_id":        jobID,
+			"job_name":      jobName,
+			"runs":          recentRuns,
+			"success_count": successCount,
+			"failure_count": failureCount,
+			"total_runs":    len(recentRuns),
+		}
+	})
+
+	// Collect non-nil results
+	var jobRuns []map[string]interface{}
+	for _, r := range results {
+		if r != nil {
+			jobRuns = append(jobRuns, r)
+		}
+	}
+
+	util.Debug("Retrieved recent runs for %d jobs", len(jobRuns))
+	return jobRuns, nil
 }
