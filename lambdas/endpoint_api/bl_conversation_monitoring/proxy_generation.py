@@ -23,9 +23,9 @@ def a_1_3(messages: pd.DataFrame, indicators: Dict[str,bool] = {}) -> pd.DataFra
     Check Quality Indicator 1.3: Proper risk assessment questions.
 
     Evaluates multiple aspects of risk assessment:
-    - 1.3A/B: Asked within 7 messages from counselor
+    - 1.3A/B: Asked within 7 messages from user
     - 1.3C/D: Used standard scripted questions
-    - 1.3E: Asked thoughts before self-harm
+    - 1.3E: Asked thoughts before self-harm and within 4 user messages from each other
 
     Args:
         messages: DataFrame of conversation messages
@@ -77,13 +77,20 @@ def a_1_3(messages: pd.DataFrame, indicators: Dict[str,bool] = {}) -> pd.DataFra
 
     # If both questions were asked, evaluate quality
     if thoughts != -1 and selfharm != -1:
-        # Check ordering: thoughts should be asked before self-harm
-        if thoughts < selfharm:
-            indicators.update({"1.3E": True})
+        # Beyond correct order, the prompts can't be separated by more than 4 user messages
+        idx_t = counselor_msgs.iloc[thoughts]["index"]
+        idx_sh = counselor_msgs.iloc[selfharm]["index"]
+        if idx_t < idx_sh:
+            user_msgs_between = messages[
+                (messages["role"] == "helper") &
+                (messages.index > idx_t) &
+                (messages.index < idx_sh)
+            ]
+            if len(user_msgs_between) <= 4:
+                indicators.update({"1.3E": True})
+            else:
+                indicators.update({"1.3E": False})
         else:
             indicators.update({"1.3E": False})
-    # post process
-    th = indicators.get("1.3A")
-    sh = indicators.get("1.3B")
-    indicators["1.3A"] = th and sh
+
     return indicators
