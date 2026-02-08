@@ -35,8 +35,8 @@ graph TB
         end
         
         subgraph "Security Groups"
-            EstuarySG[Estuary Security Group<br/>Ports: 80, 443, 8080-8090]
             VPCSG[VPC Endpoints SG<br/>Port: 443]
+            RedpandaSG[Redpanda Node SG<br/>Auto-created by Redpanda]
         end
         
         subgraph "VPC Endpoints"
@@ -159,7 +159,7 @@ graph TB
     Role -.->|Grants access| S3Data
     
     %% Security group associations
-    EstuarySG -.->|Protects| RedpandaNodes
+    RedpandaSG -.->|Protects| RedpandaNodes
     
     style IGW fill:#e1f5ff
     style NAT1 fill:#fff4e1
@@ -177,7 +177,7 @@ graph TB
 
 ## 📊 Resource Count by Category
 
-### Network Infrastructure (37 resources)
+### Network Infrastructure (36 resources)
 ```
 VPC Infrastructure:
 ├── VPC (1)
@@ -194,7 +194,8 @@ VPC Infrastructure:
 ├── Routes (4)
 │   ├── Internet Gateway Route (1)
 │   └── NAT Gateway Routes (3)
-├── Security Groups (2)
+├── Security Groups (1)
+│   └── VPC Endpoints SG (Redpanda Node SG auto-created by provider)
 └── VPC Endpoints (7)
     ├── S3 Gateway (1)
     └── Interface Endpoints (6)
@@ -380,4 +381,4 @@ graph TD
 
 ---
 
-**Total Resources:** 52 to add + 1 to change = 53 operations
+**Total Resources:** 51 to add + 1 to change = 52 operations

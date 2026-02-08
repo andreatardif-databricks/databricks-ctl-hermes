@@ -42,7 +42,7 @@ output "nat_gateway_ids" {
 
 output "estuary_security_group_id" {
   description = "ID of the security group for Estuary resources"
-  value       = var.use_existing_vpc ? null : aws_security_group.estuary[0].id
+  value       = var.use_existing_vpc || !var.create_estuary_security_group ? null : try(aws_security_group.estuary[0].id, null)
 }
 
 output "private_route_table_ids" {
@@ -58,10 +58,10 @@ output "public_route_table_id" {
 # Information to provide to Estuary
 output "estuary_setup_info" {
   description = "Information needed by Estuary for setup"
-  value = var.use_existing_vpc ? null : {
+  value = var.use_existing_vpc || !var.create_estuary_security_group ? null : {
     vpc_id            = aws_vpc.main[0].id
     subnet_ids        = aws_subnet.private[*].id
-    security_group_id = aws_security_group.estuary[0].id
+    security_group_id = try(aws_security_group.estuary[0].id, null)
     region            = data.aws_region.current.name
   }
 }

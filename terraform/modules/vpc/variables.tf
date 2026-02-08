@@ -72,6 +72,13 @@ variable "allowed_cidr_blocks" {
   default     = []
 }
 
+# Control whether to create Estuary-specific security group
+variable "create_estuary_security_group" {
+  description = "Whether to create Estuary security group (set to false for Redpanda-only deployments)"
+  type        = bool
+  default     = true
+}
+
 # Configurable custom ports for Estuary resources.
 # We are using the most common port ranges (TCP 8080-8090). 
 

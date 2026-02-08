@@ -6,7 +6,7 @@
 
 ## 📊 Deployment Overview
 
-- ✅ **52 Resources to Add**
+- ✅ **51 Resources to Add**
 - ⚠️ **1 Resource to Change** (VPC peering tag update)
 - 🚫 **0 Resources to Destroy**
 
@@ -14,7 +14,7 @@
 
 ## 📋 Quick Resource List
 
-### Network Infrastructure (37 resources)
+### Network Infrastructure (36 resources)
 - 1 VPC (10.51.0.0/16)
 - 6 Subnets (3 public, 3 private)
 - 1 Internet Gateway
@@ -23,7 +23,7 @@
 - 4 Route Tables
 - 6 Route Table Associations
 - 4 Routes (1 Internet Gateway, 3 NAT Gateway)
-- 2 Security Groups
+- 1 Security Group (VPC Endpoints only)
 - 7 VPC Endpoints
 - 1 Transit Gateway Attachment
 - 3 Transit Gateway Routes
@@ -188,27 +188,19 @@ Each private subnet in each AZ points to its own NAT Gateway (no cross-AZ traffi
 - 3 public subnet associations (attach subnets to public route table)
 - 3 private subnet associations (attach each subnet to its AZ-specific private route table)
 
-#### Security Groups (2 resources)
+#### Security Groups (1 resource)
 
 **What are Security Groups?**  
 Security Groups are virtual firewalls that control inbound and outbound traffic to AWS resources. They work at the instance level.
 
-**Why Do We Need These Specific Security Groups?**
-
-**1. Estuary Security Group** (`redpanda-cdc-vpc-data-sandbox-estuary-sg`):
-- **Purpose:** Controls traffic to Estuary Flow (our CDC/ETL tool)
-- **Ingress Rules:**
-  - HTTP (80), HTTPS (443): Web UI and API access
-  - Ports 8080-8090: Custom Estuary ports for data streaming
-  - Source: VPC CIDR (only internal VPC traffic allowed)
-- **Egress:** All traffic (needs to reach databases, S3, etc.)
-- **Why:** Ensures only authorized internal services can talk to Estuary
-
-**2. VPC Endpoints Security Group** (`redpanda-cdc-vpc-data-sandbox-vpc-endpoints-sg`):
+**VPC Endpoints Security Group** (`redpanda-cdc-vpc-data-sandbox-vpc-endpoints-sg`):
 - **Purpose:** Controls traffic to VPC endpoints (private AWS service connections)
-- **Ingress:** HTTPS (443) from VPC (for AWS API calls)
+- **Ingress:** HTTPS (443) from VPC CIDR (10.51.0.0/16) for AWS API calls
 - **Egress:** All traffic
-- **Why:** Allows private subnet resources to securely call AWS services (S3, Secrets Manager, etc.) without using the internet
+- **Why:** Allows private subnet resources to securely call AWS services (S3, Secrets Manager, SSM, etc.) without using the internet
+
+**Note about Redpanda Node Security Group:**  
+The Redpanda cluster nodes also have a security group, but it's **automatically created by the Redpanda provider** during cluster deployment, not defined in our Terraform code. This is part of Redpanda's BYOC (Bring Your Own Cloud) managed service approach.
 
 #### VPC Endpoints (7 resources)
 

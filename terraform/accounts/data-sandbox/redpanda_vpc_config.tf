@@ -125,6 +125,9 @@ module "redpanda_new_vpc" {
     ssm            = true # Systems Manager (for Session Manager)
   }
 
+  # Disable Estuary security group (not needed for Redpanda)
+  create_estuary_security_group = false
+
   common_tags = merge(var.common_tags, {
     Component = "redpanda-cdc"
     Purpose   = "byoc-vpc"
