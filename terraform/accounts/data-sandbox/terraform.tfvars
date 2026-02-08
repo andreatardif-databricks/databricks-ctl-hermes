@@ -51,8 +51,8 @@ redpanda_new_vpc_cidr = "10.51.0.0/16"
 # Note: Subnet CIDRs will use defaults from redpanda_vpc_config.tf (10.51.1-3.0/24 and 10.51.11-13.0/24)
 
 # Legacy variables (not used when creating new VPC, kept for backwards compatibility)
-redpanda_existing_vpc_id = null
-redpanda_existing_subnet_ids = []
+redpanda_existing_vpc_id          = null
+redpanda_existing_subnet_ids      = []
 redpanda_existing_route_table_ids = []
 
 # ------------------------------------------------------------------------------
@@ -64,33 +64,33 @@ redpanda_cluster_name        = "chimera-cdc-new-vpc-cluster"
 redpanda_throughput_tier     = "tier-2-aws-v3-arm"
 redpanda_zones               = ["us-east-1a", "us-east-1b", "us-east-1c"]
 redpanda_version             = "25.3.5"
-redpanda_allow_deletion      = true  # Dev environment
+redpanda_allow_deletion      = true # Dev environment
 
 # ------------------------------------------------------------------------------
 # PostgreSQL Source Configuration
 # ------------------------------------------------------------------------------
-postgres_dsn                     = "postgres://redpanda_cdc_iam@shared-chimera-dev-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432/chimera_backend?sslmode=require"
-postgres_tables                  = ["public.follow_up_prompts_dedryrun", "public.follow_ups_dedryrun", "public.follow_up_attempts_dedryrun"]
-postgres_slot_name               = "redpanda_new_vpc_slot"
-postgres_publication_name        = "redpanda_new_vpc_pub"
-postgres_snapshot_mode           = "initial"  # stream_snapshot: true in config
-postgres_use_iam_auth            = true
-chimera_cross_account_role_arn   = "arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-redpanda_cdc_iam"
+postgres_dsn                   = "postgres://redpanda_cdc_iam@shared-chimera-dev-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432/chimera_backend?sslmode=require"
+postgres_tables                = ["public.follow_up_prompts_dedryrun", "public.follow_ups_dedryrun", "public.follow_up_attempts_dedryrun"]
+postgres_slot_name             = "redpanda_new_vpc_slot"
+postgres_publication_name      = "redpanda_new_vpc_pub"
+postgres_snapshot_mode         = "initial" # stream_snapshot: true in config
+postgres_use_iam_auth          = true
+chimera_cross_account_role_arn = "arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-redpanda_cdc_iam"
 
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
 # ------------------------------------------------------------------------------
-redpanda_s3_bucket           = "redpanda-ingest-raw"
-redpanda_s3_path_prefix      = "new-vpc-cdc/"
-redpanda_s3_use_iam_role     = true
-redpanda_s3_batching_count   = 10
-redpanda_s3_batching_period  = "10s"
-redpanda_s3_batching_size    = 10485760  # 10MB
+redpanda_s3_bucket          = "redpanda-ingest-raw"
+redpanda_s3_path_prefix     = "new-vpc-cdc/"
+redpanda_s3_use_iam_role    = true
+redpanda_s3_batching_count  = 10
+redpanda_s3_batching_period = "10s"
+redpanda_s3_batching_size   = 10485760 # 10MB
 
 # ------------------------------------------------------------------------------
 # Pipeline Configuration
 # ------------------------------------------------------------------------------
 redpanda_pipeline_name   = "chimera-cdc-new-vpc-pipeline"
-redpanda_pipeline_state  = "stopped"  # Start as stopped, enable after testing
+redpanda_pipeline_state  = "stopped" # Start as stopped, enable after testing
 redpanda_pipeline_memory = "2Gi"
 redpanda_pipeline_cpu    = "1000m"

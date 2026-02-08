@@ -123,7 +123,7 @@ output "redpanda_s3_access_policy_arn" {
 
 output "redpanda_s3_access_info" {
   description = "Information about Redpanda S3 access configuration"
-  value = <<-EOT
+  value       = <<-EOT
     
     ========================================
     REDPANDA S3 ACCESS - AUTOMATIC CONFIGURATION

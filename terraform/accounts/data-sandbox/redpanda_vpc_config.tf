@@ -107,7 +107,7 @@ module "redpanda_new_vpc" {
   environment  = var.environment
 
   vpc_cidr = var.redpanda_new_vpc_cidr
-  
+
   # Subnet CIDRs (must be within VPC CIDR range)
   public_subnet_cidrs  = var.redpanda_public_subnet_cidrs
   private_subnet_cidrs = var.redpanda_private_subnet_cidrs
@@ -140,28 +140,28 @@ locals {
   # VPC ID (from existing or new VPC)
   redpanda_vpc_id = var.redpanda_use_existing_vpc ? (
     var.redpanda_existing_vpc_id
-  ) : (
+    ) : (
     module.redpanda_new_vpc[0].vpc_id
   )
 
   # VPC CIDR (from existing or new VPC)
   redpanda_vpc_cidr = var.redpanda_use_existing_vpc ? (
     data.aws_vpc.redpanda_existing[0].cidr_block
-  ) : (
+    ) : (
     module.redpanda_new_vpc[0].vpc_cidr_block
   )
 
   # VPC ARN (for Redpanda Network Module)
   redpanda_vpc_arn = var.redpanda_use_existing_vpc ? (
     data.aws_vpc.redpanda_existing[0].arn
-  ) : (
+    ) : (
     module.redpanda_new_vpc[0].vpc_arn
   )
 
   # Private Subnet IDs (for Transit Gateway Attachment)
   redpanda_private_subnet_ids = var.redpanda_use_existing_vpc ? (
     var.redpanda_existing_subnet_ids
-  ) : (
+    ) : (
     module.redpanda_new_vpc[0].private_subnet_ids
   )
 
@@ -174,7 +174,7 @@ locals {
   # Route Table IDs (for Transit Gateway route configuration)
   redpanda_route_table_ids = var.redpanda_use_existing_vpc ? (
     var.redpanda_existing_route_table_ids
-  ) : (
+    ) : (
     module.redpanda_new_vpc[0].private_route_table_ids
   )
 
@@ -191,13 +191,13 @@ locals {
 output "redpanda_vpc_config" {
   description = "Redpanda VPC configuration information"
   value = {
-    mode                = var.redpanda_use_existing_vpc ? "existing" : "new"
-    vpc_id              = local.redpanda_vpc_id
-    vpc_cidr            = local.redpanda_vpc_cidr
-    private_subnet_ids  = local.redpanda_private_subnet_ids
-    route_table_ids     = local.redpanda_route_table_ids
-    tgw_subnet_ids      = local.redpanda_tgw_subnet_ids
-    subnet_count        = length(local.redpanda_private_subnet_ids)
-    route_table_count   = length(local.redpanda_route_table_ids)
+    mode               = var.redpanda_use_existing_vpc ? "existing" : "new"
+    vpc_id             = local.redpanda_vpc_id
+    vpc_cidr           = local.redpanda_vpc_cidr
+    private_subnet_ids = local.redpanda_private_subnet_ids
+    route_table_ids    = local.redpanda_route_table_ids
+    tgw_subnet_ids     = local.redpanda_tgw_subnet_ids
+    subnet_count       = length(local.redpanda_private_subnet_ids)
+    route_table_count  = length(local.redpanda_route_table_ids)
   }
 }

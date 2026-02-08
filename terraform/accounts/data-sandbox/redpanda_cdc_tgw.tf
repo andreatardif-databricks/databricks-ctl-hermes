@@ -32,9 +32,9 @@ module "redpanda_cdc_transit_gateway" {
   transit_gateway_route_table_id = null
 
   # VPC Configuration - Uses unified locals from redpanda_vpc_config.tf
-  vpc_id          = local.redpanda_vpc_id              # ✅ Auto-selects existing or new
-  subnet_ids      = local.redpanda_tgw_subnet_ids      # ✅ Auto-queries or creates
-  route_table_ids = local.redpanda_route_table_ids     # ✅ Auto-queries or creates
+  vpc_id          = local.redpanda_vpc_id          # ✅ Auto-selects existing or new
+  subnet_ids      = local.redpanda_tgw_subnet_ids  # ✅ Auto-queries or creates
+  route_table_ids = local.redpanda_route_table_ids # ✅ Auto-queries or creates
 
   # Chimera Network CIDRs (route to chimera-dev)
   chimera_dev_cidr = "10.23.0.0/16"

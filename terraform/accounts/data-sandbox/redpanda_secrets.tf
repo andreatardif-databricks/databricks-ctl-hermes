@@ -16,7 +16,7 @@ data "aws_secretsmanager_secret_version" "redpanda_api_credentials" {
 locals {
   # Parse JSON secret
   redpanda_api_creds = jsondecode(data.aws_secretsmanager_secret_version.redpanda_api_credentials.secret_string)
-  
+
   # Extract credentials
   redpanda_client_id     = local.redpanda_api_creds.REDPANDA_CLIENT_ID
   redpanda_client_secret = local.redpanda_api_creds.REDPANDA_CLIENT_SECRET

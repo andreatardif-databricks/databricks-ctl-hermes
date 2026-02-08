@@ -49,7 +49,7 @@ module "redpanda_network" {
       # VPC and Subnet ARNs automatically retrieved from redpanda_vpc_config.tf locals
       vpc_arn             = local.redpanda_vpc_arn
       private_subnet_arns = local.redpanda_private_subnet_arns
-      
+
       # DynamoDB and S3 resources (not affected by VPC mode)
       dynamodb_table_arn    = var.redpanda_dynamodb_table_arn
       management_bucket_arn = var.redpanda_management_bucket_arn
@@ -117,29 +117,29 @@ module "redpanda_postgres_to_s3_pipeline" {
   # Pipeline configuration - Using template file
   config_yaml = templatefile("${path.module}/templates/postgres_cdc_to_s3.yaml", {
     # PostgreSQL configuration
-    postgres_dsn             = var.postgres_dsn
-    postgres_tables          = jsonencode(var.postgres_tables)
-    postgres_slot_name       = var.postgres_slot_name
-    postgres_publication     = var.postgres_publication_name
-    postgres_snapshot_mode   = var.postgres_snapshot_mode
-    postgres_use_iam_auth    = var.postgres_use_iam_auth
-    postgres_aws_region      = var.aws_region
+    postgres_dsn               = var.postgres_dsn
+    postgres_tables            = jsonencode(var.postgres_tables)
+    postgres_slot_name         = var.postgres_slot_name
+    postgres_publication       = var.postgres_publication_name
+    postgres_snapshot_mode     = var.postgres_snapshot_mode
+    postgres_use_iam_auth      = var.postgres_use_iam_auth
+    postgres_aws_region        = var.aws_region
     chimera_cross_account_role = var.chimera_cross_account_role_arn
-    chimera_external_id      = var.chimera_external_id
-    environment              = var.environment
+    chimera_external_id        = var.chimera_external_id
+    environment                = var.environment
 
     # Pipeline metadata
     redpanda_pipeline_name = var.redpanda_pipeline_name
 
     # S3 configuration
-    s3_bucket           = var.redpanda_s3_bucket
-    s3_region           = var.aws_region
-    s3_path_prefix      = var.redpanda_s3_path_prefix
-    s3_use_iam_role     = var.redpanda_s3_use_iam_role
-    s3_role_arn         = module.redpanda_s3_access_role.role_arn
-    s3_batching_count   = var.redpanda_s3_batching_count
-    s3_batching_period  = var.redpanda_s3_batching_period
-    s3_batching_size    = var.redpanda_s3_batching_size
+    s3_bucket          = var.redpanda_s3_bucket
+    s3_region          = var.aws_region
+    s3_path_prefix     = var.redpanda_s3_path_prefix
+    s3_use_iam_role    = var.redpanda_s3_use_iam_role
+    s3_role_arn        = module.redpanda_s3_access_role.role_arn
+    s3_batching_count  = var.redpanda_s3_batching_count
+    s3_batching_period = var.redpanda_s3_batching_period
+    s3_batching_size   = var.redpanda_s3_batching_size
   })
 
   # Resource configuration
