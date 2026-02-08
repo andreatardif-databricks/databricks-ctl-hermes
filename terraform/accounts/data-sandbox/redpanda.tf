@@ -96,12 +96,20 @@ module "redpanda_network" {
   customer_managed_resources = {
     aws = {
       # VPC and Subnet ARNs automatically retrieved from redpanda_vpc_config.tf locals
-      vpc_arn             = local.redpanda_vpc_arn
-      private_subnet_arns = local.redpanda_private_subnet_arns
+      vpc = {
+        arn = local.redpanda_vpc_arn
+      }
+      private_subnets = {
+        arns = local.redpanda_private_subnet_arns
+      }
 
       # DynamoDB and S3 resources created by Terraform for BYOC management
-      dynamodb_table_arn    = aws_dynamodb_table.redpanda_cluster_state.arn
-      management_bucket_arn = aws_s3_bucket.redpanda_management.arn
+      dynamodb_table = {
+        arn = aws_dynamodb_table.redpanda_cluster_state.arn
+      }
+      management_bucket = {
+        arn = aws_s3_bucket.redpanda_management.arn
+      }
     }
   }
 
