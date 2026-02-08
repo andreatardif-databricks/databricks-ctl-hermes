@@ -62,7 +62,8 @@ redpanda_resource_group_name = "chimera-cdc-new-vpc-rg"
 redpanda_network_name        = "chimera-cdc-new-vpc-network"
 redpanda_cluster_name        = "chimera-cdc-new-vpc-cluster"
 redpanda_throughput_tier     = "tier-2-aws-v3-arm"
-redpanda_zones               = ["us-east-1a", "us-east-1b", "us-east-1c"]
+# AWS Zone IDs (not AZ names) - use1-az1=us-east-1a, use1-az2=us-east-1b, use1-az4=us-east-1c
+redpanda_zones               = ["use1-az1", "use1-az2", "use1-az4"]
 redpanda_version             = "25.3.5"
 redpanda_allow_deletion      = true # Dev environment
 
