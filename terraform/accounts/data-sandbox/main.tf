@@ -215,20 +215,16 @@ locals {
 
   # Render the user data template in this module's context to ensure proper path resolution
   chimera_dry_run_config = templatefile("${path.module}/../../../templates/chimera/db_connect.sh.tpl", {
-    project_name              = var.project_name
-    environment               = var.environment
-    aws_region                = var.aws_region
-    chimera_account_id        = var.chimera_account_id
-    chimera_environment       = var.chimera_environment
-    chimera_db_endpoint       = var.chimera_db_endpoint
-    chimera_db_name           = var.chimera_database_name
-    chimera_db_user           = var.chimera_database_user
-    chimera_external_id       = var.chimera_external_id
-    cross_account_role_arn    = local.chimera_cross_account_role_arn
-    install_jmeter            = true
-    enable_password_auth      = true
-    password_auth_secret_name = var.jmeter_chimera_secret_name
-    password_auth_db_user     = var.jmeter_chimera_db_user
+    project_name           = var.project_name
+    environment            = var.environment
+    aws_region             = var.aws_region
+    chimera_account_id     = var.chimera_account_id
+    chimera_environment    = var.chimera_environment
+    chimera_db_endpoint    = var.chimera_db_endpoint
+    chimera_db_name        = var.chimera_database_name
+    chimera_db_user        = var.chimera_database_user
+    chimera_external_id    = var.chimera_external_id
+    cross_account_role_arn = local.chimera_cross_account_role_arn
   })
 }
 
@@ -243,8 +239,8 @@ module "chimera_dev_ingest_dry_run" {
   subnet_id     = module.estuary_vpc.private_subnet_ids[0]
 
   # EC2 Configuration
-  instance_type    = var.jmeter_instance_type
-  key_name         = var.jmeter_key_name
+  instance_type    = "t3.large"
+  key_name         = var.chimera_access_test_key_name
   root_volume_size = 50
   purpose          = "chimera-dev-ingest-dry-run"
 
@@ -257,7 +253,7 @@ module "chimera_dev_ingest_dry_run" {
       from_port   = 22
       to_port     = 22
       protocol    = "tcp"
-      cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
+      cidr_blocks = var.chimera_access_test_allowed_ssh_cidr_blocks
       description = "SSH access"
     }
   ]
@@ -287,24 +283,7 @@ module "chimera_dev_ingest_dry_run" {
         ]
         Resource = "*"
       },
-      {
-        Sid    = "AllowCrossAccountSecretsAccess"
-        Effect = "Allow"
-        Action = [
-          "secretsmanager:GetSecretValue",
-          "secretsmanager:DescribeSecret"
-        ]
-        Resource = var.jmeter_chimera_secret_arns
-      },
-      {
-        Sid    = "AllowKMSDecrypt"
-        Effect = "Allow"
-        Action = [
-          "kms:Decrypt",
-          "kms:DescribeKey"
-        ]
-        Resource = var.jmeter_chimera_kms_key_arns
-      }
+
     ]
   })
   custom_iam_policy_name = "chimera-cross-account-access"
@@ -447,75 +426,6 @@ module "chimera_cdc_reader_lambda" {
   #   subnet_ids         = module.estuary_vpc.private_subnet_ids
   #   security_group_ids = [module.estuary_vpc.security_group_id]
   # }
-}
-
-# ==============================================================================
-# EC2 INFRASTRUCTURE - JMeter Load Testing
-# ==============================================================================
-
-# EC2 Instance for JMeter load testing against Aurora PostgreSQL
-module "jmeter_ec2" {
-  source = "../../modules/compute/ec2"
-
-  # Required variables
-  project_name  = var.project_name
-  environment   = var.environment
-  instance_name = "jmeter"
-  vpc_id        = var.jmeter_vpc_id
-  subnet_id     = var.jmeter_subnet_id
-
-  # Instance Configuration
-  instance_type       = var.jmeter_instance_type
-  key_name            = var.jmeter_key_name
-  associate_public_ip = true
-  root_volume_size    = 30
-  purpose             = "load-testing"
-
-  # User data - JMeter installation for Aurora testing
-  user_data_template_path = "${path.module}/../../modules/compute/ec2/examples/jmeter/user_data_jmeter.sh.tpl"
-  user_data_template_vars = {
-    project_name = var.project_name
-    environment  = var.environment
-    rds_endpoint = var.aurora_endpoint
-    rds_port     = var.aurora_port
-    rds_database = var.aurora_database_name
-    rds_username = var.aurora_username
-    aws_region   = var.aws_region
-
-    # No Chimera access for this instance
-    chimera_db_endpoint = ""
-    chimera_db_name     = ""
-    chimera_db_user     = ""
-    chimera_secret_name = ""
-    chimera_account_id  = ""
-  }
-
-  # Security group configuration - SSH access
-  security_group_ingress_rules = [
-    {
-      from_port   = 22
-      to_port     = 22
-      protocol    = "tcp"
-      cidr_blocks = var.jmeter_allowed_ssh_cidr_blocks
-      description = "SSH access for JMeter instance"
-    }
-  ]
-
-  # Database access configuration (Aurora in data-sandbox)
-  database_config = {
-    security_group_id = var.aurora_security_group_id
-    port              = var.aurora_port
-  }
-
-  # IAM configuration
-  enable_ssm = true
-
-  # Tags
-  common_tags = var.common_tags
-
-  additional_tags = {
-    Workload = "JMeter"
-  }
 }
 
 # ==============================================================================
