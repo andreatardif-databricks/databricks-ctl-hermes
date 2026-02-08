@@ -55,9 +55,6 @@ module "redpanda_cdc_transit_gateway" {
   enable_chimera_stg_route = false
 
   common_tags = merge(var.common_tags, {
-    Component         = "redpanda-cdc"
-    VpcMode           = "existing-old-vpc"
-    DeploymentStatus  = "protected-do-not-modify"
     VpcCidr           = "10.50.0.0/16"
     RedpandaClusterId = "d4rimigoh6b6hpa1dvig"
     RedpandaNetworkId = "d4rimhooh6b6hpa1dvh0"
