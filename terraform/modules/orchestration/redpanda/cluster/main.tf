@@ -75,70 +75,25 @@ resource "redpanda_cluster" "this" {
   redpanda_version  = var.redpanda_version
   tags              = var.tags
 
-  # Cluster configuration
-  dynamic "cluster_configuration" {
-    for_each = var.cluster_configuration != null ? [1] : []
-    content {
-      custom_properties_json = jsonencode(var.cluster_configuration)
-    }
-  }
+  # Cluster configuration - object attribute
+  cluster_configuration = var.cluster_configuration != null ? {
+    custom_properties_json = jsonencode(var.cluster_configuration)
+  } : null
 
-  # AWS PrivateLink configuration
-  dynamic "aws_private_link" {
-    for_each = var.aws_private_link != null ? [var.aws_private_link] : []
-    content {
-      enabled            = aws_private_link.value.enabled
-      connect_console    = aws_private_link.value.connect_console
-      allowed_principals = aws_private_link.value.allowed_principals
-    }
-  }
+  # AWS PrivateLink configuration - object attribute
+  aws_private_link = var.aws_private_link
 
-  # Azure Private Link configuration
-  dynamic "azure_private_link" {
-    for_each = var.azure_private_link != null ? [var.azure_private_link] : []
-    content {
-      enabled               = azure_private_link.value.enabled
-      connect_console       = azure_private_link.value.connect_console
-      allowed_subscriptions = azure_private_link.value.allowed_subscriptions
-    }
-  }
+  # Azure Private Link configuration - object attribute
+  azure_private_link = var.azure_private_link
 
-  # GCP Private Service Connect configuration
-  dynamic "gcp_private_service_connect" {
-    for_each = var.gcp_private_service_connect != null ? [var.gcp_private_service_connect] : []
-    content {
-      enabled               = gcp_private_service_connect.value.enabled
-      global_access_enabled = gcp_private_service_connect.value.global_access_enabled
-      dynamic "consumer_accept_list" {
-        for_each = gcp_private_service_connect.value.consumer_accept_list
-        content {
-          source = consumer_accept_list.value.source
-        }
-      }
-    }
-  }
+  # GCP Private Service Connect configuration - object attribute
+  gcp_private_service_connect = var.gcp_private_service_connect
 
-  # Maintenance window configuration
-  dynamic "maintenance_window_config" {
-    for_each = var.maintenance_window != null ? [var.maintenance_window] : []
-    content {
-      dynamic "day_hour" {
-        for_each = maintenance_window.value.day_of_week != null ? [1] : []
-        content {
-          day_of_week = maintenance_window.value.day_of_week
-          hour_of_day = maintenance_window.value.hour_of_day
-        }
-      }
-    }
-  }
-
-  # Timeouts
-  dynamic "timeouts" {
-    for_each = var.timeouts != null ? [var.timeouts] : []
-    content {
-      create = timeouts.value.create
-      update = timeouts.value.update
-      delete = timeouts.value.delete
-    }
-  }
+  # Maintenance window configuration - object attribute
+  maintenance_window_config = var.maintenance_window != null ? {
+    day_hour = var.maintenance_window.day_of_week != null ? {
+      day_of_week = var.maintenance_window.day_of_week
+      hour_of_day = var.maintenance_window.hour_of_day
+    } : null
+  } : null
 }

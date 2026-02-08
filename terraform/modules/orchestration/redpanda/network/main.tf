@@ -50,54 +50,48 @@
  * ```
  */
 
-resource "redpanda_network" "this" {
+resource "redpanda_network" "dedicated" {
+  count = var.cluster_type != "byoc" ? 1 : 0
+
   name              = var.name
   resource_group_id = var.resource_group_id
   cloud_provider    = var.cloud_provider
   region            = var.region
   cluster_type      = var.cluster_type
   cidr_block        = var.cidr_block
+}
 
-  # Customer managed resources for BYOC/BYOVPC
-  dynamic "customer_managed_resources" {
-    for_each = var.customer_managed_resources != null ? [var.customer_managed_resources] : []
-    content {
-      dynamic "aws" {
-        for_each = customer_managed_resources.value.aws != null ? [customer_managed_resources.value.aws] : []
-        content {
-          dynamodb_table {
-            arn = aws.value.dynamodb_table_arn
-          }
-          management_bucket {
-            arn = aws.value.management_bucket_arn
-          }
-          private_subnets {
-            arns = aws.value.private_subnet_arns
-          }
-          vpc {
-            arn = aws.value.vpc_arn
-          }
-        }
+resource "redpanda_network" "byoc" {
+  count = var.cluster_type == "byoc" ? 1 : 0
+
+  name              = var.name
+  resource_group_id = var.resource_group_id
+  cloud_provider    = var.cloud_provider
+  region            = var.region
+  cluster_type      = var.cluster_type
+
+  # Customer managed resources - transform flat structure to nested structure required by provider
+  customer_managed_resources = var.customer_managed_resources != null ? {
+    aws = var.customer_managed_resources.aws != null ? {
+      vpc = {
+        arn = var.customer_managed_resources.aws.vpc_arn
       }
-
-      dynamic "gcp" {
-        for_each = customer_managed_resources.value.gcp != null ? [customer_managed_resources.value.gcp] : []
-        content {
-          network_name       = gcp.value.network_name
-          network_project_id = gcp.value.network_project_id
-          management_bucket {
-            name = gcp.value.management_bucket_name
-          }
-        }
+      private_subnets = {
+        arns = var.customer_managed_resources.aws.private_subnet_arns
       }
-    }
-  }
-
-  dynamic "timeouts" {
-    for_each = var.timeouts != null ? [var.timeouts] : []
-    content {
-      create = timeouts.value.create
-      delete = timeouts.value.delete
-    }
-  }
+      dynamodb_table = {
+        arn = var.customer_managed_resources.aws.dynamodb_table_arn
+      }
+      management_bucket = {
+        arn = var.customer_managed_resources.aws.management_bucket_arn
+      }
+    } : null
+    gcp = var.customer_managed_resources.gcp != null ? {
+      network_name       = var.customer_managed_resources.gcp.network_name
+      network_project_id = var.customer_managed_resources.gcp.network_project_id
+      management_bucket = {
+        name = var.customer_managed_resources.gcp.management_bucket_name
+      }
+    } : null
+  } : null
 }
