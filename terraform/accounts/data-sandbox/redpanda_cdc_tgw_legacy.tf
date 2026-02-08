@@ -87,10 +87,15 @@ module "redpanda_cdc_transit_gateway_legacy" {
 
 output "legacy_tgw_attachment_id" {
   description = "Legacy VPC Transit Gateway attachment ID"
-  value       = module.redpanda_cdc_transit_gateway_legacy.tgw_attachment_id
+  value       = module.redpanda_cdc_transit_gateway_legacy.transit_gateway_attachment_id
 }
 
 output "legacy_route_count" {
   description = "Number of routes managed for legacy VPC"
   value       = length(local.legacy_redpanda_route_table_ids)
+}
+
+output "legacy_attachment_info" {
+  description = "Complete legacy TGW attachment information"
+  value       = module.redpanda_cdc_transit_gateway_legacy.attachment_info
 }
