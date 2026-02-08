@@ -8,11 +8,11 @@ on:
       - 'terraform/bootstrap/**'
       - '.github/workflows/bootstrap.yml'
   pull_request:
+    # No paths filter - workflow runs on all PRs so "Bootstrap Summary" can be
+    # a required status check. The detect-changes job quickly skips if no
+    # bootstrap files changed (~5 seconds overhead).
     branches:
       - main
-    paths:
-      - 'terraform/bootstrap/**'
-      - '.github/workflows/bootstrap.yml'
   workflow_dispatch:
     inputs:
       folder:
@@ -27,6 +27,7 @@ on:
           - ca-primary
           - preprod
           - ctl-databricks
+          - uk-primary
 
 # Bootstrap folder configuration
 # Each folder maps to a specific AWS account, region, and IAM role
@@ -62,6 +63,11 @@ env:
         "account_id": "135624721198",
         "region": "us-east-1",
         "role_arn": "arn:aws:iam::135624721198:role/hermes-us-east-1-github-actions"
+      },
+      "uk-primary": {
+        "account_id": "115258851062",
+        "region": "eu-west-2",
+        "role_arn": "arn:aws:iam::115258851062:role/hermes-eu-west-2-github-actions"
       }
     }
 
@@ -174,6 +180,26 @@ jobs:
             const fs = require('fs');
             const planOutput = fs.readFileSync('terraform/bootstrap/${{ matrix.folder }}/plan_output.txt', 'utf8');
 
+            // Delete previous comments for this folder from github-actions bot
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number
+            });
+
+            const botComments = comments.filter(comment =>
+              comment.user.login === 'github-actions[bot]' &&
+              comment.body.includes('### Bootstrap Plan: `${{ matrix.folder }}`')
+            );
+
+            for (const comment of botComments) {
+              await github.rest.issues.deleteComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: comment.id
+              });
+            }
+
             // Truncate if too long
             const maxLength = 60000;
             let planText = planOutput;
@@ -181,11 +207,17 @@ jobs:
               planText = planText.substring(0, maxLength) + '\n... (truncated)';
             }
 
+            // Determine actual plan status from output content
+            const planFailed = planOutput.includes('Planning failed') ||
+                               planOutput.includes('Error:') ||
+                               planOutput.includes('::error::');
+            const planStatus = planFailed ? 'failed' : 'success';
+
             const output = `### Bootstrap Plan: \`${{ matrix.folder }}\`
 
             **Account:** ${{ steps.config.outputs.account_id }}
             **Region:** ${{ steps.config.outputs.region }}
-            **Status:** ${{ steps.plan.outcome }}
+            **Status:** ${planStatus}
 
             <details>
             <summary>Show Plan Output</summary>

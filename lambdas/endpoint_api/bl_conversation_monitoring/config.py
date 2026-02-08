@@ -1,7 +1,7 @@
 from typing import Dict, Tuple, List
 
 VERSION = "v0.0.1"
-MESSAGE_THRESHOLD_IRA: int = 7 - 1 # account for 0 indexing
+MESSAGE_THRESHOLD_IRA: int = 8 - 1 # account for 0 indexing
 
 STANDARD_THOUGHTS_QUESTION: str = r"have (?:you )?had any thoughts (?:of|about) suicide in the (?:last|past) few days, including today\?"
 

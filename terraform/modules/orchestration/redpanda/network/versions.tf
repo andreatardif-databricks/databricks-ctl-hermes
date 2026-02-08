@@ -1,8 +1,10 @@
 terraform {
+  required_version = ">= 1.3"
+
   required_providers {
     redpanda = {
       source  = "redpanda-data/redpanda"
-      version = "~> 1.5.0"
+      version = ">= 0.8.0"
     }
   }
 }

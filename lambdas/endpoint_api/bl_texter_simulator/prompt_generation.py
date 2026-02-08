@@ -1,6 +1,7 @@
 import random
 from string import Formatter
 from typing import Dict, Any, Union
+from common_utils.simulator_template_utils import _get_subseed_description_, get_random_default_name
 from bl_texter_simulator.config import DEFAULT_NAMES, TEMPLATE, SEED, SUBSEEDS, SUPPORTED_LANGUAGES, COPING_PREFERENCES
 
 
@@ -13,10 +14,6 @@ _PRONOUNS = {
     "es": "elle/le",
 }
 
-def get_random_default_name(language: str = "en", gender: str = None) -> str:
-    names_for_lang = DEFAULT_NAMES.get(language) or DEFAULT_NAMES.get("en", [])
-    return random.choice(names_for_lang) if names_for_lang else "DefaultName"
-
 def _choose_random_coping_key(exclude_default: bool = True) -> str:
     keys = list(COPING_PREFERENCES.keys())
     if exclude_default and "default" in keys:
@@ -25,34 +22,6 @@ def _choose_random_coping_key(exclude_default: bool = True) -> str:
     if not keys:
         return "default"
     return random.choice(keys)
-
-def _get_subseed_description_(
-    scenario_config: Dict[str, str],
-    subseed_name: str,
-    SUBSEED_VALUES: Dict[str, Any],
-    language: str
-) -> str:
-    if subseed_name not in scenario_config:
-        # Empty if not configured
-        return ""
-
-    subseed_value = scenario_config[subseed_name]
-    subseed_dict = SUBSEED_VALUES.get(subseed_value, {})
-    descriptions_dict = subseed_dict.get("description", {})
-
-    # Fallback chain: target language -> English -> empty
-    descriptions_list = descriptions_dict.get(language, descriptions_dict.get("en", []))
-    subseed_descrip = random.choice(descriptions_list) if descriptions_list else ""
-
-    # Nested placeholders (e.g. {plan_details}, {injury_method})
-    format_opts = [fn for _, fn, _, _ in Formatter().parse(subseed_descrip) if fn is not None]
-    format_values = {}
-    for opt_name in format_opts:
-        nested_dict = subseed_dict.get(opt_name, {})
-        opt_list = nested_dict.get(language, nested_dict.get("en", []))
-        format_values[opt_name] = random.choice(opt_list) if opt_list else ""
-
-    return subseed_descrip.format(**format_values)
 
 def get_seed_description(
     scenario_config: Dict[str, Any],
@@ -105,7 +74,7 @@ def get_template(
 
     # Name fallback
     if not texter_name:
-        texter_name = get_random_default_name(language=language)
+        texter_name = get_random_default_name(DEFAULT_NAMES, language=language)
 
     # Scenario config (copy so we can edit safely)
     scenario_config = kwargs.copy()

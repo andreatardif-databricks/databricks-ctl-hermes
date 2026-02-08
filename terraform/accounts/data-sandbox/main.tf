@@ -428,6 +428,10 @@ module "chimera_cdc_reader_lambda" {
   # }
 }
 
+# REMOVED: jmeter_ec2 EC2 instance (PR 3/3)
+# Temporary load testing instance for Aurora PostgreSQL, idle since Oct 2025.
+# Removed due to security finding (SSH open to 0.0.0.0/0).
+
 # ==============================================================================
 # REDPANDA S3 INGESTION INFRASTRUCTURE
 # ==============================================================================

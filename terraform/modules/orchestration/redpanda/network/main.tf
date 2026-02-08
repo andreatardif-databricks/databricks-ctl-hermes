@@ -50,8 +50,9 @@
  * ```
  */
 
+# Dedicated network (uses cidr_block)
 resource "redpanda_network" "dedicated" {
-  count = var.cluster_type != "byoc" ? 1 : 0
+  count = var.customer_managed_resources == null ? 1 : 0
 
   name              = var.name
   resource_group_id = var.resource_group_id
@@ -59,39 +60,18 @@ resource "redpanda_network" "dedicated" {
   region            = var.region
   cluster_type      = var.cluster_type
   cidr_block        = var.cidr_block
+  timeouts          = var.timeouts
 }
 
+# BYOC/BYOVPC network (uses customer_managed_resources)
 resource "redpanda_network" "byoc" {
-  count = var.cluster_type == "byoc" ? 1 : 0
+  count = var.customer_managed_resources != null ? 1 : 0
 
-  name              = var.name
-  resource_group_id = var.resource_group_id
-  cloud_provider    = var.cloud_provider
-  region            = var.region
-  cluster_type      = var.cluster_type
-
-  # Customer managed resources - transform flat structure to nested structure required by provider
-  customer_managed_resources = var.customer_managed_resources != null ? {
-    aws = var.customer_managed_resources.aws != null ? {
-      vpc = {
-        arn = var.customer_managed_resources.aws.vpc_arn
-      }
-      private_subnets = {
-        arns = var.customer_managed_resources.aws.private_subnet_arns
-      }
-      dynamodb_table = {
-        arn = var.customer_managed_resources.aws.dynamodb_table_arn
-      }
-      management_bucket = {
-        arn = var.customer_managed_resources.aws.management_bucket_arn
-      }
-    } : null
-    gcp = var.customer_managed_resources.gcp != null ? {
-      network_name       = var.customer_managed_resources.gcp.network_name
-      network_project_id = var.customer_managed_resources.gcp.network_project_id
-      management_bucket = {
-        name = var.customer_managed_resources.gcp.management_bucket_name
-      }
-    } : null
-  } : null
+  name                       = var.name
+  resource_group_id          = var.resource_group_id
+  cloud_provider             = var.cloud_provider
+  region                     = var.region
+  cluster_type               = var.cluster_type
+  customer_managed_resources = var.customer_managed_resources
+  timeouts                   = var.timeouts
 }

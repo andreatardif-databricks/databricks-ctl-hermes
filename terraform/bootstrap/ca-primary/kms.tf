@@ -1,20 +1,17 @@
-# KMS key for S3 encryption - not using it in this environment. Will be
-# useful in other environments
-resource "aws_kms_key" "terraform_state" {
-  count = var.enable_kms_encryption ? 1 : 0
+# ==============================================================================
+# KMS KEY FOR TERRAFORM STATE ENCRYPTION
+# ==============================================================================
+# Optional KMS key for S3 bucket encryption. Disabled by default for this
+# environment but available if needed.
+
+module "terraform_state_kms" {
+  source = "../../modules/kms"
+  count  = var.enable_kms_encryption ? 1 : 0
 
   description             = "KMS key for ${var.project_name} ${var.environment} Terraform state encryption"
+  alias_name              = "${var.project_name}-${var.environment}-terraform-state"
   deletion_window_in_days = var.kms_key_deletion_window
-
-  tags = merge(local.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-terraform-state-key"
-    Purpose = "terraform-state-encryption"
-  })
-}
-
-resource "aws_kms_alias" "terraform_state" {
-  count = var.enable_kms_encryption ? 1 : 0
-
-  name          = "alias/${var.project_name}-${var.environment}-terraform-state"
-  target_key_id = aws_kms_key.terraform_state[0].key_id
+  enable_key_rotation     = true
+  purpose_tag             = "terraform-state-encryption"
+  common_tags             = local.common_tags
 }

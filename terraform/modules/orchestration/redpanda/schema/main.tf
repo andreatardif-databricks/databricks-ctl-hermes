@@ -63,13 +63,5 @@ resource "redpanda_schema" "this" {
   password       = var.password
   compatibility  = var.compatibility
   allow_deletion = var.allow_deletion
-
-  dynamic "references" {
-    for_each = var.references
-    content {
-      name    = references.value.name
-      subject = references.value.subject
-      version = references.value.version
-    }
-  }
+  references     = var.references
 }

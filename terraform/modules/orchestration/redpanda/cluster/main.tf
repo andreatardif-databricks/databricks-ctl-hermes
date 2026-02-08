@@ -62,38 +62,22 @@
  */
 
 resource "redpanda_cluster" "this" {
-  name              = var.name
-  resource_group_id = var.resource_group_id
-  network_id        = var.network_id
-  cloud_provider    = var.cloud_provider
-  region            = var.region
-  cluster_type      = var.cluster_type
-  connection_type   = var.connection_type
-  throughput_tier   = var.throughput_tier
-  zones             = var.zones
-  allow_deletion    = var.allow_deletion
-  redpanda_version  = var.redpanda_version
-  tags              = var.tags
-
-  # Cluster configuration - object attribute
-  cluster_configuration = var.cluster_configuration != null ? {
-    custom_properties_json = jsonencode(var.cluster_configuration)
-  } : null
-
-  # AWS PrivateLink configuration - object attribute
-  aws_private_link = var.aws_private_link
-
-  # Azure Private Link configuration - object attribute
-  azure_private_link = var.azure_private_link
-
-  # GCP Private Service Connect configuration - object attribute
+  name                        = var.name
+  resource_group_id           = var.resource_group_id
+  network_id                  = var.network_id
+  cloud_provider              = var.cloud_provider
+  region                      = var.region
+  cluster_type                = var.cluster_type
+  connection_type             = var.connection_type
+  throughput_tier             = var.throughput_tier
+  zones                       = var.zones
+  allow_deletion              = var.allow_deletion
+  redpanda_version            = var.redpanda_version
+  tags                        = var.tags
+  cluster_configuration       = var.cluster_configuration != null ? { custom_properties_json = jsonencode(var.cluster_configuration) } : null
+  aws_private_link            = var.aws_private_link
+  azure_private_link          = var.azure_private_link
   gcp_private_service_connect = var.gcp_private_service_connect
-
-  # Maintenance window configuration - object attribute
-  maintenance_window_config = var.maintenance_window != null ? {
-    day_hour = var.maintenance_window.day_of_week != null ? {
-      day_of_week = var.maintenance_window.day_of_week
-      hour_of_day = var.maintenance_window.hour_of_day
-    } : null
-  } : null
+  maintenance_window_config   = var.maintenance_window != null ? { day_hour = { day_of_week = var.maintenance_window.day_of_week, hour_of_day = var.maintenance_window.hour_of_day } } : null
+  timeouts                    = var.timeouts
 }

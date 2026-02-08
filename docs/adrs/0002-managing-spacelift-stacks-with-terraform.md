@@ -1,3 +1,15 @@
+---
+id: 2
+title: "Managing Spacelift Stacks with Terraform"
+description: "Use Terraform to manage Spacelift stack configuration itself, enabling repeatable, version-controlled IaC platform management."
+status: accepted
+author: Akbar Pasha
+tags:
+  - infrastructure
+  - terraform
+  - spacelift
+---
+
 # Managing Spacelift Stacks with Terraform
 
 ## Context and Problem Statement

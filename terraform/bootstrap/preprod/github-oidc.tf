@@ -2,7 +2,8 @@
 # GITHUB ACTIONS OIDC PROVIDER AND ROLE FOR BOOTSTRAP AUTOMATION
 # ==============================================================================
 # Uses the bootstrap gha-oidc module for standardized bootstrap management
-# permissions, plus Secrets Manager access for Databricks credentials.
+# permissions (including Secrets Manager lifecycle), plus scoped read access
+# for Databricks credentials.
 #
 # NOTE: The initial creation of this OIDC role must be done manually (one-time).
 # After that, updates to this bootstrap (including the OIDC role) can be managed
@@ -31,19 +32,15 @@ module "github_oidc" {
   create_oidc_provider  = var.create_oidc_provider
   enable_kms_management = true
 
-  # Additional permissions for Databricks Secrets Manager access
+  # Additional permissions for Secrets Manager access
+  # Note: ListSecrets and bootstrap secret lifecycle are now in the gha-oidc module
   additional_policy_statements = [
+    # Read-only access for Databricks secrets (scoped to specific ARNs)
     {
       Sid      = "AllowReadDatabricksSecrets"
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
       Resource = local.databricks_secret_arns
-    },
-    {
-      Sid      = "AllowListSecrets"
-      Effect   = "Allow"
-      Action   = ["secretsmanager:ListSecrets"]
-      Resource = ["*"]
     }
   ]
 

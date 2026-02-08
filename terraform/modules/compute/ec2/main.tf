@@ -5,6 +5,7 @@
 # Supports multiple use cases: JMeter, database testing, bastion hosts, etc.
 
 # Data source for latest Amazon Linux 2023 AMI (default)
+# Note: We explicitly exclude "minimal" images because they don't include SSM agent
 data "aws_ami" "amazon_linux_2023" {
   count = !local.use_custom_ami ? 1 : 0
 
@@ -13,7 +14,7 @@ data "aws_ami" "amazon_linux_2023" {
 
   filter {
     name   = "name"
-    values = ["al2023-ami-*-x86_64"]
+    values = ["al2023-ami-2023*-kernel-*-x86_64"]
   }
 
   filter {

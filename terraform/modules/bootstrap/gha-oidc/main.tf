@@ -37,6 +37,8 @@ locals {
     local.s3_management_statements,
     # KMS Management (optional) - use for expression to avoid tuple type mismatch
     [for stmt in local.kms_statements : stmt if var.enable_kms_management],
+    # Secrets Management (optional) - same pattern as KMS
+    [for stmt in local.secrets_management_statements : stmt if var.enable_secrets_management],
     # CloudWatch and STS (always included)
     local.monitoring_statements
   ])
@@ -167,12 +169,32 @@ locals {
         "s3:PutBucketVersioning",
         "s3:GetBucketEncryption",
         "s3:PutBucketEncryption",
+        "s3:GetEncryptionConfiguration",
+        "s3:PutEncryptionConfiguration",
         "s3:GetBucketPublicAccessBlock",
         "s3:PutBucketPublicAccessBlock",
         "s3:GetBucketLifecycleConfiguration",
         "s3:PutBucketLifecycleConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:PutLifecycleConfiguration",
         "s3:GetBucketTagging",
         "s3:PutBucketTagging",
+        "s3:GetBucketCors",
+        "s3:PutBucketCors",
+        "s3:GetBucketWebsite",
+        "s3:PutBucketWebsite",
+        "s3:GetBucketLogging",
+        "s3:PutBucketLogging",
+        "s3:GetBucketNotification",
+        "s3:PutBucketNotification",
+        "s3:GetReplicationConfiguration",
+        "s3:PutReplicationConfiguration",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:PutBucketObjectLockConfiguration",
+        "s3:GetAccelerateConfiguration",
+        "s3:PutAccelerateConfiguration",
+        "s3:GetBucketRequestPayment",
+        "s3:PutBucketRequestPayment",
         "s3:ListBucket",
         "s3:GetBucketLocation"
       ]
@@ -224,6 +246,33 @@ locals {
       Resource = [
         "arn:aws:kms:${var.region}:${var.account_id}:alias/${var.project_name}-*"
       ]
+    }
+  ]
+
+  # --------------------------------------------------------------------------
+  # Secrets Management Statements (optional)
+  # --------------------------------------------------------------------------
+  secrets_management_statements = [
+    {
+      Sid      = "AllowListSecrets"
+      Effect   = "Allow"
+      Action   = ["secretsmanager:ListSecrets"]
+      Resource = "*"
+    },
+    {
+      Sid    = "AllowBootstrapSecretManagement"
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:UpdateSecret",
+        "secretsmanager:DeleteSecret",
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:TagResource"
+      ]
+      Resource = "*"
     }
   ]
 

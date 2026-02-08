@@ -34,7 +34,7 @@ variable "cluster_type" {
 }
 
 variable "cidr_block" {
-  description = "CIDR block to create the network in. Required for dedicated clusters."
+  description = "CIDR block to create the network in. Required for dedicated clusters. Cannot be used with customer_managed_resources."
   type        = string
   default     = null
 }
@@ -43,15 +43,25 @@ variable "customer_managed_resources" {
   description = "Customer managed resources configuration for BYOC/BYOVPC"
   type = object({
     aws = optional(object({
-      vpc_arn               = string
-      private_subnet_arns   = list(string)
-      dynamodb_table_arn    = string
-      management_bucket_arn = string
+      vpc = optional(object({
+        arn = string
+      }))
+      private_subnets = optional(object({
+        arns = list(string)
+      }))
+      dynamodb_table = optional(object({
+        arn = string
+      }))
+      management_bucket = optional(object({
+        arn = string
+      }))
     }))
     gcp = optional(object({
-      network_name           = string
-      network_project_id     = string
-      management_bucket_name = string
+      network_name       = string
+      network_project_id = string
+      management_bucket = optional(object({
+        name = string
+      }))
     }))
   })
   default = null

@@ -48,9 +48,7 @@ resource "redpanda_pipeline" "this" {
   config_yaml     = var.config_yaml
   state           = var.state
   allow_deletion  = var.allow_deletion
-
-  # Resources configuration - object attribute
-  resources = var.resources
-
-  tags = var.tags
+  resources       = var.resources
+  tags            = var.tags
+  timeouts        = var.timeouts
 }
