@@ -9,7 +9,7 @@ resource "aws_vpc_peering_connection" "this" {
   auto_accept   = var.auto_accept
 
   tags = merge(var.common_tags, {
-    Name = var.peering_name
+    Name = "${var.peering_name}-accepter"
   })
 }
 
@@ -21,7 +21,7 @@ resource "aws_vpc_peering_connection_accepter" "this" {
   auto_accept               = true
 
   tags = merge(var.common_tags, {
-    Name = var.peering_name
+    Name = "${var.peering_name}-accepter"
   })
 }
 

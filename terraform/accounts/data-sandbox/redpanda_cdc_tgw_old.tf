@@ -20,7 +20,7 @@ module "redpanda_cdc_transit_gateway" {
   source = "../../modules/networking/transit_gateway"
 
   project_name = var.project_name
-  environment  = "${var.environment}-redpanda-cdc-old"
+  environment  = "${var.environment}-redpanda-cdc"
 
   # Transit Gateway Configuration
   transit_gateway_id             = "tgw-0249a7fee2d516c33"
