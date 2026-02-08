@@ -66,6 +66,18 @@ variable "redpanda_new_vpc_name" {
   default     = "redpanda-cdc-vpc"
 }
 
+variable "redpanda_public_subnet_cidrs" {
+  description = "Public subnet CIDRs for new VPC (used when redpanda_use_existing_vpc = false)"
+  type        = list(string)
+  default     = ["10.51.1.0/24", "10.51.2.0/24", "10.51.3.0/24"]
+}
+
+variable "redpanda_private_subnet_cidrs" {
+  description = "Private subnet CIDRs for new VPC (used when redpanda_use_existing_vpc = false)"
+  type        = list(string)
+  default     = ["10.51.11.0/24", "10.51.12.0/24", "10.51.13.0/24"]
+}
+
 # ------------------------------------------------------------------------------
 # DATA SOURCES - Query Existing VPC Resources
 # ------------------------------------------------------------------------------
@@ -95,6 +107,10 @@ module "redpanda_new_vpc" {
   environment  = var.environment
 
   vpc_cidr = var.redpanda_new_vpc_cidr
+  
+  # Subnet CIDRs (must be within VPC CIDR range)
+  public_subnet_cidrs  = var.redpanda_public_subnet_cidrs
+  private_subnet_cidrs = var.redpanda_private_subnet_cidrs
 
   # Network Configuration
   enable_nat_gateway = true

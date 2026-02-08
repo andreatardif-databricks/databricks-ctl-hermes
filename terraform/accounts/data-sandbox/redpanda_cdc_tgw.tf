@@ -48,8 +48,5 @@ module "redpanda_cdc_transit_gateway" {
     VpcCidr   = local.redpanda_vpc_cidr
     Purpose   = "chimera-dev-database-access"
   })
-
-  # Dependency: If creating new VPC, ensure VPC is created first
-  depends_on = var.redpanda_use_existing_vpc ? [] : [module.redpanda_new_vpc]
 }
 
