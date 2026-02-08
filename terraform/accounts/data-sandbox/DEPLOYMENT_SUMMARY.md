@@ -6,7 +6,7 @@
 
 ## 📊 Deployment Overview
 
-- ✅ **74 Resources to Add**
+- ✅ **52 Resources to Add**
 - ⚠️ **1 Resource to Change** (VPC peering tag update)
 - 🚫 **0 Resources to Destroy**
 
@@ -14,7 +14,7 @@
 
 ## 📋 Quick Resource List
 
-### Network Infrastructure (41 resources)
+### Network Infrastructure (37 resources)
 - 1 VPC (10.51.0.0/16)
 - 6 Subnets (3 public, 3 private)
 - 1 Internet Gateway
@@ -22,34 +22,27 @@
 - 3 Elastic IPs
 - 4 Route Tables
 - 6 Route Table Associations
-- 4 Routes
+- 4 Routes (1 Internet Gateway, 3 NAT Gateway)
 - 2 Security Groups
 - 7 VPC Endpoints
 - 1 Transit Gateway Attachment
 - 3 Transit Gateway Routes
 
 ### Redpanda Infrastructure (4 resources)
-- 1 Redpanda Network
-- 1 Redpanda Cluster
 - 1 Redpanda Resource Group
+- 1 Redpanda Network (BYOC)
+- 1 Redpanda Cluster
 - 1 Redpanda Pipeline
 
 ### Storage (4 resources)
 - 1 S3 Management Bucket
-- 2 S3 Bucket Configurations
+- 2 S3 Bucket Configurations (versioning, encryption)
 - 1 DynamoDB State Table
 
-### IAM & Security (11 resources)
-- 3 IAM Roles
-- 3 IAM Instance Profiles
-- 3 IAM Policies
-- 2 IAM Policy Attachments
-
-### EC2 Instances (14 resources)
-- 3 EC2 Instances (Chimera access test, Chimera dev ingest, JMeter)
-- 3 Security Groups
-- 8 Security Group Rules
-- 8 Security Group Rules
+### IAM & Security (3 resources)
+- 1 IAM Role (S3 access)
+- 1 IAM Policy (S3 access)
+- 1 IAM Policy Attachment
 
 ### Tag Updates (1 resource)
 - 1 VPC Peering Connection (name tag change)
@@ -60,7 +53,7 @@
 
 ### 1. New VPC Infrastructure (37 resources)
 
-#### Core VPC Components
+#### Core VPC Components (2 resources)
 
 **What is a VPC?**  
 A Virtual Private Cloud (VPC) is your isolated network in AWS where all your resources live. Think of it as your own private data center in the cloud.
@@ -89,6 +82,16 @@ A gateway that connects your VPC to the internet. Resources in public subnets ca
 **What are Subnets?**  
 Subnets divide your VPC into smaller network segments. Each subnet exists in one availability zone (AZ).
 
+**Public Subnets (3):**
+- `redpanda-cdc-vpc-data-sandbox-public-subnet-1` (10.51.1.0/24, AZ1)
+- `redpanda-cdc-vpc-data-sandbox-public-subnet-2` (10.51.2.0/24, AZ2)
+- `redpanda-cdc-vpc-data-sandbox-public-subnet-3` (10.51.3.0/24, AZ3)
+
+**Private Subnets (3):**
+- `redpanda-cdc-vpc-data-sandbox-private-subnet-1` (10.51.11.0/24, AZ1)
+- `redpanda-cdc-vpc-data-sandbox-private-subnet-2` (10.51.12.0/24, AZ2)
+- `redpanda-cdc-vpc-data-sandbox-private-subnet-3` (10.51.13.0/24, AZ3)
+
 **Why Public AND Private Subnets?**
 - **Public Subnets:** Have direct internet access via Internet Gateway
   - Used for: NAT Gateways (which need public IPs)
@@ -97,7 +100,25 @@ Subnets divide your VPC into smaller network segments. Each subnet exists in one
 - **Private Subnets:** No direct internet access (more secure)
   - Used for: Redpanda cluster nodes, sensitive data processing
 
+#### NAT Gateways & Elastic IPs (6 resources)
+
 **What is a NAT Gateway?**  
+NAT (Network Address Translation) Gateway allows resources in private subnets to access the internet for updates/downloads, but prevents inbound internet connections.
+
+**Why Do We Need NAT Gateways?**
+- ✅ Redpanda needs to download software packages
+- ✅ Access AWS services over the internet (if VPC endpoints aren't used)
+- ❌ But we DON'T want internet traffic to reach our cluster directly
+
+**Analogy:**  
+Think of NAT Gateway as a one-way door:
+- Inside → Outside: ✅ Allowed (Redpanda can make requests)
+- Outside → Inside: ❌ Blocked (Internet cannot reach Redpanda)
+
+**Why 3 NAT Gateways?**  
+- **High Availability:** Each AZ needs its own NAT Gateway
+- **Fault Tolerance:** If one AZ fails, other AZs still have internet access
+- **Performance:** Reduces cross-AZ data transfer costs  
 NAT (Network Address Translation) Gateway allows resources in private subnets to access the internet for outbound connections, but prevents the internet from initiating connections to them.
 
 **Why Do We Need NAT Gateways?**  
@@ -121,9 +142,17 @@ Think of NAT Gateway as a one-way door:
 **What are Elastic IPs?**  
 Static, permanent public IP addresses. Each NAT Gateway needs one to communicate with the internet.
 
-**Elastic IPs:**
+**Elastic IPs (3 resources):**
 - `redpanda-cdc-vpc-data-sandbox-nat-eip-1`
 - `redpanda-cdc-vpc-data-sandbox-nat-eip-2`
+- `redpanda-cdc-vpc-data-sandbox-nat-eip-3`
+
+**NAT Gateways (3 resources):**
+- `redpanda-cdc-vpc-data-sandbox-nat-gateway-1` (AZ1 + EIP-1)
+- `redpanda-cdc-vpc-data-sandbox-nat-gateway-2` (AZ2 + EIP-2)
+- `redpanda-cdc-vpc-data-sandbox-nat-gateway-3` (AZ3 + EIP-3)
+
+#### Route Tables & Routes (14 resources)
 
 **What are Route Tables?**  
 Route tables are like GPS directions for your network traffic. They tell traffic where to go based on the destination IP address.
@@ -139,6 +168,27 @@ Traffic Pattern: "I want to go to 8.8.8.8 (Google DNS)"
 Public Subnet Route Table:
   └─ 0.0.0.0/0 → Internet Gateway → Direct to internet ✅
 
+Private Subnet Route Table (AZ1):
+  └─ 0.0.0.0/0 → NAT Gateway 1 → Internet Gateway → Internet ✅
+```
+
+Each private subnet in each AZ points to its own NAT Gateway (no cross-AZ traffic for cost savings).
+
+**Route Tables (4 resources):**
+- `redpanda-cdc-vpc-data-sandbox-public-rt` (1 public - shared by all public subnets)
+- `redpanda-cdc-vpc-data-sandbox-private-rt-1` (private AZ1 → NAT-1)
+- `redpanda-cdc-vpc-data-sandbox-private-rt-2` (private AZ2 → NAT-2)
+- `redpanda-cdc-vpc-data-sandbox-private-rt-3` (private AZ3 → NAT-3)
+
+**Routes (4 resources):**
+- 1 public route → 0.0.0.0/0 via Internet Gateway (all internet traffic)
+- 3 private routes → 0.0.0.0/0 via respective NAT Gateways (all internet traffic per AZ)
+
+**Route Table Associations (6 resources):**
+- 3 public subnet associations (attach subnets to public route table)
+- 3 private subnet associations (attach each subnet to its AZ-specific private route table)
+
+#### Security Groups (2 resources)
 
 **What are Security Groups?**  
 Security Groups are virtual firewalls that control inbound and outbound traffic to AWS resources. They work at the instance level.
@@ -158,21 +208,9 @@ Security Groups are virtual firewalls that control inbound and outbound traffic 
 - **Purpose:** Controls traffic to VPC endpoints (private AWS service connections)
 - **Ingress:** HTTPS (443) from VPC (for AWS API calls)
 - **Egress:** All traffic
-- **Why:** Allows private subnet resources to securely call AWS services (S3, Secrets Manager, etc.) without using the internetn each AZ points to its own NAT Gateway (no cross-AZ traffic for cost savings).
+- **Why:** Allows private subnet resources to securely call AWS services (S3, Secrets Manager, etc.) without using the internet
 
-**Route Tables:**
-- `redpanda-cdc-vpc-data-sandbox-public-rt` (1 public - shared by all public subnets)
-- `redpanda-cdc-vpc-data-sandbox-private-rt-1` (private AZ1 → NAT-1)
-- `redpanda-cdc-vpc-data-sandbox-private-rt-2` (private AZ2 → NAT-2)
-- `redpanda-cdc-vpc-data-sandbox-private-rt-3` (private AZ3 → NAT-3)
-
-**Routes:**
-- 1 public route → 0.0.0.0/0 via Internet Gateway (all internet traffic)
-- 3 private routes → 0.0.0.0/0 via respective NAT Gateways (all internet traffic per AZ)
-
-**Route Table Associations:**
-- 3 public subnet associations (attach subnets to public route table)
-- 3 private subnet associations (attach each subnet to its AZ-specific private route table)
+#### VPC Endpoints (7 resources)
 
 **What are VPC Endpoints?**  
 VPC Endpoints allow your resources to connect to AWS services privately, without going through the internet or NAT Gateway.
@@ -187,6 +225,26 @@ VPC Endpoints allow your resources to connect to AWS services privately, without
 If Redpanda writes 1TB/month to S3:
 - ❌ Via NAT Gateway: $45/month in data transfer fees
 - ✅ Via S3 VPC Endpoint: $0/month (free!)
+
+**Gateway vs Interface Endpoints:**
+- **Gateway:** Free, used for S3 and DynamoDB
+- **Interface:** $7.20/month each, used for other AWS services
+
+**VPC Endpoints Created:**
+1. **S3** (Gateway) - Free, for S3 data writes
+2. **EC2** (Interface) - For EC2 API calls
+3. **EC2 Messages** (Interface) - For Systems Manager Session Manager
+4. **Secrets Manager** (Interface) - For retrieving database credentials
+5. **SSM** (Interface) - For Systems Manager access
+6. **SSM Messages** (Interface) - For Systems Manager Session Manager
+7. **STS** (Interface) - For AWS Security Token Service (role assumption)
+
+**Monthly Cost:** 6 interface endpoints × $7.20 = ~$43.20/month
+
+#### Transit Gateway Attachment & Routes (4 resources)
+
+#### Transit Gateway Attachment & Routes (4 resources)
+
 **What is a Transit Gateway?**  
 A Transit Gateway is like a "cloud router" that connects multiple VPCs and on-premises networks. Think of it as a network hub that allows different networks to talk to each other.
 
@@ -205,7 +263,7 @@ Redpanda VPC (10.51.0.0/16)  ❌  Chimera Dev VPC (10.23.0.0/16)
 2. **Routes:** Add routes telling traffic "to reach 10.23.0.0/16, go through Transit Gateway"
 3. **Result:** Redpanda can now connect to Chimera database servers
 
-#### New VPC Attachment
+**New VPC Attachment (1 resource):**
 | Component | Details |
 |-----------|---------|
 | **Attachment** | hermes-data-sandbox-redpanda-cdc-new-tgw-attachment |
@@ -214,8 +272,7 @@ Redpanda VPC (10.51.0.0/16)  ❌  Chimera Dev VPC (10.23.0.0/16)
 | **Subnets** | 3 private subnets (one per AZ) |
 | **DNS Support** | Enabled (allows hostname resolution across VPCs) |
 
-#### Routes to Chimera Dev (3 routes)
-**What These Do:**  
+**Routes to Chimera Dev (3 routes):**  
 Tell each private route table: "If you want to reach Chimera (10.23.0.0/16), send traffic to Transit Gateway"
 
 - Route from private-rt-1 to 10.23.0.0/16 via Transit Gateway
@@ -224,13 +281,11 @@ Tell each private route table: "If you want to reach Chimera (10.23.0.0/16), sen
 
 **Why 3 Routes?**  
 Each AZ's private route table needs its own route entry.
-**Gateway vs Interface Endpoints:**
-- **Gateway:** Free, used for S3 and DynamoDB
-- **Interface:** $7.20/month each, used for other AWS servicesteway-2` (AZ2)
-- `redpanda-cdc-vpc-data-sandbox-nat-gateway-3` (AZ3)
 
-#### Route Tables & Routes (14 resources)
-**Route Tables:**
+---
+
+### 2. Redpanda Infrastructure (4 resources)
+
 **What is Redpanda?**  
 Redpanda is a streaming data platform (like Kafka, but faster). We use it to capture database changes (CDC) and move them to S3 in real-time.
 
@@ -240,14 +295,14 @@ BYOC (Bring Your Own Cloud) means:
 - ✅ Redpanda manages the software (updates, scaling, monitoring)
 - ✅ Best of both worlds: control + convenience
 
-#### Resource Group
+#### Resource Group (1 resource)
 **What:** Logical grouping of related Redpanda resources  
 **Why:** Organizes billing, permissions, and management in Redpanda Cloud console
 
 - **Name:** chimera-cdc-new-vpc-rg
 - **Purpose:** Groups all Chimera CDC resources together
 
-#### Network
+#### Network (1 resource)
 **What:** Tells Redpanda Cloud about our AWS network infrastructure  
 **Why:** Redpanda needs to know which VPC, subnets, and storage to use when deploying the cluster
 
@@ -255,9 +310,13 @@ BYOC (Bring Your Own Cloud) means:
 - **Type:** BYOC (Bring Your Own Cloud)
 - **Region:** us-east-1
 - **Cloud:** AWS
-- **Resources Registered:** VPC ID, 3 private subnet IDs, DynamoDB table ARN, S3 management bucket ARN
+- **Customer Managed Resources:** 
+  - VPC ARN (from new VPC)
+  - 3 private subnet ARNs
+  - DynamoDB table ARN (for cluster state)
+  - S3 management bucket ARN
 
-#### Cluster
+#### Cluster (1 resource)
 **What:** The actual Redpanda cluster (compute nodes running Redpanda software)  
 **Why:** This is the core streaming platform that runs our CDC pipeline
 
@@ -280,12 +339,42 @@ BYOC (Bring Your Own Cloud) means:
 - Environment: data-sandbox
 - Purpose: chimera-cdc-to-s3
 
-#### Pipeline
+#### Pipeline (1 resource)
 **What:** The CDC data pipeline configuration (source → transform → destination)  
-**Why Do We Need These?**  
-Redpanda BYOC requires specific AWS resources for cluster management and state tracking.
+**Why:** Defines how data flows from Chimera PostgreSQL to S3
 
-#### S3 Management Bucket
+| Property | Value |
+|----------|-------|
+| **Display Name** | chimera-cdc-new-vpc-pipeline |
+| **Description** | Chimera PostgreSQL CDC to S3 pipeline (direct write, no Kafka) |
+| **State** | stopped (initially) |
+| **Resources** | 1 CPU core, 2GB memory |
+| **Source** | PostgreSQL (Chimera database via CDC) |
+| **Destination** | S3 bucket (redpanda-ingest-raw/new-vpc-cdc/) |
+
+**Why "Stopped" Initially?**  
+Allows us to test connectivity and configuration before starting data flow.
+
+---
+
+### 3. Storage (4 resources)
+
+#### DynamoDB Table (1 resource)
+
+**What:** DynamoDB table for tracking Redpanda BYOC cluster state  
+**Why Redpanda Needs This:**
+- Stores cluster metadata and configuration
+- Tracks cluster health and status
+- Coordinates distributed operations across nodes
+- Required for BYOC deployments
+
+- **Name:** hermes-data-sandbox-redpanda-cluster-state
+- **Billing Mode:** Pay per request (no fixed capacity)
+- **Hash Key:** id (partition key)
+- **Purpose:** Track Redpanda BYOC cluster state and coordination
+
+#### S3 Management Bucket (3 resources)
+
 **What:** S3 bucket used by Redpanda Cloud to manage the cluster  
 **Why Redpanda Needs This:**
 - Stores cluster configuration files
@@ -296,24 +385,33 @@ Redpanda BYOC requires specific AWS resources for cluster management and state t
 **Not for Data:**  
 This is NOT where CDC data goes. This is infrastructure management only.
 
-- **Name:** hermes-data-sandbox-redpanda-management
-- **Purpose:** Redpanda BYOC cluster management and control plane operations
-- **Versioning:** Enabled (can recover from accidental deletions)
+**Resources:**
+1. **S3 Bucket:** hermes-data-sandbox-redpanda-management
+2. **Versioning Configuration:** Enabled (can recover from accidental deletions)
+3. **Encryption Configuration:** AES256 server-side encryption
+
+---
+
+### 4. IAM & Security (3 resources)
+
+---
+
+### 4. IAM & Security (3 resources)
+
 **What are IAM Roles & Policies?**  
 IAM (Identity and Access Management) controls WHO can do WHAT in AWS:
 - **Policy:** Document listing allowed actions (e.g., "can write to S3")
 - **Role:** Identity that can be assumed to get those permissions
-- **Instance Profile:** Attaches a role to an EC2 instance
 
-**Why Do We Need So Many?**  
-Each service/instance needs specific permissions following the "principle of least privilege" - only what it needs, nothing more.
+**Why Do We Need These?**  
+Redpanda pipeline needs permissions to write CDC data to S3 bucket.
 
 #### Redpanda S3 Access (3 resources)
 
 **What This Does:**  
 Gives Redpanda pipeline permission to write CDC data to S3.
 
-**IAM Policy** (`hermes-data-sandbox-redpanda-s3-access`):
+**IAM Policy (1 resource)** - `hermes-data-sandbox-redpanda-s3-access`:
 **What:** List of allowed actions  
 **Why:** Defines exactly what S3 operations are permitted
 ```json
@@ -325,80 +423,94 @@ Permissions:
   └─ Why: Write CDC files, read them back for verification, clean up old data
 ```
 
-**IAM Role** (`hermes-data-sandbox-redpanda-s3-access`):
+**IAM Role (1 resource)** - `hermes-data-sandbox-redpanda-s3-access`:
 **What:** Identity that Redpanda assumes to get S3 permissions  
 **Why:** Allows Redpanda to temporarily "become" this role and inherit its permissions
 - Path: /service-roles/ (organized folder)
-- Assume Role: Redpanda service roles + EC2 service can use this role
-- Attached Policy: S3 access policy above
+- Assume Role Policy: Redpanda service roles + EC2 service can use this role
+- Trust: Only roles matching `redpanda-*` or `hermes-data-sandbox-redpanda-*` patterns
 
-**IAM Role Policy Attachment:**
+**IAM Role Policy Attachment (1 resource):**
+**What:** Connects the policy to the role  
+**Why:** Activates the permissions by attaching the S3 access policy to the Redpanda role
 
-**What This Does:**  
-Gives the test EC2 instance permission to access Chimera database in another AWS account.
-
-**Why We Need This:**  
-Before running the full CDC pipeline, we need to verify that:
-1. Cross-account access to Chimera works
-2. Database credentials can be retrieved
-3. Network connectivity is established
-
-- **Role:** hermes-data-sandbox-chimera-access-test
-- **Instance Profile:** hermes-data-sandbox-chimera-access-test (attaches role to EC2)
-- **Permissions:**
-  - **Assume Chimera cross-account role (with external ID):**  
-    Why: Chimera database lives in a different AWS account; we need to "assume" a role there
-    
-  - **RDS describe operations:**  
-    Why: Check database status, get connection endpoints
-    
-  - **SSM managed instance core:**  
-    Why: Remote access to instance without SSH keys (more secure)dentifier)
-- **Purpose:** Track Redpanda BYOC cluster state and coordination
-
-#### S3 Bucket Configurations (2 resources)
-**What:** Additional bucket settings for versioning and encryption  
-**Why:** Required security and data protection configurations for the management bucket
-- **Source:** PostgreSQL (Chimera database via CDC)
-- **Destination:** S3 bucket (redpanda-ingest-raw/new-vpc-cdc/)
-
-**Why "Stopped" Initially?**  
-Allows us to test connectivity and configuration before starting data flow.
 ---
 
-### 2. Transit Gateway Configuration (4 resources)
+### 5. Tag Updates (1 resource)
 
-**What This Does:**  
-Gives the dry-run EC2 instance full permissions to test the complete CDC data pipeline.
+**VPC Peering Connection Update:**
+- **Resource:** estuary-to-default-vpc peering connection
+- **Change:** Name tag update from "estuary-to-default-vpc-accepter" to "estuary-to-default-vpc"
+- **Why:** Standardizing naming convention (no functional impact)
 
-**Why We Need This:**  
-This instance simulates the full Redpanda pipeline to verify:
-1. Database connectivity works
-2. CDC capture works correctly
-3. Data transformation is accurate
+---
 
-**What This Does:**  
-Gives the JMeter load testing instance basic remote access permissions.
+## 💰 Cost Estimate
 
-**Why We Need This:**  
-JMeter generates synthetic database traffic to test how Redpanda handles high load.
+### Monthly Recurring Costs
 
-**What is JMeter?**  
-Load testing tool that simulates many users/applications hitting Chimera database simultaneously.
+| Resource Type | Quantity | Unit Cost | Monthly Total |
+|--------------|----------|-----------|---------------|
+| **NAT Gateways** | 3 | $32.85/month | **$98.55** |
+| **VPC Endpoints (Interface)** | 6 | $7.20/month | **$43.20** |
+| **Elastic IPs** | 3 | $3.65/month | **$10.95** |
+| **Transit Gateway Attachment** | 1 | $5.00/month | **$5.00** |
+| **Redpanda Cluster (tier-2-arm)** | 1 | ~$200/month* | **$200.00** |
+| **Data Transfer** | Variable | $0.045/GB | **$50-100** (est.) |
 
-- **Role:** hermes-data-sandbox-jmeter-role
-- **Instance Profile:** hermes-data-sandbox-jmeter-profile
-- **Permissions:**
-  - **SSM managed instance core:**  
-    Why: Remote access to instance to run load tests and monitor resultss-data-sandbox-chimera-dev-ingest-dry-run-profile
-- **Permissions:**
-  - **Cross-account Chimera DB access:**  
-    Why: Connect to Chimera PostgreSQL in another AWS account
-    
-  - **Secrets Manager access (cross-account):**  
-    Why: Retrieve database username/password stored in Chimera account's Secrets Manager
-    
-  - **KMS decrypt for Chimera secrets:**  
+**Total Estimated Monthly Cost:** **~$407-457/month**
+
+*Redpanda cluster cost is estimated; actual cost depends on throughput tier and usage.
+
+### One-Time Costs
+- DynamoDB table (pay-per-request): Negligible for low traffic
+- S3 bucket storage: ~$0.023/GB/month (depends on data volume)
+
+---
+
+## 🚀 Next Steps
+
+### After Deployment
+
+1. **Verify VPC Setup**
+   - Check VPC, subnets, and route tables are created correctly
+   - Confirm Transit Gateway attachment is active
+   - Test connectivity to Chimera Dev VPC
+
+2. **Configure Redpanda**
+   - Redpanda cluster will provision (takes 30-60 minutes)
+   - Verify cluster is in "ready" state
+   - Check network connectivity
+
+3. **Test Pipeline**
+   - Configure pipeline with Chimera database credentials
+   - Start pipeline in stopped state
+   - Monitor initial CDC snapshot
+   - Verify data appears in S3
+
+4. **Monitor & Optimize**
+   - Set up CloudWatch alarms
+   - Monitor NAT Gateway data transfer costs
+   - Review VPC Flow Logs
+   - Check Redpanda metrics in console
+
+---
+
+## 📝 Notes
+
+- **Security:** All Redpanda resources are in private subnets with no direct internet access
+- **High Availability:** Spread across 3 availability zones for fault tolerance
+- **Cost Optimization:** VPC Endpoints reduce NAT Gateway costs for S3 traffic
+- **Scalability:** Can easily scale Redpanda throughput tier as needed
+
+---
+
+**Terraform Command to Apply:**
+```bash
+cd terraform/accounts/data-sandbox
+tofu plan  # Review one more time
+tofu apply  # Apply changes
+```  
     Why: Secrets are encrypted; need KMS key to decrypt them
     
   - **SSM managed instance core:**  
