@@ -13,6 +13,55 @@
 # Redpanda provider must be configured in providers.tf
 
 # ------------------------------------------------------------------------------
+# 0. BYOC REQUIRED RESOURCES
+# ------------------------------------------------------------------------------
+# DynamoDB table and S3 bucket required by Redpanda for BYOC cluster management
+
+# DynamoDB table for Redpanda cluster state management
+resource "aws_dynamodb_table" "redpanda_cluster_state" {
+  name         = "${var.project_name}-${var.environment}-redpanda-cluster-state"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "id"
+
+  attribute {
+    name = "id"
+    type = "S"
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "${var.project_name}-${var.environment}-redpanda-cluster-state"
+    Purpose = "redpanda-byoc-cluster-state"
+  })
+}
+
+# S3 bucket for Redpanda cluster management
+resource "aws_s3_bucket" "redpanda_management" {
+  bucket = "${var.project_name}-${var.environment}-redpanda-management"
+
+  tags = merge(var.common_tags, {
+    Name    = "${var.project_name}-${var.environment}-redpanda-management"
+    Purpose = "redpanda-byoc-management"
+  })
+}
+
+resource "aws_s3_bucket_versioning" "redpanda_management" {
+  bucket = aws_s3_bucket.redpanda_management.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "redpanda_management" {
+  bucket = aws_s3_bucket.redpanda_management.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+# ------------------------------------------------------------------------------
 # 1. RESOURCE GROUP
 # ------------------------------------------------------------------------------
 # Logical container for organizing and managing all Redpanda-related resources
@@ -50,9 +99,9 @@ module "redpanda_network" {
       vpc_arn             = local.redpanda_vpc_arn
       private_subnet_arns = local.redpanda_private_subnet_arns
 
-      # DynamoDB and S3 resources (not affected by VPC mode)
-      dynamodb_table_arn    = var.redpanda_dynamodb_table_arn
-      management_bucket_arn = var.redpanda_management_bucket_arn
+      # DynamoDB and S3 resources created by Terraform for BYOC management
+      dynamodb_table_arn    = aws_dynamodb_table.redpanda_cluster_state.arn
+      management_bucket_arn = aws_s3_bucket.redpanda_management.arn
     }
   }
 
@@ -60,6 +109,11 @@ module "redpanda_network" {
     create = "30m"
     delete = "30m"
   }
+
+  depends_on = [
+    aws_dynamodb_table.redpanda_cluster_state,
+    aws_s3_bucket.redpanda_management
+  ]
 }
 
 # ------------------------------------------------------------------------------
