@@ -136,7 +136,7 @@ module "redpanda_postgres_to_s3_pipeline" {
     s3_region           = var.aws_region
     s3_path_prefix      = var.redpanda_s3_path_prefix
     s3_use_iam_role     = var.redpanda_s3_use_iam_role
-    s3_role_arn         = module.redpanda_s3_access_role.arn
+    s3_role_arn         = module.redpanda_s3_access_role.role_arn
     s3_batching_count   = var.redpanda_s3_batching_count
     s3_batching_period  = var.redpanda_s3_batching_period
     s3_batching_size    = var.redpanda_s3_batching_size

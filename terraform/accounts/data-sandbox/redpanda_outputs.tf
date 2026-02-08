@@ -84,15 +84,6 @@ output "redpanda_pipeline_url" {
 # ------------------------------------------------------------------------------
 
 # ------------------------------------------------------------------------------
-# SECRETS
-# ------------------------------------------------------------------------------
-
-output "redpanda_secrets_arn" {
-  description = "Redpanda credentials Secrets Manager ARN"
-  value       = var.store_redpanda_secrets ? aws_secretsmanager_secret.redpanda_credentials[0].arn : null
-}
-
-# ------------------------------------------------------------------------------
 # CONNECTION INFO
 # ------------------------------------------------------------------------------
 
@@ -117,12 +108,12 @@ output "redpanda_connection_info" {
 
 output "redpanda_s3_access_role_arn" {
   description = "ARN of the IAM role that Redpanda pipeline assumes for S3 access"
-  value       = module.redpanda_s3_access_role.arn
+  value       = module.redpanda_s3_access_role.role_arn
 }
 
 output "redpanda_s3_access_role_name" {
   description = "Name of the IAM role for Redpanda S3 access"
-  value       = module.redpanda_s3_access_role.name
+  value       = module.redpanda_s3_access_role.role
 }
 
 output "redpanda_s3_access_policy_arn" {
@@ -138,8 +129,8 @@ output "redpanda_s3_access_info" {
     REDPANDA S3 ACCESS - AUTOMATIC CONFIGURATION
     ========================================
     
-    ✅ IAM Role Created: ${module.redpanda_s3_access_role.name}
-    ✅ Role ARN: ${module.redpanda_s3_access_role.arn}
+    ✅ IAM Role Created: ${module.redpanda_s3_access_role.role}
+    ✅ Role ARN: ${module.redpanda_s3_access_role.role_arn}
     ✅ S3 Policy Attached: ${module.redpanda_s3_access_policy.name}
     
     The Redpanda pipeline is configured to assume this role automatically.
@@ -157,10 +148,10 @@ output "redpanda_s3_access_info" {
     Verification:
     -------------
     aws iam get-role --profile data-sandbox-sso-developer \\
-      --role-name ${module.redpanda_s3_access_role.name}
+      --role-name ${module.redpanda_s3_access_role.role}
     
     aws iam list-attached-role-policies --profile data-sandbox-sso-developer \\
-      --role-name ${module.redpanda_s3_access_role.name}
+      --role-name ${module.redpanda_s3_access_role.role}
     
     ========================================
   EOT
