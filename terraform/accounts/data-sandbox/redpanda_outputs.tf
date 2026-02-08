@@ -80,13 +80,8 @@ output "redpanda_pipeline_url" {
 }
 
 # ------------------------------------------------------------------------------
-# IAM
+# IAM (moved to section below with full S3 access info)
 # ------------------------------------------------------------------------------
-
-output "redpanda_s3_access_role_arn" {
-  description = "Redpanda S3 access IAM Role ARN"
-  value       = var.redpanda_s3_use_iam_role ? aws_iam_role.redpanda_s3_access[0].arn : null
-}
 
 # ------------------------------------------------------------------------------
 # SECRETS
@@ -114,4 +109,59 @@ output "redpanda_connection_info" {
     s3_path_prefix = var.redpanda_s3_path_prefix
   }
   sensitive = true
+}
+
+# ------------------------------------------------------------------------------
+# IAM ROLE FOR S3 ACCESS
+# ------------------------------------------------------------------------------
+
+output "redpanda_s3_access_role_arn" {
+  description = "ARN of the IAM role that Redpanda pipeline assumes for S3 access"
+  value       = module.redpanda_s3_access_role.arn
+}
+
+output "redpanda_s3_access_role_name" {
+  description = "Name of the IAM role for Redpanda S3 access"
+  value       = module.redpanda_s3_access_role.name
+}
+
+output "redpanda_s3_access_policy_arn" {
+  description = "ARN of the IAM policy attached to Redpanda S3 access role"
+  value       = module.redpanda_s3_access_policy.arn
+}
+
+output "redpanda_s3_access_info" {
+  description = "Information about Redpanda S3 access configuration"
+  value = <<-EOT
+    
+    ========================================
+    REDPANDA S3 ACCESS - AUTOMATIC CONFIGURATION
+    ========================================
+    
+    ✅ IAM Role Created: ${module.redpanda_s3_access_role.name}
+    ✅ Role ARN: ${module.redpanda_s3_access_role.arn}
+    ✅ S3 Policy Attached: ${module.redpanda_s3_access_policy.name}
+    
+    The Redpanda pipeline is configured to assume this role automatically.
+    No manual steps required!
+    
+    Trust Policy:
+    - Allows Redpanda-managed roles (redpanda-*) to assume this role
+    - Allows EC2 service principal (for BYOC compute)
+    
+    S3 Permissions:
+    - Bucket: ${var.redpanda_s3_bucket}
+    - Path Prefix: ${var.redpanda_s3_path_prefix}
+    - Actions: List, Get, Put, Delete
+    
+    Verification:
+    -------------
+    aws iam get-role --profile data-sandbox-sso-developer \\
+      --role-name ${module.redpanda_s3_access_role.name}
+    
+    aws iam list-attached-role-policies --profile data-sandbox-sso-developer \\
+      --role-name ${module.redpanda_s3_access_role.name}
+    
+    ========================================
+  EOT
 }

@@ -124,8 +124,8 @@ output:
     # Authentication method
     %{ if s3_use_iam_role ~}
     credentials:
-      # Use EC2/ECS/Lambda IAM role
-      from_ec2_role: true
+      # Assume pre-created IAM role with S3 permissions
+      role: "${s3_role_arn}"
     %{ else ~}
     credentials:
       # Use access keys (read from environment variables or secrets)

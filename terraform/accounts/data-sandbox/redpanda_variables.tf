@@ -6,18 +6,9 @@
 # ------------------------------------------------------------------------------
 # REDPANDA PROVIDER CREDENTIALS
 # ------------------------------------------------------------------------------
-
-variable "redpanda_client_id" {
-  description = "Redpanda Cloud API client ID"
-  type        = string
-  sensitive   = true
-}
-
-variable "redpanda_client_secret" {
-  description = "Redpanda Cloud API client secret"
-  type        = string
-  sensitive   = true
-}
+# Note: Redpanda Cloud API credentials are read from AWS Secrets Manager
+# Secret name: redpanda/cloud/api-credentials
+# See redpanda_secrets.tf for credential management
 
 # ------------------------------------------------------------------------------
 # RESOURCE GROUP
@@ -192,18 +183,6 @@ variable "redpanda_s3_batching_size" {
   description = "Batch write size to S3 (bytes)"
   type        = number
   default     = 10485760 # 10MB
-}
-
-variable "redpanda_service_account_arn" {
-  description = "Redpanda service account ARN (for S3 IAM role assumption)"
-  type        = string
-  default     = ""
-}
-
-variable "redpanda_external_id" {
-  description = "Redpanda external ID (for IAM role assumption)"
-  type        = string
-  default     = ""
 }
 
 # ------------------------------------------------------------------------------

@@ -128,11 +128,15 @@ module "redpanda_postgres_to_s3_pipeline" {
     chimera_external_id      = var.chimera_external_id
     environment              = var.environment
 
+    # Pipeline metadata
+    redpanda_pipeline_name = var.redpanda_pipeline_name
+
     # S3 configuration
     s3_bucket           = var.redpanda_s3_bucket
     s3_region           = var.aws_region
     s3_path_prefix      = var.redpanda_s3_path_prefix
     s3_use_iam_role     = var.redpanda_s3_use_iam_role
+    s3_role_arn         = module.redpanda_s3_access_role.arn
     s3_batching_count   = var.redpanda_s3_batching_count
     s3_batching_period  = var.redpanda_s3_batching_period
     s3_batching_size    = var.redpanda_s3_batching_size
@@ -158,50 +162,33 @@ module "redpanda_postgres_to_s3_pipeline" {
 }
 
 # ------------------------------------------------------------------------------
-# 5. IAM ROLE FOR S3 ACCESS (Optional)
+# 5. IAM ROLE FOR S3 ACCESS
 # ------------------------------------------------------------------------------
-# If using IAM role instead of access keys to access S3
+# IAM role with S3 policy automatically attached
+# Pipeline will assume this role for S3 access (fully automated, no manual steps)
 
-resource "aws_iam_role" "redpanda_s3_access" {
-  count = var.redpanda_s3_use_iam_role ? 1 : 0
+# Create S3 access policy
+module "redpanda_s3_access_policy" {
+  source = "../../modules/iam/policy"
 
-  name = "${var.project_name}-${var.environment}-redpanda-s3-access"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Principal = {
-          # Redpanda service account must be able to assume this role
-          AWS = var.redpanda_service_account_arn
-        }
-        Action = "sts:AssumeRole"
-        Condition = {
-          StringEquals = {
-            "sts:ExternalId" = var.redpanda_external_id
-          }
-        }
-      }
-    ]
-  })
-
-  tags = merge(var.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-redpanda-s3-access"
-    Purpose = "redpanda-s3-write"
-  })
-}
-
-resource "aws_iam_role_policy" "redpanda_s3_access" {
-  count = var.redpanda_s3_use_iam_role ? 1 : 0
-
-  name = "s3-write-access"
-  role = aws_iam_role.redpanda_s3_access[0].id
+  name        = "${var.project_name}-${var.environment}-redpanda-s3-access"
+  description = "Allow Redpanda pipeline to write CDC data to S3"
+  path        = "/service-policies/"
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
+        Sid    = "ListBucket"
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket",
+          "s3:GetBucketLocation"
+        ]
+        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}"
+      },
+      {
+        Sid    = "ReadWriteObjects"
         Effect = "Allow"
         Action = [
           "s3:PutObject",
@@ -209,47 +196,68 @@ resource "aws_iam_role_policy" "redpanda_s3_access" {
           "s3:GetObject",
           "s3:DeleteObject"
         ]
-        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/${var.redpanda_s3_path_prefix}/*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:ListBucket",
-          "s3:GetBucketLocation"
-        ]
-        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}"
+        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/${var.redpanda_s3_path_prefix}*"
       }
     ]
   })
-}
-
-# ------------------------------------------------------------------------------
-# 6. SECRETS MANAGEMENT (Optional)
-# ------------------------------------------------------------------------------
-# Store Redpanda credentials in AWS Secrets Manager
-
-resource "aws_secretsmanager_secret" "redpanda_credentials" {
-  count = var.store_redpanda_secrets ? 1 : 0
-
-  name                    = "${var.project_name}/${var.environment}/redpanda/credentials"
-  description             = "Redpanda cluster credentials"
-  recovery_window_in_days = 7
 
   tags = merge(var.common_tags, {
-    Name = "redpanda-credentials"
+    Name    = "redpanda-s3-access-policy"
+    Purpose = "redpanda-cdc-s3-write"
   })
 }
 
-resource "aws_secretsmanager_secret_version" "redpanda_credentials" {
-  count = var.store_redpanda_secrets ? 1 : 0
+# Create IAM role with trust policy for Redpanda BYOC
+module "redpanda_s3_access_role" {
+  source = "../../modules/iam/role"
 
-  secret_id = aws_secretsmanager_secret.redpanda_credentials[0].id
-  secret_string = jsonencode({
-    cluster_api_url = module.redpanda_cluster.cluster_api_url
-    kafka_brokers   = module.redpanda_cluster.kafka_api.seed_brokers
-    pipeline_id     = module.redpanda_postgres_to_s3_pipeline.id
-    pipeline_name   = module.redpanda_postgres_to_s3_pipeline.display_name
-    s3_bucket       = var.redpanda_s3_bucket
-    s3_path_prefix  = var.redpanda_s3_path_prefix
+  name = "${var.project_name}-${var.environment}-redpanda-s3-access"
+  path = "/service-roles/"
+
+  # Trust policy: Allow Redpanda-managed roles to assume this role
+  # The Redpanda cluster creates IAM roles with pattern: redpanda-cloud-storage-manager-*
+  # We need to allow those roles to assume our custom role
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowRedpandaRoleAssumption"
+        Effect = "Allow"
+        Principal = {
+          # Allow any role in this account that Redpanda creates
+          AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+        }
+        Action = "sts:AssumeRole"
+        Condition = {
+          StringLike = {
+            "aws:PrincipalArn" = [
+              "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/redpanda-*",
+              "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.project_name}-${var.environment}-redpanda-*"
+            ]
+          }
+        }
+      },
+      {
+        Sid    = "AllowRedpandaServicePrincipal"
+        Effect = "Allow"
+        Principal = {
+          Service = "ec2.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+
+  # Attach S3 access policy to role
+  policy_arns = {
+    s3_access = module.redpanda_s3_access_policy.arn
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "redpanda-s3-access-role"
+    Purpose = "redpanda-cdc-s3-write"
+    Cluster = var.redpanda_cluster_name
   })
 }
+
+# Note: aws_caller_identity data source is defined in data.tf
