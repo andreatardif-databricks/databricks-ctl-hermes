@@ -46,13 +46,13 @@ module "redpanda_network" {
   # BYOVPC configuration - Using unified VPC config (from redpanda_vpc_config.tf)
   customer_managed_resources = {
     aws = {
-      # VPC and Subnet configuration automatically retrieved from redpanda_vpc_config.tf locals
-      vpc             = local.redpanda_vpc_arn
-      private_subnets = local.redpanda_private_subnet_arns
+      # VPC and Subnet ARNs automatically retrieved from redpanda_vpc_config.tf locals
+      vpc_arn             = local.redpanda_vpc_arn
+      private_subnet_arns = local.redpanda_private_subnet_arns
 
       # DynamoDB and S3 resources (not affected by VPC mode)
-      dynamodb_table    = var.redpanda_dynamodb_table_arn
-      management_bucket = var.redpanda_management_bucket_arn
+      dynamodb_table_arn    = var.redpanda_dynamodb_table_arn
+      management_bucket_arn = var.redpanda_management_bucket_arn
     }
   }
 
