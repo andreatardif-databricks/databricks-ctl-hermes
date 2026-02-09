@@ -59,6 +59,11 @@ data "databricks_group" "ctl_dev_data_eng" {
   display_name = "databricks-ctl-dev-us-east-1-data-eng"
 }
 
+data "databricks_group" "ctl_dev_data_science" {
+  provider     = databricks.ctl_dev
+  display_name = "databricks-ctl-dev-us-east-1-data-science"
+}
+
 # ==============================================================================
 # CTL-DEV WORKSPACE RESOURCES
 # ==============================================================================
@@ -128,6 +133,14 @@ module "ctl_dev_endpoint_permissions" {
   endpoint_names       = ["texter_simulator_llm_v2", "summary"]
   service_principal_id = module.ctl_dev_service_principal.application_id
   permission_level     = "CAN_QUERY"
+
+  # Preserve existing group permissions (databricks_permissions is authoritative)
+  additional_access_controls = [
+    {
+      group_name       = data.databricks_group.ctl_dev_data_science.display_name
+      permission_level = "CAN_QUERY"
+    }
+  ]
 }
 
 # ==============================================================================
