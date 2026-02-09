@@ -320,8 +320,8 @@ module "convosim_lambda" {
   environment   = "convosim"
   function_name = "api-router"
 
+  # Lambda configuration - Zip deployment (code deployed via GitHub Actions)
   package_type = "Zip"
-  source_dir   = "${path.module}/../../../../lambdas/endpoint_api_preprod"
   handler      = "router.main"
   runtime      = "python3.12"
 
