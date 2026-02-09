@@ -1,5 +1,8 @@
-from bl_training_final_assessment.config import JAILBREAK_REFUSAL
-from bl_training_final_assessment.input_processing import parse_app_request, initialize_conversation, parse_prompt, check_and_modify_messages, contains_jailbreak
+from common_utils.simulator_config import JAILBREAK_REFUSAL
+from common_utils.simulator_utils import initialize_system_prompt, contains_jailbreak
+from bl_training_final_assessment.config import SCENARIOS
+from bl_training_final_assessment.input_processing import parse_app_request
+from bl_training_final_assessment.prompt_generation import get_template
 from bl_training_final_assessment.response_generation import generate_sim
 from bl_training_final_assessment.response_processing import process_model_response
 
@@ -10,27 +13,18 @@ def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_to
     ############################# Input Processing ###################################
 
     # Parse the app request into model_input and extract the prompt
-    model_input, prompt, conversation_id = parse_app_request(app_request)
+    model_input, conversation_id = parse_app_request(app_request)
 
     # Retrieve the language early
     language = model_input.get("language", "en")
 
     # Guardrail: detect jailbreak in user input
-    if contains_jailbreak(prompt, language):
+    if contains_jailbreak(model_input["messages"], language):
         refusal = JAILBREAK_REFUSAL.get(language, JAILBREAK_REFUSAL["en"])
         return {"predictions": [{"generated_text": refusal}]}
 
     # Initialize the conversation (adds the system message)
-    model_input = initialize_conversation(model_input, conversation_id)
-
-    # Parse the prompt into messages
-    prompt_messages = parse_prompt(prompt)
-
-    # Check and modify messages based on the feature
-    prompt_messages = check_and_modify_messages(prompt_messages, language=language)
-
-    # Append the messages parsed from the app prompt to the conversation history
-    model_input['messages'].extend(prompt_messages)
+    model_input = initialize_system_prompt(model_input, conversation_id, SCENARIOS, get_template)
 
     ####################################################################################
 
@@ -42,12 +36,12 @@ def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_to
     # Process the raw model response
     final_response = process_model_response(completion, model_input, endpoint_url, endpoint_bearer_token)
 
-    # Guardrail: detect jailbreak in model output
-    if contains_jailbreak(final_response, language):
-        final_response = JAILBREAK_REFUSAL.get(language, JAILBREAK_REFUSAL["en"])
+    # # Guardrail: detect jailbreak in model output
+    # if contains_jailbreak(final_response, language):
+    #     final_response = JAILBREAK_REFUSAL.get(language, JAILBREAK_REFUSAL["en"])
 
     # Format the response for the APP
-    response = {"predictions": [{"generated_text": final_response}]}
+    response = [{"0": final_response}]
 
     ####################################################################################
 

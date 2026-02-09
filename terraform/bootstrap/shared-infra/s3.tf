@@ -38,6 +38,11 @@ locals {
       account_id  = "135624721198" # ctl-databricks
       environment = "ctl-databricks"
       role_name   = "hermes-us-east-1-github-actions"
+    },
+    {
+      account_id  = "115258851062" # uk-primary
+      environment = "uk-primary"
+      role_name   = "hermes-eu-west-2-github-actions"
     }
   ]
 
