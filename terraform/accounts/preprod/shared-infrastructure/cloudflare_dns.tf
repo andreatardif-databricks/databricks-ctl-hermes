@@ -1,8 +1,8 @@
 # ==============================================================================
-# AI API CUSTOM DOMAIN - CLOUDFLARE DNS + ACM + API GATEWAY
+# AI SERVICES API CUSTOM DOMAIN - CLOUDFLARE DNS + ACM + API GATEWAY
 # ==============================================================================
 # Orchestrates resources to create:
-# 1. ACM certificate for ai-api.crisistextline.org
+# 1. ACM certificate for api.ai-services-dev.crisistextline.org
 # 2. Cloudflare DNS records for certificate validation
 # 3. API Gateway custom domain
 # 4. Cloudflare CNAME pointing to API Gateway
@@ -17,8 +17,8 @@ data "cloudflare_zones" "crisistextline" {
 }
 
 locals {
-  ai_api_domain      = "ai-api.crisistextline.org"
-  ai_api_subdomain   = "ai-api"
+  ai_api_domain      = "api.ai-services-dev.crisistextline.org"
+  ai_api_subdomain   = "api.ai-services-dev"
   cloudflare_zone    = "crisistextline.org"
   cloudflare_zone_id = data.cloudflare_zones.crisistextline.result[0].id
   ai_api_stage       = "dev" # API Gateway stage for custom domain mapping
