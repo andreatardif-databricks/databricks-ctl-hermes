@@ -12,6 +12,57 @@
 
 ---
 
+## 🏗️ Architecture Overview (Building Analogy)
+
+Think of this infrastructure as a **secure office building**:
+
+```
+🏢 VPC (1) = The Building (10.51.0.0/16)
+   │
+   ├── 🚪 Internet Gateway (1) = Main Entrance
+   │   └── Two-way door: people can enter/exit
+   │
+   ├── 📦 6 Subnets = Floors
+   │   ├── 3 Public Subnets = Ground Floor Lobby
+   │   │   └── Resources here can have public IPs
+   │   │
+   │   └── 3 Private Subnets = Office Floors (No public access)
+   │       └── Redpanda servers work here
+   │
+   ├── 🛡️ 3 NAT Gateways = Security Guards (located in public subnets)
+   │   └── 📛 3 Elastic IPs = Name tags (fixed public IPs)
+   │       └── Guards help private offices talk to outside world
+   │
+   ├── 📋 4 Route Tables = Maps/GPS Navigation
+   │   ├── 1 Public Route Table (shared by all public subnets)
+   │   │   └── Simple: everything → Internet Gateway
+   │   │
+   │   └── 3 Private Route Tables (one per availability zone)
+   │       ├── 10.51.0.0/16 → local (within VPC)
+   │       ├── 10.23.0.0/16 → Transit Gateway (to Chimera Dev)
+   │       ├── S3 IPs → S3 Gateway Endpoint (fast lane)
+   │       └── Everything else → NAT Gateway (internet)
+   │
+   ├── 🔗 6 Route Table Associations = Map Distribution
+   │   ├── Give public map to 3 public subnets
+   │   └── Give private maps to 3 private subnets
+   │
+   ├── 🚇 7 VPC Endpoints = Express Elevators (bypass internet)
+   │   ├── 1 Gateway Endpoint (S3) - free, uses route tables
+   │   └── 6 Interface Endpoints (EC2, SSM, etc.) - $43.20/month
+   │
+   └── 🌉 1 Transit Gateway Attachment = Bridge to Neighbor Building
+       └── 3 Transit Gateway Routes (added to 3 private route tables)
+```
+
+**Key Traffic Flows:**
+- 🎯 **To S3:** Private Subnet → S3 Gateway Endpoint (never touches NAT!)
+- 🎯 **To PostgreSQL:** Private Subnet → Transit Gateway → Chimera Dev VPC
+- 🎯 **To Internet:** Private Subnet → NAT Gateway → Internet Gateway
+- 🎯 **Within VPC:** Direct communication (local routing)
+
+---
+
 ## 📋 Quick Resource List
 
 ### Network Infrastructure (36 resources)
