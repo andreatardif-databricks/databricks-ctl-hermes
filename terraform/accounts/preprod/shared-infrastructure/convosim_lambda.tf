@@ -131,7 +131,7 @@ module "ctl_dev_endpoint_permissions" {
     databricks = databricks.ctl_dev
   }
 
-  endpoint_names       = ["texter_simulator_llm_v2", "summary"]
+  endpoint_names       = ["texter_simulator_llm_v2"]
   service_principal_id = module.ctl_dev_service_principal.application_id
   permission_level     = "CAN_QUERY"
 
