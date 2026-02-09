@@ -1,6 +1,6 @@
 # Redpanda New VPC Infrastructure Architecture
 
-## 🏗️ Complete Resource Connection Diagram (52 Resources)
+## 🏗️ Complete Resource Connection Diagram (51 Resources + 1 Update)
 
 ```mermaid
 graph TB
@@ -28,15 +28,15 @@ graph TB
         end
         
         subgraph "Route Tables"
-            PubRT[Public Route Table]
-            PrivRT1[Private RT 1]
-            PrivRT2[Private RT 2]
-            PrivRT3[Private RT 3]
+            PubRT[Public Route Table<br/>Shared by all public subnets]
+            PrivRT1[Private RT 1<br/>AZ1 → NAT-1]
+            PrivRT2[Private RT 2<br/>AZ2 → NAT-2]
+            PrivRT3[Private RT 3<br/>AZ3 → NAT-3]
         end
         
         subgraph "Security Groups"
-            VPCSG[VPC Endpoints SG<br/>Port: 443]
-            RedpandaSG[Redpanda Node SG<br/>Auto-created by Redpanda]
+            VPCSG[VPC Endpoints SG<br/>Inbound: 443 from 10.51.0.0/16<br/>Outbound: All]
+            RedpandaSG[Redpanda Node SG<br/>Auto-created by BYOC]
         end
         
         subgraph "VPC Endpoints"
@@ -105,13 +105,13 @@ graph TB
     PrivSub3 --> RedpandaNodes
     
     %% Transit Gateway connections
-    PrivRT1 -.->|Route to<br/>10.23.0.0/16| TGW
-    PrivRT2 -.->|Route to<br/>10.23.0.0/16| TGW
-    PrivRT3 -.->|Route to<br/>10.23.0.0/16| TGW
+    PrivRT1 -.->|Route to<br/>10.23.0.0/16| TGWA
+    PrivRT2 -.->|Route to<br/>10.23.0.0/16| TGWA
+    PrivRT3 -.->|Route to<br/>10.23.0.0/16| TGWA
     TGWA --> TGW
-    TGWA --> PrivSub1
-    TGWA --> PrivSub2
-    TGWA --> PrivSub3
+    PrivSub1 --> TGWA
+    PrivSub2 --> TGWA
+    PrivSub3 --> TGWA
     TGW --> ChimeraDB
     
     %% VPC Endpoints connections
@@ -177,32 +177,42 @@ graph TB
 
 ## 📊 Resource Count by Category
 
-### Network Infrastructure (36 resources)
+### Network Infrastructure (37 resources)
 ```
 VPC Infrastructure:
 ├── VPC (1)
 ├── Internet Gateway (1)
 ├── Subnets (6)
-│   ├── Public (3)
-│   └── Private (3)
+│   ├── Public (3) - 10.51.1-3.0/24
+│   └── Private (3) - 10.51.11-13.0/24
 ├── NAT Gateways (3)
+│   └── One per AZ for high availability
 ├── Elastic IPs (3)
+│   └── One per NAT Gateway
 ├── Route Tables (4)
-│   ├── Public (1)
-│   └── Private (3)
+│   ├── Public (1) - Shared by all public subnets
+│   └── Private (3) - One per AZ
 ├── Route Table Associations (6)
+│   ├── Public associations (3)
+│   └── Private associations (3)
 ├── Routes (4)
-│   ├── Internet Gateway Route (1)
-│   └── NAT Gateway Routes (3)
+│   ├── Internet Gateway Route (1) - Public RT
+│   └── NAT Gateway Routes (3) - One per private RT
 ├── Security Groups (1)
-│   └── VPC Endpoints SG (Redpanda Node SG auto-created by provider)
+│   └── VPC Endpoints SG (Redpanda Node SG auto-created by BYOC)
 └── VPC Endpoints (7)
-    ├── S3 Gateway (1)
-    └── Interface Endpoints (6)
+    ├── S3 Gateway (1) - FREE
+    └── Interface Endpoints (6) - $43.20/month
+        ├── EC2
+        ├── EC2 Messages
+        ├── Secrets Manager
+        ├── SSM
+        ├── SSM Messages
+        └── STS
 
 Transit Gateway:
-├── TGW Attachment (1)
-└── TGW Routes (3)
+├── TGW Attachment (1) - Connects to tgw-0249a7fee2d516c33
+└── TGW Routes (3) - 10.23.0.0/16 → TGW in each private RT
 ```
 
 ### Redpanda Infrastructure (4 resources)
@@ -225,7 +235,8 @@ Storage:
 ```
 
 ### IAM & Security (3 resources)
-```
+``` - Name standardization (no functional impact)
+    └── estuary-to-default-vpc peering connection
 IAM:
 ├── Role (1)
 ├── Policy (1)
@@ -333,25 +344,33 @@ graph TD
 
 ## 💡 Key Design Decisions
 
-### High Availability
-- **3 Availability Zones**: Resources spread across AZ1, AZ2, AZ3
+### High Availabilityuse1-az1, use1-az2, use1-az4
 - **Redundant NAT Gateways**: One per AZ to avoid single point of failure
 - **Multiple Subnets**: Public and private subnets in each AZ
+- **Independent Routing**: Each AZ has its own private route table and NAT Gateway
 
 ### Security
 - **Private Deployment**: Redpanda nodes have no public IP addresses
 - **VPC Endpoints**: Private connection to AWS services (no internet required)
 - **Least Privilege IAM**: Role only has permissions for specific S3 bucket path
 - **Transit Gateway**: Controlled access to Chimera database
+- **Security Group Rules**:
+  - ❌ Inbound: Deny all except VPC internal (10.51.0.0/16)
+  - ✅ Outbound: Allow all (but no public IPs, so safe)
+  - ✅ Stateful: Response traffic automatically allowed
 
 ### Cost Optimization
 - **S3 Gateway Endpoint**: Free (saves NAT Gateway costs for S3 traffic)
+  - Example: 1TB/month to S3 via NAT = $45, via Endpoint = $0
 - **ARM-based Instances**: tier-2-aws-v3-arm is more cost-effective than x86
 - **Pay-per-request DynamoDB**: No fixed capacity costs
+- **Interface Endpoints**: $43.20/month but saves NAT costs for frequent API calls
 
 ### Performance
 - **Per-AZ NAT Gateways**: No cross-AZ data transfer for internet-bound traffic
 - **VPC Endpoints**: Lower latency than internet routing
+- **Private Connection**: Direct network path to Chimera database via TGW
+- **Longest Prefix Match Routing**: S3 traffic uses most specific route (VPC Endpoint)
 - **Private Connection**: Direct network path to Chimera database via TGW
 
 ## 📋 Resource Dependencies
