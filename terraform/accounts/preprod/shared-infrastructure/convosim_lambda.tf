@@ -29,7 +29,8 @@ provider "databricks" {
 
 locals {
   # Lambda configuration - derived from terraform.tfvars
-  convosim_workspace = var.workspace_name # Databricks workspace name (e.g., "ctl-dev")
+  convosim_workspace_name = "${var.workspace_name}-${var.aws_region}" # e.g., "ctl-dev-us-east-1"
+  convosim_workspace      = var.workspace_name                        # e.g., "ctl-dev"
 
   # Databricks endpoint URLs
   texter_simulator_endpoint_url   = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
@@ -316,9 +317,9 @@ module "router_api_key_arn" {
 module "convosim_lambda" {
   source = "../../../modules/compute/lambda"
 
-  project_name  = local.convosim_workspace
-  environment   = "convosim"
-  function_name = "api-router"
+  project_name  = local.convosim_workspace_name
+  environment   = "serving_endpoint"
+  function_name = "api_router"
 
   # Lambda configuration - Zip deployment (code deployed via GitHub Actions)
   package_type = "Zip"
@@ -329,7 +330,7 @@ module "convosim_lambda" {
   lambda_memory_size = 512
 
   lambda_environment_variables = {
-    WORKSPACE = local.convosim_workspace
+    WORKSPACE = local.convosim_workspace_name
   }
 
   create_function_url = true
