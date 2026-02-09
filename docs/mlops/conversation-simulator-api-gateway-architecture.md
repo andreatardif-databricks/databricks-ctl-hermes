@@ -53,80 +53,6 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 | **preprod** | dev, staging | Dev/Staging Lambdas only | ctl-dev |
 | **prod** | prod | Prod Lambda only | ctl-prod |
 
-<<<<<<< HEAD
-### Target Architecture: Preprod Account
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              AWS Account: preprod                           │
-│  ┌──────────────────────────────────────────────────────────────────────┐   │
-│  │                        API Gateway: convosim-api                     │   │
-│  │                                                                      │   │
-│  │   ┌──────────────────┐        ┌──────────────────┐                   │   │
-│  │   │   Stage: dev     │        │  Stage: staging  │                   │   │
-│  │   └────────┬─────────┘        └────────┬─────────┘                   │   │
-│  │            │                           │                             │   │
-│  │            │        integraton TBD     │                             │   │
-│  │            ▼                           ▼                             │   │
-│  │   ┌──────────────────┐        ┌──────────────────┐                   │   │
-│  │   │  Lambda: dev     │        │ Lambda: staging  │   (staging TBD)   │   │
-│  │   └────────┬─────────┘        └────────┬─────────┘                   │   │
-│  └────────────┼───────────────────────────┼─────────────────────────────┘   │
-│               │                           │                                 │
-│               └───────────┬───────────────┘                                 │
-│                           │                                                 │
-│   ✅ Can access: dev Lambda, staging Lambda                                 │
-│   ❌ Cannot access: prod Lambda (different AWS account)                     │
-│                                                                             │
-└───────────────────────────┼─────────────────────────────────────────────────┘
-                            │ HTTPS
-                            ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                     Databricks Serving Endpoints                        │
-│                      ┌───────────────────────┐                          │
-│                      │  ctl-dev Databricks   │                          │
-│                      │  workspace            │                          │
-│                      │  - dev model endpoints│                          │
-│                      │  - test data          │                          │
-│                      └───────────────────────┘                          │
-└─────────────────────────────────────────────────────────────────────────┘
-```
-
-### Target Architecture: Prod Account
-
-```
-┌────────────────────────────────────────────────────────────────────────────┐
-│                               AWS Account: prod                            │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                        API Gateway: convosim-api                    │   │
-│  │                      ┌──────────────────┐                           │   │
-│  │                      │   Stage: prod    │                           │   │
-│  │                      └────────┬─────────┘                           │   │
-│  │                               │                                     │   │
-│  │                               │    Integration TBD                  │   │
-│  │                               ▼                                     │   │
-│  │                      ┌──────────────────┐                           │   │
-│  │                      │  Lambda: prod    │                           │   │
-│  │                      └────────┬─────────┘                           │   │
-│  └───────────────────────────────┼─────────────────────────────────────┘   │
-│                                  │                                         │
-│   ✅ Can access: prod Lambda                                               │
-│   ❌ Cannot access: dev Lambda, staging Lambda (different AWS account)     │
-│                                                                            │
-└──────────────────────────────────┼─────────────────────────────────────────┘
-                                   │ HTTPS
-                                   ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│                      Databricks Serving Endpoints                    │
-│                      ┌───────────────────────┐                       │
-│                      │  ctl-prod Databricks  │                       │
-│                      │  workspace            │                       │
-│                      │  - prod model endpoints                       │
-│                      │  - production data    │                       │
-│                      └───────────────────────┘                       │
-└──────────────────────────────────────────────────────────────────────┘
-```
-
 ### Implementation Status
 
 > **Preprod Lambda Deployed** ✅
@@ -139,11 +65,6 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 >
 > Prod account Lambda deployment is still pending.
 > Once deployed, prod account will have its own Lambda connecting to ctl-prod Databricks workspace.
-=======
-### Pending Implementation
-
-> **Lambda Migration Pending:** Currently, all Lambdas live in the `ctl-databricks` account. Migration tracked in [DATA-1636](https://crisistextline.atlassian.net/browse/DATA-1636).
->>>>>>> origin/main
 
 ---
 
