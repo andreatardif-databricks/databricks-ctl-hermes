@@ -100,7 +100,7 @@ module "ctl_dev_service_principal" {
   }
 
   service_display_name = "preprod-api-router"
-  workspace_name       = "ctl-dev"
+  workspace_name       = local.convosim_workspace_name
   region               = "us-east-1"
   allow_cluster_create = false
 
