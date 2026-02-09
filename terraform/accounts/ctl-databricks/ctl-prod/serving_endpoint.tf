@@ -21,9 +21,9 @@ module "message_monitoring_endpoint" {
       entity_version             = "1" # Initial version - DS can update via UI
       workload_size              = "Small"
       workload_type              = "GPU_XLARGE_8"
-      min_provisioned_throughput = 0
+      min_provisioned_throughput = 19000 # Match max to keep endpoint running 24/7
       max_provisioned_throughput = 19000
-      scale_to_zero_enabled      = false # Keep endpoint running 24/7 to avoid first-request timeouts
+      scale_to_zero_enabled      = false # Disable scale-to-zero to avoid first-request timeouts
       traffic_percentage         = 100
     }
   ]
@@ -32,6 +32,11 @@ module "message_monitoring_endpoint" {
   auto_capture_config = null
 
   # Allow Data Science to update model versions without Terraform drift
+  # NOTE: Configuration changes (scale_to_zero, throughput) must be applied via Databricks UI
+  # to avoid endpoint recreation. This lifecycle rule prevents Terraform drift detection.
+  # 
+  # ⚠️ WARNING: Do NOT change this to false - it will cause Terraform to destroy and recreate
+  # the endpoint, resulting in production downtime and loss of endpoint history/metrics.
   ignore_served_models_changes = true
 
   # Permissions
