@@ -23,6 +23,7 @@ module "message_monitoring_endpoint" {
       workload_type              = "GPU_XLARGE_8"
       min_provisioned_throughput = 0
       max_provisioned_throughput = 19000
+      scale_to_zero_enabled      = false # Keep endpoint running 24/7 to avoid first-request timeouts
       traffic_percentage         = 100
     }
   ]
