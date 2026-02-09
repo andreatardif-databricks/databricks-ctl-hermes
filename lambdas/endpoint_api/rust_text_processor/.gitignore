@@ -1,0 +1,10 @@
+/target
+**/*.rs.bk
+*.pyo
+*.pyc
+__pycache__/
+.pytest_cache/
+*.so
+*.dylib
+*.dll
+Cargo.lock
