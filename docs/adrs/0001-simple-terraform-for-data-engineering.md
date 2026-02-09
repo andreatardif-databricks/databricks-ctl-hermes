@@ -1,3 +1,14 @@
+---
+id: 1
+title: "Simple Terraform for Data Engineering"
+description: "Evaluate IaC tooling options for managing data engineering infrastructure, selecting Spacelift with vanilla OpenTofu."
+status: accepted
+author: Akbar Pasha
+tags:
+  - infrastructure
+  - terraform
+---
+
 # Title:  Simple Terraform for Data Engineering
 
 * Status: *proposed*

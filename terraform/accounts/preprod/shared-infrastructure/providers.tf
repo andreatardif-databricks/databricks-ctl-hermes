@@ -10,6 +10,10 @@ terraform {
       source  = "databricks/databricks"
       version = "~> 1.0"
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.0"
+    }
   }
 }
 
@@ -19,4 +23,8 @@ provider "aws" {
   default_tags {
     tags = var.common_tags
   }
+}
+
+provider "cloudflare" {
+  api_token = local.cloudflare_api_token
 }

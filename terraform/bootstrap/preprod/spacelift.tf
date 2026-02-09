@@ -1,13 +1,15 @@
 # ==============================================================================
 # SPACELIFT DEPLOYMENT ROLE
 # ==============================================================================
-# This role has full deployment permissions and should only be used by Spacelift
+# This role has full deployment permissions and should only be used by Spacelift.
+# Uses the iam/role module for consistency across bootstraps.
 # Role Name: hermes-preprod-spacelift-deploy
 
-resource "aws_iam_role" "spacelift_deploy" {
-  name = "${var.project_name}-${var.environment}-spacelift-deploy"
+locals {
+  spacelift_role_name = "${var.project_name}-${var.environment}-spacelift-deploy"
 
-  assume_role_policy = jsonencode({
+  # Spacelift trust policy with external ID condition
+  spacelift_assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
@@ -25,34 +27,23 @@ resource "aws_iam_role" "spacelift_deploy" {
     ]
   })
 
-  tags = merge(local.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-spacelift-deploy"
-    Purpose = "spacelift-deployment"
-    Access  = "spacelift-only"
-  })
-}
-
-# Use admin policy for Spacelift (full deployment permissions)
-resource "aws_iam_role_policy_attachment" "spacelift_deploy_admin" {
-  count = var.use_admin_policy ? 1 : 0
-
-  role       = aws_iam_role.spacelift_deploy.name
-  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
-}
-
-# Custom policy with deployment permissions (alternative to admin)
-resource "aws_iam_role_policy" "spacelift_deploy_custom" {
-  count = var.use_admin_policy ? 0 : 1
-
-  name = "${var.project_name}-${var.environment}-spacelift-deploy-policy"
-  role = aws_iam_role.spacelift_deploy.id
-
-  policy = jsonencode({
+  # Custom deployment policy (used when use_admin_policy = false)
+  # Note: preprod includes ACM and API Gateway permissions
+  spacelift_custom_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
         Effect = "Allow"
         Action = [
+          # ACM permissions (required for custom domain certificate creation and validation)
+          "acm:RequestCertificate",
+          "acm:DescribeCertificate",
+          "acm:ListCertificates",
+          "acm:DeleteCertificate",
+          "acm:GetCertificate",
+          "acm:ListTagsForCertificate",
+          "acm:AddTagsToCertificate",
+          "acm:RemoveTagsFromCertificate",
           # S3 permissions
           "s3:*",
           # EC2 permissions
@@ -156,5 +147,27 @@ resource "aws_iam_role_policy" "spacelift_deploy_custom" {
         Resource = "*"
       }
     ]
+  })
+}
+
+module "spacelift_role" {
+  source = "../../modules/iam/role"
+
+  name                    = local.spacelift_role_name
+  assume_role_policy_json = local.spacelift_assume_role_policy
+
+  # Use admin policy or custom policy based on variable
+  policy_arns = var.use_admin_policy ? {
+    admin = "arn:aws:iam::aws:policy/AdministratorAccess"
+  } : {}
+
+  inline_policies = var.use_admin_policy ? {} : {
+    "${local.spacelift_role_name}-policy" = local.spacelift_custom_policy
+  }
+
+  tags = merge(local.common_tags, {
+    Name    = local.spacelift_role_name
+    Purpose = "spacelift-deployment"
+    Access  = "spacelift-only"
   })
 }

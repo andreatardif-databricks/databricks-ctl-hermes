@@ -4,3 +4,4 @@ langchain
 langchain-core==0.3.63
 pydantic==2.9.2
 tiktoken
+pandas

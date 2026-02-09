@@ -19,7 +19,7 @@ terraform {
 
 # Service Principal
 resource "databricks_service_principal" "this" {
-  display_name         = "${var.workspace_name}-${var.region}-${var.service_display_name}"
+  display_name         = "${var.workspace_name}-${var.service_display_name}"
   allow_cluster_create = var.allow_cluster_create
   active               = true
 }
@@ -34,7 +34,7 @@ resource "databricks_group_member" "pat_group" {
 
 # Get the can-use-pat group (workspace-specific)
 data "databricks_group" "pat" {
-  display_name = "${var.workspace_name}-${var.region}-can-use-pat"
+  display_name = "${var.workspace_name}-can-use-pat"
 }
 
 data "databricks_current_user" "me" {}

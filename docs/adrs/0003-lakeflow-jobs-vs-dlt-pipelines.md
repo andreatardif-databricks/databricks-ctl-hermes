@@ -1,3 +1,14 @@
+---
+id: 3
+title: "Lakeflow Jobs vs Lakeflow Declarative Pipelines"
+description: "Choose Lakeflow Declarative Pipelines (DLT) over classic Spark jobs for CDC bronze-to-silver processing in Databricks."
+status: accepted
+author: Akbar Pasha
+tags:
+  - databricks
+  - data-pipelines
+---
+
 # Lakeflow Jobs vs Lakeflow Declarative Pipelines
 AKA [Spark] Jobs vs Delta Live Tables (DLT)
 

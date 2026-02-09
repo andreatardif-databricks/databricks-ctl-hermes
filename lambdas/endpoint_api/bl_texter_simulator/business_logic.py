@@ -1,5 +1,8 @@
-from bl_texter_simulator.config import JAILBREAK_REFUSAL
-from bl_texter_simulator.input_processing import parse_app_request, initialize_conversation, parse_prompt, check_and_modify_messages, contains_jailbreak
+from common_utils.simulator_config import JAILBREAK_REFUSAL
+from common_utils.simulator_utils import initialize_system_prompt, contains_jailbreak
+from bl_texter_simulator.config import SCENARIOS
+from bl_texter_simulator.input_processing import parse_app_request
+from bl_texter_simulator.prompt_generation import get_template
 from bl_texter_simulator.response_generation import generate_sim
 from bl_texter_simulator.response_processing import process_model_response
 
@@ -10,28 +13,18 @@ def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_to
     ############################# Input Processing ###################################
 
     # Parse the app request into model_input and extract the prompt
-    model_input, prompt, conversation_id = parse_app_request(app_request)
+    model_input, conversation_id = parse_app_request(app_request)
 
     # Retrieve the language early
     language = model_input.get("language", "en")
 
     # Guardrail: detect jailbreak in user input
-    if contains_jailbreak(prompt, language):
+    if contains_jailbreak(model_input["messages"], language):
         refusal = JAILBREAK_REFUSAL.get(language, JAILBREAK_REFUSAL["en"])
-        response = {"predictions": [{"generated_text": refusal}]}
-        return response
+        return {"predictions": [{"generated_text": refusal}]}
 
     # Initialize the conversation (adds the system message)
-    model_input = initialize_conversation(model_input, conversation_id)
-
-    # Parse the prompt into messages
-    prompt_messages = parse_prompt(prompt)
-
-    # Pass language so the disclosure check uses the right lists
-    prompt_messages = check_and_modify_messages(prompt_messages, language=language)
-
-    # Append the messages parsed from the app prompt to the conversation history
-    model_input["messages"].extend(prompt_messages)
+    model_input = initialize_system_prompt(model_input, conversation_id, SCENARIOS, get_template)
 
     ####################################################################################
 
@@ -44,7 +37,7 @@ def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_to
     final_response = process_model_response(completion, model_input, endpoint_url, endpoint_bearer_token)
 
     # Format the response for the APP
-    response = {"predictions": [{"generated_text": final_response}]}
+    response = [{"0": final_response}]
 
     ####################################################################################
 

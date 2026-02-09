@@ -1365,7 +1365,7 @@ tofu destroy -target=aws_iam_role.unity_catalog_metastore
 - [Databricks MWS API Documentation](https://docs.databricks.com/en/dev-tools/api/latest/account.html)
 - [Unity Catalog Cross-Account Setup](https://docs.databricks.com/en/data-governance/unity-catalog/get-started.html)
 - [Hermes Cross-Account Access Pattern](./cross-account-access.md)
-- [Hermes Spacelift Management](./decisions/0002-managing-spacelift-stacks-with-terraform.md)
+- [Hermes Spacelift Management](./adrs/0002-managing-spacelift-stacks-with-terraform.md)
 
 ---
 

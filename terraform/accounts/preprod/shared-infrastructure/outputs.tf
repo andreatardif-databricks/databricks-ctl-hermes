@@ -35,3 +35,22 @@ output "convosim_lambda_function_name" {
   description = "The name of the ConvoSim Lambda Function"
   value       = module.convosim_lambda.lambda_function_name
 }
+
+# ==============================================================================
+# CUSTOM DOMAIN OUTPUTS
+# ==============================================================================
+
+output "ai_api_custom_domain" {
+  description = "Custom domain name for the AI API"
+  value       = module.ai_api_custom_domain.domain_name
+}
+
+output "ai_api_regional_domain_name" {
+  description = "Regional domain name for the AI API custom domain"
+  value       = module.ai_api_custom_domain.regional_domain_name
+}
+
+output "ai_api_certificate_arn" {
+  description = "ARN of the ACM certificate for the AI API custom domain"
+  value       = module.ai_api_certificate.validated_certificate_arn
+}
