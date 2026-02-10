@@ -29,3 +29,43 @@ module "terraform_state_bucket" {
     Purpose = "terraform-backend"
   }
 }
+
+# ==============================================================================
+# S3 BUCKETS FOR REDPANDA CDC PIPELINES
+# ==============================================================================
+# Dev and stage environments share the same Redpanda cluster but write to
+# separate S3 buckets for data isolation
+
+module "redpanda_dev_bucket" {
+  source = "../../modules/storage"
+
+  bucket_name       = "redpanda-ingest-raw-dev"
+  enable_versioning = false
+  sse_algorithm     = "AES256"
+
+  lifecycle_rules = []
+
+  common_tags = local.common_tags
+  bucket_tags = {
+    Name        = "Redpanda Dev Ingest Bucket"
+    Purpose     = "redpanda-cdc-dev"
+    Environment = "dev"
+  }
+}
+
+module "redpanda_stage_bucket" {
+  source = "../../modules/storage"
+
+  bucket_name       = "redpanda-ingest-raw-stage"
+  enable_versioning = false
+  sse_algorithm     = "AES256"
+
+  lifecycle_rules = []
+
+  common_tags = local.common_tags
+  bucket_tags = {
+    Name        = "Redpanda Stage Ingest Bucket"
+    Purpose     = "redpanda-cdc-stage"
+    Environment = "stage"
+  }
+}
