@@ -76,35 +76,3 @@ redpanda_throughput_tier     = "tier-2-aws-v3-arm"
 redpanda_zones          = ["use1-az1", "use1-az2", "use1-az4"]
 redpanda_version        = "25.3.5"
 redpanda_allow_deletion = false # Preprod environment - be careful!
-
-# ------------------------------------------------------------------------------
-# PostgreSQL Source Configuration
-# ------------------------------------------------------------------------------
-# TODO: Update with actual preprod database connection details
-postgres_dsn              = "postgres://redpanda_cdc_iam@shared-chimera-dev-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432/chimera_backend?sslmode=require"
-postgres_tables           = ["public.messages", "public.conversations"]
-postgres_slot_name        = "redpanda_preprod_slot"
-postgres_publication_name = "redpanda_preprod_pub"
-postgres_snapshot_mode    = "initial"
-postgres_use_iam_auth     = true
-
-# ------------------------------------------------------------------------------
-# S3 Destination Configuration
-# ------------------------------------------------------------------------------
-# TODO: Update with actual preprod S3 bucket
-redpanda_s3_bucket          = "redpanda-ingest-raw-preprod"
-redpanda_s3_path_prefix     = "preprod-cdc/"
-# Redpanda Connect requires AWS credentials from their Secrets Store, not IAM roles
-# Create secrets in Redpanda UI: AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
-redpanda_s3_use_iam_role    = false
-redpanda_s3_batching_count  = 1000
-redpanda_s3_batching_period = "60s"
-redpanda_s3_batching_size   = 10485760 # 10MB
-
-# ------------------------------------------------------------------------------
-# Pipeline Configuration
-# ------------------------------------------------------------------------------
-redpanda_pipeline_name   = "chimera-cdc-preprod-pipeline"
-redpanda_pipeline_state  = "stopped" # Start as stopped for safety
-redpanda_pipeline_memory = "2Gi"
-redpanda_pipeline_cpu    = "1000m"
