@@ -4,13 +4,3 @@ provider "aws" {
     tags = var.common_tags
   }
 }
-
-# ==============================================================================
-# REDPANDA CLOUD PROVIDER
-# ==============================================================================
-# Reads credentials from AWS Secrets Manager secret: redpanda/cloud/api-credentials
-# Secret format: {"REDPANDA_CLIENT_ID": "rpk_xxx", "REDPANDA_CLIENT_SECRET": "secret_xxx"}
-provider "redpanda" {
-  client_id     = local.redpanda_client_id
-  client_secret = local.redpanda_client_secret
-}
