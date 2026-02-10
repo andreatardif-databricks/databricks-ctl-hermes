@@ -76,6 +76,6 @@ locals {
   workspace_host  = try(databricks_mws_workspaces.this.workspace_url, "")
   workspace_token = try(databricks_mws_workspaces.this.token[0].token_value, "")
 
-  # Resource naming
-  resource_prefix = "${var.workspace_name}-${var.aws_region}"
+  # Resource naming -- workspace_name already includes the region
+  resource_prefix = var.workspace_name
 }
