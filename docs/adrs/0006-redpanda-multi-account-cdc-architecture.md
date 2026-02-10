@@ -6,9 +6,7 @@ status: TBD
 author: Mike Chen
 tags:
   - "redpanda"
-  - "cdc"
   - "multi-account"
-  - "security"
   - "data-isolation"
 ---
 
@@ -16,10 +14,9 @@ tags:
 
 ## Context and Problem Statement
 
-We need to stream Change Data Capture (CDC) events from Chimera PostgreSQL databases across multiple environments (dev, stage, prod) to S3 for downstream analytics and processing by Databricks. The challenge is designing a secure, scalable, and operationally manageable architecture that:
+We need to stream Change Data Capture (CDC) events from Chimera PostgreSQL databases across multiple environments (dev, stage, prod) to S3 for downstream analytics. The challenge is designing a secure, scalable, and operationally manageable architecture that:
 - Maintains strict environment isolation (dev, stage, prod)
 - Streams data from databases in different AWS accounts to corresponding S3 buckets
-- Enables Databricks workspaces to consume data from appropriate S3 buckets
 - Follows AWS multi-account security best practices
 - Minimizes cross-account complexity and blast radius
 
@@ -30,14 +27,13 @@ We need to stream Change Data Capture (CDC) events from Chimera PostgreSQL datab
 - **Operational Simplicity**: Minimize cross-account IAM complexity and network routing
 - **Cost Efficiency**: Avoid unnecessary data transfer costs across AWS accounts
 - **Scalability**: Architecture should support adding new environments or data sources
-- **Auditability**: Clear data lineage from source database → Redpanda → S3 → Databricks
-- **Access Control**: Databricks workspaces should only access data from their corresponding environment
+- **Auditability**: Clear data lineage from source database → Redpanda → S3
 
 ## Considered Options
 
-1. **Single Shared Redpanda Cluster** (centralized in one account)
-2. **Multi-Account Redpanda Clusters** (one cluster per account, environment-aligned)
-3. **Hybrid Approach** (preprod cluster handles dev+stage, separate prod cluster)
+1. **Single Shared Redpanda Cluster** (centralized in one account, all environments)
+2. **Multi-Account Redpanda Clusters** (preprod cluster for dev+stage, separate prod cluster)
+3. **Fully Isolated Clusters** (three separate clusters: dev, stage, prod)
 
 ## Decision Outcome
 
@@ -46,68 +42,45 @@ Chosen option: **"Multi-Account Redpanda Clusters (Option 2)"**, because it prov
 ### Architecture Overview
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ preprod Account                                             │
-│                                                             │
-│  ┌──────────────┐    ┌────────────────┐                   │
+┌────────────────────────────────────────────────────────────┐
+│ preprod Account                                            │
+│                                                            │
+│  ┌──────────────┐    ┌────────────────┐                    │
 │  │ chimera-dev  │───▶│                │                    │
 │  └──────────────┘    │   Redpanda     │                    │
 │                      │    Cluster     │                    │
 │  ┌──────────────┐    │   (BYOC)       │                    │
 │  │chimera-stage │───▶│                │                    │
 │  └──────────────┘    └────────┬───┬───┘                    │
-│                               │   │                         │
+│                               │   │                        │
 │                          ┌────▼┐ ┌▼────┐                   │
 │                          │S3   │ │S3   │                   │
 │                          │dev  │ │stage│                   │
-│                          └──┬──┘ └──┬──┘                   │
-└─────────────────────────────┼──────┼──────────────────────┘
-                              │      │
-         ┌────────────────────┘      └──────────────────┐
-         │                                              │
-┌────────▼────────────────────┐      ┌─────────────────▼────┐
-│ ctl-databricks Account      │      │ us-staging Account   │
-│                              │      │                      │
-│  ┌──────────┐                │      │  ┌──────────┐       │
-│  │ ctl-dev  │◀───reads───────┘      │  │ctl-stage │◀──────┘
-│  └──────────┘                       │  └──────────┘       │
-│  ┌──────────┐                       │                      │
-│  │ ctl-prod │ (no preprod access)   │                      │
-│  └──────────┘                       │                      │
-└─────────────────────────────────────┘                      │
-                                      └──────────────────────┘
+│                          └─────┘ └─────┘                   │
+└────────────────────────────────────────────────────────────┘
 
-┌─────────────────────────────────────────────────────────────┐
-│ prod Account                                                │
-│                                                             │
+
+┌────────────────────────────────────────────────────────────┐
+│ prod Account                                               │
+│                                                            │
 │  ┌──────────────┐                                          │
 │  │ chimera-prod │───▶┌───────────────┐                     │
 │  └──────────────┘    │   Redpanda    │                     │
 │                      │   Cluster     │                     │
 │                      │   (BYOC)      │                     │
 │                      └───────┬───────┘                     │
-│                              │                              │
+│                              │                             │
 │                         ┌────▼────┐                        │
 │                         │ S3 prod │                        │
-│                         └────┬────┘                        │
-└──────────────────────────────┼─────────────────────────────┘
-                               │
-                  ┌────────────▼──────────────┐
-                  │ ctl-databricks Account    │
-                  │                            │
-                  │  ┌──────────┐             │
-                  │  │ ctl-prod │◀────────────┘
-                  │  └──────────┘             │
-                  │                            │
-                  └────────────────────────────┘
+│                         └─────────┘                        │
+└────────────────────────────────────────────────────────────┘
 ```
 
 ### Deployment Strategy
 
 - **preprod Account**: Single Redpanda cluster captures CDC from chimera-dev and chimera-stage → writes to separate S3 prefixes (dev/, stage/)
 - **prod Account**: Dedicated Redpanda cluster captures CDC from chimera-prod → writes to S3 prod bucket
-- **Transit Gateway**: Enables private network connectivity from Redpanda VPC to Chimera database VPCs
-- **Cross-Account S3 Access**: IAM roles with bucket policies allow Databricks to read from S3 in different accounts
+- **Network Connectivity**: VPC Peering or shared VPC enables Redpanda to connect to Chimera databases within the same account
 
 ## Consequences
 
@@ -118,7 +91,7 @@ Chosen option: **"Multi-Account Redpanda Clusters (Option 2)"**, because it prov
 - ✅ **Blast Radius Containment**: Failures in dev/stage Redpanda don't affect prod; preprod experiments don't risk prod
 - ✅ **Cost Attribution**: Redpanda costs clearly attributed to each environment (preprod vs prod)
 - ✅ **Independent Scaling**: Can scale prod cluster independently based on production data volume
-- ✅ **Network Simplicity**: Each Redpanda cluster stays within its account; only S3 reads cross accounts (standard pattern)
+- ✅ **Network Simplicity**: Each Redpanda cluster stays within its account, connecting to databases via VPC Peering
 - ✅ **Compliance Alignment**: Matches organizational security policies requiring prod/non-prod separation
 
 ### Bad
@@ -126,7 +99,6 @@ Chosen option: **"Multi-Account Redpanda Clusters (Option 2)"**, because it prov
 - ❌ **Duplicate Infrastructure**: Need to maintain two Redpanda clusters instead of one (increased operational overhead)
 - ❌ **Higher Base Cost**: Two cluster minimums instead of one (~$300/month base cost × 2)
 - ❌ **Configuration Drift Risk**: Need to keep preprod and prod configurations in sync manually
-- ❌ **Cross-Account S3 Complexity**: Still requires IAM roles and bucket policies for Databricks to read S3 from different accounts
 
 ## Confirmation
 
@@ -175,51 +147,34 @@ Deploy separate Redpanda clusters in preprod and prod accounts.
 - Higher base infrastructure costs (duplicate clusters)
 - Operational overhead of managing multiple clusters
 - Potential configuration drift between environments
-- Still need cross-account S3 access (but this is standard/well-understood pattern)
 
 **Neutral**
 - Can share preprod cluster between dev and stage environments (acceptable risk tolerance)
 
-### Option 3: Hybrid Approach
+### Option 3: Fully Isolated Clusters
 
-Preprod cluster handles dev+stage, dedicated prod cluster, with dev/stage reading from shared S3 buckets.
+Deploy three separate Redpanda clusters: one for dev, one for stage, one for prod.
 
 **Good**
-- Balances cost (two clusters) with isolation (prod separate)
-- Reduced operational overhead compared to fully separate
+- Maximum environment isolation (dev, stage, prod all separate)
+- Independent scaling and configuration per environment
+- Can experiment with different Redpanda versions per environment
+- Clear cost attribution per environment
 
 **Bad**
-- Still requires most of Option 2's infrastructure
-- Dev/stage less isolated from each other (acceptable but not ideal)
-- Doesn't significantly reduce complexity vs Option 2
+- Highest infrastructure costs (three cluster minimums: ~$300/month × 3 = $900/month)
+- Maximum operational overhead (managing three clusters)
+- Over-engineered for dev/stage environments that don't need production-level isolation
+- Configuration drift risk across three clusters instead of two
 
 **Neutral**
-- Similar to Option 2 with slightly merged preprod environments
+- Provides more isolation than necessary for typical dev/stage use cases
 
 ## More Information
 
 ### Implementation Details
 
 - **VPC Configuration**: Each Redpanda cluster deployed in dedicated VPC with private subnets
-- **Transit Gateway**: Enables private connectivity to Chimera databases without internet exposure
+- **Network Connectivity**: VPC Peering or shared VPC for Redpanda to access Chimera databases (within same account)
 - **BYOC Mode**: Redpanda Cloud manages software, we control infrastructure (security groups, IAM, VPC)
-- **S3 Cross-Account Access**: Databricks assumes IAM roles with read-only access to specific S3 buckets/prefixes
-
-### Related Decisions
-
-- [ADR-0005: Redpanda Data Orchestration](./0005-redpanda-data-orchestration.md) - Why Redpanda was chosen over alternatives
-- [AWS Multi-Account Strategy](../aws-sso-dual-config.md) - Overall account structure
-
-### When to Re-visit
-
-- If regulatory requirements change to require dev/stage/prod in completely separate accounts
-- If Redpanda introduces better namespace/tenant isolation features that reduce blast radius
-- If operational overhead of managing multiple clusters becomes unsustainable
-- If cross-account networking costs become prohibitive (currently minimal for S3 reads)
-
-### Terraform Implementation
-
-Code located at: `terraform/accounts/{preprod,prod}/shared-infrastructure/`
-- `redpanda.tf`: Core cluster configuration
-- `redpanda_vpc_config.tf`: Network infrastructure
-- `redpanda_cdc_tgw_*.tf`: Transit Gateway routing to Chimera databases
+- **S3 Output**: CDC data written to S3 buckets with environment-specific prefixes for downstream consumption
