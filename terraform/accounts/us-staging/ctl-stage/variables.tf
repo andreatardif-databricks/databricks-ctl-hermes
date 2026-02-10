@@ -44,7 +44,7 @@ variable "databricks_account_id" {
 variable "workspace_name" {
   type        = string
   description = "Name of the Databricks workspace"
-  default     = "ctl-stage"
+  default     = "ctl-stage-us-east-1"
 }
 
 variable "databricks_account_credentials_secret" {
@@ -94,6 +94,6 @@ variable "common_tags" {
     Project     = "hermes"
     Environment = "staging"
     ManagedBy   = "terraform"
-    Workspace   = "ctl-stage"
+    Workspace   = "ctl-stage-us-east-1"
   }
 }
