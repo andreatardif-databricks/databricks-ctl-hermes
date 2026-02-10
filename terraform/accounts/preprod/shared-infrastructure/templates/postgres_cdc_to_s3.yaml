@@ -10,7 +10,7 @@
 input:
   # PostgreSQL CDC Input
   postgres_cdc:
-    # Database connection string
+    # Database connection string (injected from terraform.tfvars)
     # Format: postgres://username@hostname:port/database?sslmode=require
     dsn: "${postgres_dsn}"
 

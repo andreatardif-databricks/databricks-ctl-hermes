@@ -94,7 +94,9 @@ postgres_use_iam_auth     = true
 # TODO: Update with actual preprod S3 bucket
 redpanda_s3_bucket          = "redpanda-ingest-raw-preprod"
 redpanda_s3_path_prefix     = "preprod-cdc/"
-redpanda_s3_use_iam_role    = true
+# Redpanda Connect requires AWS credentials from their Secrets Store, not IAM roles
+# Create secrets in Redpanda UI: AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
+redpanda_s3_use_iam_role    = false
 redpanda_s3_batching_count  = 1000
 redpanda_s3_batching_period = "60s"
 redpanda_s3_batching_size   = 10485760 # 10MB

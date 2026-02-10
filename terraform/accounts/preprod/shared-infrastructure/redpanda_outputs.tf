@@ -3,6 +3,44 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
+# AWS CREDENTIALS FOR REDPANDA SECRETS STORE
+# ------------------------------------------------------------------------------
+# These secrets are automatically created in Redpanda's Secrets Store by Terraform
+# No manual action required!
+
+output "redpanda_secret_aws_access_key_id" {
+  description = "Redpanda secret name for AWS Access Key ID (auto-created)"
+  value       = redpanda_secret.aws_access_key_id.name
+}
+
+output "redpanda_secret_aws_secret_access_key" {
+  description = "Redpanda secret name for AWS Secret Access Key (auto-created)"
+  value       = redpanda_secret.aws_secret_access_key.name
+}
+
+output "redpanda_aws_access_key_id" {
+  description = "AWS Access Key ID value (for reference)"
+  value       = module.redpanda_s3_pipeline_user.access_key_id
+  sensitive   = true
+}
+
+output "redpanda_aws_secret_access_key" {
+  description = "AWS Secret Access Key value (for reference)"
+  value       = module.redpanda_s3_pipeline_user.secret_access_key
+  sensitive   = true
+}
+
+output "redpanda_aws_credentials_secret_arn" {
+  description = "AWS Secrets Manager ARN containing backup of credentials"
+  value       = module.redpanda_s3_pipeline_user.access_key_id_secret_arn
+}
+
+output "redpanda_iam_user_name" {
+  description = "IAM user name for Redpanda pipeline"
+  value       = module.redpanda_s3_pipeline_user.user_name
+}
+
+# ------------------------------------------------------------------------------
 # RESOURCE GROUP
 # ------------------------------------------------------------------------------
 
