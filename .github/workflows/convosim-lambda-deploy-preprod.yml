@@ -14,7 +14,7 @@ env:
   AWS_REGION: us-east-1
   LAMBDA_SOURCE_DIR: lambdas/endpoint_api
   PYTHON_VERSION: '3.12.3'
-  ENVIRONMENT: preprod
+  ENVIRONMENT: ctl-dev
   LAMBDA_NAME: serving_endpoint-api_router
 
 # GitHub Environment must be configured with AWS role ARN:
