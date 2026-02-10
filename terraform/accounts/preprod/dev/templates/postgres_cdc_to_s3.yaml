@@ -117,17 +117,10 @@ output:
     # AWS Region
     region: "${s3_region}"
 
-    # Authentication method
-    %{ if s3_use_iam_role ~}
+    # Authentication method - using IAM user access keys
     credentials:
-      # Assume pre-created IAM role with S3 permissions
-      role: "${s3_role_arn}"
-    %{ else ~}
-    credentials:
-      # Use access keys (read from environment variables or secrets)
       id: "$${AWS_ACCESS_KEY_ID}"
       secret: "$${AWS_SECRET_ACCESS_KEY}"
-    %{ endif ~}
 
     # Content type
     content_type: "application/json"
