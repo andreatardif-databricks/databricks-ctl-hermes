@@ -1,4 +1,20 @@
 # ==============================================================================
+# PROJECT CONFIGURATION
+# ==============================================================================
+
+variable "project_name" {
+  description = "Project name"
+  type        = string
+  default     = "hermes"
+}
+
+variable "environment" {
+  description = "Environment name"
+  type        = string
+  default     = "preprod"
+}
+
+# ==============================================================================
 # AWS CONFIGURATION
 # ==============================================================================
 
