@@ -56,7 +56,7 @@ module "redpanda_dev_bucket" {
 module "redpanda_stage_bucket" {
   source = "../../modules/storage"
 
-  bucket_name       = "redpanda-ingest-raw-stage"
+  bucket_name       = "redpanda-ingest-raw-ctl-stage"
   enable_versioning = false
   sse_algorithm     = "AES256"
 
