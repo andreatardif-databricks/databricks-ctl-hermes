@@ -51,7 +51,7 @@ variable "worker_pool_id" {
 variable "labels" {
   description = "Labels to apply to the stack"
   type        = set(string)
-  default     = ["hermes", "us-staging", "ctl-stage", "databricks", "terraform"]
+  default     = ["hermes", "us-staging", "ctl-stage-us-east-1", "databricks", "terraform"]
 }
 
 variable "create_aws_integration" {
