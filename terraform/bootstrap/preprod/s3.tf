@@ -39,7 +39,7 @@ module "terraform_state_bucket" {
 module "redpanda_dev_bucket" {
   source = "../../modules/storage"
 
-  bucket_name       = "redpanda-ingest-raw-dev"
+  bucket_name       = "redpanda-ingest-raw-ctl-dev"
   enable_versioning = false
   sse_algorithm     = "AES256"
 
