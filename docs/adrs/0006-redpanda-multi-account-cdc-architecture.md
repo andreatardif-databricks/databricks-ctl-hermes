@@ -1,13 +1,12 @@
 ---
 id: 6
 title: "Multi-Account Redpanda CDC Architecture for Environment Isolation"
-description: "Deploy separate Redpanda clusters per AWS account to isolate CDC pipelines for dev, stage, and prod environments"
+description: "Deploy preprod and prod Redpanda clusters in separate AWS accounts to isolate CDC pipelines and maintain security boundaries"
 status: TBD
 author: Mike Chen
 tags:
   - "redpanda"
   - "multi-account"
-  - "data-isolation"
 ---
 
 # Multi-Account Redpanda CDC Architecture for Environment Isolation
