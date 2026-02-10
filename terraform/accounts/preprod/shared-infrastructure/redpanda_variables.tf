@@ -139,13 +139,6 @@ variable "postgres_use_iam_auth" {
   default     = true
 }
 
-variable "chimera_cross_account_role_arn" {
-  description = "Chimera cross-account access IAM Role ARN"
-  type        = string
-  default     = ""
-  # Format: arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-xxx
-}
-
 # ------------------------------------------------------------------------------
 # S3 DESTINATION
 # ------------------------------------------------------------------------------

@@ -67,7 +67,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "redpanda_manageme
 # Logical container for organizing and managing all Redpanda-related resources
 
 module "redpanda_resource_group" {
-  source = "../../modules/orchestration/redpanda/resource_group"
+  source = "../../../modules/orchestration/redpanda/resource_group"
 
   name = var.redpanda_resource_group_name
 
@@ -84,7 +84,7 @@ module "redpanda_resource_group" {
 # VPC configuration is centrally managed by redpanda_vpc_config.tf
 
 module "redpanda_network" {
-  source = "../../modules/orchestration/redpanda/network"
+  source = "../../../modules/orchestration/redpanda/network"
 
   name              = var.redpanda_network_name
   resource_group_id = module.redpanda_resource_group.id
@@ -130,7 +130,7 @@ module "redpanda_network" {
 # Core Redpanda cluster - BYOC mode with private connection
 
 module "redpanda_cluster" {
-  source = "../../modules/orchestration/redpanda/cluster"
+  source = "../../../modules/orchestration/redpanda/cluster"
 
   name              = var.redpanda_cluster_name
   resource_group_id = module.redpanda_resource_group.id
@@ -168,7 +168,7 @@ module "redpanda_cluster" {
 # PostgreSQL CDC to S3 pipeline (no Kafka Topic intermediary)
 
 module "redpanda_postgres_to_s3_pipeline" {
-  source = "../../modules/orchestration/redpanda/pipeline"
+  source = "../../../modules/orchestration/redpanda/pipeline"
 
   display_name    = var.redpanda_pipeline_name
   description     = "Chimera PostgreSQL CDC to S3 pipeline (direct write, no Kafka)"
@@ -186,8 +186,6 @@ module "redpanda_postgres_to_s3_pipeline" {
     postgres_snapshot_mode     = var.postgres_snapshot_mode
     postgres_use_iam_auth      = var.postgres_use_iam_auth
     postgres_aws_region        = var.aws_region
-    chimera_cross_account_role = var.chimera_cross_account_role_arn
-    chimera_external_id        = var.chimera_external_id
     environment                = var.environment
 
     # Pipeline metadata
@@ -231,7 +229,7 @@ module "redpanda_postgres_to_s3_pipeline" {
 
 # Create S3 access policy
 module "redpanda_s3_access_policy" {
-  source = "../../modules/iam/policy"
+  source = "../../../modules/iam/policy"
 
   name        = "${var.project_name}-${var.environment}-redpanda-s3-access"
   description = "Allow Redpanda pipeline to write CDC data to S3"
@@ -271,7 +269,7 @@ module "redpanda_s3_access_policy" {
 
 # Create IAM role with trust policy for Redpanda BYOC
 module "redpanda_s3_access_role" {
-  source = "../../modules/iam/role"
+  source = "../../../modules/iam/role"
 
   name = "${var.project_name}-${var.environment}-redpanda-s3-access"
   path = "/service-roles/"

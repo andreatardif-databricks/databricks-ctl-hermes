@@ -20,10 +20,6 @@ input:
     aws_iam_authentication:
       enabled: true
       region: "${postgres_aws_region}"
-      # Cross-account access configuration
-      assume_role:
-        role_arn: "${chimera_cross_account_role}"
-        external_id: "${chimera_external_id}"
     %{ endif ~}
 
     # List of tables to monitor

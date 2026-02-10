@@ -87,7 +87,6 @@ postgres_slot_name             = "redpanda_preprod_slot"
 postgres_publication_name      = "redpanda_preprod_pub"
 postgres_snapshot_mode         = "initial"
 postgres_use_iam_auth          = true
-chimera_cross_account_role_arn = "arn:aws:iam::533267194638:role/chimera-dev-cross-account-db-redpanda_cdc_iam"
 
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
