@@ -2,7 +2,8 @@
 # CONVERSATION SIMULATOR API GATEWAY CONFIGURATION
 # ==============================================================================
 
-aws_region = "us-east-1"
+aws_region     = "us-east-1"
+workspace_name = "ctl-dev"
 
 # ==============================================================================
 # API GATEWAY STAGES
