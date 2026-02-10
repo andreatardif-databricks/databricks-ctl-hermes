@@ -375,10 +375,10 @@ module "convosim_lambda" {
 
   aws_region = var.aws_region
   common_tags = merge(var.common_tags, {
-    service_group   = "convosim"
-    service_name    = "api_router"
-    service_version = "v1"
-    component       = "convosim-lambda"
+    ServiceGroup   = "convosim"
+    ServiceName    = "api_router"
+    ServiceVersion = "v1"
+    Component      = "convosim-lambda"
   })
 
   depends_on = [
