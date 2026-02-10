@@ -85,6 +85,7 @@ locals {
           "kms:GetKeyRotationStatus",
           "kms:DisableKey",
           "kms:ScheduleKeyDeletion",
+          "kms:UpdateKeyDescription",
           "kms:TagResource",
           "kms:UntagResource",
           "kms:ListKeys",
