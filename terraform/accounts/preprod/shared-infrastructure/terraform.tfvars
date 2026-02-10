@@ -81,12 +81,12 @@ redpanda_allow_deletion = false # Preprod environment - be careful!
 # PostgreSQL Source Configuration
 # ------------------------------------------------------------------------------
 # TODO: Update with actual preprod database connection details
-postgres_dsn                   = "postgres://redpanda_cdc_iam@shared-chimera-dev-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432/chimera_backend?sslmode=require"
-postgres_tables                = ["public.messages", "public.conversations"]
-postgres_slot_name             = "redpanda_preprod_slot"
-postgres_publication_name      = "redpanda_preprod_pub"
-postgres_snapshot_mode         = "initial"
-postgres_use_iam_auth          = true
+postgres_dsn              = "postgres://redpanda_cdc_iam@shared-chimera-dev-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432/chimera_backend?sslmode=require"
+postgres_tables           = ["public.messages", "public.conversations"]
+postgres_slot_name        = "redpanda_preprod_slot"
+postgres_publication_name = "redpanda_preprod_pub"
+postgres_snapshot_mode    = "initial"
+postgres_use_iam_auth     = true
 
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration

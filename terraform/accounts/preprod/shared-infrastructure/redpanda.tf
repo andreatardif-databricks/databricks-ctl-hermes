@@ -179,14 +179,14 @@ module "redpanda_postgres_to_s3_pipeline" {
   # Pipeline configuration - Using template file
   config_yaml = templatefile("${path.module}/templates/postgres_cdc_to_s3.yaml", {
     # PostgreSQL configuration
-    postgres_dsn               = var.postgres_dsn
-    postgres_tables            = jsonencode(var.postgres_tables)
-    postgres_slot_name         = var.postgres_slot_name
-    postgres_publication       = var.postgres_publication_name
-    postgres_snapshot_mode     = var.postgres_snapshot_mode
-    postgres_use_iam_auth      = var.postgres_use_iam_auth
-    postgres_aws_region        = var.aws_region
-    environment                = var.environment
+    postgres_dsn           = var.postgres_dsn
+    postgres_tables        = jsonencode(var.postgres_tables)
+    postgres_slot_name     = var.postgres_slot_name
+    postgres_publication   = var.postgres_publication_name
+    postgres_snapshot_mode = var.postgres_snapshot_mode
+    postgres_use_iam_auth  = var.postgres_use_iam_auth
+    postgres_aws_region    = var.aws_region
+    environment            = var.environment
 
     # Pipeline metadata
     redpanda_pipeline_name = var.redpanda_pipeline_name
