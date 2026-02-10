@@ -10,7 +10,7 @@
 # (Redpanda Connect cannot use IAM role assumption - requires access keys)
 
 module "redpanda_s3_pipeline_user" {
-  source = "../../../../modules/iam/user"
+  source = "../../../modules/iam/user"
 
   name = "redpanda-s3-pipeline-${var.environment}"
 
@@ -26,7 +26,7 @@ module "redpanda_s3_pipeline_user" {
 # ------------------------------------------------------------------------------
 
 module "redpanda_s3_access_policy" {
-  source = "../../../../modules/iam/policy"
+  source = "../../../modules/iam/policy"
 
   name        = "${var.project_name}-${var.environment}-redpanda-s3-access"
   description = "Allow Redpanda ${var.environment} pipeline to write CDC data to S3"
@@ -114,7 +114,7 @@ resource "redpanda_secret" "aws_secret_access_key" {
 # ------------------------------------------------------------------------------
 
 module "redpanda_postgres_to_s3_pipeline" {
-  source = "../../../../modules/orchestration/redpanda/pipeline"
+  source = "../../../modules/orchestration/redpanda/pipeline"
 
   display_name    = var.redpanda_pipeline_name
   description     = "Chimera PostgreSQL CDC to S3 pipeline (${var.environment} environment)"

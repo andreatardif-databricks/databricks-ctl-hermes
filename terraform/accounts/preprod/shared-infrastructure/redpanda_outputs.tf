@@ -55,12 +55,3 @@ output "redpanda_kafka_brokers" {
   description = "Kafka broker endpoint list (for use by pipelines)"
   value       = module.redpanda_cluster.kafka_api.seed_brokers
 }
-    aws iam get-role --profile preprod-sso-developer \\
-      --role-name ${module.redpanda_s3_access_role.role}
-    
-    aws iam list-attached-role-policies --profile preprod-sso-developer \\
-      --role-name ${module.redpanda_s3_access_role.role}
-    
-    ========================================
-  EOT
-}
