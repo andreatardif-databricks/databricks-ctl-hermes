@@ -27,11 +27,11 @@ output "aws_access_key_id_secret_arn" {
   value       = module.redpanda_s3_pipeline_user.access_key_id_secret_arn
 }
 
-output "redpanda_secret_names" {
-  description = "Redpanda secret names created"
+output "aws_secrets_manager_paths" {
+  description = "AWS Secrets Manager paths for IAM credentials"
   value = {
-    access_key_id     = redpanda_secret.aws_access_key_id.name
-    secret_access_key = redpanda_secret.aws_secret_access_key.name
+    access_key_id     = module.redpanda_s3_pipeline_user.access_key_id_secret_arn
+    secret_access_key = module.redpanda_s3_pipeline_user.secret_access_key_secret_arn
   }
 }
 

@@ -31,12 +31,12 @@ data "aws_secretsmanager_secret_version" "redpanda_credentials" {
 
 locals {
   # Parse Redpanda credentials from Secrets Manager
-  redpanda_credentials = jsondecode(data.aws_secretsmanager_secret_version.redpanda_credentials.secret_string)
-  redpanda_client_id   = local.redpanda_credentials["REDPANDA_CLIENT_ID"]
+  redpanda_credentials   = jsondecode(data.aws_secretsmanager_secret_version.redpanda_credentials.secret_string)
+  redpanda_client_id     = local.redpanda_credentials["REDPANDA_CLIENT_ID"]
   redpanda_client_secret = local.redpanda_credentials["REDPANDA_CLIENT_SECRET"]
 
   # Shared infrastructure outputs
-  redpanda_cluster_id         = data.terraform_remote_state.shared_infrastructure.outputs.redpanda_cluster_id
-  redpanda_cluster_api_url    = data.terraform_remote_state.shared_infrastructure.outputs.redpanda_cluster_api_url
-  redpanda_resource_group_id  = data.terraform_remote_state.shared_infrastructure.outputs.redpanda_resource_group_id
+  redpanda_cluster_id        = data.terraform_remote_state.shared_infrastructure.outputs.redpanda_cluster_id
+  redpanda_cluster_api_url   = data.terraform_remote_state.shared_infrastructure.outputs.redpanda_cluster_api_url
+  redpanda_resource_group_id = data.terraform_remote_state.shared_infrastructure.outputs.redpanda_resource_group_id
 }

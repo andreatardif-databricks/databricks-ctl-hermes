@@ -65,49 +65,13 @@ module "redpanda_s3_access_policy" {
 }
 
 # ------------------------------------------------------------------------------
-# REDPANDA SECRETS STORE
+# IAM CREDENTIALS FOR PIPELINE
 # ------------------------------------------------------------------------------
-# Store AWS access keys in Redpanda's Secrets Store
-
-resource "redpanda_secret" "aws_access_key_id" {
-  name = "AWS_ACCESS_KEY_ID_${upper(var.environment)}"
-
-  secret_data = module.redpanda_s3_pipeline_user.access_key_id
-
-  scope = {
-    cluster_id = local.redpanda_cluster_id
-  }
-
-  labels = {
-    managed_by  = "terraform"
-    environment = var.environment
-    purpose     = "s3-access"
-  }
-
-  depends_on = [
-    module.redpanda_s3_pipeline_user
-  ]
-}
-
-resource "redpanda_secret" "aws_secret_access_key" {
-  name = "AWS_SECRET_ACCESS_KEY_${upper(var.environment)}"
-
-  secret_data = module.redpanda_s3_pipeline_user.secret_access_key
-
-  scope = {
-    cluster_id = local.redpanda_cluster_id
-  }
-
-  labels = {
-    managed_by  = "terraform"
-    environment = var.environment
-    purpose     = "s3-access"
-  }
-
-  depends_on = [
-    module.redpanda_s3_pipeline_user
-  ]
-}
+# Note: AWS access keys are stored in AWS Secrets Manager via the IAM user module.
+# The pipeline will reference these credentials via environment variables:
+# - AWS_ACCESS_KEY_ID
+# - AWS_SECRET_ACCESS_KEY
+# These are injected into the pipeline at runtime from Secrets Manager.
 
 # ------------------------------------------------------------------------------
 # PIPELINE
@@ -164,7 +128,6 @@ module "redpanda_postgres_to_s3_pipeline" {
   }
 
   depends_on = [
-    redpanda_secret.aws_access_key_id,
-    redpanda_secret.aws_secret_access_key
+    module.redpanda_s3_pipeline_user
   ]
 }
