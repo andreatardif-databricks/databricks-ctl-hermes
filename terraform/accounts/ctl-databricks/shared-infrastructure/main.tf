@@ -198,7 +198,7 @@ module "uc_storage_credential_redpanda" {
 module "uc_service_credential_secrets" {
   source = "../../../modules/iam/role"
 
-  name = "databricks-service-credential-secrets"
+  name = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
 
   # Trust policy: UC Master Role + self-assuming (required by Unity Catalog)
   assume_role_policy_json = jsonencode({
@@ -221,7 +221,7 @@ module "uc_service_credential_secrets" {
         # Enforcement began Jan 20, 2025
         Effect = "Allow"
         Principal = {
-          AWS = "arn:aws:iam::135624721198:role/databricks-service-credential-secrets"
+          AWS = "arn:aws:iam::135624721198:role/${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
         }
         Action = "sts:AssumeRole"
       }
@@ -249,7 +249,7 @@ module "uc_service_credential_secrets" {
   }
 
   tags = merge(var.common_tags, {
-    Name    = "databricks-service-credential-secrets"
+    Name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
     Purpose = "unity-catalog-service-credential"
     Project = "secrets-access"
   })
