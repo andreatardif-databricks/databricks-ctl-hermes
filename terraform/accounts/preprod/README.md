@@ -186,9 +186,12 @@ Stage DB → Stage Pipeline → redpanda-ingest-raw-stage/stage-cdc/
   - 1 public route table (routes to Internet Gateway)
   - 3 private route tables (routes to respective NAT Gateways)
 - **VPC Peering Connections**:
-  - Redpanda VPC ↔ Chimera Dev VPC (10.23.0.0/16)
-  - Redpanda VPC ↔ Chimera Stage VPC (10.24.0.0/16)
-  - Automatically discovered and configured via Terraform data sources
+  - Redpanda VPC (10.60.0.0/16) ↔ Chimera Dev VPC (vpc-0c54bfe0171591ec3, 10.23.0.0/16)
+    - Creates bidirectional routes in 7 route tables (3 Redpanda + 4 Chimera Dev)
+  - Redpanda VPC (10.60.0.0/16) ↔ Chimera Stage VPC (vpc-0ce9dfea631d5e12e, 10.24.0.0/16)
+    - Creates bidirectional routes in 7 route tables (3 Redpanda + 4 Chimera Stage)
+  - Uses intra-account peering with auto-accept enabled
+  - Routes automatically configured via Terraform for database connectivity
 
 ### 3. VPC Endpoints (PrivateLink)
 Provides private connectivity to AWS services without internet gateway:
@@ -221,11 +224,14 @@ Provides private connectivity to AWS services without internet gateway:
   - Egress: All traffic (for VPC endpoint communication)
 
 ### 6. Redpanda Resources
-- **Resource Group**: `hermes-preprod-redpanda`
-- **Network**: `hermes-preprod-network`
-- **Cluster**: `hermes-preprod-cluster`
-- **Throughput Tier**: `tier-1-aws-v2-arm`
-- **Version**: `v24.2`
+- **Resource Group**: `chimera-cdc-preprod-rg`
+- **Network**: `chimera-cdc-preprod-network`
+- **Cluster**: `ctl-chimera-preprod-cluster`
+- **Throughput Tier**: `tier-2-aws-v3-arm`
+- **Version**: `v25.3.5`
+- **Zones**: 3 availability zones (use1-az1, use1-az2, use1-az4)
+- **Connection Type**: Private (within VPC)
+- **Cluster Type**: BYOC (Bring Your Own Cloud)
 
 ## How It Works
 
@@ -315,27 +321,42 @@ Update `postgres_dsn` in each environment's `terraform.tfvars`:
 - Stage: Points to chimera-stage database
 
 ### VPC Peering Configuration
-VPC peering is automatically configured between Redpanda VPC and Chimera VPCs using dynamic discovery:
+VPC peering is configured between Redpanda VPC and Chimera VPCs using a hybrid approach:
 
-**Automatic Discovery**:
-- Chimera VPCs are discovered by CIDR block (no hardcoded IDs required)
-- Route tables are automatically identified using tag filters (`*private*`, `*backend*`)
-- Terraform data sources query AWS at runtime to find current VPC resources
+**Explicit VPC Configuration** (required in terraform.tfvars):
+- Chimera Dev VPC ID: `vpc-0c54bfe0171591ec3`
+- Chimera Dev VPC CIDR: `10.23.0.0/16`
+- Chimera Stage VPC ID: `vpc-0ce9dfea631d5e12e`
+- Chimera Stage VPC CIDR: `10.24.0.0/16`
+
+Note: VPC IDs are explicitly required because multiple VPCs in the preprod account share the same CIDR blocks.
+
+**Automatic Route Table Discovery**:
+- Route tables are automatically identified using AWS data sources
+- Tag filters: `*private*` and `*backend*` patterns
+- Terraform queries AWS at apply time to discover current route table IDs
 
 **Network Details**:
-- Redpanda VPC: `10.60.0.0/16`
-- Chimera Dev VPC: `10.23.0.0/16` (dynamically discovered)
-- Chimera Stage VPC: `10.24.0.0/16` (dynamically discovered)
+- Redpanda VPC: `10.60.0.0/16` (created by Terraform)
+- Chimera Dev VPC: `vpc-0c54bfe0171591ec3` with CIDR `10.23.0.0/16` (2 active RDS instances)
+- Chimera Stage VPC: `vpc-0ce9dfea631d5e12e` with CIDR `10.24.0.0/16` (2 active RDS instances)
 - Peering Type: Intra-account (same AWS account, auto-accept enabled)
 
+**Route Configuration**:
+Terraform plan creates 14 route resources:
+- **Redpanda → Chimera Dev**: 3 routes (one per Redpanda private route table) to 10.23.0.0/16
+- **Chimera Dev → Redpanda**: 4 routes (in Chimera Dev private/backend route tables) to 10.60.0.0/16
+- **Redpanda → Chimera Stage**: 3 routes (one per Redpanda private route table) to 10.24.0.0/16
+- **Chimera Stage → Redpanda**: 4 routes (in Chimera Stage private/backend route tables) to 10.60.0.0/16
+
 **How It Works**:
-1. Data sources find Chimera VPCs by CIDR blocks
-2. Route table filters identify private and backend route tables
-3. VPC peering connections are created automatically
-4. Routes are added to both Redpanda and Chimera route tables
+1. VPC IDs are provided explicitly in terraform.tfvars (avoids CIDR ambiguity)
+2. VPC peering connections are created with auto-accept enabled
+3. Route table data sources query AWS to find current route tables by VPC ID and tag filters
+4. Routes are automatically added to all discovered route tables
 5. Database connectivity is established for CDC pipelines
 
-No manual configuration required - infrastructure adapts automatically to VPC changes.
+No manual route configuration required - routes are managed entirely by Terraform.
 
 ### Data Flow
 
@@ -354,20 +375,32 @@ Stage DB → Stage Pipeline → redpanda-ingest-raw-stage/stage-cdc/
 ```bash
 cd shared-infrastructure
 tofu init
-tofu plan
+tofu plan  # Expected: 61 resources to add
 tofu apply
 ```
 
 This creates:
-- VPC (10.60.0.0/16) with public and private subnets
-- 3 NAT Gateways and Internet Gateway
-- 7 VPC Endpoints (PrivateLink)
-- VPC Peering to Chimera Dev and Stage VPCs (automatically discovered)
-- Redpanda Resource Group
-- Redpanda Network
-- Redpanda Cluster
-- DynamoDB table and S3 bucket for state management
-- Outputs: `redpanda_cluster_id`, `redpanda_cluster_api_url`, VPC configuration, etc.
+- **VPC Infrastructure** (10.60.0.0/16):
+  - 1 VPC with DNS support enabled
+  - 6 subnets (3 public + 3 private across 3 AZs)
+  - 1 Internet Gateway
+  - 3 NAT Gateways with Elastic IPs
+  - 4 route tables (1 public + 3 private)
+  - 7 VPC Endpoints (6 Interface + 1 Gateway for S3)
+- **VPC Peering**:
+  - 2 VPC peering connections (to Chimera Dev and Stage)
+  - 2 VPC peering accepters
+  - 14 routes across Redpanda and Chimera route tables
+- **Redpanda Resources**:
+  - 1 Resource Group
+  - 1 Network (BYOC configuration)
+  - 1 Cluster (tier-2-aws-v3-arm, Redpanda v25.3.5)
+- **State Management**:
+  - 1 DynamoDB table for cluster state
+  - 1 S3 bucket with versioning and encryption
+- **Outputs**: `redpanda_cluster_id`, `redpanda_cluster_api_url`, `redpanda_kafka_brokers`, VPC configuration, etc.
+
+Total resources created: **61 resources**
 
 ### 2. Deploy Dev Pipeline
 
