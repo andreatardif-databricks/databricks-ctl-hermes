@@ -33,7 +33,7 @@ module "ai_api_certificate" {
 
   domain_name             = local.ai_api_domain
   wait_for_validation     = true
-  validation_record_fqdns = [for r in cloudflare_dns_record.ai_api_cert_validation : "${r.name}.${local.cloudflare_zone}"]
+  validation_record_fqdns = [for r in cloudflare_dns_record.ai_api_cert_validation : r.name]
 
   common_tags = var.common_tags
 }
