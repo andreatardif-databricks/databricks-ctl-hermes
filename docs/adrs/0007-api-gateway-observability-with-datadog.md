@@ -1,8 +1,8 @@
 # 0007: Use Datadog for API Gateway Observability
 
-* Status: *proposed*
+* Status: *accepted*
 * Date Created: 2026-01-28
-* Deciders: Eliseo Moreno, [TBD - need reviewers]
+* Deciders: Eliseo Moreno, Emily Dresner
 * Informed: Data Engineering
 
 ## Context
