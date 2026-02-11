@@ -185,6 +185,10 @@ Stage DB → Stage Pipeline → redpanda-ingest-raw-stage/stage-cdc/
 - **Route Tables**:
   - 1 public route table (routes to Internet Gateway)
   - 3 private route tables (routes to respective NAT Gateways)
+- **VPC Peering Connections**:
+  - Redpanda VPC ↔ Chimera Dev VPC (10.23.0.0/16)
+  - Redpanda VPC ↔ Chimera Stage VPC (10.24.0.0/16)
+  - Automatically discovered and configured via Terraform data sources
 
 ### 3. VPC Endpoints (PrivateLink)
 Provides private connectivity to AWS services without internet gateway:
@@ -267,6 +271,10 @@ Provides private connectivity to AWS services without internet gateway:
 3. **AWS Service Access**: Uses VPC Endpoints (PrivateLink) for private connectivity
 4. **S3 Write Access**: CDC data written via S3 Gateway Endpoint (no internet required)
 5. **Secrets Retrieval**: Pipeline can access Secrets Manager via Interface Endpoint
+6. **Database Connectivity**: VPC peering enables direct access to Chimera PostgreSQL databases
+   - Redpanda VPC (10.60.0.0/16) ↔ Chimera Dev VPC (10.23.0.0/16)
+   - Redpanda VPC (10.60.0.0/16) ↔ Chimera Stage VPC (10.24.0.0/16)
+   - Routes automatically configured in private and backend route tables
 
 ### High Availability
 
@@ -306,6 +314,29 @@ Update `postgres_dsn` in each environment's `terraform.tfvars`:
 - Dev: Points to chimera-dev database
 - Stage: Points to chimera-stage database
 
+### VPC Peering Configuration
+VPC peering is automatically configured between Redpanda VPC and Chimera VPCs using dynamic discovery:
+
+**Automatic Discovery**:
+- Chimera VPCs are discovered by CIDR block (no hardcoded IDs required)
+- Route tables are automatically identified using tag filters (`*private*`, `*backend*`)
+- Terraform data sources query AWS at runtime to find current VPC resources
+
+**Network Details**:
+- Redpanda VPC: `10.60.0.0/16`
+- Chimera Dev VPC: `10.23.0.0/16` (dynamically discovered)
+- Chimera Stage VPC: `10.24.0.0/16` (dynamically discovered)
+- Peering Type: Intra-account (same AWS account, auto-accept enabled)
+
+**How It Works**:
+1. Data sources find Chimera VPCs by CIDR blocks
+2. Route table filters identify private and backend route tables
+3. VPC peering connections are created automatically
+4. Routes are added to both Redpanda and Chimera route tables
+5. Database connectivity is established for CDC pipelines
+
+No manual configuration required - infrastructure adapts automatically to VPC changes.
+
 ### Data Flow
 
 ```
@@ -331,6 +362,7 @@ This creates:
 - VPC (10.60.0.0/16) with public and private subnets
 - 3 NAT Gateways and Internet Gateway
 - 7 VPC Endpoints (PrivateLink)
+- VPC Peering to Chimera Dev and Stage VPCs (automatically discovered)
 - Redpanda Resource Group
 - Redpanda Network
 - Redpanda Cluster

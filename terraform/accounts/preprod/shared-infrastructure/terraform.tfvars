@@ -62,11 +62,6 @@ redpanda_new_vpc_name = "redpanda-cdc-preprod-vpc"
 redpanda_public_subnet_cidrs  = ["10.60.1.0/24", "10.60.2.0/24", "10.60.3.0/24"]
 redpanda_private_subnet_cidrs = ["10.60.11.0/24", "10.60.12.0/24", "10.60.13.0/24"]
 
-# Legacy variables (not used when creating new VPC)
-redpanda_existing_vpc_id          = null
-redpanda_existing_subnet_ids      = []
-redpanda_existing_route_table_ids = []
-
 # ------------------------------------------------------------------------------
 # Redpanda Resources
 # ------------------------------------------------------------------------------
