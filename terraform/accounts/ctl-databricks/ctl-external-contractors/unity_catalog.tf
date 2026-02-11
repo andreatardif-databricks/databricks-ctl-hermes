@@ -93,7 +93,7 @@ module "secrets_service_credential" {
   # Reference the IAM role from shared infrastructure
   role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_secrets_role_arn
 
-  # Set ownership to v4c group
+  # Set ownership to v4c group (data.databricks_group.data_eng references the v4c group)
   owner = data.databricks_group.data_eng.display_name
 
   # Prevent accidental deletion
