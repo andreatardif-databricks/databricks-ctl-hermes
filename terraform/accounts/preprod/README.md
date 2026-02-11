@@ -643,11 +643,3 @@ All resources are tagged with:
 2. Update `terraform.tfvars` with environment-specific values
 3. Update S3 bucket names and prefixes
 4. Deploy using same process as dev/stage
-
-## References
-
-- [Redpanda Cloud BYOC Documentation](https://docs.redpanda.com/cloud/byoc/)
-- [Redpanda Terraform Provider](https://registry.terraform.io/providers/redpanda-data/redpanda/latest/docs)
-- [Redpanda Connect Documentation](https://docs.redpanda.com/redpanda-connect/)
-- [AWS VPC Best Practices](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-best-practices.html)
-- [Terraform Remote State](https://www.terraform.io/docs/language/state/remote-state-data.html)
