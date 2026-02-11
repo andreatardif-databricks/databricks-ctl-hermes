@@ -192,6 +192,34 @@ module "redpanda_external_location" {
 }
 
 # ==============================================================================
+# SERVICE CREDENTIAL: AWS Secrets Manager Access
+# ==============================================================================
+# Registers the shared IAM role as a Unity Catalog Service Credential.
+# Developers use: dbutils.credentials.getServiceCredentialsProvider('secrets-access')
+
+module "secrets_service_credential" {
+  source = "../../../modules/databricks/service-credential"
+
+  name    = "secrets-access"
+  comment = "Service credential for accessing AWS Secrets Manager in ctl-databricks account (135624721198)"
+
+  # Reference the IAM role from shared infrastructure
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_secrets_role_arn
+
+  # Set ownership to data engineering group
+  owner = data.databricks_group.data_eng.display_name
+
+  # Prevent accidental deletion
+  force_destroy = false
+
+  # Grant permissions
+  grants = {
+    (data.databricks_group.data_eng.display_name)                = ["ACCESS"]
+    (data.databricks_service_principal.run_as_sp.application_id) = ["ACCESS"]
+  }
+}
+
+# ==============================================================================
 # CROSS-WORKSPACE CATALOG BINDING
 # ==============================================================================
 # Bind ctl_dev_transformation catalog to ctl-external-contractors workspace

@@ -35,3 +35,19 @@ output "uc_storage_credential_redpanda_role_name" {
   description = "Name of the Unity Catalog storage credential role for redpanda"
   value       = module.uc_storage_credential_redpanda.role
 }
+
+# ==============================================================================
+# UNITY CATALOG SERVICE CREDENTIAL OUTPUTS
+# ==============================================================================
+
+output "uc_service_credential_secrets_role_arn" {
+  description = "ARN of the Unity Catalog service credential role for Secrets Manager access"
+  value       = module.uc_service_credential_secrets.role_arn
+
+  # This will be: arn:aws:iam::135624721198:role/databricks-service-credential-secrets
+}
+
+output "uc_service_credential_secrets_role_name" {
+  description = "Name of the Unity Catalog service credential role for Secrets Manager"
+  value       = module.uc_service_credential_secrets.role
+}
