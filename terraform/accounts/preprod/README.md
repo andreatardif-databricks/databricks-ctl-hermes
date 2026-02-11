@@ -69,18 +69,9 @@ preprod/
 │  │  └──────────────┘  └──────────────┘  └──────────────┘          │   │
 │  │                                                                   │   │
 │  │  ┌─────────────────────────────────────────────────────────┐    │   │
-│  │  │              VPC Endpoints (Interface)                   │    │   │
-│  │  │  • com.amazonaws.us-east-1.ec2                          │    │   │
-│  │  │  • com.amazonaws.us-east-1.ec2messages                  │    │   │
-│  │  │  • com.amazonaws.us-east-1.ssm                          │    │   │
-│  │  │  • com.amazonaws.us-east-1.ssmmessages                  │    │   │
-│  │  │  • com.amazonaws.us-east-1.secretsmanager               │    │   │
-│  │  │  • com.amazonaws.us-east-1.sts                          │    │   │
-│  │  └─────────────────────────────────────────────────────────┘    │   │
-│  │                                                                   │   │
-│  │  ┌─────────────────────────────────────────────────────────┐    │   │
-│  │  │              VPC Endpoint (Gateway)                      │    │   │
-│  │  │  • com.amazonaws.us-east-1.s3                           │    │   │
+│  │  │              VPC Endpoints                               │    │   │
+│  │  │  • com.amazonaws.us-east-1.secretsmanager (Interface)   │    │   │
+│  │  │  • com.amazonaws.us-east-1.s3 (Gateway)                 │    │   │
 │  │  └─────────────────────────────────────────────────────────┘    │   │
 │  │                                                                   │   │
 │  │         ┌──────────────┐                                         │   │
@@ -194,17 +185,12 @@ Stage DB → Stage Pipeline → redpanda-ingest-raw-stage/stage-cdc/
   - Routes automatically configured via Terraform for database connectivity
 
 ### 3. VPC Endpoints (PrivateLink)
-Provides private connectivity to AWS services without internet gateway:
+Provides private connectivity to AWS services. Only essential endpoints are enabled to minimize costs (~$7/month per Interface Endpoint). Other AWS API calls use NAT Gateway.
 
-**Interface Endpoints** (in private subnets):
-- `ec2` - EC2 API access
-- `ec2messages` - SSM Session Manager message routing
-- `ssm` - Systems Manager API
-- `ssmmessages` - Systems Manager Session Manager
-- `secretsmanager` - Access to Secrets Manager
-- `sts` - Security Token Service (for IAM role assumptions)
+**Interface Endpoint** (in private subnets):
+- `secretsmanager` - Access to Secrets Manager (for Redpanda API credentials)
 
-**Gateway Endpoint**:
+**Gateway Endpoint** (free):
 - `s3` - Amazon S3 access (for CDC output)
 
 ### 4. State Management
@@ -274,9 +260,9 @@ Provides private connectivity to AWS services without internet gateway:
 
 1. **Redpanda Cluster Nodes** run in private subnets across 3 AZs
 2. **Outbound Internet**: Traffic routes through NAT Gateways in public subnets
-3. **AWS Service Access**: Uses VPC Endpoints (PrivateLink) for private connectivity
-4. **S3 Write Access**: CDC data written via S3 Gateway Endpoint (no internet required)
-5. **Secrets Retrieval**: Pipeline can access Secrets Manager via Interface Endpoint
+3. **AWS Service Access**: Uses NAT Gateway for most AWS API calls; VPC Endpoints for S3 and Secrets Manager
+4. **S3 Write Access**: CDC data written via S3 Gateway Endpoint (no internet required, free)
+5. **Secrets Retrieval**: Pipeline accesses Secrets Manager via Interface Endpoint (private connectivity)
 6. **Database Connectivity**: VPC peering enables direct access to Chimera PostgreSQL databases
    - Redpanda VPC (10.60.0.0/16) ↔ Chimera Dev VPC (10.23.0.0/16)
    - Redpanda VPC (10.60.0.0/16) ↔ Chimera Stage VPC (10.24.0.0/16)
@@ -375,7 +361,7 @@ Stage DB → Stage Pipeline → redpanda-ingest-raw-stage/stage-cdc/
 ```bash
 cd shared-infrastructure
 tofu init
-tofu plan  # Expected: 61 resources to add
+tofu plan  # Expected: 56 resources to add
 tofu apply
 ```
 
@@ -386,7 +372,7 @@ This creates:
   - 1 Internet Gateway
   - 3 NAT Gateways with Elastic IPs
   - 4 route tables (1 public + 3 private)
-  - 7 VPC Endpoints (6 Interface + 1 Gateway for S3)
+  - 2 VPC Endpoints (1 Interface for Secrets Manager + 1 Gateway for S3)
 - **VPC Peering**:
   - 2 VPC peering connections (to Chimera Dev and Stage)
   - 2 VPC peering accepters
@@ -400,7 +386,7 @@ This creates:
   - 1 S3 bucket with versioning and encryption
 - **Outputs**: `redpanda_cluster_id`, `redpanda_cluster_api_url`, `redpanda_kafka_brokers`, VPC configuration, etc.
 
-Total resources created: **61 resources**
+Total resources created: **~56 resources**
 
 ### 2. Deploy Dev Pipeline
 
@@ -458,12 +444,12 @@ See [shared-infrastructure/redpanda_variables.tf](./shared-infrastructure/redpan
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `redpanda_resource_group_name` | Redpanda resource group name | `hermes-preprod-redpanda` |
-| `redpanda_network_name` | Redpanda network name | `hermes-preprod-network` |
-| `redpanda_cluster_name` | Redpanda cluster name | `hermes-preprod-cluster` |
-| `redpanda_throughput_tier` | Cluster throughput tier | `tier-1-aws-v2-arm` |
-| `redpanda_zones` | List of availability zones | `["use1-az1", "use1-az2", "use1-az3"]` |
-| `redpanda_version` | Redpanda version | `v24.2` |
+| `redpanda_resource_group_name` | Redpanda resource group name | `chimera-cdc-resource-group` |
+| `redpanda_network_name` | Redpanda network name | `private-network-ctl-chimera-preprod` |
+| `redpanda_cluster_name` | Redpanda cluster name | `ctl-chimera-preprod-shared` |
+| `redpanda_throughput_tier` | Cluster throughput tier | `tier-2-aws-v3-arm` |
+| `redpanda_zones` | List of availability zones | `["use1-az1", "use1-az2", "use1-az4"]` |
+| `redpanda_version` | Redpanda version | `25.3.5` |
 | `redpanda_allow_deletion` | Allow cluster deletion | `false` |
 
 ### Environment-Specific Variables
@@ -499,41 +485,6 @@ Each environment outputs:
 - `iam_user_arn`: IAM user ARN
 - `aws_secrets_manager_paths`: Paths to stored credentials
 - `redpanda_pipeline_id`: Pipeline ID
-cd ../stage
-tofu init
-tofu plan
-tofu apply
-```
-
-This creates:
-- IAM user `redpanda-s3-pipeline-stage`
-- IAM policy for S3 access to `redpanda-ingest-raw-stage`
-- Redpanda secrets: `AWS_ACCESS_KEY_ID_STAGE`, `AWS_SECRET_ACCESS_KEY_STAGE`
-- Redpanda pipeline: `chimera-cdc-stage-pipeline`
-
-## Configuration
-
-### S3 Buckets
-You need to manually create the S3 buckets:
-
-```bash
-aws s3 mb s3://redpanda-ingest-raw-dev
-aws s3 mb s3://redpanda-ingest-raw-stage
-```
-
-### Redpanda API Credentials
-Create AWS Secrets Manager secret with Redpanda Cloud API credentials:
-
-```bash
-aws secretsmanager create-secret \
-  --name redpanda/cloud/api-credentials \
-  --secret-string '{"REDPANDA_CLIENT_ID":"rpk_xxx","REDPANDA_CLIENT_SECRET":"secret_xxx"}'
-```
-
-### Database Configuration
-Update `postgres_dsn` in each environment's `terraform.tfvars`:
-- Dev: Points to chimera-dev database
-- Stage: Points to chimera-stage database
 
 ## Benefits of This Structure
 
@@ -655,7 +606,7 @@ All resources are tagged with:
 ## Security Considerations
 
 1. **Private Subnets**: Redpanda cluster nodes have no direct internet access
-2. **VPC Endpoints**: AWS service communication stays within AWS network
+2. **VPC Endpoints**: S3 and Secrets Manager access stays within AWS network (other services use NAT Gateway)
 3. **Encryption**: S3 bucket uses server-side encryption (AES256)
 4. **Secrets Management**: Credentials stored in AWS Secrets Manager, not in code
 5. **IAM Least Privilege**: IAM users have minimal permissions (S3 access only)
@@ -665,11 +616,11 @@ All resources are tagged with:
 ## Cost Optimization
 
 - **NAT Gateways**: Most expensive component (~$100/month per gateway = $300/month total)
-- **VPC Endpoints**: Interface endpoints cost ~$7/month each (~$42/month total)
+- **VPC Endpoints**: Only 1 Interface endpoint enabled (~$7/month); S3 Gateway is free
 - **Redpanda Cluster**: Base tier cost ~$300/month
 - **DynamoDB**: Pay-per-request mode only charges for actual usage
 - **S3**: Standard storage class for management bucket
-- **Total Estimated Cost**: ~$650-700/month for entire preprod infrastructure
+- **Total Estimated Cost**: ~$610-650/month for entire preprod infrastructure
 
 ## Maintenance
 

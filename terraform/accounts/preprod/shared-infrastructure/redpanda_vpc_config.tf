@@ -69,13 +69,11 @@ variable "redpanda_new_vpc_name" {
 variable "redpanda_public_subnet_cidrs" {
   description = "Public subnet CIDRs for new VPC (used when redpanda_use_existing_vpc = false)"
   type        = list(string)
-  default     = ["10.51.1.0/24", "10.51.2.0/24", "10.51.3.0/24"]
 }
 
 variable "redpanda_private_subnet_cidrs" {
   description = "Private subnet CIDRs for new VPC (used when redpanda_use_existing_vpc = false)"
   type        = list(string)
-  default     = ["10.51.11.0/24", "10.51.12.0/24", "10.51.13.0/24"]
 }
 
 # ------------------------------------------------------------------------------
@@ -117,12 +115,17 @@ module "redpanda_new_vpc" {
   single_nat_gateway = false # One NAT Gateway per AZ (high availability)
 
   # VPC Endpoints (for private connection to AWS services)
+  # Only enable endpoints required for Redpanda CDC pipeline
+  # Other endpoints (ec2, ssm, sts, etc.) can use NAT Gateway if needed
   enable_vpc_endpoints = true
   vpc_endpoints = {
-    s3             = true # S3 Gateway Endpoint (free)
-    secretsmanager = true # Secrets Manager Interface Endpoint
-    ec2            = true # EC2 Interface Endpoint
-    ssm            = true # Systems Manager (for Session Manager)
+    s3             = true  # S3 Gateway Endpoint (free) - CDC data output
+    secretsmanager = true  # Secrets Manager Interface Endpoint - Redpanda API credentials
+    ec2            = false # Not needed - use NAT Gateway
+    ssm            = false # Not needed - unless Session Manager debugging required
+    ssmmessages    = false # Not needed - unless Session Manager debugging required
+    ec2messages    = false # Not needed - unless Session Manager debugging required
+    sts            = false # Not needed - using IAM User with access keys, not IAM Role
   }
 
   # Disable Estuary security group (not needed for Redpanda)
