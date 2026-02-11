@@ -62,6 +62,18 @@ redpanda_new_vpc_name = "redpanda-cdc-preprod-vpc"
 redpanda_public_subnet_cidrs  = ["10.60.1.0/24", "10.60.2.0/24", "10.60.3.0/24"]
 redpanda_private_subnet_cidrs = ["10.60.11.0/24", "10.60.12.0/24", "10.60.13.0/24"]
 
+# ==============================================================================
+# CHIMERA VPC PEERING CONFIGURATION
+# ==============================================================================
+# Note: VPC IDs are explicitly required because multiple VPCs share the same CIDR blocks
+# Route tables are automatically discovered via tags (*private*, *backend*)
+
+chimera_dev_vpc_id   = "vpc-0c54bfe0171591ec3" # Chimera Dev VPC with active databases
+chimera_dev_vpc_cidr = "10.23.0.0/16"
+
+chimera_stage_vpc_id   = "vpc-0ce9dfea631d5e12e" # Chimera Stage VPC with active databases
+chimera_stage_vpc_cidr = "10.24.0.0/16"
+
 # ------------------------------------------------------------------------------
 # Redpanda Resources
 # ------------------------------------------------------------------------------

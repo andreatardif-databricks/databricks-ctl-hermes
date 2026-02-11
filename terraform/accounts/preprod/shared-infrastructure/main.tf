@@ -32,17 +32,10 @@ module "convosim_api_gateway" {
 # Connect Redpanda VPC (10.60.0.0/16) to Chimera VPCs for database access
 # Both VPCs are in the same preprod account, so we use auto_accept = true
 
-# Data sources to dynamically discover Chimera VPCs and route tables
-data "aws_vpc" "chimera_dev" {
-  cidr_block = "10.23.0.0/16"
-}
-
-data "aws_vpc" "chimera_stage" {
-  cidr_block = "10.24.0.0/16"
-}
-
+# Data sources to dynamically discover route tables
+# Note: VPC IDs are provided via variables since multiple VPCs can share the same CIDR
 data "aws_route_tables" "chimera_dev" {
-  vpc_id = data.aws_vpc.chimera_dev.id
+  vpc_id = var.chimera_dev_vpc_id
 
   filter {
     name   = "tag:Name"
@@ -51,7 +44,7 @@ data "aws_route_tables" "chimera_dev" {
 }
 
 data "aws_route_tables" "chimera_stage" {
-  vpc_id = data.aws_vpc.chimera_stage.id
+  vpc_id = var.chimera_stage_vpc_id
 
   filter {
     name   = "tag:Name"
@@ -68,9 +61,9 @@ module "redpanda_to_chimera_dev_peering" {
   vpc_cidr                  = local.redpanda_vpc_cidr
   requester_route_table_ids = local.redpanda_route_table_ids
 
-  # Accepter: Chimera Dev VPC (dynamically discovered)
-  peer_vpc_id              = data.aws_vpc.chimera_dev.id
-  peer_vpc_cidr            = data.aws_vpc.chimera_dev.cidr_block
+  # Accepter: Chimera Dev VPC (route tables dynamically discovered)
+  peer_vpc_id              = var.chimera_dev_vpc_id
+  peer_vpc_cidr            = var.chimera_dev_vpc_cidr
   accepter_route_table_ids = data.aws_route_tables.chimera_dev.ids
 
   # Same account peering
@@ -93,9 +86,9 @@ module "redpanda_to_chimera_stage_peering" {
   vpc_cidr                  = local.redpanda_vpc_cidr
   requester_route_table_ids = local.redpanda_route_table_ids
 
-  # Accepter: Chimera Stage VPC (dynamically discovered)
-  peer_vpc_id              = data.aws_vpc.chimera_stage.id
-  peer_vpc_cidr            = data.aws_vpc.chimera_stage.cidr_block
+  # Accepter: Chimera Stage VPC (route tables dynamically discovered)
+  peer_vpc_id              = var.chimera_stage_vpc_id
+  peer_vpc_cidr            = var.chimera_stage_vpc_cidr
   accepter_route_table_ids = data.aws_route_tables.chimera_stage.ids
 
   # Same account peering
