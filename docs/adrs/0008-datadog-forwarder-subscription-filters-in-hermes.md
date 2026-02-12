@@ -70,13 +70,16 @@ The primary reasons:
 ### Implementation
 
 The `api-gateway` module in hermes will:
-1. Look up the Forwarder Lambda via `data "aws_lambda_function"` using its known name (`preprod-datadog-logs-forwarder`)
-2. Create `aws_lambda_permission` resources granting `logs.amazonaws.com` invoke access, scoped to each log group ARN
-3. Create `aws_cloudwatch_log_subscription_filter` resources connecting each log group to the Forwarder
+1. Accept the Forwarder Lambda function name as a variable (e.g., `datadog_forwarder_name`), keeping the module environment-agnostic. The naming convention in TRM is `${account_name}-datadog-logs-forwarder`.
+2. Look up the Forwarder Lambda via `data "aws_lambda_function"` using the provided name
+3. Create `aws_lambda_permission` resources granting `logs.amazonaws.com` invoke access, scoped to each log group ARN
+4. Create `aws_cloudwatch_log_subscription_filter` resources connecting each log group to the Forwarder
+
+**Log groups in scope:** All access log groups (one per stage) and all execution log groups (one per stage where `logging_level != "OFF"`). Every log group managed by the `api-gateway` module is forwarded.
 
 ### Assumptions
 
-- **Forwarder Lambda must exist before hermes applies:** The `data "aws_lambda_function"` lookup requires the Forwarder Lambda to already exist. The Forwarder is deployed via the `essential` module in `terraform-root-modules`, which runs before hermes in Spacelift. This is a non-issue for preprod (Forwarder already exists) but must hold for any future environment.
+- **Forwarder Lambda must exist before hermes applies:** The `data "aws_lambda_function"` lookup requires the Forwarder Lambda to already exist in the target account. The Forwarder is deployed via the `essential` module in `terraform-root-modules`, which must run before hermes in Spacelift. This is a non-issue for preprod (Forwarder already exists) but must hold for any future environment. The Forwarder must be deployed through TRM before enabling forwarding in hermes.
 
 ### Accepted Risks
 
