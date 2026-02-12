@@ -246,9 +246,8 @@ module "uc_service_credential_secrets" {
             "secretsmanager:GetSecretValue",
             "secretsmanager:GetResourcePolicy"
           ]
-          # Scope to secrets with the "databricks/" prefix
-          # Adjust Resource ARN pattern as needed for your naming convention
-          Resource = "arn:aws:secretsmanager:us-east-1:135624721198:secret:databricks/*"
+          # Scope to secrets with "ctl-dev-us-east-1" anywhere in the name
+          Resource = "arn:aws:secretsmanager:us-east-1:135624721198:secret:*ctl-dev-us-east-1*"
         }
       ]
     })
