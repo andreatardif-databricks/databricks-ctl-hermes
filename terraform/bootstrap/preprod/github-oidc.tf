@@ -87,6 +87,7 @@ module "github_oidc" {
         # Router API keys
         "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:/convosim/lambda/router_api_key_arn"
       ]
+      Condition = {}
     },
     # Secrets Manager - for Databricks credentials access (scoped to specific ARNs)
     {
