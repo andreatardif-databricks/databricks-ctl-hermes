@@ -196,10 +196,22 @@ resource "aws_lambda_function_url" "this" {
 }
 
 # Permission for public Function URL access
+# Both lambda:InvokeFunctionUrl and lambda:InvokeFunction are required for
+# AuthType NONE function URLs. Without both, AWS returns 403 Forbidden.
+# See: https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html#urls-auth-none
 resource "aws_lambda_permission" "function_url_public" {
   count                  = var.create_function_url ? 1 : 0
   statement_id           = "AllowFunctionUrlPublicAccess"
   action                 = "lambda:InvokeFunctionUrl"
+  function_name          = aws_lambda_function.this.function_name
+  principal              = "*"
+  function_url_auth_type = "NONE"
+}
+
+resource "aws_lambda_permission" "function_url_invoke" {
+  count                  = var.create_function_url ? 1 : 0
+  statement_id           = "AllowFunctionUrlInvokeFunction"
+  action                 = "lambda:InvokeFunction"
   function_name          = aws_lambda_function.this.function_name
   principal              = "*"
   function_url_auth_type = "NONE"
