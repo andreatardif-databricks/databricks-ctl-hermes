@@ -163,6 +163,7 @@ module "uc_service_credential_secrets" {
 - Shared across all workspaces
 - Applied once in shared-infrastructure
 - Trust relationship includes both UC Master Role AND self-assuming capability
+- **Requires two-run deployment** to avoid circular dependency (see Deployment section below)
 
 ### 2. Service Credential (Per Workspace)
 
@@ -297,6 +298,31 @@ terraform apply
 This creates the IAM role `databricks-service-credential-secrets` with:
 - Trust relationship to Unity Catalog Master Role
 - Permissions to read secrets with `databricks/*` prefix
+
+**Important: Two-Run Deployment Required**
+
+The IAM role requires **two separate Terraform applies** due to a circular dependency with self-assuming trust:
+
+**First Apply** (creates role without self-reference):
+```bash
+cd terraform/accounts/ctl-databricks/shared-infrastructure
+
+# Set first_run = true in terraform.tfvars
+terraform apply
+```
+
+**Second Apply** (adds self-assuming trust required by Unity Catalog):
+```bash
+# Set first_run = false in terraform.tfvars
+terraform apply
+```
+
+This two-run pattern is required because:
+1. The role can't reference itself in its trust policy before it exists (AWS limitation)
+2. Unity Catalog requires self-assuming permission since Jan 2025 for credential validation
+3. After the first apply, the role exists and can safely be referenced in its own trust policy
+
+See [Databricks Unity Catalog AWS setup](https://docs.databricks.com/data-governance/unity-catalog/get-started.html#cloud-tenant-setup-aws) for more details.
 
 ### Step 2: Apply Workspace Configuration
 

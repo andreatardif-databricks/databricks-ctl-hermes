@@ -1,5 +1,11 @@
 # terraform/accounts/ctl-databricks/shared-infrastructure/terraform.tfvars
 
+# Two-run requirement for IAM role self-assuming
+# Set to true for FIRST apply (creates role without self-reference)
+# Set to false for SECOND apply (adds self-assuming trust policy)
+# See README.md in terraform/spacelift/ctl-databricks/shared-infrastructure/ for details
+first_run = true
+
 # Databricks instance profile ARN for read access
 # This should be the instance profile used by Databricks clusters
 # You can get this from the Databricks workspace or use the ctl-dev workspace instance profile
