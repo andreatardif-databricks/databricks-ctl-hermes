@@ -1,8 +1,8 @@
 # 0008: Manage Datadog Forwarder Subscription Filters in Hermes
 
-* Status: *proposed*
+* Status: *accepted*
 * Date Created: 2026-02-11
-* Deciders: Eliseo Moreno, [TBD - need reviewers]
+* Deciders: Eliseo Moreno, Akbar Pasha
 * Informed: Data Engineering
 * Related: [ADR-0007: API Gateway Observability with Datadog](0007-api-gateway-observability-with-datadog.md)
 
