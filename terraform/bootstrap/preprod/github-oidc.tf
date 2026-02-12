@@ -32,15 +32,39 @@ module "github_oidc" {
   create_oidc_provider  = var.create_oidc_provider
   enable_kms_management = true
 
-  # Additional permissions for Secrets Manager access
+  # Additional permissions for Secrets Manager access and Lambda deployments
   # Note: ListSecrets and bootstrap secret lifecycle are now in the gha-oidc module
   additional_policy_statements = [
+    # Lambda Update - for updating Lambda function code (zip upload)
+    # Scoped via resource tags instead of name patterns (no naming convention)
+    {
+      Sid    = "LambdaUpdate"
+      Effect = "Allow"
+      Action = [
+        "lambda:GetFunction",
+        "lambda:UpdateFunctionCode",
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetFunctionUrlConfig",
+        "lambda:InvokeFunction"
+      ]
+      Resource = [
+        "arn:aws:lambda:${local.region}:${local.account_id}:function:*"
+      ]
+      Condition = {
+        StringEquals = {
+          "aws:ResourceTag/Project"     = "hermes"
+          "aws:ResourceTag/Environment" = "preprod"
+          "aws:ResourceTag/Component"   = "convosim-lambda"
+        }
+      }
+    },
     # Read-only access for Databricks secrets (scoped to specific ARNs)
     {
-      Sid      = "AllowReadDatabricksSecrets"
-      Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
-      Resource = local.databricks_secret_arns
+      Sid       = "AllowReadDatabricksSecrets"
+      Effect    = "Allow"
+      Action    = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+      Resource  = local.databricks_secret_arns
+      Condition = {}
     }
   ]
 

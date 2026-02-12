@@ -37,6 +37,12 @@ variable "databricks_account_id" {
   # Get this from: databricks account list --profile accounts
 }
 
+variable "first_run" {
+  type        = bool
+  description = "Set to true for initial creation (excludes self-assuming trust). Set to false after first apply to enable self-assuming trust policy (required by Unity Catalog)."
+  default     = false
+}
+
 variable "common_tags" {
   type        = map(string)
   description = "Common tags to apply to all resources"
