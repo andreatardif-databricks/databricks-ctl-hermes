@@ -135,11 +135,19 @@ module "ctl_dev_endpoint_permissions" {
   service_principal_id = module.ctl_dev_service_principal.application_id
   permission_level     = "CAN_QUERY"
 
-  # Preserve existing group permissions (databricks_permissions is authoritative)
+  # Preserve existing permissions (databricks_permissions is authoritative - it
+  # replaces ALL permissions on the endpoint, so every principal must be listed)
   additional_access_controls = [
     {
       group_name       = data.databricks_group.ctl_dev_data_science.display_name
       permission_level = "CAN_QUERY"
+    },
+    {
+      # Wakanda's service principal (conversation-simulator-llm-v2) - used by the
+      # ctl-databricks Lambda (ctl-dev-us-east-1-serving_endpoint-api_router).
+      # Must keep CAN_QUERY so the existing dev Lambda continues working.
+      service_principal_id = "feef0037-4b47-4408-9296-566c241c6d64"
+      permission_level     = "CAN_QUERY"
     }
   ]
 }
