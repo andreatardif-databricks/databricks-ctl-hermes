@@ -195,12 +195,12 @@ module "redpanda_external_location" {
 # SERVICE CREDENTIAL: AWS Secrets Manager Access
 # ==============================================================================
 # Registers the shared IAM role as a Unity Catalog Service Credential.
-# Developers use: dbutils.credentials.getServiceCredentialsProvider('secrets-access')
+# Developers use: dbutils.credentials.getServiceCredentialsProvider('hermes-ctl-dev-aws-secrets-manager')
 
 module "secrets_service_credential" {
   source = "../../../modules/databricks/service-credential"
 
-  name    = "secrets-access"
+  name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-aws-secrets-manager"
   comment = "Service credential for accessing AWS Secrets Manager in ctl-databricks account (135624721198)"
 
   # Reference the IAM role from shared infrastructure
