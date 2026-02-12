@@ -201,31 +201,37 @@ module "uc_service_credential_secrets" {
   name = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
 
   # Trust policy: UC Master Role + self-assuming (required by Unity Catalog)
+  # Note: Self-assuming is conditionally added after first creation to avoid circular dependency
   assume_role_policy_json = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Principal = {
-          AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
-        }
-        Action = "sts:AssumeRole"
-        Condition = {
-          StringEquals = {
-            "sts:ExternalId" = var.databricks_account_id
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+          }
+          Action = "sts:AssumeRole"
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.databricks_account_id
+            }
           }
         }
-      },
-      {
-        # Self-assuming — REQUIRED by Unity Catalog for credential validation
-        # Enforcement began Jan 20, 2025
-        Effect = "Allow"
-        Principal = {
-          AWS = "arn:aws:iam::135624721198:role/${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
+      ],
+      var.first_run ? [] : [
+        {
+          # Self-assuming — REQUIRED by Unity Catalog for credential validation
+          # Enforcement began Jan 20, 2025
+          # Only added after first apply to avoid circular dependency
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::135624721198:role/${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
+          }
+          Action = "sts:AssumeRole"
         }
-        Action = "sts:AssumeRole"
-      }
-    ]
+      ]
+    )
   })
 
   # Inline policy: Secrets Manager read access
