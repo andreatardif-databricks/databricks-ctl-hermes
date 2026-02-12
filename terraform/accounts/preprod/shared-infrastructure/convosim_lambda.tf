@@ -205,9 +205,9 @@ module "texter_simulator_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "texter_simulator"
+    Component = "convosim-lambda"
+    Workspace = "ctl-dev"
+    Endpoint  = "texter_simulator"
   }
 }
 
@@ -221,9 +221,9 @@ module "texter_simulator_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "texter_simulator"
+    Component = "convosim-lambda"
+    Workspace = "ctl-dev"
+    Endpoint  = "texter_simulator"
   }
 }
 
@@ -241,9 +241,9 @@ module "summary_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "summary"
+    Component = "convosim-lambda"
+    Workspace = "ctl-dev"
+    Endpoint  = "summary"
   }
 }
 
@@ -257,9 +257,9 @@ module "summary_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "summary"
+    Component = "convosim-lambda"
+    Workspace = "ctl-dev"
+    Endpoint  = "summary"
   }
 }
 
@@ -277,9 +277,9 @@ module "message_monitoring_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-datascience"
-    endpoint  = "message_monitoring_llm"
+    Component = "convosim-lambda"
+    Workspace = "ctl-datascience"
+    Endpoint  = "message_monitoring_llm"
   }
 }
 
@@ -293,9 +293,9 @@ module "message_monitoring_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-datascience"
-    endpoint  = "message_monitoring_llm"
+    Component = "convosim-lambda"
+    Workspace = "ctl-datascience"
+    Endpoint  = "message_monitoring_llm"
   }
 }
 
@@ -313,8 +313,8 @@ module "router_api_key_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    purpose   = "authentication"
+    Component = "convosim-lambda"
+    Purpose   = "authentication"
   }
 }
 

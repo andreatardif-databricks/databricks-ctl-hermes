@@ -73,6 +73,7 @@ module "github_oidc" {
         StringEquals = {
           "aws:ResourceTag/Project"     = "hermes"
           "aws:ResourceTag/Environment" = "preprod"
+          "aws:ResourceTag/Component"   = "convosim-lambda"
         }
       }
     },
