@@ -60,10 +60,11 @@ module "github_oidc" {
     },
     # Read-only access for Databricks secrets (scoped to specific ARNs)
     {
-      Sid      = "AllowReadDatabricksSecrets"
-      Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
-      Resource = local.databricks_secret_arns
+      Sid       = "AllowReadDatabricksSecrets"
+      Effect    = "Allow"
+      Action    = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+      Resource  = local.databricks_secret_arns
+      Condition = {}
     }
   ]
 
