@@ -16,8 +16,8 @@ tags:
 
 This document provides a side-by-side comparison of two proposed architectures for streaming CDC events from Chimera PostgreSQL databases to S3. The goal is to present both approaches clearly so stakeholders can make an informed decision.
 
-- **Option A** — ADR-0006: Shared Preprod Cluster (2 clusters)
-- **Option B** — ADR-0008: Per-Environment Clusters with Cross-Account CDC (3 clusters)
+- **Option A** — Shared Preprod Cluster (2 clusters)
+- **Option B** — Per-Environment Clusters with Cross-Account CDC (3 clusters)
 
 ---
 
