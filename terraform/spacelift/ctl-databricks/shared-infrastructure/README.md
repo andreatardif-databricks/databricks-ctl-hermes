@@ -86,6 +86,40 @@ State is stored in:
 
 ## Stack Behavior
 
+### Two-Run Requirement for IAM Role Self-Assuming
+
+The `uc_service_credential_secrets` IAM role requires **two separate Terraform applies** to avoid circular dependency:
+
+1. **First Run** (`first_run = true`):
+   - Creates the IAM role with only the Unity Catalog Master Role in trust policy
+   - Avoids the circular dependency where role references itself before existing
+   
+2. **Second Run** (`first_run = false`):
+   - Updates the trust policy to add self-assuming permission (required by Unity Catalog since Jan 2025)
+   - Now safe because role exists and has a known ARN
+
+#### How to Apply
+
+**Initial Creation:**
+```bash
+# In terraform/accounts/ctl-databricks/shared-infrastructure/terraform.tfvars
+first_run = true
+
+# Apply in Spacelift or locally:
+terraform apply
+```
+
+**After First Apply Succeeds:**
+```bash
+# Update terraform.tfvars:
+first_run = false
+
+# Apply again:
+terraform apply
+```
+
+This pattern follows [Databricks Unity Catalog documentation](https://docs.databricks.com/data-governance/unity-catalog/get-started.html#cloud-tenant-setup-aws) and is also used in terraform-root-module's metastore module.
+
 ### Autodeploy
 Currently set to `false`. Changes to the tracked directory will:
 1. Trigger a Spacelift run
