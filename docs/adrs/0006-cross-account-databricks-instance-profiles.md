@@ -1,8 +1,8 @@
 # 0006: Cross-Account Databricks Instance Profiles for ctl-stage
 
-* Status: *proposed*
+* Status: *accepted*
 * Date Created: 2026-01-26
-* Deciders: Akbar Pasha, [TBD - need reviewers]
+* Deciders: Akbar Pasha, Emily Dresner
 * Informed: Data Engineering, DevOps
 
 ## Context and Problem Statement

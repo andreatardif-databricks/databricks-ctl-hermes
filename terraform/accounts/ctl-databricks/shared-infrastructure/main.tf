@@ -184,3 +184,79 @@ module "uc_storage_credential_redpanda" {
     Project = "redpanda"
   })
 }
+
+# ==============================================================================
+# UNITY CATALOG SERVICE CREDENTIAL IAM ROLE
+# ==============================================================================
+# IAM role for Unity Catalog Service Credential to access AWS services
+# This is a SEPARATE role from Storage Credentials because Service Credentials
+# use a different credential vending mechanism (no S3-path downscoping).
+#
+# Shared across all workspaces (ctl-dev, ctl-prod, etc.) — only the
+# Databricks-side databricks_credential resource is created per workspace.
+
+module "uc_service_credential_secrets" {
+  source = "../../../modules/iam/role"
+
+  name = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
+
+  # Trust policy: UC Master Role + self-assuming (required by Unity Catalog)
+  # Note: Self-assuming is conditionally added after first creation to avoid circular dependency
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+          }
+          Action = "sts:AssumeRole"
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.databricks_account_id
+            }
+          }
+        }
+      ],
+      var.first_run ? [] : [
+        {
+          # Self-assuming — REQUIRED by Unity Catalog for credential validation
+          # Enforcement began Jan 20, 2025
+          # Only added after first apply to avoid circular dependency
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::135624721198:role/${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
+          }
+          Action = "sts:AssumeRole"
+        }
+      ]
+    )
+  })
+
+  # Inline policy: Secrets Manager read access
+  inline_policies = {
+    secrets-manager-read = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid    = "GetSecrets"
+          Effect = "Allow"
+          Action = [
+            "secretsmanager:GetSecretValue",
+            "secretsmanager:GetResourcePolicy"
+          ]
+          # Scope to secrets with the "databricks/" prefix
+          # Adjust Resource ARN pattern as needed for your naming convention
+          Resource = "arn:aws:secretsmanager:us-east-1:135624721198:secret:databricks/*"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
+    Purpose = "unity-catalog-service-credential"
+    Project = "secrets-access"
+  })
+}
