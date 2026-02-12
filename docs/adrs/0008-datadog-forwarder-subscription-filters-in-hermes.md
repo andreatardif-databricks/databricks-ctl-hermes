@@ -74,10 +74,32 @@ The `api-gateway` module in hermes will:
 2. Create `aws_lambda_permission` resources granting `logs.amazonaws.com` invoke access, scoped to each log group ARN
 3. Create `aws_cloudwatch_log_subscription_filter` resources connecting each log group to the Forwarder
 
+### Assumptions
+
+- **Forwarder Lambda must exist before hermes applies:** The `data "aws_lambda_function"` lookup requires the Forwarder Lambda to already exist. The Forwarder is deployed via the `essential` module in `terraform-root-modules`, which runs before hermes in Spacelift. This is a non-issue for preprod (Forwarder already exists) but must hold for any future environment.
+
 ### Accepted Risks
 
 - **Split ownership of Lambda permissions:** The Forwarder Lambda's resource policy will have statements managed by two Terraform states. Each `aws_lambda_permission` uses a unique `statement_id`, so they won't conflict.
-- **Orphaned state on Forwarder recreation:** If the Forwarder Lambda is destroyed and recreated in `terraform-root-modules`, `hermes` would need a state cleanup (`terraform state rm`) for the orphaned permission resources. This is an unlikely edge case.
+
+- **Orphaned state on Forwarder recreation:** If the Forwarder Lambda is destroyed and recreated in `terraform-root-modules`, the `aws_lambda_permission` resources managed by hermes become orphaned in state (they reference the old Lambda). The next hermes apply would fail, requiring manual state cleanup.
+
+  **When can this happen?** The Lambda name is `${aws_account_name}-datadog-logs-forwarder`. Recreation is triggered by changes that Terraform cannot update in-place:
+  - **Forwarder version upgrade** that changes runtime or architecture (e.g., upgrading to v5.0.0 switches from `python3.9`/x86_64 to `python3.13`/arm64) — this is the most realistic scenario
+  - **Account name change** affecting the function name (very unlikely)
+
+  Note: the Lambda module has **no lifecycle rules** (`create_before_destroy`, `prevent_destroy`), so these changes result in a full destroy/recreate cycle.
+
+  **Impact:** The `data "aws_lambda_function"` lookup in hermes will still resolve (same name), but the orphaned `aws_lambda_permission` resources will cause plan errors. Subscription filters will also need to be recreated since the destination ARN changes.
+
+  **Runbook — if the Forwarder Lambda is recreated in TRM:**
+  ```bash
+  # 1. Remove orphaned permission and subscription filter resources from hermes state:
+  terraform state list | grep 'aws_lambda_permission\|aws_cloudwatch_log_subscription_filter' | grep datadog | xargs -I{} terraform state rm {}
+  # 2. Re-apply to recreate permissions and subscriptions against the new Lambda:
+  terraform apply
+  ```
+
 - **Lambda resource policy size limit (20KB):** Not a concern for a small number of log groups.
 
 ## Consequences
