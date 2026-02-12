@@ -22,6 +22,13 @@ stages = {
 }
 
 # ==============================================================================
+# DATADOG LOG FORWARDING
+# ==============================================================================
+# Forwarder Lambda deployed via terraform-root-modules (essential module)
+# Naming convention: ${account_name}-datadog-logs-forwarder
+datadog_forwarder_name = "preprod-datadog-logs-forwarder"
+
+# ==============================================================================
 # COMMON TAGS
 # ==============================================================================
 common_tags = {
