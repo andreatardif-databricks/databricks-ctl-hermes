@@ -83,8 +83,8 @@ module "ctl_dev_obo_token_secret" {
   purpose_tag           = "convosim-lambda-endpoint-access"
 
   common_tags = merge(var.common_tags, {
-    Workspace = "ctl-dev"
-    Component = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    Component           = "convosim-lambda"
   })
 }
 
@@ -100,7 +100,7 @@ module "ctl_dev_service_principal" {
   }
 
   service_display_name = "preprod-api-router"
-  workspace_name       = local.convosim_workspace_name
+  workspace_name       = local.convosim_workspace
   region               = "us-east-1"
   allow_cluster_create = false
 
@@ -182,8 +182,8 @@ module "ctl_datascience_obo_token_secret" {
   purpose_tag           = "convosim-lambda-endpoint-access"
 
   common_tags = merge(var.common_tags, {
-    Workspace = "ctl-datascience"
-    Component = "convosim-lambda"
+    DatabricksWorkspace = "ctl-datascience"
+    Component           = "convosim-lambda"
   })
 }
 
@@ -205,9 +205,9 @@ module "texter_simulator_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "texter_simulator"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    EndpointName        = "texter_simulator"
   }
 }
 
@@ -221,9 +221,9 @@ module "texter_simulator_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "texter_simulator"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    EndpointName        = "texter_simulator"
   }
 }
 
@@ -241,9 +241,9 @@ module "summary_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "summary"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    EndpointName        = "summary"
   }
 }
 
@@ -257,9 +257,9 @@ module "summary_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "summary"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    EndpointName        = "summary"
   }
 }
 
@@ -277,9 +277,9 @@ module "message_monitoring_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-datascience"
-    endpoint  = "message_monitoring_llm"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-datascience"
+    EndpointName        = "message_monitoring_llm"
   }
 }
 
@@ -293,28 +293,42 @@ module "message_monitoring_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-datascience"
-    endpoint  = "message_monitoring_llm"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-datascience"
+    EndpointName        = "message_monitoring_llm"
   }
 }
 
 # ------------------------------------------------------------------------------
-# Router API Key (uses same OBO token as texter_simulator)
+# Router API Key
 # ------------------------------------------------------------------------------
+
+module "router_api_key_secret" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name           = "convosim/lambda/router_api_key"
+  secret_description    = "API key for authenticating requests to the ConvoSim Lambda router"
+  secret_value          = "{}"
+  ignore_secret_changes = true
+  purpose_tag           = "convosim-lambda-authentication"
+
+  common_tags = merge(var.common_tags, {
+    Component = "convosim-lambda"
+  })
+}
 
 module "router_api_key_arn" {
   source = "../../../modules/aws-ssm-parameter"
 
   parameter_name        = "/convosim/lambda/router_api_key_arn"
-  parameter_description = "Secrets Manager ARN for router API key (uses ctl-dev OBO token)"
+  parameter_description = "Secrets Manager ARN for router API key"
   parameter_type        = "String"
-  parameter_value       = module.ctl_dev_obo_token_secret.secret_arn
+  parameter_value       = module.router_api_key_secret.secret_arn
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    purpose   = "authentication"
+    Component = "convosim-lambda"
+    Purpose   = "authentication"
   }
 }
 
@@ -378,7 +392,8 @@ module "convosim_lambda" {
       ]
       Resource = [
         module.ctl_dev_obo_token_secret.secret_arn,
-        module.ctl_datascience_obo_token_secret.secret_arn
+        module.ctl_datascience_obo_token_secret.secret_arn,
+        module.router_api_key_secret.secret_arn
       ]
     }
   ]

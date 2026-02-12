@@ -58,7 +58,39 @@ module "github_oidc" {
         }
       }
     },
-    # Read-only access for Databricks secrets (scoped to specific ARNs)
+    # SSM Parameter Store - read access for ConvoSim Lambda smoke tests
+    # Scoped via resource tags (ABAC) instead of ARN patterns
+    {
+      Sid    = "SSMGetParameter"
+      Effect = "Allow"
+      Action = [
+        "ssm:GetParameter"
+      ]
+      Resource = [
+        "arn:aws:ssm:${local.region}:${local.account_id}:parameter/*"
+      ]
+      Condition = {
+        StringEquals = {
+          "aws:ResourceTag/Project"     = "hermes"
+          "aws:ResourceTag/Environment" = "preprod"
+          "aws:ResourceTag/Component"   = "convosim-lambda"
+        }
+      }
+    },
+    # Secrets Manager - for reading router API keys
+    {
+      Sid    = "SecretsManagerAPIAccess"
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:GetSecretValue"
+      ]
+      Resource = [
+        # Router API keys
+        "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:/convosim/lambda/router_api_key_arn"
+      ]
+      Condition = {}
+    },
+    # Secrets Manager - for Databricks credentials access (scoped to specific ARNs)
     {
       Sid       = "AllowReadDatabricksSecrets"
       Effect    = "Allow"
