@@ -120,6 +120,10 @@ jobs:
           sed -i 's|/{workspace}/api/v1/message_monitoring/endpoint_url|/databricks/{workspace}/serving-endpoint/message_monitoring_llm/endpoint_url|g' bl_message_monitoring/main.py
           sed -i 's|/{workspace}/api/v1/message_monitoring/endpoint_bearer_token_link|/databricks/{workspace}/serving-endpoint/message_monitoring_llm/endpoint_bearer_token_arn|g' bl_message_monitoring/main.py
 
+          # 5. Summaries
+          sed -i 's|/{workspace}/api/v1/summary/endpoint_url|/databricks/{workspace}/serving-endpoint/summary/endpoint_url|g' bl_summaries/main.py
+          sed -i 's|/{workspace}/api/v1/summary/endpoint_bearer_token_link|/databricks/{workspace}/serving-endpoint/summary/endpoint_bearer_token_arn|g' bl_summaries/main.py
+
           # Verify transformations applied
           echo "✅ Transformations complete. Verifying..."
           echo "--- router.py SSM calls ---"
@@ -130,6 +134,8 @@ jobs:
           grep -n "get_parameter" bl_message_monitoring/main.py || true
           echo "--- bl_training_final_assessment/main.py SSM calls ---"
           grep -n "get_parameter" bl_training_final_assessment/main.py || true
+          echo "--- bl_summaries/main.py SSM calls ---"
+          grep -n "get_parameter" bl_summaries/main.py || true
 
           # Export build directory for subsequent steps
           echo "BUILD_DIR=$BUILD_DIR" >> $GITHUB_ENV
@@ -493,6 +499,7 @@ jobs:
           echo "| Router API Key | \`/convosim/lambda/router_api_key_arn\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Texter Simulator | \`/databricks/{workspace}/serving-endpoint/texter_simulator/...\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Message Monitoring | \`/databricks/{workspace}/serving-endpoint/message_monitoring_llm/...\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Summaries | \`/databricks/{workspace}/serving-endpoint/summary/...\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 🧪 Smoke Tests" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
