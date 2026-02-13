@@ -134,35 +134,35 @@ module "schemas" {
 }
 
 # ==============================================================================
-# VOLUME: External Libraries for Alchemy Deployments
+# VOLUMES: Managed volumes for workspace operations
 # ==============================================================================
-# Managed volume for storing Python wheels and other libraries deployed by alchemy
 
-resource "databricks_volume" "external_libraries" {
-  catalog_name = "ctl_dev_silver"
-  schema_name  = "chimeradb"
-  name         = "external_libraries"
-  volume_type  = "MANAGED"
-  comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+module "volumes" {
+  source = "../../../modules/databricks/volume"
+
+  # Define volumes to create
+  volumes = {
+    "external_libraries" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "chimeradb"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+    }
+  }
+
+  # Principal mapping for permission grants
+  principals = local.databricks_principals
+
+  # Volume-level permission assignments
+  volume_permissions = {
+    "ctl_dev_silver.chimeradb.external_libraries" = {
+      "sp:github-actions-hermes" = "read_write"
+      "group:data_eng"           = "admin"
+    }
+  }
 
   depends_on = [module.schemas]
-}
-
-# Grant write access to GitHub Actions service principal and data engineering group
-resource "databricks_grants" "external_libraries_volume" {
-  volume = "${databricks_volume.external_libraries.catalog_name}.${databricks_volume.external_libraries.schema_name}.${databricks_volume.external_libraries.name}"
-
-  grant {
-    principal  = module.github_actions_service_principal.application_id
-    privileges = ["READ_VOLUME", "WRITE_VOLUME"]
-  }
-
-  grant {
-    principal  = data.databricks_group.data_eng.display_name
-    privileges = ["READ_VOLUME", "WRITE_VOLUME"]
-  }
-
-  depends_on = [databricks_volume.external_libraries]
 }
 
 # ==============================================================================
