@@ -175,10 +175,13 @@ module "ctl_dev_endpoint_permissions" {
 module "ctl_datascience_obo_token_secret" {
   source = "../../../modules/aws-secret-manager"
 
-  # TEMPORARY: Uses ctl-datascience path because the message_monitoring_llm endpoint
-  # currently lives in the ctl-datascience workspace. Once the data-science team
-  # migrates the model endpoint to ctl-dev, this should revert to using
-  # local.convosim_workspace (ctl-dev) like the other secrets.
+  # TODO: Hardcoded to ctl-datascience because message_monitoring_llm currently
+  # lives there. A decision is pending on the permanent workspace (ctl-dev vs
+  # ctl-datascience) due to security considerations.
+  #   - If ctl-datascience: create a proper service principal + OBO token here
+  #     (instead of the current placeholder secret with manual population).
+  #   - If ctl-dev: remove this secret and grant the ctl-dev service principal
+  #     CAN_QUERY on the new serving endpoint.
   secret_name           = "/databricks/ctl-datascience/serving-endpoint/message_monitoring_llm/service_principal_obo_token"
   secret_description    = "OBO token for preprod api-router to access ctl-datascience serving endpoints (message_monitoring_llm)"
   secret_value          = "{}"
