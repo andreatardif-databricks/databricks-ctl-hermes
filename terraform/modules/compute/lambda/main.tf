@@ -209,12 +209,11 @@ resource "aws_lambda_permission" "function_url_public" {
 }
 
 resource "aws_lambda_permission" "function_url_invoke" {
-  count                  = var.create_function_url ? 1 : 0
-  statement_id           = "AllowFunctionUrlInvokeFunction"
-  action                 = "lambda:InvokeFunction"
-  function_name          = aws_lambda_function.this.function_name
-  principal              = "*"
-  function_url_auth_type = "NONE"
+  count         = var.create_function_url ? 1 : 0
+  statement_id  = "AllowFunctionUrlInvokeFunction"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.this.function_name
+  principal     = "*"
 }
 
 # CloudWatch Log Group for Lambda
