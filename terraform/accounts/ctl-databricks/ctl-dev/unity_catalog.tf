@@ -103,12 +103,17 @@ module "schemas" {
 
   metastore_id = var.metastore_id
 
-  # Create chimera schema
+  # Create chimera schemas in raw and silver catalogs
   schemas = {
     "raw.chimera" = {
       catalog_name = "ctl_dev_raw"
       schema_name  = "chimeradb"
       comment      = "Chimera project schema"
+    }
+    "silver.chimera" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "chimeradb"
+      comment      = "Chimera project schema - silver layer"
     }
   }
 
@@ -126,6 +131,38 @@ module "schemas" {
     module.github_actions_service_principal,
     module.catalog_creation_and_permissions
   ]
+}
+
+# ==============================================================================
+# VOLUME: External Libraries for Alchemy Deployments
+# ==============================================================================
+# Managed volume for storing Python wheels and other libraries deployed by alchemy
+
+resource "databricks_volume" "external_libraries" {
+  catalog_name = "ctl_dev_silver"
+  schema_name  = "chimeradb"
+  name         = "external_libraries"
+  volume_type  = "MANAGED"
+  comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+
+  depends_on = [module.schemas]
+}
+
+# Grant write access to GitHub Actions service principal and data engineering group
+resource "databricks_grants" "external_libraries_volume" {
+  volume = "${databricks_volume.external_libraries.catalog_name}.${databricks_volume.external_libraries.schema_name}.${databricks_volume.external_libraries.name}"
+
+  grant {
+    principal  = module.github_actions_service_principal.application_id
+    privileges = ["READ_VOLUME", "WRITE_VOLUME"]
+  }
+
+  grant {
+    principal  = data.databricks_group.data_eng.display_name
+    privileges = ["READ_VOLUME", "WRITE_VOLUME"]
+  }
+
+  depends_on = [databricks_volume.external_libraries]
 }
 
 # ==============================================================================
