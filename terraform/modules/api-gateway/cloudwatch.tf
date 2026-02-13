@@ -10,7 +10,9 @@ resource "aws_cloudwatch_log_group" "api_gateway" {
   retention_in_days = 3
 
   tags = merge(var.common_tags, {
-    Name = "${var.api_name}-${each.key}-access-logs"
+    Name              = "${var.api_name}-${each.key}-access-logs"
+    dd_custom_sources = "apigateway"
+    dd_custom_tags    = "service:${var.api_name}"
   })
 }
 
@@ -27,6 +29,8 @@ resource "aws_cloudwatch_log_group" "execution_logs" {
   retention_in_days = 3
 
   tags = merge(var.common_tags, {
-    Name = "${var.api_name}-${each.key}-execution-logs"
+    Name              = "${var.api_name}-${each.key}-execution-logs"
+    dd_custom_sources = "apigateway"
+    dd_custom_tags    = "service:${var.api_name}"
   })
 }
