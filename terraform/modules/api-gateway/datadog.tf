@@ -5,7 +5,8 @@
 # to the Datadog Forwarder Lambda.
 #
 # Architecture decision: ADR-0008
-# The Forwarder Lambda is deployed via terraform-root-modules (essential module).
+# Prerequisite: the Datadog Forwarder Lambda must exist before applying.
+# It's deployed via terraform-root-modules (essential module).
 # This module manages only the subscription filters and invoke permissions.
 #
 # All resources are conditional on var.datadog_forwarder_name being set.
