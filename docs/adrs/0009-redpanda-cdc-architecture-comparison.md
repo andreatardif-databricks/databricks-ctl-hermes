@@ -99,6 +99,21 @@ This document describes the proposed architecture for streaming CDC events from 
 
 ---
 
+## S3 Naming Convention
+
+**Pattern:** `{project}-{account}-{region}-{workspace}-redpanda-ingest-raw`
+
+| Account | Region | Workspace | S3 Bucket Name |
+|---|---|---|---|
+| preprod | us-east-1 | ctl-dev | `hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw` |
+| preprod | us-east-1 | ctl-stage | `hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw` |
+| prod | us-east-1 | ctl-prod | `hermes-prod-us-east-1-ctl-prod-redpanda-ingest-raw` |
+| preprod | eu-west-2 | ctl-dev | `hermes-preprod-eu-west-2-ctl-dev-redpanda-ingest-raw` |
+| preprod | eu-west-2 | ctl-stage | `hermes-preprod-eu-west-2-ctl-stage-redpanda-ingest-raw` |
+| prod | eu-west-2 | ctl-prod | `hermes-prod-eu-west-2-ctl-prod-redpanda-ingest-raw` |
+
+---
+
 ## Summary
 
 | Dimension | Details |
