@@ -355,7 +355,7 @@ module "convosim_lambda" {
   lambda_memory_size = 512
 
   lambda_environment_variables = {
-    WORKSPACE = local.convosim_workspace_name
+    WORKSPACE = local.convosim_workspace
   }
 
   create_function_url = true
