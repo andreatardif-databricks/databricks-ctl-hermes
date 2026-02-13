@@ -175,7 +175,14 @@ module "ctl_dev_endpoint_permissions" {
 module "ctl_datascience_obo_token_secret" {
   source = "../../../modules/aws-secret-manager"
 
-  secret_name           = "/databricks/${local.convosim_workspace}/serving-endpoint/message_monitoring_llm/service_principal_obo_token"
+  # TODO: Hardcoded to ctl-datascience because message_monitoring_llm currently
+  # lives there. A decision is pending on the permanent workspace (ctl-dev vs
+  # ctl-datascience) due to security considerations.
+  #   - If ctl-datascience: create a proper service principal + OBO token here
+  #     (instead of the current placeholder secret with manual population).
+  #   - If ctl-dev: remove this secret and grant the ctl-dev service principal
+  #     CAN_QUERY on the new serving endpoint.
+  secret_name           = "/databricks/ctl-datascience/serving-endpoint/message_monitoring_llm/service_principal_obo_token"
   secret_description    = "OBO token for preprod api-router to access ctl-datascience serving endpoints (message_monitoring_llm)"
   secret_value          = "{}"
   ignore_secret_changes = true
@@ -355,7 +362,7 @@ module "convosim_lambda" {
   lambda_memory_size = 512
 
   lambda_environment_variables = {
-    WORKSPACE = local.convosim_workspace_name
+    WORKSPACE = local.convosim_workspace
   }
 
   create_function_url = true
