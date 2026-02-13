@@ -335,6 +335,8 @@ module "router_api_key_arn" {
 # ==============================================================================
 # LAMBDA FUNCTION
 # ==============================================================================
+# NOTE: Module includes both lambda:InvokeFunctionUrl and lambda:InvokeFunction
+# permissions for AuthType NONE function URLs (required to avoid 403 Forbidden).
 
 module "convosim_lambda" {
   source = "../../../modules/compute/lambda"
