@@ -337,6 +337,7 @@ module "router_api_key_arn" {
 # ==============================================================================
 # NOTE: Module includes both lambda:InvokeFunctionUrl and lambda:InvokeFunction
 # permissions for AuthType NONE function URLs (required to avoid 403 Forbidden).
+# See: https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html#urls-auth-none
 
 module "convosim_lambda" {
   source = "../../../modules/compute/lambda"
