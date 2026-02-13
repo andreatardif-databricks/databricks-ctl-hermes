@@ -110,7 +110,7 @@ This document describes the proposed architecture for streaming CDC events from 
 | **Dev CDC path** | chimera-dev → preprod cluster → S3 dev (local, per region) |
 | **Stage CDC path** | chimera-stage → preprod cluster → S3 stage (local, per region) |
 | **Prod CDC path** | chimera-prod → prod cluster → S3 prod (local, per region) |
-| **Dev/stage isolation** | Shared cluster (logical separation via topics/prefixes) |
+| **Dev/stage isolation** | Shared cluster with separately configured pipelines (distinct topics, connectors, and S3 destinations per environment) |
 | **Prod isolation** | Fully separate cluster |
 | **Network complexity** | VPC Peering within each account only, no cross-region traffic |
 | **IAM complexity** | No cross-account roles needed |
