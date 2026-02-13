@@ -34,6 +34,16 @@ variable "stages" {
 }
 
 # ==============================================================================
+# DATADOG CONFIGURATION
+# ==============================================================================
+
+variable "datadog_forwarder_name" {
+  description = "Name of the Datadog Forwarder Lambda function for log forwarding. Convention: $${account_name}-datadog-logs-forwarder"
+  type        = string
+  default     = ""
+}
+
+# ==============================================================================
 # COMMON TAGS
 # ==============================================================================
 

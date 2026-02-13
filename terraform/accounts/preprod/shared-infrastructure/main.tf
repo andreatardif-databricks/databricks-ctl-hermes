@@ -21,6 +21,8 @@ module "convosim_api_gateway" {
 
   stages = var.stages
 
+  datadog_forwarder_name = var.datadog_forwarder_name
+
   common_tags = var.common_tags
 
   depends_on = [aws_api_gateway_account.this]
