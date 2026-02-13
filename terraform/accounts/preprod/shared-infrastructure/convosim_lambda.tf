@@ -34,7 +34,7 @@ locals {
 
   # Databricks endpoint URLs
   texter_simulator_endpoint_url   = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
-  summary_endpoint_url            = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/summary/invocations"
+  summary_endpoint_url            = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
   message_monitoring_endpoint_url = "https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations"
 }
 
