@@ -44,3 +44,9 @@ variable "integration_timeout_milliseconds" {
   type        = number
   default     = 29000
 }
+
+variable "datadog_forwarder_name" {
+  description = "Name of the Datadog Forwarder Lambda function. When set, creates subscription filters to forward all log groups to Datadog. Convention: $${account_name}-datadog-logs-forwarder"
+  type        = string
+  default     = ""
+}
