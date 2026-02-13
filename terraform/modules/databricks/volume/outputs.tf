@@ -27,8 +27,8 @@ output "volume_full_names" {
   }
 }
 
-output "volume_paths" {
-  description = "Map of volume keys to DBFS paths"
+output "volume_dbfs_paths" {
+  description = "Map of volume keys to DBFS URIs (dbfs:/Volumes/...)"
   value = {
     for key, volume in databricks_volume.main : key => "dbfs:/Volumes/${volume.catalog_name}/${volume.schema_name}/${volume.name}"
   }

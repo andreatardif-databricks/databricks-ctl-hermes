@@ -10,7 +10,7 @@ locals {
   role_based_grants = flatten([
     for volume_full_name, principals in var.volume_permissions : [
       for principal_key, role_name in principals : {
-        key              = "${principal_key}-${volume_full_name}"
+        key              = join("::", [principal_key, volume_full_name])
         volume_full_name = volume_full_name
         principal        = var.principals[principal_key]
         privileges       = var.permission_roles[role_name]

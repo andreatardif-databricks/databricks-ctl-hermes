@@ -105,7 +105,7 @@ module "external_volumes" {
 | volumes_created | Map of created volumes with metadata |
 | volume_grants_applied | List of volumes with applied grants |
 | volume_full_names | Map of volume full names (catalog.schema.volume) |
-| volume_paths | Map of DBFS volume paths |
+| volume_dbfs_paths | Map of DBFS volume paths |
 
 ## Volume Types
 
