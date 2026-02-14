@@ -39,7 +39,7 @@ module "terraform_state_bucket" {
 module "redpanda_dev_bucket" {
   source = "../../modules/storage"
 
-  bucket_name       = "redpanda-ingest-raw-ctl-dev"
+  bucket_name       = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
   enable_versioning = false
   sse_algorithm     = "AES256"
 
@@ -49,14 +49,17 @@ module "redpanda_dev_bucket" {
   bucket_tags = {
     Name        = "Redpanda Dev Ingest Bucket"
     Purpose     = "redpanda-cdc-dev"
-    Environment = "dev"
+    Project     = "hermes"
+    Environment = "preprod"
+    Region      = "us-east-1"
+    workspace   = "ctl-dev"
   }
 }
 
 module "redpanda_stage_bucket" {
   source = "../../modules/storage"
 
-  bucket_name       = "redpanda-ingest-raw-ctl-stage"
+  bucket_name       = "hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw"
   enable_versioning = false
   sse_algorithm     = "AES256"
 
@@ -66,6 +69,9 @@ module "redpanda_stage_bucket" {
   bucket_tags = {
     Name        = "Redpanda Stage Ingest Bucket"
     Purpose     = "redpanda-cdc-stage"
-    Environment = "stage"
+    Project     = "hermes"
+    Environment = "preprod"
+    Region      = "us-east-1"
+    workspace   = "ctl-stage"
   }
 }
