@@ -12,7 +12,7 @@
 module "redpanda_s3_pipeline_user" {
   source = "../../../modules/iam/user"
 
-  name = "redpanda-s3-pipeline-${var.environment}"
+  name = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}-redpanda-s3-pipeline"
 
   policy_arns = [
     module.redpanda_s3_access_policy.arn
@@ -28,8 +28,8 @@ module "redpanda_s3_pipeline_user" {
 module "redpanda_s3_access_policy" {
   source = "../../../modules/iam/policy"
 
-  name        = "${var.project_name}-${var.environment}-redpanda-s3-access"
-  description = "Allow Redpanda ${var.environment} pipeline to write CDC data to S3"
+  name        = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}-redpanda-s3-access"
+  description = "Allow Redpanda ${var.workspace} pipeline to write CDC data to S3"
   path        = "/service-policies/"
 
   policy = jsonencode({
@@ -59,7 +59,7 @@ module "redpanda_s3_access_policy" {
   })
 
   tags = merge(var.common_tags, {
-    Name    = "redpanda-s3-access-policy-${var.environment}"
+    Name    = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}-redpanda-s3-access-policy"
     Purpose = "redpanda-cdc-s3-write"
   })
 }
@@ -81,7 +81,7 @@ module "redpanda_postgres_to_s3_pipeline" {
   source = "../../../modules/orchestration/redpanda/pipeline"
 
   display_name    = var.redpanda_pipeline_name
-  description     = "Chimera PostgreSQL CDC to S3 pipeline (${var.environment} environment)"
+  description     = "Chimera PostgreSQL CDC to S3 pipeline (${var.workspace} environment)"
   cluster_api_url = local.redpanda_cluster_api_url
   state           = var.redpanda_pipeline_state
   allow_deletion  = var.redpanda_allow_deletion

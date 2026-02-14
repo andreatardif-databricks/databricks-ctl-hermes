@@ -20,6 +20,11 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
+variable "workspace" {
+  description = "Workspace name"
+  type        = string
+}
+
 variable "common_tags" {
   description = "Common tags for all resources"
   type        = map(string)
