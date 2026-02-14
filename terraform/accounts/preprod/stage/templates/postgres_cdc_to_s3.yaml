@@ -1,0 +1,216 @@
+# ==============================================================================
+# REDPANDA PIPELINE CONFIGURATION: PostgreSQL CDC to S3
+# ==============================================================================
+# This YAML configuration defines the data pipeline from Chimera PostgreSQL to S3
+#
+# Flow: PostgreSQL CDC → Data Transformation → S3 Batch Write
+# Authentication: IAM Authentication (PostgreSQL and S3)
+# ==============================================================================
+
+input:
+  # PostgreSQL CDC Input
+  postgres_cdc:
+    # Database connection string (injected from terraform.tfvars)
+    # Format: postgres://username@hostname:port/database?sslmode=require
+    dsn: "${postgres_dsn}"
+
+    # If using IAM authentication
+    %{ if postgres_use_iam_auth ~}
+    # AWS IAM Authentication Configuration
+    aws_iam_authentication:
+      enabled: true
+      region: "${postgres_aws_region}"
+    %{ endif ~}
+
+    # List of tables to monitor
+    tables: ${postgres_tables}
+
+    # PostgreSQL replication slot name
+    slot_name: "${postgres_slot_name}"
+
+    # PostgreSQL publication name
+    publication_name: "${postgres_publication}"
+
+    # Snapshot mode
+    # - initial: Perform full snapshot load first, then start CDC
+    # - never: Only capture changes, do not load existing data
+    snapshot_mode: "${postgres_snapshot_mode}"
+
+    # Checkpoint limit (controls memory usage)
+    checkpoint_limit: 2048
+
+    # Polling interval (frequency to check for new changes)
+    poll_interval: "100ms"
+
+# ==============================================================================
+# PIPELINE PROCESSING (Data Processing)
+# ==============================================================================
+pipeline:
+  processors:
+    # Processor 1: Data standardization and cleanup
+    - bloblang: |
+        # Create root object
+        root = {}
+
+        # Basic metadata
+        root.event_id = uuid_v4()
+        root.ingestion_timestamp = timestamp_unix()
+        root.pipeline_name = "${redpanda_pipeline_name}"
+
+        # CDC specific information
+        root.cdc_operation = match this.op {
+          "c" => "CREATE",
+          "u" => "UPDATE",
+          "d" => "DELETE",
+          "r" => "READ",
+          _ => "UNKNOWN"
+        }
+
+        # Source information
+        root.source = {
+          "database": this.source.db,
+          "schema": this.source.schema,
+          "table": this.source.table,
+          "lsn": this.source.lsn,
+          "txId": this.source.txId,
+          "timestamp": this.source.ts_ms
+        }
+
+        # Data content
+        root.data = this.after
+
+        # For UPDATE operations, preserve data before change
+        root.data_before = if this.op == "u" { this.before } else { null }
+
+        # Partition key (for S3 path)
+        root.partition_date = timestamp_unix().format_timestamp("2006-01-02")
+        root.partition_hour = timestamp_unix().format_timestamp("15")
+
+    # Processor 2: Data validation (optional)
+    - bloblang: |
+        # Ensure required fields exist
+        if !this.source.table.exists() {
+          throw("Missing required field: source.table")
+        }
+
+        # Validate operation type
+        if ![["CREATE", "UPDATE", "DELETE", "READ"]].contains(this.cdc_operation) {
+          throw("Invalid CDC operation: %v".format(this.cdc_operation))
+        }
+
+        # Pass validation, preserve original data
+        root = this
+
+# ==============================================================================
+# OUTPUT CONFIGURATION (Output Configuration)
+# ==============================================================================
+output:
+  # AWS S3 Output
+  aws_s3:
+    # S3 Bucket name
+    bucket: "${s3_bucket}"
+
+    # Object path (organized by partition)
+    # Example: chimera-cdc/table=messages/date=2026-01-23/hour=14/data-1706023456.json
+    path: "${s3_path_prefix}/table=$${!json("source.table")}/date=$${!json("partition_date")}/hour=$${!json("partition_hour")}/data-$${!timestamp_unix()}.json"
+
+    # AWS Region
+    region: "${s3_region}"
+
+    # Authentication method - using IAM user access keys
+    credentials:
+      id: "$${AWS_ACCESS_KEY_ID}"
+      secret: "$${AWS_SECRET_ACCESS_KEY}"
+
+    # Content type
+    content_type: "application/json"
+
+    # Storage class
+    storage_class: "STANDARD"
+
+    # Server-side encryption
+    server_side_encryption: "AES256"
+
+    # Batch processing settings
+    batching:
+      # Accumulated message count
+      count: ${s3_batching_count}
+
+      # Time interval
+      period: "${s3_batching_period}"
+
+      # Accumulated size (bytes)
+      byte_size: ${s3_batching_size}
+
+      # Batch processor: merge multiple JSON objects into JSON array format
+      processors:
+        - archive:
+            format: "json_array"
+
+    # Retry settings
+    max_in_flight: 64
+
+    # Timeout settings
+    timeout: "30s"
+
+# ==============================================================================
+# METRICS & MONITORING (Monitoring)
+# ==============================================================================
+metrics:
+  # Prometheus metrics endpoint
+  prometheus:
+    # Enable
+    enabled: true
+
+    # Metrics path
+    path: "/metrics"
+
+# ==============================================================================
+# LOGGER CONFIGURATION (Logging)
+# ==============================================================================
+logger:
+  # Log level: DEBUG, INFO, WARN, ERROR
+  level: INFO
+
+  # Log format
+  format: json
+
+  # Include timestamp
+  add_timestamp: true
+
+  # Timestamp field name
+  timestamp_name: "timestamp"
+
+# ==============================================================================
+# BUFFER CONFIGURATION (Buffer)
+# ==============================================================================
+# Buffer messages in memory to improve throughput
+buffer:
+  memory:
+    # Maximum buffered messages
+    limit: 10000
+
+    # Batch size
+    batch_policy:
+      enabled: true
+      count: 100
+      period: "1s"
+
+# ==============================================================================
+# ERROR HANDLING (Error Handling)
+# ==============================================================================
+# Error handling strategy when failures occur
+output:
+  aws_s3:
+    # ... (S3 configuration above)
+
+    # Error handling strategy
+    retry_backoff:
+      # Initial backoff time
+      initial_interval: "1s"
+
+      # Maximum backoff time
+      max_interval: "30s"
+
+      # Maximum retry attempts
+      max_retries: 3
