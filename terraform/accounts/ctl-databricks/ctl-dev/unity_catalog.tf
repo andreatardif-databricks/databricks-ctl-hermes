@@ -98,6 +98,17 @@ module "catalog_creation_and_permissions" {
 # ==============================================================================
 # Create schemas in existing catalogs
 
+# Import existing schemas that were created outside of Terraform
+import {
+  to = module.schemas.databricks_schema.main["silver.chimera"]
+  id = "ctl_dev_silver.chimeradb"
+}
+
+import {
+  to = module.schemas.databricks_schema.main["raw.chimera"]
+  id = "ctl_dev_raw.chimeradb"
+}
+
 module "schemas" {
   source = "../../../modules/databricks/schema"
 
