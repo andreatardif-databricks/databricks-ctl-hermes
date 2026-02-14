@@ -30,8 +30,29 @@ output "deployment_id" {
 }
 
 output "cloudwatch_log_group_arns" {
-  description = "Map of stage names to CloudWatch log group ARNs"
+  description = "Map of stage names to CloudWatch access log group ARNs"
   value = {
     for stage_name, log_group in aws_cloudwatch_log_group.api_gateway : stage_name => log_group.arn
+  }
+}
+
+output "cloudwatch_log_group_names" {
+  description = "Map of stage names to CloudWatch access log group names"
+  value = {
+    for stage_name, log_group in aws_cloudwatch_log_group.api_gateway : stage_name => log_group.name
+  }
+}
+
+output "execution_log_group_arns" {
+  description = "Map of stage names to CloudWatch execution log group ARNs (only stages with logging enabled)"
+  value = {
+    for stage_name, log_group in aws_cloudwatch_log_group.execution_logs : stage_name => log_group.arn
+  }
+}
+
+output "execution_log_group_names" {
+  description = "Map of stage names to CloudWatch execution log group names (only stages with logging enabled)"
+  value = {
+    for stage_name, log_group in aws_cloudwatch_log_group.execution_logs : stage_name => log_group.name
   }
 }

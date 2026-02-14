@@ -98,17 +98,33 @@ module "catalog_creation_and_permissions" {
 # ==============================================================================
 # Create schemas in existing catalogs
 
+# Import existing schemas that were created outside of Terraform
+import {
+  to = module.schemas.databricks_schema.main["silver.chimera"]
+  id = "ctl_dev_silver.chimeradb"
+}
+
+import {
+  to = module.schemas.databricks_schema.main["raw.chimera"]
+  id = "ctl_dev_raw.chimeradb"
+}
+
 module "schemas" {
   source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
 
-  # Create chimera schema
+  # Create chimera schemas in raw and silver catalogs
   schemas = {
     "raw.chimera" = {
       catalog_name = "ctl_dev_raw"
       schema_name  = "chimeradb"
       comment      = "Chimera project schema"
+    }
+    "silver.chimera" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "chimeradb"
+      comment      = "Chimera project schema - silver layer"
     }
   }
 
@@ -126,6 +142,38 @@ module "schemas" {
     module.github_actions_service_principal,
     module.catalog_creation_and_permissions
   ]
+}
+
+# ==============================================================================
+# VOLUMES: Managed volumes for workspace operations
+# ==============================================================================
+
+module "volumes" {
+  source = "../../../modules/databricks/volume"
+
+  # Define volumes to create
+  volumes = {
+    "external_libraries" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "chimeradb"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+    }
+  }
+
+  # Principal mapping for permission grants
+  principals = local.databricks_principals
+
+  # Volume-level permission assignments
+  volume_permissions = {
+    "ctl_dev_silver.chimeradb.external_libraries" = {
+      "sp:github-actions-hermes" = "read_write"
+      "group:data_eng"           = "admin"
+    }
+  }
+
+  depends_on = [module.schemas]
 }
 
 # ==============================================================================
