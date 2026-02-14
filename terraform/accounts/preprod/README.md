@@ -84,14 +84,14 @@ preprod/
 │  │                    Supporting Resources                          │   │
 │  │                                                                   │   │
 │  │  ┌─────────────────────────────────────────────────┐            │   │
-│  │  │ S3 Bucket: hermes-preprod-redpanda-management   │            │   │
+│  │  │ S3 Bucket: hermes-preprod-us-east-1-redpanda-management   │            │   │
 │  │  │ • Versioning Enabled                             │            │   │
 │  │  │ • Encryption: AES256                             │            │   │
 │  │  │ • Purpose: Redpanda BYOC cluster state           │            │   │
 │  │  └─────────────────────────────────────────────────┘            │   │
 │  │                                                                   │   │
 │  │  ┌─────────────────────────────────────────────────┐            │   │
-│  │  │ DynamoDB: hermes-preprod-redpanda-cluster-state │            │   │
+│  │  │ DynamoDB: hermes-preprod-us-east-1-redpanda-cluster-state │            │   │
 │  │  │ • Billing Mode: PAY_PER_REQUEST                  │            │   │
 │  │  │ • Hash Key: id                                   │            │   │
 │  │  │ • Purpose: Cluster state tracking                │            │   │
@@ -142,19 +142,19 @@ preprod/
 Each environment (dev/stage) has:
 - **Separate IAM user** with access keys for S3 access
 - **Separate S3 bucket**: 
-  - Dev: `redpanda-ingest-raw-dev/dev-cdc/`
-  - Stage: `redpanda-ingest-raw-stage/stage-cdc/`
+  - Dev: `hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw/ctl-dev-cdc/`
+  - Stage: `hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw/ctl-stage-cdc/`
 - **Separate pipeline configuration** stored in AWS Secrets Manager
 - **Independent pipeline** with own configuration
 
 ### Environment Data Flow
 
 ```
-Dev DB → Dev Pipeline → redpanda-ingest-raw-dev/dev-cdc/
+Dev DB → Dev Pipeline → hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw/ctl-dev-cdc/
                 ↓
         Shared Cluster (preprod)
                 ↓
-Stage DB → Stage Pipeline → redpanda-ingest-raw-stage/stage-cdc/
+Stage DB → Stage Pipeline → hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw/ctl-stage-cdc/
 ```
 
 ## Components Created
@@ -194,12 +194,12 @@ Provides private connectivity to AWS services. Only essential endpoints are enab
 - `s3` - Amazon S3 access (for CDC output)
 
 ### 4. State Management
-- **DynamoDB Table**: `hermes-preprod-redpanda-cluster-state`
+- **DynamoDB Table**: `hermes-preprod-us-east-1-redpanda-cluster-state`
   - Tracks Redpanda cluster state
   - Pay-per-request billing
   - Hash key: `id`
 
-- **S3 Bucket**: `hermes-preprod-redpanda-management`
+- **S3 Bucket**: `hermes-preprod-us-east-1-redpanda-management`
   - Stores Redpanda BYOC cluster configuration and state
   - Versioning enabled for state recovery
   - Server-side encryption (AES256)
@@ -297,8 +297,8 @@ aws secretsmanager create-secret \
 You need to manually create the S3 buckets (if they don't exist):
 
 ```bash
-aws s3 mb s3://redpanda-ingest-raw-dev
-aws s3 mb s3://redpanda-ingest-raw-stage
+aws s3 mb s3://hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw
+aws s3 mb s3://hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw
 ```
 
 ### Database Configuration
@@ -347,11 +347,11 @@ No manual route configuration required - routes are managed entirely by Terrafor
 ### Data Flow
 
 ```
-Dev DB → Dev Pipeline → redpanda-ingest-raw-dev/dev-cdc/
+Dev DB → Dev Pipeline → hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw/ctl-dev-cdc/
                 ↓
         Shared Cluster (preprod)
                 ↓
-Stage DB → Stage Pipeline → redpanda-ingest-raw-stage/stage-cdc/
+Stage DB → Stage Pipeline → hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw/ctl-stage-cdc/
 ```
 
 ## Deployment Order
@@ -398,10 +398,10 @@ tofu apply
 ```
 
 This creates:
-- IAM user `redpanda-s3-pipeline-dev`
-- IAM policy for S3 access to `redpanda-ingest-raw-dev`
+- IAM user `hermes-preprod-us-east-1-ctl-dev-redpanda-s3-pipeline`
+- IAM policy for S3 access to `hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw`
 - AWS Secrets Manager secret with IAM access keys
-- Redpanda pipeline: `chimera-cdc-dev-pipeline`
+- Redpanda pipeline: `hermes-preprod-us-east-1-ctl-dev-chimera-cdc-pipeline`
 
 **Post-deployment manual step**:
 - Log into Redpanda Cloud UI
@@ -419,10 +419,10 @@ tofu apply
 ```
 
 This creates:
-- IAM user `redpanda-s3-pipeline-stage`
-- IAM policy for S3 access to `redpanda-ingest-raw-stage`
+- IAM user `hermes-preprod-us-east-1-ctl-stage-redpanda-s3-pipeline`
+- IAM policy for S3 access to `hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw`
 - AWS Secrets Manager secret with IAM access keys
-- Redpanda pipeline: `chimera-cdc-stage-pipeline`
+- Redpanda pipeline: `hermes-preprod-us-east-1-ctl-stage-chimera-cdc-pipeline`
 
 **Post-deployment manual step**:
 - Log into Redpanda Cloud UI
@@ -456,8 +456,9 @@ See [shared-infrastructure/redpanda_variables.tf](./shared-infrastructure/redpan
 
 Each environment (dev/stage) configures:
 - `postgres_dsn`: PostgreSQL connection string
+- `workspace`: Workspace name (e.g., `ctl-dev`, `ctl-stage`)
 - `redpanda_s3_bucket`: S3 bucket for CDC output
-- `redpanda_s3_prefix`: S3 prefix/path
+- `redpanda_s3_path_prefix`: S3 prefix/path
 - `redpanda_pipeline_name`: Pipeline identifier
 
 ## Outputs
@@ -570,7 +571,7 @@ Dev and stage read shared-infrastructure outputs via `terraform_remote_state` da
    ```bash
    export AWS_ACCESS_KEY_ID=$(aws secretsmanager get-secret-value --secret-id /redpanda/pipeline/dev/chimera-cdc/s3-creds --query SecretString --output text | jq -r .AWS_ACCESS_KEY_ID)
    export AWS_SECRET_ACCESS_KEY=$(aws secretsmanager get-secret-value --secret-id /redpanda/pipeline/dev/chimera-cdc/s3-creds --query SecretString --output text | jq -r .AWS_SECRET_ACCESS_KEY)
-   aws s3 ls s3://redpanda-ingest-raw-dev/
+   aws s3 ls s3://hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw/
    ```
 
 ### Pipeline Not Running

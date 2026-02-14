@@ -3,9 +3,9 @@
 # ==============================================================================
 
 project_name = "hermes"
-environment = "preprod"
+environment  = "preprod"
 aws_region   = "us-east-1"
-workspace  = "ctl-dev"
+workspace    = "ctl-dev"
 
 
 # ==============================================================================
