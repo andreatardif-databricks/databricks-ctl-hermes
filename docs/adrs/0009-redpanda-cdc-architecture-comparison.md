@@ -101,13 +101,13 @@ This document describes the proposed architecture for streaming CDC events from 
 
 ## Implementation Plan (us-east-1 preprod)
 
-| Step | Ticket | Description | Status |
-|------|--------|-------------|--------|
-| 1 | [DATA-1753](https://crisistextline.atlassian.net/browse/DATA-1753) | AWS Secrets Manager Secret for Redpanda API Credentials - preprod | TBD |
-| 2 | [DATA-1755](https://crisistextline.atlassian.net/browse/DATA-1755) | Create S3 buckets for dev & stage in preprod account | TBD |
-| 3 | [DATA-1765](https://crisistextline.atlassian.net/browse/DATA-1765) | Create Spacelift stacks for dev/stage | TBD |
-| 4 | [DATA-1667](https://crisistextline.atlassian.net/browse/DATA-1667) | Terraforming Redpanda - preprod - shared-infra (Create RP resource/cluster/network in AWS preprod) | TBD |
-| 5 | [DATA-1766](https://crisistextline.atlassian.net/browse/DATA-1766) | Terraforming Redpanda - preprod - dev & stage (Create CDC pipeline for dev & stage in AWS preprod) | TBD |
+| Step | Ticket | Description |
+|------|--------|-------------|
+| 1 | [DATA-1753](https://crisistextline.atlassian.net/browse/DATA-1753) | AWS Secrets Manager Secret for Redpanda API Credentials - preprod |
+| 2 | [DATA-1755](https://crisistextline.atlassian.net/browse/DATA-1755) | Create S3 buckets for dev & stage in preprod account |
+| 3 | [DATA-1765](https://crisistextline.atlassian.net/browse/DATA-1765) | Create Spacelift stacks for dev/stage |
+| 4 | [DATA-1667](https://crisistextline.atlassian.net/browse/DATA-1667) | Terraforming Redpanda - preprod - shared-infra (Create RP resource/cluster/network in AWS preprod) |
+| 5 | [DATA-1766](https://crisistextline.atlassian.net/browse/DATA-1766) | Terraforming Redpanda - preprod - dev & stage (Create CDC pipeline for dev & stage in AWS preprod) |
 
 > Steps 1-3 can be deployed independently. Step 4 requires Step 1. Step 5 requires Steps 2, 3, and 4.
 
