@@ -24,7 +24,7 @@ common_tags = {
 # PostgreSQL Source Configuration
 # ------------------------------------------------------------------------------
 postgres_dsn              = "postgres://redpanda_cdc_iam@shared-chimera-stage-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432/chimera_backend?sslmode=require"
-postgres_tables           = ["public.messages", "public.conversations"]
+postgres_tables           = ["public.follow_up_prompts_dedryrun", "public.follow_ups_dedryrun", "public.follow_up_attempts_dedryrun"]
 postgres_slot_name        = "redpanda_stage_slot"
 postgres_publication_name = "redpanda_stage_pub"
 postgres_snapshot_mode    = "initial"
@@ -36,8 +36,8 @@ postgres_use_iam_auth     = true
 # Stage environment writes to hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw bucket
 redpanda_s3_bucket          = "hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw"
 redpanda_s3_path_prefix     = "ctl-stage-cdc/"
-redpanda_s3_batching_count  = 1000
-redpanda_s3_batching_period = "60s"
+redpanda_s3_batching_count  = 10
+redpanda_s3_batching_period = "10s"
 redpanda_s3_batching_size   = 10485760 # 10MB
 
 # ------------------------------------------------------------------------------
