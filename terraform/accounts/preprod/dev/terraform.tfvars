@@ -36,8 +36,7 @@ postgres_use_iam_auth     = true
 # ------------------------------------------------------------------------------
 # Dev environment writes to hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw bucket
 redpanda_s3_bucket          = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
-redpanda_s3_path_prefix     = "ctl-dev-cdc/"
-redpanda_s3_use_iam_role    = false # Redpanda Connect requires access keys
+redpanda_s3_path_prefix     = ""
 redpanda_s3_batching_count  = 1000
 redpanda_s3_batching_period = "60s"
 redpanda_s3_batching_size   = 10485760 # 10MB

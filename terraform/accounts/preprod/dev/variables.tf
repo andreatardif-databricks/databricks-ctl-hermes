@@ -81,12 +81,6 @@ variable "redpanda_s3_path_prefix" {
   type        = string
 }
 
-variable "redpanda_s3_use_iam_role" {
-  description = "Whether to use IAM role for S3 access"
-  type        = bool
-  default     = false
-}
-
 variable "redpanda_s3_batching_count" {
   description = "Number of messages per batch"
   type        = number
