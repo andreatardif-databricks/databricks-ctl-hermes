@@ -120,14 +120,14 @@ def is_authorized(headers: dict, auth_secret_arn: str, session) -> bool:
 
 def _get_cached_secret(secret_arn: str, session) -> str:
     """Retrieve auth secret with module-level caching (5-minute TTL)."""
-    global _auth_secret_cache
     now = time.time()
     if _auth_secret_cache["value"] is not None and now < _auth_secret_cache["expires_at"]:
         return _auth_secret_cache["value"]
 
     asm_client = session.client("secretsmanager")
     secret = asm_client.get_secret_value(SecretId=secret_arn)["SecretString"]
-    _auth_secret_cache = {"value": secret, "expires_at": now + _AUTH_SECRET_TTL}
+    _auth_secret_cache["value"] = secret
+    _auth_secret_cache["expires_at"] = now + _AUTH_SECRET_TTL
     return secret
 
 
