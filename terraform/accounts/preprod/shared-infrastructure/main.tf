@@ -28,5 +28,5 @@ module "convosim_api_gateway" {
 
   common_tags = var.common_tags
 
-  depends_on = [aws_api_gateway_account.this, module.convosim_lambda]
+  depends_on = [aws_api_gateway_account.this]
 }
