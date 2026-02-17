@@ -53,3 +53,40 @@ variable "datadog_forwarder_name" {
   type        = string
   default     = ""
 }
+
+# ==============================================================================
+# API KEY VARIABLES
+# ==============================================================================
+
+variable "api_keys" {
+  description = "List of API keys to create and associate with the usage plan. When non-empty, api_key_required is enabled on the ANY method."
+  type = list(object({
+    name        = string
+    description = optional(string, "")
+  }))
+  default = []
+}
+
+variable "usage_plan_name" {
+  description = "Name for the API Gateway usage plan. Defaults to var.api_name if not set."
+  type        = string
+  default     = ""
+}
+
+variable "usage_plan_throttle" {
+  description = "Throttle settings for the usage plan."
+  type = object({
+    rate_limit  = optional(number, 100)
+    burst_limit = optional(number, 200)
+  })
+  default = {}
+}
+
+variable "usage_plan_quota" {
+  description = "Quota settings for the usage plan. Set to null to disable quotas."
+  type = object({
+    limit  = number
+    period = string # DAY, WEEK, MONTH
+  })
+  default = null
+}

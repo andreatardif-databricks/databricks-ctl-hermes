@@ -5,6 +5,14 @@
 # Supports CORS configuration
 
 # ==============================================================================
+# LOCALS
+# ==============================================================================
+
+locals {
+  usage_plan_name = var.usage_plan_name != "" ? var.usage_plan_name : var.api_name
+}
+
+# ==============================================================================
 # REST API GATEWAY
 # ==============================================================================
 
@@ -38,10 +46,11 @@ resource "aws_api_gateway_resource" "proxy" {
 # ANY method for proxy (/{proxy+}) path
 
 resource "aws_api_gateway_method" "proxy_any" {
-  rest_api_id   = aws_api_gateway_rest_api.this.id
-  resource_id   = aws_api_gateway_resource.proxy.id
-  http_method   = "ANY"
-  authorization = "NONE"
+  rest_api_id      = aws_api_gateway_rest_api.this.id
+  resource_id      = aws_api_gateway_resource.proxy.id
+  http_method      = "ANY"
+  authorization    = "NONE"
+  api_key_required = length(var.api_keys) > 0
 }
 
 # ==============================================================================
@@ -153,6 +162,64 @@ resource "aws_api_gateway_gateway_response" "response_5xx" {
 }
 
 # ==============================================================================
+# API KEYS AND USAGE PLAN
+# ==============================================================================
+# Creates one API key per entry in var.api_keys and associates all keys
+# with a shared usage plan. The usage plan is linked to every stage.
+# Only created when var.api_keys is non-empty.
+
+resource "aws_api_gateway_api_key" "this" {
+  for_each = { for k in var.api_keys : k.name => k }
+
+  name        = each.key
+  description = each.value.description
+  enabled     = true
+
+  tags = merge(var.common_tags, {
+    Name = each.key
+  })
+}
+
+resource "aws_api_gateway_usage_plan" "this" {
+  count = length(var.api_keys) > 0 ? 1 : 0
+
+  name        = local.usage_plan_name
+  description = "Usage plan for ${local.usage_plan_name}"
+
+  dynamic "api_stages" {
+    for_each = aws_api_gateway_stage.this
+    content {
+      api_id = aws_api_gateway_rest_api.this.id
+      stage  = api_stages.value.stage_name
+    }
+  }
+
+  dynamic "throttle_settings" {
+    for_each = var.usage_plan_throttle != null ? [var.usage_plan_throttle] : []
+    content {
+      rate_limit  = throttle_settings.value.rate_limit
+      burst_limit = throttle_settings.value.burst_limit
+    }
+  }
+
+  dynamic "quota_settings" {
+    for_each = var.usage_plan_quota != null ? [var.usage_plan_quota] : []
+    content {
+      limit  = quota_settings.value.limit
+      period = quota_settings.value.period
+    }
+  }
+}
+
+resource "aws_api_gateway_usage_plan_key" "this" {
+  for_each = { for k in var.api_keys : k.name => k }
+
+  key_id        = aws_api_gateway_api_key.this[each.key].id
+  key_type      = "API_KEY"
+  usage_plan_id = aws_api_gateway_usage_plan.this[0].id
+}
+
+# ==============================================================================
 # DEPLOYMENT
 # ==============================================================================
 # API Gateway deployments are immutable snapshots of the API configuration
@@ -169,7 +236,7 @@ resource "aws_api_gateway_deployment" "this" {
       aws_api_gateway_method.proxy_options.id,
       aws_api_gateway_integration.proxy_options.id,
       aws_api_gateway_integration_response.proxy_options.id,
-      "v5-drop-allow-credentials",
+      "v6-api-key-required",
     ]))
   }
 

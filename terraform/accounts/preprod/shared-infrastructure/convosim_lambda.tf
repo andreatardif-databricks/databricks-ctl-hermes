@@ -382,9 +382,7 @@ module "convosim_lambda" {
         module.summary_bearer_token_arn.parameter_arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_arn.parameter_arn,
-        module.router_api_key_arn.parameter_arn,
-        "arn:aws:ssm:${var.aws_region}:*:parameter/databricks/${local.convosim_workspace}/*",
-        "arn:aws:ssm:${var.aws_region}:*:parameter/convosim/lambda/*"
+        "arn:aws:ssm:${var.aws_region}:*:parameter/databricks/${local.convosim_workspace}/*"
       ]
     },
     {
@@ -394,8 +392,7 @@ module "convosim_lambda" {
       ]
       Resource = [
         module.ctl_dev_obo_token_secret.secret_arn,
-        module.ctl_datascience_obo_token_secret.secret_arn,
-        module.router_api_key_secret.secret_arn
+        module.ctl_datascience_obo_token_secret.secret_arn
       ]
     }
   ]
@@ -414,7 +411,6 @@ module "convosim_lambda" {
     module.summary_endpoint_url,
     module.summary_bearer_token_arn,
     module.message_monitoring_endpoint_url,
-    module.message_monitoring_bearer_token_arn,
-    module.router_api_key_arn
+    module.message_monitoring_bearer_token_arn
   ]
 }
