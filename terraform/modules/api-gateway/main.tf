@@ -73,6 +73,62 @@ resource "aws_lambda_permission" "api_gateway" {
 }
 
 # ==============================================================================
+# CORS PREFLIGHT (OPTIONS)
+# ==============================================================================
+# MOCK integration handles OPTIONS preflight at the API Gateway level,
+# avoiding Lambda invocation for every browser preflight request.
+
+resource "aws_api_gateway_method" "proxy_options" {
+  rest_api_id   = aws_api_gateway_rest_api.this.id
+  resource_id   = aws_api_gateway_resource.proxy.id
+  http_method   = "OPTIONS"
+  authorization = "NONE"
+}
+
+resource "aws_api_gateway_integration" "proxy_options" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_options.http_method
+  type        = "MOCK"
+
+  request_templates = {
+    "application/json" = jsonencode({ statusCode = 200 })
+  }
+}
+
+resource "aws_api_gateway_method_response" "proxy_options" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_options.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"  = true
+    "method.response.header.Access-Control-Allow-Methods" = true
+    "method.response.header.Access-Control-Allow-Headers" = true
+  }
+
+  response_models = {
+    "application/json" = "Empty"
+  }
+}
+
+resource "aws_api_gateway_integration_response" "proxy_options" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_options.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"  = "'*'"
+    "method.response.header.Access-Control-Allow-Methods" = "'POST, GET, OPTIONS'"
+    "method.response.header.Access-Control-Allow-Headers" = "'*'"
+  }
+
+  depends_on = [aws_api_gateway_integration.proxy_options]
+}
+
+# ==============================================================================
 # GATEWAY RESPONSES (CORS on errors)
 # ==============================================================================
 # Handles CORS headers for API Gateway-level errors (before reaching Lambda)
@@ -83,8 +139,7 @@ resource "aws_api_gateway_gateway_response" "response_4xx" {
   response_type = "DEFAULT_4XX"
 
   response_parameters = {
-    "gatewayresponse.header.Access-Control-Allow-Origin"      = "'*'"
-    "gatewayresponse.header.Access-Control-Allow-Credentials" = "'true'"
+    "gatewayresponse.header.Access-Control-Allow-Origin" = "'*'"
   }
 }
 
@@ -93,8 +148,7 @@ resource "aws_api_gateway_gateway_response" "response_5xx" {
   response_type = "DEFAULT_5XX"
 
   response_parameters = {
-    "gatewayresponse.header.Access-Control-Allow-Origin"      = "'*'"
-    "gatewayresponse.header.Access-Control-Allow-Credentials" = "'true'"
+    "gatewayresponse.header.Access-Control-Allow-Origin" = "'*'"
   }
 }
 
@@ -112,7 +166,10 @@ resource "aws_api_gateway_deployment" "this" {
       aws_api_gateway_resource.proxy.id,
       aws_api_gateway_method.proxy_any.id,
       aws_api_gateway_integration.proxy.id,
-      "v3-aws-proxy-integration",
+      aws_api_gateway_method.proxy_options.id,
+      aws_api_gateway_integration.proxy_options.id,
+      aws_api_gateway_integration_response.proxy_options.id,
+      "v5-drop-allow-credentials",
     ]))
   }
 
@@ -123,6 +180,9 @@ resource "aws_api_gateway_deployment" "this" {
   depends_on = [
     aws_api_gateway_method.proxy_any,
     aws_api_gateway_integration.proxy,
+    aws_api_gateway_method.proxy_options,
+    aws_api_gateway_integration.proxy_options,
+    aws_api_gateway_integration_response.proxy_options,
   ]
 }
 
