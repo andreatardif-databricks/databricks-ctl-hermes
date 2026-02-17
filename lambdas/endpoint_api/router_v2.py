@@ -1,3 +1,13 @@
+"""Router v2 – API Gateway REST API (AWS_PROXY) integration.
+
+This module replaces router.py (v1), which was designed for HTTP API (payload
+format 2.0) using ``rawPath`` and ``requestContext.http.method``.  Router v2
+targets the REST API proxy integration format instead, reading ``path`` and
+``httpMethod`` from the event.  It also adds base64 body decoding, stage-prefix
+stripping, timing-safe auth comparison, and a module-level secret cache to
+reduce Secrets Manager calls across warm Lambda invocations.
+"""
+
 import json
 import os
 import hmac
