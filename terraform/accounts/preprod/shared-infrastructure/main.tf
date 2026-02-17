@@ -17,7 +17,10 @@ module "convosim_api_gateway" {
   source = "../../../modules/api-gateway"
 
   api_name        = "convosim-api"
-  api_description = "API Gateway proxy to Conversation Simulator Lambda Function URL"
+  api_description = "API Gateway proxy to Conversation Simulator Lambda"
+
+  lambda_invoke_arn    = module.convosim_lambda.lambda_invoke_arn
+  lambda_function_name = module.convosim_lambda.lambda_function_name
 
   stages = var.stages
 
@@ -25,5 +28,5 @@ module "convosim_api_gateway" {
 
   common_tags = var.common_tags
 
-  depends_on = [aws_api_gateway_account.this]
+  depends_on = [aws_api_gateway_account.this, module.convosim_lambda]
 }
