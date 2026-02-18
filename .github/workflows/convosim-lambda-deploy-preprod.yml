@@ -268,20 +268,27 @@ jobs:
           }
           EOF
 
+          # Debug: verify payload is valid JSON
+          echo "Step 3b: Validating payload..."
+          python3 -c "import json; json.load(open('/tmp/test_payload.json')); print('✅ Payload is valid JSON')" || {
+            echo "❌ Payload is NOT valid JSON. Contents:"
+            cat /tmp/test_payload.json
+            exit 1
+          }
+
           # Step 4: Invoke Lambda directly
           echo "Step 4: Invoking Lambda function..."
-          INVOKE_RESULT=$(aws lambda invoke \
+          aws lambda invoke \
             --function-name "${FUNCTION_NAME}" \
             --payload fileb:///tmp/test_payload.json \
             --cli-read-timeout 120 \
-            /tmp/response.json 2>&1)
+            /tmp/response.json
 
           INVOKE_STATUS=$?
           echo "Invoke CLI exit code: ${INVOKE_STATUS}"
 
           if [ "$INVOKE_STATUS" -ne 0 ]; then
-            echo "❌ Smoke test FAILED - Lambda invoke error"
-            echo "Error: ${INVOKE_RESULT}"
+            echo "❌ Smoke test FAILED - Lambda invoke error (exit code: ${INVOKE_STATUS})"
             echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
             exit 1
           fi
@@ -400,20 +407,27 @@ jobs:
               json.dump(event, f)
           "
 
+          # Debug: verify payload is valid JSON
+          echo "Step 3b: Validating payload..."
+          python3 -c "import json; json.load(open('/tmp/test_payload_message_monitoring.json')); print('✅ Payload is valid JSON')" || {
+            echo "❌ Payload is NOT valid JSON. Contents:"
+            cat /tmp/test_payload_message_monitoring.json
+            exit 1
+          }
+
           # Step 4: Invoke Lambda directly
           echo "Step 4: Invoking Lambda function..."
-          INVOKE_RESULT=$(aws lambda invoke \
+          aws lambda invoke \
             --function-name "${FUNCTION_NAME}" \
             --payload fileb:///tmp/test_payload_message_monitoring.json \
             --cli-read-timeout 120 \
-            /tmp/response_message_monitoring.json 2>&1)
+            /tmp/response_message_monitoring.json
 
           INVOKE_STATUS=$?
           echo "Invoke CLI exit code: ${INVOKE_STATUS}"
 
           if [ "$INVOKE_STATUS" -ne 0 ]; then
-            echo "❌ Smoke test FAILED - Lambda invoke error"
-            echo "Error: ${INVOKE_RESULT}"
+            echo "❌ Smoke test FAILED - Lambda invoke error (exit code: ${INVOKE_STATUS})"
             echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
             exit 1
           fi
