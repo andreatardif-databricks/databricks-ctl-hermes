@@ -33,7 +33,7 @@ variable "redpanda_existing_vpc_id" {
 
 variable "redpanda_existing_subnet_ids" {
   description = <<-EOT
-    Subnet IDs to use for TGW attachment (required when redpanda_use_existing_vpc = true)
+    Subnet IDs used by the existing Redpanda broker (required when redpanda_use_existing_vpc = true)
     Dev environment: Manually specify the subnets used by existing broker
   EOT
   type        = list(string)
@@ -42,7 +42,7 @@ variable "redpanda_existing_subnet_ids" {
 
 variable "redpanda_existing_route_table_ids" {
   description = <<-EOT
-    Route table IDs for adding Chimera routes (required when redpanda_use_existing_vpc = true)
+    Route table IDs for adding VPC peering routes to Chimera (required when redpanda_use_existing_vpc = true)
     Dev environment: Manually specify all private subnet route tables
   EOT
   type        = list(string)
@@ -164,7 +164,7 @@ locals {
     module.redpanda_new_vpc[0].vpc_arn
   )
 
-  # Private Subnet IDs (for Transit Gateway Attachment)
+  # Private Subnet IDs
   redpanda_private_subnet_ids = var.redpanda_use_existing_vpc ? (
     var.redpanda_existing_subnet_ids
     ) : (
@@ -177,17 +177,13 @@ locals {
     "arn:aws:ec2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:subnet/${subnet_id}"
   ]
 
-  # Route Table IDs (for Transit Gateway route configuration)
+  # Route Table IDs (for VPC peering route configuration)
   redpanda_route_table_ids = var.redpanda_use_existing_vpc ? (
     var.redpanda_existing_route_table_ids
     ) : (
     module.redpanda_new_vpc[0].private_route_table_ids
   )
 
-  # TGW Attachment Subnet IDs (one subnet per AZ)
-  # For existing VPC: use all private subnets
-  # For new VPC: use all private subnets
-  redpanda_tgw_subnet_ids = local.redpanda_private_subnet_ids
 }
 
 # ------------------------------------------------------------------------------
@@ -202,7 +198,6 @@ output "redpanda_vpc_config" {
     vpc_cidr           = local.redpanda_vpc_cidr
     private_subnet_ids = local.redpanda_private_subnet_ids
     route_table_ids    = local.redpanda_route_table_ids
-    tgw_subnet_ids     = local.redpanda_tgw_subnet_ids
     subnet_count       = length(local.redpanda_private_subnet_ids)
     route_table_count  = length(local.redpanda_route_table_ids)
   }
