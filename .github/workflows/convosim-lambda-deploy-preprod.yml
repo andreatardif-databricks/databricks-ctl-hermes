@@ -272,7 +272,7 @@ jobs:
           echo "Step 4: Invoking Lambda function..."
           INVOKE_RESULT=$(aws lambda invoke \
             --function-name "${FUNCTION_NAME}" \
-            --payload file:///tmp/test_payload.json \
+            --payload fileb:///tmp/test_payload.json \
             --cli-read-timeout 120 \
             /tmp/response.json 2>&1)
 
@@ -404,7 +404,7 @@ jobs:
           echo "Step 4: Invoking Lambda function..."
           INVOKE_RESULT=$(aws lambda invoke \
             --function-name "${FUNCTION_NAME}" \
-            --payload file:///tmp/test_payload_message_monitoring.json \
+            --payload fileb:///tmp/test_payload_message_monitoring.json \
             --cli-read-timeout 120 \
             /tmp/response_message_monitoring.json 2>&1)
 
