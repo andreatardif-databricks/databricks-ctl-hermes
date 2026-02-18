@@ -252,7 +252,7 @@ jobs:
           # Step 3: Build API Gateway proxy event payload
           # router_v2.main expects REST API proxy integration format
           echo "Step 3: Creating API Gateway proxy event payload..."
-          AUTH_HEADER=$(echo -n "token:${API_KEY}" | base64)
+          AUTH_HEADER=$(echo -n "token:${API_KEY}" | base64 -w 0)
 
           cat > /tmp/test_payload.json << EOF
           {
@@ -366,7 +366,7 @@ jobs:
           # router_v2.main expects REST API proxy integration format
           # NOTE: message_monitoring endpoint expects plain strings, NOT arrays
           echo "Step 3: Creating API Gateway proxy event payload..."
-          AUTH_HEADER=$(echo -n "token:${API_KEY}" | base64)
+          AUTH_HEADER=$(echo -n "token:${API_KEY}" | base64 -w 0)
 
           BODY_JSON=$(python3 -c "
           import json
