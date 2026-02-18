@@ -1,4 +1,20 @@
 # ==============================================================================
+# PROJECT CONFIGURATION
+# ==============================================================================
+
+variable "project_name" {
+  description = "Project name"
+  type        = string
+  default     = "hermes"
+}
+
+variable "environment" {
+  description = "Environment name"
+  type        = string
+  default     = "preprod"
+}
+
+# ==============================================================================
 # AWS CONFIGURATION
 # ==============================================================================
 
@@ -11,6 +27,18 @@ variable "aws_region" {
 # ==============================================================================
 # DATABRICKS WORKSPACE CONFIGURATION
 # ==============================================================================
+
+variable "databricks_workspace_ctl_dev" {
+  description = "Databricks workspace name for the ctl-dev environment"
+  type        = string
+  default     = "ctl-dev"
+}
+
+variable "databricks_workspace_ctl_stage" {
+  description = "Databricks workspace name for the ctl-stage environment"
+  type        = string
+  default     = "ctl-stage"
+}
 
 variable "workspace_name" {
   description = "Databricks workspace name (e.g., ctl-dev). Used for SSM parameter paths and secret names."
