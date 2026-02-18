@@ -51,6 +51,19 @@ variable "use_admin_policy" {
   default     = false
 }
 
+# Databricks Workspace Configuration
+variable "databricks_workspace_ctl_dev" {
+  description = "Databricks workspace name for the ctl-dev environment"
+  type        = string
+  default     = "ctl-dev"
+}
+
+variable "databricks_workspace_ctl_stage" {
+  description = "Databricks workspace name for the ctl-stage environment"
+  type        = string
+  default     = "ctl-stage"
+}
+
 # S3 Configuration
 variable "s3_bucket_name" {
   description = "Name for the S3 bucket storing Terraform state (optional - will be auto-generated if not provided)"

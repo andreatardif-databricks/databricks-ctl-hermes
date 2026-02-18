@@ -39,7 +39,7 @@ module "terraform_state_bucket" {
 module "redpanda_dev_bucket" {
   source = "../../modules/storage"
 
-  bucket_name       = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
+  bucket_name       = "${var.project_name}-${var.environment}-${var.aws_region}-${var.databricks_workspace_ctl_dev}-redpanda-ingest-raw"
   enable_versioning = false
   sse_algorithm     = "AES256"
 
@@ -49,17 +49,17 @@ module "redpanda_dev_bucket" {
   bucket_tags = {
     Name        = "Redpanda Dev Ingest Bucket"
     Purpose     = "redpanda-cdc-dev"
-    Project     = "hermes"
-    Environment = "preprod"
-    Region      = "us-east-1"
-    workspace   = "ctl-dev"
+    Project     = var.project_name
+    Environment = var.environment
+    Region      = var.aws_region
+    workspace   = var.databricks_workspace_ctl_dev
   }
 }
 
 module "redpanda_stage_bucket" {
   source = "../../modules/storage"
 
-  bucket_name       = "hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw"
+  bucket_name       = "${var.project_name}-${var.environment}-${var.aws_region}-${var.databricks_workspace_ctl_stage}-redpanda-ingest-raw"
   enable_versioning = false
   sse_algorithm     = "AES256"
 
@@ -69,9 +69,9 @@ module "redpanda_stage_bucket" {
   bucket_tags = {
     Name        = "Redpanda Stage Ingest Bucket"
     Purpose     = "redpanda-cdc-stage"
-    Project     = "hermes"
-    Environment = "preprod"
-    Region      = "us-east-1"
-    workspace   = "ctl-stage"
+    Project     = var.project_name
+    Environment = var.environment
+    Region      = var.aws_region
+    workspace   = var.databricks_workspace_ctl_stage
   }
 }
