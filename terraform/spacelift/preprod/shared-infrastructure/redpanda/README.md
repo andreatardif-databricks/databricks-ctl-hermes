@@ -69,7 +69,7 @@ After applying, visit:
 - **stack_name**: `hermes-preprod-redpanda`
 - **project_root**: `terraform/accounts/preprod/shared-infrastructure/redpanda`
 - **aws_role_arn**: `arn:aws:iam::533267194638:role/hermes-preprod-spacelift-deploy`
-- **autodeploy**: `false` (manual approval required)
+- **autodeploy**: `true` (manual approval required)
 - **worker_pool_id**: `01JK9J498KJQXQ3S4QWQ0TJ1GV`
 
 ### Backend Configuration
