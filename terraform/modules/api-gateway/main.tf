@@ -57,6 +57,10 @@ resource "aws_api_gateway_integration" "proxy" {
   type                    = "AWS_PROXY"
   integration_http_method = "POST"
   uri                     = var.lambda_invoke_arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # ==============================================================================
