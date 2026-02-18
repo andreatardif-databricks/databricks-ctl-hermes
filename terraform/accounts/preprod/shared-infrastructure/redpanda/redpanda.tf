@@ -67,7 +67,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "redpanda_manageme
 # Logical container for organizing and managing all Redpanda-related resources
 
 module "redpanda_resource_group" {
-  source = "../../../modules/orchestration/redpanda/resource_group"
+  source = "../../../../modules/orchestration/redpanda/resource_group"
 
   name = var.redpanda_resource_group_name
 
@@ -84,7 +84,7 @@ module "redpanda_resource_group" {
 # VPC configuration is centrally managed by redpanda_vpc_config.tf
 
 module "redpanda_network" {
-  source = "../../../modules/orchestration/redpanda/network"
+  source = "../../../../modules/orchestration/redpanda/network"
 
   name              = var.redpanda_network_name
   resource_group_id = module.redpanda_resource_group.id
@@ -130,7 +130,7 @@ module "redpanda_network" {
 # Core Redpanda cluster - BYOC mode with private connection
 
 module "redpanda_cluster" {
-  source = "../../../modules/orchestration/redpanda/cluster"
+  source = "../../../../modules/orchestration/redpanda/cluster"
 
   name              = var.redpanda_cluster_name
   resource_group_id = module.redpanda_resource_group.id

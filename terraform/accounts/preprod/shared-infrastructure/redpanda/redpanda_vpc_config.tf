@@ -99,7 +99,7 @@ data "aws_route_table" "redpanda_existing_private" {
 
 module "redpanda_new_vpc" {
   count  = var.redpanda_use_existing_vpc ? 0 : 1
-  source = "../../../modules/vpc"
+  source = "../../../../modules/vpc"
 
   project_name = var.redpanda_new_vpc_name
   environment  = var.environment

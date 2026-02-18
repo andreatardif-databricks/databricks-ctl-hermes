@@ -1,20 +1,4 @@
 # ==============================================================================
-# PROJECT CONFIGURATION
-# ==============================================================================
-
-variable "project_name" {
-  description = "Project name"
-  type        = string
-  default     = "hermes"
-}
-
-variable "environment" {
-  description = "Environment name"
-  type        = string
-  default     = "preprod"
-}
-
-# ==============================================================================
 # AWS CONFIGURATION
 # ==============================================================================
 
@@ -62,28 +46,4 @@ variable "common_tags" {
     ManagedBy   = "terraform"
     Component   = "convosim-api"
   }
-}
-
-# ==============================================================================
-# CHIMERA VPC PEERING CONFIGURATION
-# ==============================================================================
-
-variable "chimera_dev_vpc_id" {
-  description = "VPC ID of the Chimera Dev environment (multiple VPCs may share CIDR 10.23.0.0/16)"
-  type        = string
-}
-
-variable "chimera_dev_vpc_cidr" {
-  description = "CIDR block of the Chimera Dev VPC"
-  type        = string
-}
-
-variable "chimera_stage_vpc_id" {
-  description = "VPC ID of the Chimera Stage environment"
-  type        = string
-}
-
-variable "chimera_stage_vpc_cidr" {
-  description = "CIDR block of the Chimera Stage VPC"
-  type        = string
 }
