@@ -54,8 +54,7 @@ output "ai_api_certificate_arn" {
 # API KEY OUTPUTS
 # ==============================================================================
 
-output "convosim_api_key_values" {
-  description = "API key values for ConvoSim API Gateway — share with consumers"
-  value       = module.convosim_api_gateway.api_key_values
-  sensitive   = true
+output "convosim_api_key_secret_arns" {
+  description = "Secrets Manager ARNs for ConvoSim API Gateway API keys"
+  value       = module.convosim_api_gateway.api_key_secret_arns
 }

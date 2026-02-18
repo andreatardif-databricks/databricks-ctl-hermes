@@ -31,12 +31,15 @@ module "convosim_api_gateway" {
   # API Key authentication — replaces Lambda-level auth
   api_keys = [
     {
-      name        = "dataeng-debug-key"
-      description = "API key for Data Engineering team debugging (preprod/dev)"
+      name        = "dataeng-dev-key"
+      description = "API key for Data Engineering team (preprod/dev)"
     }
   ]
 
   usage_plan_name = "convosim-usage-plan"
+
+  # Persist API key values in Secrets Manager for CI and consumer access
+  api_key_secret_name_prefix = "convosim/api-gateway/keys"
 
   depends_on = [aws_api_gateway_account.this]
 }
