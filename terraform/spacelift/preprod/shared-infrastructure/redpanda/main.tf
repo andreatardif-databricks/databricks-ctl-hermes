@@ -26,7 +26,7 @@ provider "spacelift" {
 }
 
 module "stack" {
-  source = "../../../modules/spacelift/stack"
+  source = "../../../../modules/spacelift/stack"
 
   name         = var.stack_name
   description  = var.stack_description
