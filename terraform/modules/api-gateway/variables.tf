@@ -90,3 +90,16 @@ variable "usage_plan_quota" {
   })
   default = null
 }
+
+# ==============================================================================
+# ROUTING VARIABLES
+# ==============================================================================
+
+variable "routes" {
+  description = "Explicit API routes. When non-empty, replaces the {proxy+} catch-all."
+  type = list(object({
+    path   = string # e.g., "api/v2/texter_simulator" (no leading slash)
+    method = string # e.g., "POST"
+  }))
+  default = []
+}
