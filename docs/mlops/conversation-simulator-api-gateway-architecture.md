@@ -64,6 +64,14 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 > - API Gateway has `aws_lambda_permission` to invoke the Lambda
 > - No stage variables needed (Lambda ARN passed directly)
 >
+> **CORS Setup** ✅
+>
+> CORS is handled at API Gateway and Lambda response level as part of [DATA-1675](https://crisistextline.atlassian.net/browse/DATA-1675).
+> - OPTIONS preflight handled by MOCK integration at API Gateway (avoids Lambda invocation)
+> - Lambda injects CORS headers into all responses via `_with_cors()` helper
+> - Gateway Responses (4xx/5xx) include `Access-Control-Allow-Origin: *`
+> - `Access-Control-Allow-Credentials` removed (not needed with `Allow-Origin: *`)
+>
 > **Prod Lambda Migration Pending**
 >
 > Prod account Lambda deployment is still pending.
@@ -99,7 +107,8 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 | `acm-certificate` module | Creates ACM certificate with DNS validation |
 | `cloudflare_dns_record` resource | Creates DNS records in Cloudflare (inline) |
 | `api-gateway-custom-domain` module | Creates API Gateway custom domain with base path mapping |
-| `aws_lambda_permission` resource | Allows API Gateway to invoke the Lambda function |
+| `aws_lambda_permission` resource | Allows API Gateway to invoke the Lambda (inside `api-gateway` module) |
+| `aws_api_gateway_integration` (MOCK) | Handles OPTIONS preflight without invoking Lambda |
 
 **Configuration:** `terraform/accounts/preprod/shared-infrastructure/cloudflare_dns.tf`
 
@@ -159,15 +168,41 @@ The original `router.py` was designed for HTTP API payload format 2.0 (using `ra
 - Strips the stage prefix (e.g., `/dev`) that API Gateway prepends to paths
 - Adds timing-safe auth comparison (`hmac.compare_digest`)
 - Module-level secret cache (5-minute TTL) to reduce Secrets Manager calls across warm invocations
+- Injects CORS headers into all responses (`_with_cors()` helper and `_response()` builder)
+
+**Routes:**
+
+| Path | Method | Handler |
+|------|--------|---------|
+| `/api/v1/texter_simulator` | POST | Dummy v1 response |
+| `/api/v2/texter_simulator` | POST | `bl_texter_simulator` |
+| `/api/v1/summary/invocation` | POST | `bl_summaries` |
+| `/api/v1/texter_simulator_training` | POST | `bl_training_final_assessment` |
+| `/api/v1/message_monitoring` | POST | `bl_message_monitoring` |
+| `/api/v1/conversation_monitoring` | POST | `bl_conversation_monitoring` |
 
 **Handler:** `router_v2.main`
 **Source:** `lambdas/endpoint_api/router_v2.py`
 
 ### 4. CORS Configuration
 
-**Decision:** Lambda returns CORS headers directly in responses
+**Decision:** Dual-layer CORS handling — API Gateway for preflight, Lambda for responses
 
-With `AWS_PROXY` integration, API Gateway passes the Lambda response directly to the client. The Lambda Function URL CORS configuration is no longer used (Function URL is disabled). CORS headers must be included in the Lambda response. API Gateway only configures CORS for Gateway Responses (4xx/5xx errors).
+With `AWS_PROXY` integration, API Gateway passes the Lambda response directly to the client. CORS is handled at two layers:
+
+**Layer 1 — OPTIONS preflight (API Gateway MOCK integration):**
+- `OPTIONS` requests are handled by a `MOCK` integration at the API Gateway level
+- Returns `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: POST, GET, OPTIONS`, `Access-Control-Allow-Headers: *`
+- Avoids invoking Lambda for every browser preflight request (cost savings)
+
+**Layer 2 — Actual responses (Lambda):**
+- Router v2 injects CORS headers (`Access-Control-Allow-Origin: *`, etc.) into every Lambda response via `_with_cors()` helper
+- Downstream handler responses also get CORS headers injected
+
+**Layer 3 — Gateway error responses (4xx/5xx):**
+- API Gateway Gateway Responses include `Access-Control-Allow-Origin: *` for errors that never reach Lambda (e.g., throttling, malformed requests)
+
+The Lambda Function URL CORS configuration is no longer used (Function URL is disabled).
 
 ### 5. Pass-Through Authentication
 
@@ -206,9 +241,8 @@ With `AWS_PROXY` integration, API Gateway passes the Lambda response directly to
 | Topic | Current State | Future Option |
 |-------|---------------|---------------|
 | Private API Gateway | Public (REGIONAL) | Make PRIVATE (requires VPC) |
-| OPTIONS handling | Proxied to Lambda | MOCK integration (saves Lambda cost) |
 | API Gateway Authorizer | Lambda handles auth | Lambda Authorizer (cache auth decisions) |
 | API Keys | None | Per consumer team - [DATA-1637](https://crisistextline.atlassian.net/browse/DATA-1637) |
 | AWS WAF | None | DDoS protection, IP filtering |
-| CORS Origins | Lambda-controlled headers | Restrict to known frontends |
+| CORS Origins | `Access-Control-Allow-Origin: *` | Restrict to known frontends |
 | Router v1 cleanup | `router.py` still exists alongside `router_v2.py` | Remove `router.py` once migration is confirmed |
