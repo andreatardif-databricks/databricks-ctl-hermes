@@ -251,30 +251,41 @@ jobs:
 
           # Step 3: Build API Gateway proxy event payload
           # router_v2.main expects REST API proxy integration format
+          # Uses python3 to avoid shell escaping issues with nested JSON
           echo "Step 3: Creating API Gateway proxy event payload..."
           AUTH_HEADER=$(echo -n "token:${API_KEY}" | base64 -w 0)
 
-          cat > /tmp/test_payload.json << EOF
-          {
-            "path": "/api/v2/texter_simulator",
-            "httpMethod": "POST",
-            "headers": {
-              "Content-Type": "application/json",
-              "Authorization": "Basic ${AUTH_HEADER}"
-            },
-            "body": "{\"messages\":[{\"role\":\"texter\",\"message\":\"I need help\",\"metadata\":{\"tags\":[\"SA_Desire\"]}},{\"role\":\"helper\",\"message\":\"Hi my name is Daniella how can I help you\",\"metadata\":{}},{\"role\":\"texter\",\"message\":\"I'm in need of help\",\"metadata\":{}},{\"role\":\"helper\",\"message\":\"want to checkin your safety. Have you had any thoughts of suicide?\",\"metadata\":{\"tags\":[\"IRA_Thoughts\"]}},{\"role\":\"texter\",\"message\":\"No\",\"metadata\":{}},{\"role\":\"helper\",\"message\":\"Thanks. Also have you taken any action to harm yourself today?\",\"metadata\":{\"tags\":[\"IRA_SelfHarm\"]}}],\"ip_address\":\"github-actions\",\"language\":\"en\",\"scenario\":\"full_convo\",\"conversation_id\":\"smoke-test-${{ github.run_id }}\"}",
-            "isBase64Encoded": false,
-            "requestContext": {}
+          python3 -c "
+          import json
+          body = {
+              'messages': [
+                  {'role': 'texter', 'message': 'I need help', 'metadata': {'tags': ['SA_Desire']}},
+                  {'role': 'helper', 'message': 'Hi my name is Daniella how can I help you', 'metadata': {}},
+                  {'role': 'texter', 'message': \"I'm in need of help\", 'metadata': {}},
+                  {'role': 'helper', 'message': 'want to checkin your safety. Have you had any thoughts of suicide?', 'metadata': {'tags': ['IRA_Thoughts']}},
+                  {'role': 'texter', 'message': 'No', 'metadata': {}},
+                  {'role': 'helper', 'message': 'Thanks. Also have you taken any action to harm yourself today?', 'metadata': {'tags': ['IRA_SelfHarm']}}
+              ],
+              'ip_address': 'github-actions',
+              'language': 'en',
+              'scenario': 'full_convo',
+              'conversation_id': 'smoke-test-${{ github.run_id }}'
           }
-          EOF
-
-          # Debug: verify payload is valid JSON
-          echo "Step 3b: Validating payload..."
-          python3 -c "import json; json.load(open('/tmp/test_payload.json')); print('✅ Payload is valid JSON')" || {
-            echo "❌ Payload is NOT valid JSON. Contents:"
-            cat /tmp/test_payload.json
-            exit 1
+          event = {
+              'path': '/api/v2/texter_simulator',
+              'httpMethod': 'POST',
+              'headers': {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Basic ${AUTH_HEADER}'
+              },
+              'body': json.dumps(body),
+              'isBase64Encoded': False,
+              'requestContext': {}
           }
+          with open('/tmp/test_payload.json', 'w') as f:
+              json.dump(event, f)
+          print('✅ Payload written successfully')
+          "
 
           # Step 4: Invoke Lambda directly
           echo "Step 4: Invoking Lambda function..."
