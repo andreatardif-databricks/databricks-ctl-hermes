@@ -6,7 +6,7 @@ stack_description = "Hermes ctl-dev CDC pipeline for preprod account (Terraform-
 
 repository   = "hermes"
 branch       = "main"
-project_root = "terraform/accounts/preprod/dev"
+project_root = "terraform/accounts/preprod/ctl-dev"
 
 autodeploy        = true
 terraform_version = "1.10.6"
