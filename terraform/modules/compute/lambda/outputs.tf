@@ -36,3 +36,8 @@ output "lambda_function_url_id" {
   description = "The unique identifier for the Lambda Function URL"
   value       = var.create_function_url ? aws_lambda_function_url.this[0].url_id : null
 }
+
+output "lambda_invoke_arn" {
+  description = "Invoke ARN of the Lambda function (for API Gateway integration)"
+  value       = aws_lambda_function.this.invoke_arn
+}
