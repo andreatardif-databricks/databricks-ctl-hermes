@@ -1,7 +1,7 @@
 # Spacelift Stack Configuration for preprod/redpanda
 # This stack tracks the terraform/accounts/preprod/shared-infrastructure/redpanda directory
 
-stack_name        = "hermes-preprod-redpanda"
+stack_name        = "hermes-preprod-shared-infrastructure-redpanda"
 stack_description = "Hermes Redpanda infrastructure for preprod account (Terraform-managed stack)"
 
 repository   = "hermes"
