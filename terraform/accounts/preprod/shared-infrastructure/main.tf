@@ -7,7 +7,7 @@
 # - API Gateway in hermes/preprod account
 # - Proxies requests to ConvoSim Lambda (AWS_PROXY integration)
 # - Authentication enforced at API Gateway level via API Keys + Usage Plans
-# - CORS preflight (OPTIONS) handled by MOCK integration (no API key required)
+# - CORS: OPTIONS preflight via MOCK integration, Lambda injects headers on responses (DATA-1675)
 #
 # CloudWatch Logging:
 # - Account-level IAM role defined in api_gateway_account.tf
