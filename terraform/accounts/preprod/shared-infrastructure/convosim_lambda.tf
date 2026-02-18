@@ -355,7 +355,7 @@ module "convosim_lambda" {
 
   # Lambda configuration - Zip deployment (code deployed via GitHub Actions)
   package_type = "Zip"
-  handler      = "router.main"
+  handler      = "router_v2.main"
   runtime      = "python3.12"
 
   lambda_timeout     = 800
@@ -365,13 +365,7 @@ module "convosim_lambda" {
     WORKSPACE = local.convosim_workspace
   }
 
-  create_function_url = true
-  function_url_cors_config = {
-    allow_credentials = true
-    allow_origins     = ["*"]
-    allow_methods     = ["POST", "GET"]
-    allow_headers     = ["*"]
-  }
+  create_function_url = false
 
   additional_iam_policy_statements = [
     {

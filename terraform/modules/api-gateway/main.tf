@@ -42,32 +42,38 @@ resource "aws_api_gateway_method" "proxy_any" {
   resource_id   = aws_api_gateway_resource.proxy.id
   http_method   = "ANY"
   authorization = "NONE"
-
-  request_parameters = {
-    "method.request.path.proxy" = true
-  }
 }
 
 # ==============================================================================
 # INTEGRATIONS
 # ==============================================================================
-# HTTP_PROXY integration forwards all requests to external URL
-# Uses stage variable for Lambda URL to support different backends per stage
+# AWS_PROXY integration invokes Lambda directly (no public internet hop)
 
 resource "aws_api_gateway_integration" "proxy" {
   rest_api_id = aws_api_gateway_rest_api.this.id
   resource_id = aws_api_gateway_resource.proxy.id
   http_method = aws_api_gateway_method.proxy_any.http_method
 
-  type                    = "HTTP_PROXY"
-  integration_http_method = "ANY"
-  uri                     = "https://$${stageVariables.lambda_host}/{proxy}"
+  type                    = "AWS_PROXY"
+  integration_http_method = "POST"
+  uri                     = var.lambda_invoke_arn
 
-  timeout_milliseconds = var.integration_timeout_milliseconds
-
-  request_parameters = {
-    "integration.request.path.proxy" = "method.request.path.proxy"
+  lifecycle {
+    create_before_destroy = true
   }
+}
+
+# ==============================================================================
+# LAMBDA PERMISSION
+# ==============================================================================
+# Allow API Gateway to invoke the Lambda function
+
+resource "aws_lambda_permission" "api_gateway" {
+  statement_id  = "AllowAPIGatewayInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = var.lambda_function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.this.execution_arn}/*/*"
 }
 
 # ==============================================================================
@@ -110,7 +116,7 @@ resource "aws_api_gateway_deployment" "this" {
       aws_api_gateway_resource.proxy.id,
       aws_api_gateway_method.proxy_any.id,
       aws_api_gateway_integration.proxy.id,
-      "v2-remove-cors-response-buffering",
+      "v3-aws-proxy-integration",
     ]))
   }
 
@@ -127,8 +133,7 @@ resource "aws_api_gateway_deployment" "this" {
 # ==============================================================================
 # STAGES
 # ==============================================================================
-# Creates multiple stages (dev, staging, prod) with different Lambda URLs
-# Each stage uses a stage variable to define its Lambda Function URL
+# Creates multiple stages (dev, staging, prod) with logging configuration
 
 resource "aws_api_gateway_stage" "this" {
   for_each = var.stages
@@ -136,10 +141,6 @@ resource "aws_api_gateway_stage" "this" {
   deployment_id = aws_api_gateway_deployment.this.id
   rest_api_id   = aws_api_gateway_rest_api.this.id
   stage_name    = each.key
-
-  variables = {
-    lambda_host = each.value.lambda_host
-  }
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.api_gateway[each.key].arn
