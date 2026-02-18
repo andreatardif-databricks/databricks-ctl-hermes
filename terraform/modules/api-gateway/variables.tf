@@ -11,10 +11,19 @@ variable "api_name" {
   type        = string
 }
 
+variable "lambda_invoke_arn" {
+  description = "Invoke ARN of the Lambda function for AWS_PROXY integration"
+  type        = string
+}
+
+variable "lambda_function_name" {
+  description = "Name of the Lambda function (for aws_lambda_permission)"
+  type        = string
+}
+
 variable "stages" {
-  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains Lambda host and logging settings."
+  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains logging settings."
   type = map(object({
-    lambda_host = string # Lambda Function URL host (without https://)
     description = optional(string, "")
     # Execution logging configuration
     logging_level      = optional(string, "OFF") # OFF, ERROR, INFO
@@ -37,12 +46,6 @@ variable "api_description" {
   description = "Description of the API Gateway"
   type        = string
   default     = ""
-}
-
-variable "integration_timeout_milliseconds" {
-  description = "Integration timeout in milliseconds (max 29000 for REST API)"
-  type        = number
-  default     = 29000
 }
 
 variable "datadog_forwarder_name" {
