@@ -28,13 +28,17 @@ resource "databricks_service_principal" "this" {
 resource "databricks_group_member" "pat_group" {
   count = var.add_to_pat_group ? 1 : 0
 
-  group_id  = data.databricks_group.pat.id
+  group_id  = data.databricks_group.pat[0].id
   member_id = databricks_service_principal.this.id
 }
 
-# Get the can-use-pat group (workspace-specific)
+# Get the can-use-pat group (workspace-specific with region)
+# Only fetch this if we're actually going to add the SP to the group
+# Group naming pattern: {workspace_name}-{region}-can-use-pat
 data "databricks_group" "pat" {
-  display_name = "${var.workspace_name}-can-use-pat"
+  count = var.add_to_pat_group ? 1 : 0
+
+  display_name = "${var.workspace_name}-${var.region}-can-use-pat"
 }
 
 data "databricks_current_user" "me" {}

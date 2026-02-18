@@ -34,7 +34,7 @@ locals {
 
   # Databricks endpoint URLs
   texter_simulator_endpoint_url   = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
-  summary_endpoint_url            = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/summary/invocations"
+  summary_endpoint_url            = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
   message_monitoring_endpoint_url = "https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations"
 }
 
@@ -83,8 +83,8 @@ module "ctl_dev_obo_token_secret" {
   purpose_tag           = "convosim-lambda-endpoint-access"
 
   common_tags = merge(var.common_tags, {
-    Workspace = "ctl-dev"
-    Component = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    Component           = "convosim-lambda"
   })
 }
 
@@ -100,7 +100,7 @@ module "ctl_dev_service_principal" {
   }
 
   service_display_name = "preprod-api-router"
-  workspace_name       = local.convosim_workspace_name
+  workspace_name       = local.convosim_workspace
   region               = "us-east-1"
   allow_cluster_create = false
 
@@ -135,11 +135,19 @@ module "ctl_dev_endpoint_permissions" {
   service_principal_id = module.ctl_dev_service_principal.application_id
   permission_level     = "CAN_QUERY"
 
-  # Preserve existing group permissions (databricks_permissions is authoritative)
+  # Preserve existing permissions (databricks_permissions is authoritative - it
+  # replaces ALL permissions on the endpoint, so every principal must be listed)
   additional_access_controls = [
     {
       group_name       = data.databricks_group.ctl_dev_data_science.display_name
       permission_level = "CAN_QUERY"
+    },
+    {
+      # Wakanda's service principal (conversation-simulator-llm-v2) - used by the
+      # ctl-databricks Lambda (ctl-dev-us-east-1-serving_endpoint-api_router).
+      # Must keep CAN_QUERY so the existing dev Lambda continues working.
+      service_principal_id = "feef0037-4b47-4408-9296-566c241c6d64"
+      permission_level     = "CAN_QUERY"
     }
   ]
 }
@@ -167,15 +175,22 @@ module "ctl_dev_endpoint_permissions" {
 module "ctl_datascience_obo_token_secret" {
   source = "../../../modules/aws-secret-manager"
 
-  secret_name           = "/databricks/${local.convosim_workspace}/serving-endpoint/message_monitoring_llm/service_principal_obo_token"
+  # TODO: Hardcoded to ctl-datascience because message_monitoring_llm currently
+  # lives there. A decision is pending on the permanent workspace (ctl-dev vs
+  # ctl-datascience) due to security considerations.
+  #   - If ctl-datascience: create a proper service principal + OBO token here
+  #     (instead of the current placeholder secret with manual population).
+  #   - If ctl-dev: remove this secret and grant the ctl-dev service principal
+  #     CAN_QUERY on the new serving endpoint.
+  secret_name           = "/databricks/ctl-datascience/serving-endpoint/message_monitoring_llm/service_principal_obo_token"
   secret_description    = "OBO token for preprod api-router to access ctl-datascience serving endpoints (message_monitoring_llm)"
   secret_value          = "{}"
   ignore_secret_changes = true
   purpose_tag           = "convosim-lambda-endpoint-access"
 
   common_tags = merge(var.common_tags, {
-    Workspace = "ctl-datascience"
-    Component = "convosim-lambda"
+    DatabricksWorkspace = "ctl-datascience"
+    Component           = "convosim-lambda"
   })
 }
 
@@ -197,9 +212,9 @@ module "texter_simulator_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "texter_simulator"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    EndpointName        = "texter_simulator"
   }
 }
 
@@ -213,9 +228,9 @@ module "texter_simulator_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "texter_simulator"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    EndpointName        = "texter_simulator"
   }
 }
 
@@ -233,9 +248,9 @@ module "summary_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "summary"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    EndpointName        = "summary"
   }
 }
 
@@ -249,9 +264,9 @@ module "summary_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-dev"
-    endpoint  = "summary"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-dev"
+    EndpointName        = "summary"
   }
 }
 
@@ -269,9 +284,9 @@ module "message_monitoring_endpoint_url" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-datascience"
-    endpoint  = "message_monitoring_llm"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-datascience"
+    EndpointName        = "message_monitoring_llm"
   }
 }
 
@@ -285,34 +300,51 @@ module "message_monitoring_bearer_token_arn" {
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    workspace = "ctl-datascience"
-    endpoint  = "message_monitoring_llm"
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-datascience"
+    EndpointName        = "message_monitoring_llm"
   }
 }
 
 # ------------------------------------------------------------------------------
-# Router API Key (uses same OBO token as texter_simulator)
+# Router API Key
 # ------------------------------------------------------------------------------
+
+module "router_api_key_secret" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name           = "convosim/lambda/router_api_key"
+  secret_description    = "API key for authenticating requests to the ConvoSim Lambda router"
+  secret_value          = "{}"
+  ignore_secret_changes = true
+  purpose_tag           = "convosim-lambda-authentication"
+
+  common_tags = merge(var.common_tags, {
+    Component = "convosim-lambda"
+  })
+}
 
 module "router_api_key_arn" {
   source = "../../../modules/aws-ssm-parameter"
 
   parameter_name        = "/convosim/lambda/router_api_key_arn"
-  parameter_description = "Secrets Manager ARN for router API key (uses ctl-dev OBO token)"
+  parameter_description = "Secrets Manager ARN for router API key"
   parameter_type        = "String"
-  parameter_value       = module.ctl_dev_obo_token_secret.secret_arn
+  parameter_value       = module.router_api_key_secret.secret_arn
 
   common_tags = var.common_tags
   parameter_tags = {
-    component = "convosim-lambda"
-    purpose   = "authentication"
+    Component = "convosim-lambda"
+    Purpose   = "authentication"
   }
 }
 
 # ==============================================================================
 # LAMBDA FUNCTION
 # ==============================================================================
+# NOTE: Module includes both lambda:InvokeFunctionUrl and lambda:InvokeFunction
+# permissions for AuthType NONE function URLs (required to avoid 403 Forbidden).
+# See: https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html#urls-auth-none
 
 module "convosim_lambda" {
   source = "../../../modules/compute/lambda"
@@ -330,7 +362,7 @@ module "convosim_lambda" {
   lambda_memory_size = 512
 
   lambda_environment_variables = {
-    WORKSPACE = local.convosim_workspace_name
+    WORKSPACE = local.convosim_workspace
   }
 
   create_function_url = true
@@ -368,7 +400,8 @@ module "convosim_lambda" {
       ]
       Resource = [
         module.ctl_dev_obo_token_secret.secret_arn,
-        module.ctl_datascience_obo_token_secret.secret_arn
+        module.ctl_datascience_obo_token_secret.secret_arn,
+        module.router_api_key_secret.secret_arn
       ]
     }
   ]
