@@ -5,9 +5,9 @@
 #
 # Architecture:
 # - API Gateway in hermes/preprod account
-# - Proxies requests to Lambda Function URL in ctl-databricks account
+# - Proxies requests to Lambda Function (AWS_PROXY integration)
 # - Pass-through authentication (Lambda handles app-level auth)
-# - CORS handled by Lambda Function URL (removed redundant API Gateway CORS config)
+# - CORS: OPTIONS preflight via MOCK integration, Lambda injects headers on responses (DATA-1675)
 #
 # CloudWatch Logging:
 # - Account-level IAM role defined in api_gateway_account.tf

@@ -28,6 +28,12 @@ logger.setLevel(logging.INFO)
 
 BASE_URI_PREFIX = "api"
 
+CORS_HEADERS = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Headers": "*",
+}
+
 # Module-level cache for auth secret (survives across warm Lambda invocations)
 _auth_secret_cache = {"value": None, "expires_at": 0}
 _AUTH_SECRET_TTL = 300  # 5 minutes
@@ -78,31 +84,37 @@ def main(event, context):
         return _texter_simulator_handle_v1(event, session)
     elif path.startswith(f"/{BASE_URI_PREFIX}/v2/texter_simulator") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v2/texter_simulator")
-        return bl_texter_simulator.function_handler(event=event, workspace=workspace, aws_region=aws_region)
+        return _with_cors(bl_texter_simulator.function_handler(event=event, workspace=workspace, aws_region=aws_region))
     elif path.startswith(f"/{BASE_URI_PREFIX}/v1/summary/invocation") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/summary/invocation")
-        return bl_summaries.function_handler(event=event, workspace=workspace, aws_region=aws_region)
+        return _with_cors(bl_summaries.function_handler(event=event, workspace=workspace, aws_region=aws_region))
     elif path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator_training")
-        return bl_training_final_assessment.function_handler(event=event, workspace=workspace, aws_region=aws_region)
+        return _with_cors(bl_training_final_assessment.function_handler(event=event, workspace=workspace, aws_region=aws_region))
     elif path.startswith(f"/{BASE_URI_PREFIX}/v1/message_monitoring") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/message_monitoring")
-        return bl_message_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region)
+        return _with_cors(bl_message_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region))
     elif path.startswith(f"/{BASE_URI_PREFIX}/v1/conversation_monitoring") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/conversation_monitoring")
-        return bl_conversation_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region)
+        return _with_cors(bl_conversation_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region))
     else:
         logger.info(f"Called unknown endpoint: {path}")
         return _response(404, {"message": f'Resource(endpoint: "{path}") Not Found'})
 
 
 def _response(status_code: int, body: dict) -> dict:
-    """Build an API Gateway proxy response."""
+    """Build an API Gateway proxy response with CORS headers."""
     return {
         "statusCode": status_code,
-        "headers": {"Content-Type": "application/json"},
+        "headers": {"Content-Type": "application/json", **CORS_HEADERS},
         "body": json.dumps(body),
     }
+
+
+def _with_cors(response: dict) -> dict:
+    """Inject CORS headers into a response from a downstream handler."""
+    response.setdefault("headers", {}).update(CORS_HEADERS)
+    return response
 
 
 def _texter_simulator_handle_v1(event, session):
