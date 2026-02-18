@@ -383,26 +383,21 @@ jobs:
           # Step 3: Build API Gateway proxy event payload
           # router_v2.main expects REST API proxy integration format
           # NOTE: message_monitoring endpoint expects plain strings, NOT arrays
+          # Uses single python3 call to avoid shell escaping issues with nested JSON
           echo "Step 3: Creating API Gateway proxy event payload..."
           AUTH_HEADER=$(echo -n "token:${API_KEY}" | base64 -w 0)
 
-          BODY_JSON=$(python3 -c "
+          python3 -c "
           import json
           body = {
               'inputs': {
-                  'previous_messages': '\ntexter: I need help \ncounselor: Hi my name is Daniella how can I help you \ntexter: I\'m in need of help \ncounselor: Have you had any thought of suicide in the last few days, including today? \ntexter: Yes, I have had those thoughts. \ncounselor: Have you taken any actions to harm yourself today? \ntexter: No. I haven\'t done anything to hurt myself. \ntexter: I don\'t have any intention to do so. ',
+                  'previous_messages': '\ntexter: I need help \ncounselor: Hi my name is Daniella how can I help you \ntexter: I am in need of help \ncounselor: Have you had any thought of suicide in the last few days, including today? \ntexter: Yes, I have had those thoughts. \ncounselor: Have you taken any actions to harm yourself today? \ntexter: No. I have not done anything to hurt myself. \ntexter: I do not have any intention to do so. ',
                   'current_message': 'counselor: Have you had any thoughts of suicide in the last few days, including today?',
                   'language': 'en',
                   'message_id': 'smoke-test-${{ github.run_id }}',
                   'conversation_id': 'smoke-test-${{ github.run_id }}'
               }
           }
-          print(json.dumps(body))
-          ")
-
-          # Use python to build the full event to avoid nested JSON escaping issues
-          python3 -c "
-          import json, sys
           event = {
               'path': '/api/v1/message_monitoring',
               'httpMethod': 'POST',
@@ -410,12 +405,13 @@ jobs:
                   'Content-Type': 'application/json',
                   'Authorization': 'Basic ${AUTH_HEADER}'
               },
-              'body': '''${BODY_JSON}''',
+              'body': json.dumps(body),
               'isBase64Encoded': False,
               'requestContext': {}
           }
           with open('/tmp/test_payload_message_monitoring.json', 'w') as f:
               json.dump(event, f)
+          print('✅ Payload written successfully')
           "
 
           # Debug: verify payload is valid JSON
