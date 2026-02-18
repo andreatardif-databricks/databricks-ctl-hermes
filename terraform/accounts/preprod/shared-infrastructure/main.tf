@@ -17,7 +17,10 @@ module "convosim_api_gateway" {
   source = "../../../modules/api-gateway"
 
   api_name        = "convosim-api"
-  api_description = "API Gateway proxy to Conversation Simulator Lambda Function URL"
+  api_description = "API Gateway proxy to Conversation Simulator Lambda"
+
+  lambda_invoke_arn    = module.convosim_lambda.lambda_invoke_arn
+  lambda_function_name = module.convosim_lambda.lambda_function_name
 
   stages = var.stages
 
