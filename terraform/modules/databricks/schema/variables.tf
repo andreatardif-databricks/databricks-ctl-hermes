@@ -25,10 +25,11 @@ variable "permission_roles" {
   description = "Reusable permission role definitions with schema privileges"
   type        = map(list(string))
   default = {
-    admin      = ["ALL_PRIVILEGES"]
-    read_write = ["USE_SCHEMA", "SELECT", "MODIFY", "CREATE"]
-    read_only  = ["USE_SCHEMA", "SELECT"]
-    etl        = ["USE_SCHEMA", "SELECT", "MODIFY", "CREATE", "EXECUTE"]
+    admin           = ["ALL_PRIVILEGES"]
+    read_write      = ["USE_SCHEMA", "SELECT", "MODIFY", "CREATE"]
+    read_only       = ["USE_SCHEMA", "SELECT"]
+    etl             = ["USE_SCHEMA", "SELECT", "MODIFY", "CREATE", "EXECUTE"]
+    use_schema_only = ["USE_SCHEMA"]
   }
 }
 
