@@ -16,6 +16,7 @@
 
 locals {
   databricks_principals = {
+    # Stable app ID for account-level github-actions SP; display_name lookup is not workspace-consistent.
     "sp:github-actions"              = "b65862f3-146a-4247-80ba-ba2d4f14d5ee"
     "sp:github-actions-hermes"       = module.github_actions_service_principal.application_id
     "group:data_eng"                 = data.databricks_group.data_eng.display_name
