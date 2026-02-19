@@ -18,20 +18,22 @@
 # DynamoDB table and S3 bucket required by Redpanda for BYOC cluster management
 
 # DynamoDB table for Redpanda cluster state management
-resource "aws_dynamodb_table" "redpanda_cluster_state" {
+module "redpanda_cluster_state_table" {
+  source = "../../../../modules/dynamodb"
+
   name         = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-cluster-state"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"
 
-  attribute {
-    name = "id"
-    type = "S"
-  }
+  attributes = [
+    { name = "id", type = "S" }
+  ]
 
-  tags = merge(var.common_tags, {
+  common_tags = var.common_tags
+  table_tags = {
     Name    = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-cluster-state"
     Purpose = "redpanda-byoc-cluster-state"
-  })
+  }
 }
 
 # S3 bucket for Redpanda cluster management
@@ -95,7 +97,7 @@ module "redpanda_network" {
 
       # DynamoDB and S3 resources created by Terraform for BYOC management
       dynamodb_table = {
-        arn = aws_dynamodb_table.redpanda_cluster_state.arn
+        arn = module.redpanda_cluster_state_table.table_arn
       }
       management_bucket = {
         arn = module.redpanda_management_bucket.bucket_arn
@@ -109,7 +111,7 @@ module "redpanda_network" {
   }
 
   depends_on = [
-    aws_dynamodb_table.redpanda_cluster_state,
+    module.redpanda_cluster_state_table,
     module.redpanda_management_bucket
   ]
 }
