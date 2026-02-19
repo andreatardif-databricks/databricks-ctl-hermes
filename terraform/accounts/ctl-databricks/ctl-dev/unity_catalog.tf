@@ -16,9 +16,8 @@
 
 locals {
   databricks_principals = {
-    # Stable app ID for account-level github-actions SP; display_name lookup is not workspace-consistent.
-    "sp:github-actions"              = "b65862f3-146a-4247-80ba-ba2d4f14d5ee"
-    "sp:github-actions-hermes"       = module.github_actions_service_principal.application_id
+    "sp:github-actions"              = data.databricks_service_principal.github_actions.application_id
+    "sp:github-actions-hermes"       = data.databricks_service_principal.run_as_sp.application_id
     "group:data_eng"                 = data.databricks_group.data_eng.display_name
     "group:external-contractors-v4c" = "databricks-ctl-external-contractors-us-east-1-v4c"
   }
@@ -131,15 +130,15 @@ module "schemas" {
     }
   }
 
-  # No schema-level grants needed - ALL_PRIVILEGES on catalog cascades down
-  # If schema-level permissions are needed, they can be configured like:
-  # principals          = local.databricks_principals
-  # schema_permissions = {
-  #   "ctl_dev_raw.chimeradb" = {
-  #     "sp:github-actions-hermes" = "admin"
-  #     "group:data_eng"           = "read_write"
-  #   }
-  # }
+  principals = local.databricks_principals
+  permission_roles = {
+    use_schema_only = ["USE_SCHEMA"]
+  }
+  schema_permissions = {
+    "ctl_dev_silver.chimeradb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+  }
 
   depends_on = [
     module.github_actions_service_principal,
@@ -177,6 +176,7 @@ module "volumes" {
   # Volume-level permission assignments
   volume_permissions = {
     "ctl_dev_silver.chimeradb.external_libraries" = {
+      "sp:github-actions"        = "read_write"
       "sp:github-actions-hermes" = "read_write"
       "group:data_eng"           = "admin"
     }
