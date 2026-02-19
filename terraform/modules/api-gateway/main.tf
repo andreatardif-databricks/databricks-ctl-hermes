@@ -382,6 +382,33 @@ resource "aws_api_gateway_usage_plan_key" "this" {
 }
 
 # ==============================================================================
+# SECRETS MANAGER (opt-in: persist API key values)
+# ==============================================================================
+# When api_key_secret_name_prefix is set, stores each API key value in
+# Secrets Manager so downstream consumers (CI, other services) can retrieve
+# keys without Terraform output access.
+
+resource "aws_secretsmanager_secret" "api_key" {
+  for_each = var.api_key_secret_name_prefix != "" ? {
+    for k in var.api_keys : k.name => k
+  } : {}
+
+  name        = "${var.api_key_secret_name_prefix}/${each.key}"
+  description = "API Gateway API key for ${each.key}"
+
+  tags = merge(var.common_tags, {
+    Name = each.key
+  })
+}
+
+resource "aws_secretsmanager_secret_version" "api_key" {
+  for_each = aws_secretsmanager_secret.api_key
+
+  secret_id     = each.value.id
+  secret_string = aws_api_gateway_api_key.this[each.key].value
+}
+
+# ==============================================================================
 # DEPLOYMENT
 # ==============================================================================
 # API Gateway deployments are immutable snapshots of the API configuration

@@ -91,9 +91,11 @@ variable "usage_plan_quota" {
   default = null
 }
 
-# ==============================================================================
-# ROUTING VARIABLES
-# ==============================================================================
+variable "api_key_secret_name_prefix" {
+  description = "When set, creates a Secrets Manager secret per API key with name: prefix/key-name (e.g., convosim/api-gateway/keys/my-key)"
+  type        = string
+  default     = ""
+}
 
 variable "routes" {
   description = "Explicit API routes. When non-empty, replaces the {proxy+} catch-all."

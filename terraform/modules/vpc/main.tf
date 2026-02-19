@@ -166,7 +166,7 @@ resource "aws_route_table_association" "private" {
 
 # Security Group for Estuary Resources
 resource "aws_security_group" "estuary" {
-  count = var.use_existing_vpc ? 0 : 1
+  count = var.use_existing_vpc ? 0 : (var.create_estuary_security_group ? 1 : 0)
 
   name_prefix = "${var.project_name}-${var.environment}-estuary-"
   vpc_id      = aws_vpc.main[0].id

@@ -93,6 +93,14 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 > - Router v2 simplified to dispatch dict with exact path matching (no `path.startswith()` or method checks)
 > - Module backward compatible: omitting `routes` variable keeps the `{proxy+}` catch-all
 > - Terraform: `terraform/modules/api-gateway/main.tf` (route resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (route list)
+> **API Key Secrets Manager Persistence** ✅
+>
+> API Gateway API key values are persisted to Secrets Manager so CI workflows and consumers can retrieve them without Terraform output access.
+> - Opt-in via `api_key_secret_name_prefix` variable on the `api-gateway` module
+> - Secret naming convention: `{prefix}/{key-name}` → e.g., `convosim/api-gateway/keys/dataeng-dev-key`
+> - One `aws_secretsmanager_secret` + `aws_secretsmanager_secret_version` per API key
+> - Old Lambda-level auth resources removed: `router_api_key_secret` (Secrets Manager) and `router_api_key_arn` (SSM Parameter)
+> - Terraform: `terraform/modules/api-gateway/main.tf` (Secrets Manager resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (`api_key_secret_name_prefix = "convosim/api-gateway/keys"`)
 >
 > **Prod Lambda Migration Pending**
 >
@@ -138,6 +146,8 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 | `aws_api_gateway_api_key` resource | API keys for consumer authentication |
 | `aws_api_gateway_usage_plan` resource | Usage plan with throttle/quota settings |
 | `aws_api_gateway_usage_plan_key` resource | Links API keys to the usage plan |
+| `aws_secretsmanager_secret` resource | Stores API key values in Secrets Manager (opt-in via `api_key_secret_name_prefix`) |
+| `aws_secretsmanager_secret_version` resource | Writes the API key value into the secret |
 
 **Configuration:** `terraform/accounts/preprod/shared-infrastructure/cloudflare_dns.tf`
 
@@ -246,6 +256,9 @@ The Lambda Function URL CORS configuration is no longer used (Function URL is di
 - Unauthorized requests rejected at the gateway with 403 (Lambda never invoked)
 - API key resources managed in `terraform/modules/api-gateway/main.tf` via `var.api_keys`
 - Gateway Responses (4xx) include CORS headers so browsers receive properly headered 403s
+- API key values persisted to Secrets Manager (opt-in via `api_key_secret_name_prefix`) for CI/consumer access
+- Secret naming: `convosim/api-gateway/keys/{key-name}` (e.g., `convosim/api-gateway/keys/dataeng-dev-key`)
+- Old Lambda-level auth resources (`convosim/lambda/router_api_key` secret, `/convosim/lambda/router_api_key_arn` SSM param) removed
 
 ### 6. Integration Timeout
 

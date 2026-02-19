@@ -7,7 +7,7 @@
 # - API Gateway in hermes/preprod account
 # - Proxies requests to ConvoSim Lambda (AWS_PROXY integration)
 # - Authentication enforced at API Gateway level via API Keys + Usage Plans
-# - CORS preflight (OPTIONS) handled by MOCK integration (no API key required)
+# - CORS: OPTIONS preflight via MOCK integration, Lambda injects headers on responses (DATA-1675)
 #
 # CloudWatch Logging:
 # - Account-level IAM role defined in api_gateway_account.tf
@@ -31,10 +31,13 @@ module "convosim_api_gateway" {
   # API Key authentication — replaces Lambda-level auth
   api_keys = [
     {
-      name        = "dataeng-debug-key"
-      description = "API key for Data Engineering team debugging (preprod/dev)"
+      name        = "dataeng-dev-key"
+      description = "API key for Data Engineering team (preprod/dev)"
     }
   ]
+
+  # Persist API key values in Secrets Manager for CI and consumer access
+  api_key_secret_name_prefix = "convosim/api-gateway/keys"
 
   usage_plan_name = "convosim-usage-plan"
 
