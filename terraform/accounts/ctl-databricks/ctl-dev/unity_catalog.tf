@@ -132,9 +132,6 @@ module "schemas" {
   }
 
   principals = local.databricks_principals
-  permission_roles = {
-    use_schema_only = ["USE_SCHEMA"]
-  }
   schema_permissions = {
     "ctl_dev_silver.chimeradb" = {
       "sp:github-actions" = "use_schema_only"
