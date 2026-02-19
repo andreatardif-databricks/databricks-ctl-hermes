@@ -1,4 +1,20 @@
 # ==============================================================================
+# PROJECT CONFIGURATION
+# ==============================================================================
+
+variable "project_name" {
+  description = "Project name"
+  type        = string
+  default     = "hermes"
+}
+
+variable "environment" {
+  description = "Environment name"
+  type        = string
+  default     = "preprod"
+}
+
+# ==============================================================================
 # AWS CONFIGURATION
 # ==============================================================================
 
@@ -12,6 +28,18 @@ variable "aws_region" {
 # DATABRICKS WORKSPACE CONFIGURATION
 # ==============================================================================
 
+variable "databricks_workspace_ctl_dev" {
+  description = "Databricks workspace name for the ctl-dev environment"
+  type        = string
+  default     = "ctl-dev"
+}
+
+variable "databricks_workspace_ctl_stage" {
+  description = "Databricks workspace name for the ctl-stage environment"
+  type        = string
+  default     = "ctl-stage"
+}
+
 variable "workspace_name" {
   description = "Databricks workspace name (e.g., ctl-dev). Used for SSM parameter paths and secret names."
   type        = string
@@ -22,15 +50,24 @@ variable "workspace_name" {
 # ==============================================================================
 
 variable "stages" {
-  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains Lambda host and logging settings."
+  description = "Map of stage configurations. Key is stage name (e.g., dev, staging, prod), value contains logging settings."
   type = map(object({
-    lambda_host = string # Lambda Function URL host (without https://)
     description = optional(string, "")
     # Execution logging configuration
     logging_level      = optional(string, "OFF") # OFF, ERROR, INFO
     data_trace_enabled = optional(bool, false)   # Log request/response data (causes buffering)
     metrics_enabled    = optional(bool, true)    # CloudWatch metrics
   }))
+}
+
+# ==============================================================================
+# DATADOG CONFIGURATION
+# ==============================================================================
+
+variable "datadog_forwarder_name" {
+  description = "Name of the Datadog Forwarder Lambda function for log forwarding. Convention: $${account_name}-datadog-logs-forwarder"
+  type        = string
+  default     = ""
 }
 
 # ==============================================================================

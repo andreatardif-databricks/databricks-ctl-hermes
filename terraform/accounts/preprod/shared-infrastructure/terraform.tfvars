@@ -1,8 +1,22 @@
 # ==============================================================================
+# PROJECT CONFIGURATION
+# ==============================================================================
+
+project_name = "hermes"
+environment  = "preprod"
+aws_region   = "us-east-1"
+
+# ==============================================================================
+# DATABRICKS WORKSPACE CONFIGURATION
+# ==============================================================================
+
+databricks_workspace_ctl_dev   = "ctl-dev"
+databricks_workspace_ctl_stage = "ctl-stage"
+
+# ==============================================================================
 # CONVERSATION SIMULATOR API GATEWAY CONFIGURATION
 # ==============================================================================
 
-aws_region     = "us-east-1"
 workspace_name = "ctl-dev"
 
 # ==============================================================================
@@ -12,7 +26,6 @@ workspace_name = "ctl-dev"
 # TODO: lift and shift lambda from wakanda to hermes -> https://crisistextline.atlassian.net/browse/DATA-1636
 stages = {
   dev = {
-    lambda_host = "ea4e7cnvfjywsneupnuvh3vpx40iackl.lambda-url.us-east-1.on.aws"
     description = "Development stage for Conversation Simulator API"
     # Execution logging - verbose for dev
     logging_level      = "INFO"
@@ -20,6 +33,13 @@ stages = {
     metrics_enabled    = true
   }
 }
+
+# ==============================================================================
+# DATADOG LOG FORWARDING
+# ==============================================================================
+# Forwarder Lambda deployed via terraform-root-modules (essential module)
+# Naming convention: ${account_name}-datadog-logs-forwarder
+datadog_forwarder_name = "preprod-datadog-logs-forwarder"
 
 # ==============================================================================
 # COMMON TAGS
