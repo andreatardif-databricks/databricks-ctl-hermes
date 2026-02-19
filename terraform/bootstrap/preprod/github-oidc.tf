@@ -77,7 +77,7 @@ module "github_oidc" {
         }
       }
     },
-    # Secrets Manager - for reading router API keys
+    # Secrets Manager - for reading API Gateway keys used in smoke tests
     {
       Sid    = "SecretsManagerAPIAccess"
       Effect = "Allow"
@@ -85,8 +85,7 @@ module "github_oidc" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        # Router API keys
-        "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:/convosim/lambda/router_api_key_arn"
+        "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:convosim/api-gateway/keys/dataeng-*"
       ]
       Condition = {}
     },
