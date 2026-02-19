@@ -16,6 +16,8 @@
 
 locals {
   databricks_principals = {
+    # Stable app ID for account-level github-actions SP; display_name lookup is not workspace-consistent.
+    "sp:github-actions"              = "b65862f3-146a-4247-80ba-ba2d4f14d5ee"
     "sp:github-actions-hermes"       = module.github_actions_service_principal.application_id
     "group:data_eng"                 = data.databricks_group.data_eng.display_name
     "group:external-contractors-v4c" = "databricks-ctl-external-contractors-us-east-1-v4c"
@@ -32,6 +34,7 @@ locals {
       "group:data_eng"           = "admin"
     }
     "silver" = {
+      "sp:github-actions"        = "use_catalog_only"
       "sp:github-actions-hermes" = "admin"
       "group:data_eng"           = "admin"
     }
@@ -147,6 +150,12 @@ module "schemas" {
 # ==============================================================================
 # VOLUMES: Managed volumes for workspace operations
 # ==============================================================================
+
+# Import existing volume that was created outside of Terraform
+import {
+  to = module.volumes.databricks_volume.main["external_libraries"]
+  id = "ctl_dev_silver.chimeradb.external_libraries"
+}
 
 module "volumes" {
   source = "../../../modules/databricks/volume"
