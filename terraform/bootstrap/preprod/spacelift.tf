@@ -129,7 +129,9 @@ locals {
           # Systems Manager
           "ssm:*",
           # CloudFormation
-          "cloudformation:*"
+          "cloudformation:*",
+          # DynamoDB
+          "dynamodb:*"
         ]
         Resource = "*"
       },
