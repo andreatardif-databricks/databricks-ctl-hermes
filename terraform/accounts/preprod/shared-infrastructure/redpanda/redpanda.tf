@@ -1,62 +1,14 @@
 # ==============================================================================
 # REDPANDA CLOUD INFRASTRUCTURE - PostgreSQL CDC to S3
 # ==============================================================================
-# Complete Redpanda configuration for streaming CDC from Chimera PostgreSQL to S3
-#
 # Architecture: PostgreSQL (Chimera) → Redpanda Connect Pipeline → S3
 # Authentication: PostgreSQL IAM Auth + AWS S3 IAM Role
+# Mode: Standard BYOC (Redpanda manages VPC and AWS resources)
 # ==============================================================================
-
-# ------------------------------------------------------------------------------
-# PROVIDER CONFIGURATION
-# ------------------------------------------------------------------------------
-# Redpanda provider must be configured in providers.tf
-
-# ------------------------------------------------------------------------------
-# 0. BYOC REQUIRED RESOURCES
-# ------------------------------------------------------------------------------
-# DynamoDB table and S3 bucket required by Redpanda for BYOC cluster management
-
-# DynamoDB table for Redpanda cluster state management
-module "redpanda_cluster_state_table" {
-  source = "../../../../modules/dynamodb"
-
-  name         = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-cluster-state"
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "id"
-
-  attributes = [
-    { name = "id", type = "S" }
-  ]
-
-  common_tags = var.common_tags
-  table_tags = {
-    Name    = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-cluster-state"
-    Purpose = "redpanda-byoc-cluster-state"
-  }
-}
-
-# S3 bucket for Redpanda cluster management
-module "redpanda_management_bucket" {
-  source = "../../../../modules/storage"
-
-  bucket_name       = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-management"
-  enable_versioning = true
-  sse_algorithm     = "AES256"
-
-  lifecycle_rules = []
-
-  common_tags = var.common_tags
-  bucket_tags = {
-    Name    = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-management"
-    Purpose = "redpanda-byoc-management"
-  }
-}
 
 # ------------------------------------------------------------------------------
 # 1. RESOURCE GROUP
 # ------------------------------------------------------------------------------
-# Logical container for organizing and managing all Redpanda-related resources
 
 module "redpanda_resource_group" {
   source = "../../../../modules/orchestration/redpanda/resource_group"
@@ -72,8 +24,7 @@ module "redpanda_resource_group" {
 # ------------------------------------------------------------------------------
 # 2. NETWORK
 # ------------------------------------------------------------------------------
-# Define the network environment for Redpanda cluster (BYOC mode)
-# VPC configuration is centrally managed by redpanda_vpc_config.tf
+# Standard BYOC: Redpanda creates and manages the VPC with the specified CIDR
 
 module "redpanda_network" {
   source = "../../../../modules/orchestration/redpanda/network"
@@ -82,44 +33,18 @@ module "redpanda_network" {
   resource_group_id = module.redpanda_resource_group.id
   cloud_provider    = "aws"
   region            = var.aws_region
-  cluster_type      = "byoc" # Bring Your Own Cloud
-
-  # BYOVPC configuration - Using unified VPC config (from redpanda_vpc_config.tf)
-  customer_managed_resources = {
-    aws = {
-      # VPC and Subnet ARNs automatically retrieved from redpanda_vpc_config.tf locals
-      vpc = {
-        arn = local.redpanda_vpc_arn
-      }
-      private_subnets = {
-        arns = local.redpanda_private_subnet_arns
-      }
-
-      # DynamoDB and S3 resources created by Terraform for BYOC management
-      dynamodb_table = {
-        arn = module.redpanda_cluster_state_table.table_arn
-      }
-      management_bucket = {
-        arn = module.redpanda_management_bucket.bucket_arn
-      }
-    }
-  }
+  cluster_type      = "byoc"
+  cidr_block        = var.redpanda_cidr_block
 
   timeouts = {
     create = "30m"
     delete = "30m"
   }
-
-  depends_on = [
-    module.redpanda_cluster_state_table,
-    module.redpanda_management_bucket
-  ]
 }
 
 # ------------------------------------------------------------------------------
 # 3. CLUSTER
 # ------------------------------------------------------------------------------
-# Core Redpanda cluster - BYOC mode with private connection
 
 module "redpanda_cluster" {
   source = "../../../../modules/orchestration/redpanda/cluster"
@@ -130,17 +55,13 @@ module "redpanda_cluster" {
   cloud_provider    = "aws"
   region            = var.aws_region
   cluster_type      = "byoc"
-  connection_type   = "private" # Private connection
+  connection_type   = "private"
   throughput_tier   = var.redpanda_throughput_tier
   zones             = var.redpanda_zones
 
-  # Deletion protection
-  allow_deletion = var.redpanda_allow_deletion
-
-  # Redpanda version
+  allow_deletion   = var.redpanda_allow_deletion
   redpanda_version = var.redpanda_version
 
-  # Tags
   tags = merge(var.common_tags, {
     Name        = var.redpanda_cluster_name
     Environment = var.environment
@@ -152,4 +73,6 @@ module "redpanda_cluster" {
     update = "30m"
     delete = "30m"
   }
+
+  depends_on = [module.redpanda_network]
 }
