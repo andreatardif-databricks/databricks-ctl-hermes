@@ -99,9 +99,9 @@ module "ctl_dev_service_principal" {
     databricks = databricks.ctl_dev
   }
 
-  service_display_name = "preprod-api-router"
+  service_display_name = "${var.aws_region}-preprod-api-router"
   workspace_name       = local.convosim_workspace
-  region               = "us-east-1"
+  region               = var.aws_region
   allow_cluster_create = false
 
   add_to_pat_group           = true
