@@ -16,7 +16,7 @@
 
 locals {
   databricks_principals = {
-    "sp:github-actions"              = data.databricks_service_principal.github_actions.application_id
+    "sp:github-actions"              = "b65862f3-146a-4247-80ba-ba2d4f14d5ee"
     "sp:github-actions-hermes"       = module.github_actions_service_principal.application_id
     "group:data_eng"                 = data.databricks_group.data_eng.display_name
     "group:external-contractors-v4c" = "databricks-ctl-external-contractors-us-east-1-v4c"
