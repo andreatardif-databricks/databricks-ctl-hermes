@@ -42,32 +42,90 @@ resource "aws_api_gateway_method" "proxy_any" {
   resource_id   = aws_api_gateway_resource.proxy.id
   http_method   = "ANY"
   authorization = "NONE"
-
-  request_parameters = {
-    "method.request.path.proxy" = true
-  }
 }
 
 # ==============================================================================
 # INTEGRATIONS
 # ==============================================================================
-# HTTP_PROXY integration forwards all requests to external URL
-# Uses stage variable for Lambda URL to support different backends per stage
+# AWS_PROXY integration invokes Lambda directly (no public internet hop)
 
 resource "aws_api_gateway_integration" "proxy" {
   rest_api_id = aws_api_gateway_rest_api.this.id
   resource_id = aws_api_gateway_resource.proxy.id
   http_method = aws_api_gateway_method.proxy_any.http_method
 
-  type                    = "HTTP_PROXY"
-  integration_http_method = "ANY"
-  uri                     = "https://$${stageVariables.lambda_host}/{proxy}"
+  type                    = "AWS_PROXY"
+  integration_http_method = "POST"
+  uri                     = var.lambda_invoke_arn
+}
 
-  timeout_milliseconds = var.integration_timeout_milliseconds
+# ==============================================================================
+# LAMBDA PERMISSION
+# ==============================================================================
+# Allow API Gateway to invoke the Lambda function
 
-  request_parameters = {
-    "integration.request.path.proxy" = "method.request.path.proxy"
+resource "aws_lambda_permission" "api_gateway" {
+  statement_id  = "AllowAPIGatewayInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = var.lambda_function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.this.execution_arn}/*/*"
+}
+
+# ==============================================================================
+# CORS PREFLIGHT (OPTIONS)
+# ==============================================================================
+# MOCK integration handles OPTIONS preflight at the API Gateway level,
+# avoiding Lambda invocation for every browser preflight request.
+
+resource "aws_api_gateway_method" "proxy_options" {
+  rest_api_id   = aws_api_gateway_rest_api.this.id
+  resource_id   = aws_api_gateway_resource.proxy.id
+  http_method   = "OPTIONS"
+  authorization = "NONE"
+}
+
+resource "aws_api_gateway_integration" "proxy_options" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_options.http_method
+  type        = "MOCK"
+
+  request_templates = {
+    "application/json" = jsonencode({ statusCode = 200 })
   }
+}
+
+resource "aws_api_gateway_method_response" "proxy_options" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_options.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"  = true
+    "method.response.header.Access-Control-Allow-Methods" = true
+    "method.response.header.Access-Control-Allow-Headers" = true
+  }
+
+  response_models = {
+    "application/json" = "Empty"
+  }
+}
+
+resource "aws_api_gateway_integration_response" "proxy_options" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy_options.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"  = "'*'"
+    "method.response.header.Access-Control-Allow-Methods" = "'POST, GET, OPTIONS'"
+    "method.response.header.Access-Control-Allow-Headers" = "'*'"
+  }
+
+  depends_on = [aws_api_gateway_integration.proxy_options]
 }
 
 # ==============================================================================
@@ -81,8 +139,7 @@ resource "aws_api_gateway_gateway_response" "response_4xx" {
   response_type = "DEFAULT_4XX"
 
   response_parameters = {
-    "gatewayresponse.header.Access-Control-Allow-Origin"      = "'*'"
-    "gatewayresponse.header.Access-Control-Allow-Credentials" = "'true'"
+    "gatewayresponse.header.Access-Control-Allow-Origin" = "'*'"
   }
 }
 
@@ -91,8 +148,7 @@ resource "aws_api_gateway_gateway_response" "response_5xx" {
   response_type = "DEFAULT_5XX"
 
   response_parameters = {
-    "gatewayresponse.header.Access-Control-Allow-Origin"      = "'*'"
-    "gatewayresponse.header.Access-Control-Allow-Credentials" = "'true'"
+    "gatewayresponse.header.Access-Control-Allow-Origin" = "'*'"
   }
 }
 
@@ -110,7 +166,10 @@ resource "aws_api_gateway_deployment" "this" {
       aws_api_gateway_resource.proxy.id,
       aws_api_gateway_method.proxy_any.id,
       aws_api_gateway_integration.proxy.id,
-      "v2-remove-cors-response-buffering",
+      aws_api_gateway_method.proxy_options.id,
+      aws_api_gateway_integration.proxy_options.id,
+      aws_api_gateway_integration_response.proxy_options.id,
+      "v5-drop-allow-credentials",
     ]))
   }
 
@@ -121,14 +180,16 @@ resource "aws_api_gateway_deployment" "this" {
   depends_on = [
     aws_api_gateway_method.proxy_any,
     aws_api_gateway_integration.proxy,
+    aws_api_gateway_method.proxy_options,
+    aws_api_gateway_integration.proxy_options,
+    aws_api_gateway_integration_response.proxy_options,
   ]
 }
 
 # ==============================================================================
 # STAGES
 # ==============================================================================
-# Creates multiple stages (dev, staging, prod) with different Lambda URLs
-# Each stage uses a stage variable to define its Lambda Function URL
+# Creates multiple stages (dev, staging, prod) with logging configuration
 
 resource "aws_api_gateway_stage" "this" {
   for_each = var.stages
@@ -136,10 +197,6 @@ resource "aws_api_gateway_stage" "this" {
   deployment_id = aws_api_gateway_deployment.this.id
   rest_api_id   = aws_api_gateway_rest_api.this.id
   stage_name    = each.key
-
-  variables = {
-    lambda_host = each.value.lambda_host
-  }
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.api_gateway[each.key].arn
