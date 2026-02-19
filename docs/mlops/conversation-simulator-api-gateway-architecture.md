@@ -27,7 +27,7 @@ The Conversation Simulator Lambda Function URL changes every time there's a new 
 │  ┌─────────────────────────────────────────────────────────────────────────────────┐    │
 │  │  Conversation Simulator Lambda (no Function URL, no public endpoint)            │    │
 │  │  - Handler: router_v2.main (API Gateway REST API event format)                  │    │
-│  │  - Handles application-level auth (Bearer/Basic tokens)                         │    │
+│  │  - Auth handled by API Gateway (API Keys + Usage Plans)                         │    │
 │  │  - Routes: /api/v1/texter_simulator, /api/v2/...                                │    │
 │  └──────────────────────────────────┬──────────────────────────────────────────────┘    │
 │                                     │                                                   │
@@ -72,6 +72,25 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 > - Gateway Responses (4xx/5xx) include `Access-Control-Allow-Origin: *`
 > - `Access-Control-Allow-Credentials` removed (not needed with `Allow-Origin: *`)
 >
+> **API Gateway API Keys** ✅
+>
+> Authentication moved from Lambda to API Gateway level as part of [DATA-1675](https://crisistextline.atlassian.net/browse/DATA-1675).
+> - API Keys + Usage Plans enforce auth at the gateway (Lambda no longer handles auth)
+> - `api_key_required = true` on the `ANY` method; `OPTIONS` remains unauthenticated for CORS preflight
+> - Usage plan provides built-in throttling (default: 100 rps, 200 burst)
+> - Unauthorized requests (missing/invalid `x-api-key`) get 403 before Lambda is invoked
+> - Lambda IAM permissions for `router_api_key` SSM param and Secrets Manager secret removed
+> - Terraform: `terraform/modules/api-gateway/main.tf` (API key resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (key wiring)
+>
+> **API Key Secrets Manager Persistence** ✅
+>
+> API Gateway API key values are persisted to Secrets Manager so CI workflows and consumers can retrieve them without Terraform output access.
+> - Opt-in via `api_key_secret_name_prefix` variable on the `api-gateway` module
+> - Secret naming convention: `{prefix}/{key-name}` → e.g., `convosim/api-gateway/keys/dataeng-dev-key`
+> - One `aws_secretsmanager_secret` + `aws_secretsmanager_secret_version` per API key
+> - Old Lambda-level auth resources removed: `router_api_key_secret` (Secrets Manager) and `router_api_key_arn` (SSM Parameter)
+> - Terraform: `terraform/modules/api-gateway/main.tf` (Secrets Manager resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (`api_key_secret_name_prefix = "convosim/api-gateway/keys"`)
+>
 > **Prod Lambda Migration Pending**
 >
 > Prod account Lambda deployment is still pending.
@@ -109,6 +128,11 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 | `api-gateway-custom-domain` module | Creates API Gateway custom domain with base path mapping |
 | `aws_lambda_permission` resource | Allows API Gateway to invoke the Lambda (inside `api-gateway` module) |
 | `aws_api_gateway_integration` (MOCK) | Handles OPTIONS preflight without invoking Lambda |
+| `aws_api_gateway_api_key` resource | API keys for consumer authentication |
+| `aws_api_gateway_usage_plan` resource | Usage plan with throttle/quota settings |
+| `aws_api_gateway_usage_plan_key` resource | Links API keys to the usage plan |
+| `aws_secretsmanager_secret` resource | Stores API key values in Secrets Manager (opt-in via `api_key_secret_name_prefix`) |
+| `aws_secretsmanager_secret_version` resource | Writes the API key value into the secret |
 
 **Configuration:** `terraform/accounts/preprod/shared-infrastructure/cloudflare_dns.tf`
 
@@ -140,7 +164,7 @@ https://api.ai-services-dev.crisistextline.org/{path}
 | **AWS WAF Integration** | Supported | Not supported |
 | **Cost** | $3.50/million | $1.00/million |
 
-REST API chosen for future API keys and rate limiting per consumer.
+REST API chosen for API keys and rate limiting per consumer (now implemented).
 
 ### 2. AWS_PROXY vs HTTP_PROXY Integration
 
@@ -166,9 +190,8 @@ The original `router.py` was designed for HTTP API payload format 2.0 (using `ra
 - Reads `path` and `httpMethod` from the event (REST API format)
 - Handles base64 body decoding (`isBase64Encoded`)
 - Strips the stage prefix (e.g., `/dev`) that API Gateway prepends to paths
-- Adds timing-safe auth comparison (`hmac.compare_digest`)
-- Module-level secret cache (5-minute TTL) to reduce Secrets Manager calls across warm invocations
 - Injects CORS headers into all responses (`_with_cors()` helper and `_response()` builder)
+- Authentication is handled at the API Gateway level (API Keys + Usage Plans); the Lambda assumes all requests are pre-authorized
 
 **Routes:**
 
@@ -204,12 +227,21 @@ With `AWS_PROXY` integration, API Gateway passes the Lambda response directly to
 
 The Lambda Function URL CORS configuration is no longer used (Function URL is disabled).
 
-### 5. Pass-Through Authentication
+### 5. API Gateway API Keys
 
-**Decision:** API Gateway authorization = `NONE`, Lambda handles authentication
+**Decision:** Authentication enforced at API Gateway via API Keys + Usage Plans
 
-- Lambda validates Bearer/Basic tokens with timing-safe comparison
-- No changes required to consumers
+- Replaces previous Lambda-level auth (Bearer/Basic tokens with Secrets Manager lookup)
+- `api_key_required = true` on the `ANY` method; clients send `x-api-key` header
+- `OPTIONS` method remains unauthenticated (CORS preflight must work without keys)
+- Usage plan provides throttling (default: 100 rps steady, 200 burst) and optional quotas
+- Per-client keys enable individual tracking, revocation, and rate limiting
+- Unauthorized requests rejected at the gateway with 403 (Lambda never invoked)
+- API key resources managed in `terraform/modules/api-gateway/main.tf` via `var.api_keys`
+- Gateway Responses (4xx) include CORS headers so browsers receive properly headered 403s
+- API key values persisted to Secrets Manager (opt-in via `api_key_secret_name_prefix`) for CI/consumer access
+- Secret naming: `convosim/api-gateway/keys/{key-name}` (e.g., `convosim/api-gateway/keys/dataeng-dev-key`)
+- Old Lambda-level auth resources (`convosim/lambda/router_api_key` secret, `/convosim/lambda/router_api_key_arn` SSM param) removed
 
 ### 6. Integration Timeout
 
@@ -241,8 +273,7 @@ The Lambda Function URL CORS configuration is no longer used (Function URL is di
 | Topic | Current State | Future Option |
 |-------|---------------|---------------|
 | Private API Gateway | Public (REGIONAL) | Make PRIVATE (requires VPC) |
-| API Gateway Authorizer | Lambda handles auth | Lambda Authorizer (cache auth decisions) |
-| API Keys | None | Per consumer team - [DATA-1637](https://crisistextline.atlassian.net/browse/DATA-1637) |
 | AWS WAF | None | DDoS protection, IP filtering |
 | CORS Origins | `Access-Control-Allow-Origin: *` | Restrict to known frontends |
 | Router v1 cleanup | `router.py` still exists alongside `router_v2.py` | Remove `router.py` once migration is confirmed |
+| Per-consumer rate limits | Shared usage plan for all keys | Separate usage plans per consumer if needed |
