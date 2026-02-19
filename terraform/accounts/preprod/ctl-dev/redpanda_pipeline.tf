@@ -14,9 +14,9 @@ module "redpanda_s3_pipeline_user" {
 
   name = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}-redpanda-s3-pipeline"
 
-  policy_arns = [
-    module.redpanda_s3_access_policy.arn
-  ]
+  policy_arns = {
+    s3_access = module.redpanda_s3_access_policy.arn
+  }
 
   secret_path = "redpanda/iam-users"
 }
