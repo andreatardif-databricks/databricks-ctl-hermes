@@ -18,11 +18,6 @@ data "databricks_service_principal" "run_as_sp" {
   display_name = "ctl-dev-us-east-1-hermes"
 }
 
-# Get the GitHub Actions service principal used for deployment operations
-data "databricks_service_principal" "github_actions" {
-  display_name = "ctl-dev-us-east-1-github-actions"
-}
-
 # Get the external contractors service principal for cross-workspace permissions
 # Service principals are workspace-scoped, so we fetch the application_id from
 # ctl-external-contractors Terraform state and use it for permission grants
