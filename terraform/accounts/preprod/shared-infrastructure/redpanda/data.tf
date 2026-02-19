@@ -29,3 +29,26 @@ data "aws_route_table" "redpanda_existing_private" {
 
   subnet_id = each.value
 }
+
+# ==============================================================================
+# VPC PEERING - Chimera Route Tables
+# ==============================================================================
+# Note: VPC IDs are provided via variables since multiple VPCs can share the same CIDR
+
+data "aws_route_tables" "chimera_dev" {
+  vpc_id = var.chimera_dev_vpc_id
+
+  filter {
+    name   = "tag:Name"
+    values = ["*private*", "*backend*"]
+  }
+}
+
+data "aws_route_tables" "chimera_stage" {
+  vpc_id = var.chimera_stage_vpc_id
+
+  filter {
+    name   = "tag:Name"
+    values = ["*private*", "*backend*"]
+  }
+}

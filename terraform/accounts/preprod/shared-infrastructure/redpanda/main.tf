@@ -4,26 +4,6 @@
 # Connect Redpanda VPC (10.60.0.0/16) to Chimera VPCs for database access
 # Both VPCs are in the same preprod account, so we use auto_accept = true
 
-# Data sources to dynamically discover route tables
-# Note: VPC IDs are provided via variables since multiple VPCs can share the same CIDR
-data "aws_route_tables" "chimera_dev" {
-  vpc_id = var.chimera_dev_vpc_id
-
-  filter {
-    name   = "tag:Name"
-    values = ["*private*", "*backend*"]
-  }
-}
-
-data "aws_route_tables" "chimera_stage" {
-  vpc_id = var.chimera_stage_vpc_id
-
-  filter {
-    name   = "tag:Name"
-    values = ["*private*", "*backend*"]
-  }
-}
-
 # VPC Peering: Redpanda → Chimera Dev
 module "redpanda_to_chimera_dev_peering" {
   source = "../../../../modules/vpc-peering"

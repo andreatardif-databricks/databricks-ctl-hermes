@@ -361,7 +361,7 @@ Stage DB → Stage Pipeline → hermes-preprod-us-east-1-ctl-stage-redpanda-inge
 ```bash
 cd shared-infrastructure
 tofu init
-tofu plan  # Expected: 56 resources to add
+tofu plan  # Expected: 57 resources to add
 tofu apply
 ```
 
@@ -383,10 +383,10 @@ This creates:
   - 1 Cluster (tier-2-aws-v3-arm, Redpanda v25.3.5)
 - **State Management**:
   - 1 DynamoDB table for cluster state
-  - 1 S3 bucket with versioning and encryption
+  - 1 S3 bucket with versioning, encryption, and public access block
 - **Outputs**: `redpanda_cluster_id`, `redpanda_cluster_api_url`, `redpanda_kafka_brokers`, VPC configuration, etc.
 
-Total resources created: **~56 resources**
+Total resources created: **~57 resources**
 
 ### 2. Deploy Dev Pipeline
 
