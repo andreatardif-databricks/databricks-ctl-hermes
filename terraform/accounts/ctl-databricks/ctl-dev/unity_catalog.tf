@@ -151,6 +151,12 @@ module "schemas" {
 # VOLUMES: Managed volumes for workspace operations
 # ==============================================================================
 
+# Import existing volume that was created outside of Terraform
+import {
+  to = module.volumes.databricks_volume.main["external_libraries"]
+  id = "ctl_dev_silver.chimeradb.external_libraries"
+}
+
 module "volumes" {
   source = "../../../modules/databricks/volume"
 
