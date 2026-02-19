@@ -18,8 +18,13 @@ locals {
   # ---------------------------------------------------------------------------
   # Given routes like ["api/v1/summary/invocation", "api/v2/texter_simulator"],
   # we need resources for every intermediate segment:
-  #   "api", "api/v1", "api/v1/summary", "api/v1/summary/invocation",
-  #   "api/v2", "api/v2/texter_simulator"
+  #   Level 1: "api"
+  #   Level 2: "api/v1", "api/v2"
+  #   Level 3: "api/v1/summary", "api/v2/texter_simulator", ...
+  #   Level 4: "api/v1/summary/invocation"
+  #
+  # Each level is a separate resource block to avoid Terraform self-reference
+  # cycles (a single for_each resource cannot reference its own instances).
 
   # Collect every prefix of every route path
   _prefix_lists = [
@@ -30,14 +35,44 @@ locals {
   ]
   all_prefixes = toset(flatten(local._prefix_lists))
 
-  # Map of prefix → { parent_key, path_part }
-  # parent_key is "" for top-level segments (parent = root_resource_id)
-  path_segments = {
+  # Split prefixes by depth level (number of segments)
+  # Level 1: single segment (e.g., "api")
+  # Level 2: two segments (e.g., "api/v1")
+  # Level 3: three segments (e.g., "api/v1/summary")
+  # Level 4: four segments (e.g., "api/v1/summary/invocation")
+  segments_l1 = {
     for p in local.all_prefixes : p => {
-      parent_key = length(split("/", p)) > 1 ? join("/", slice(split("/", p), 0, length(split("/", p)) - 1)) : ""
-      path_part  = element(split("/", p), length(split("/", p)) - 1)
-    }
+      path_part = p
+    } if length(split("/", p)) == 1
   }
+  segments_l2 = {
+    for p in local.all_prefixes : p => {
+      parent_key = join("/", slice(split("/", p), 0, 1))
+      path_part  = element(split("/", p), 1)
+    } if length(split("/", p)) == 2
+  }
+  segments_l3 = {
+    for p in local.all_prefixes : p => {
+      parent_key = join("/", slice(split("/", p), 0, 2))
+      path_part  = element(split("/", p), 2)
+    } if length(split("/", p)) == 3
+  }
+  segments_l4 = {
+    for p in local.all_prefixes : p => {
+      parent_key = join("/", slice(split("/", p), 0, 3))
+      path_part  = element(split("/", p), 3)
+    } if length(split("/", p)) == 4
+  }
+
+  # Unified lookup: full path → resource ID (populated after resource creation)
+  # Used by methods, integrations, and CORS resources to find the correct
+  # API Gateway resource regardless of depth level.
+  route_resource_ids = merge(
+    { for k, v in aws_api_gateway_resource.route_l1 : k => v.id },
+    { for k, v in aws_api_gateway_resource.route_l2 : k => v.id },
+    { for k, v in aws_api_gateway_resource.route_l3 : k => v.id },
+    { for k, v in aws_api_gateway_resource.route_l4 : k => v.id },
+  )
 
   # Map keyed by "path::method" for method/integration creation
   route_methods = {
@@ -191,16 +226,41 @@ resource "aws_api_gateway_integration_response" "proxy_options" {
 }
 
 # ==============================================================================
-# EXPLICIT ROUTE RESOURCES
+# EXPLICIT ROUTE RESOURCES (split by depth to avoid Terraform cycle)
 # ==============================================================================
 # One resource per unique path segment in the route tree.
+# Split into 4 levels so each level only references the previous one.
 # Only created when var.routes is non-empty.
 
-resource "aws_api_gateway_resource" "route" {
-  for_each = local.use_explicit_routes ? local.path_segments : {}
+resource "aws_api_gateway_resource" "route_l1" {
+  for_each = local.use_explicit_routes ? local.segments_l1 : {}
 
   rest_api_id = aws_api_gateway_rest_api.this.id
-  parent_id   = each.value.parent_key == "" ? aws_api_gateway_rest_api.this.root_resource_id : aws_api_gateway_resource.route[each.value.parent_key].id
+  parent_id   = aws_api_gateway_rest_api.this.root_resource_id
+  path_part   = each.value.path_part
+}
+
+resource "aws_api_gateway_resource" "route_l2" {
+  for_each = local.use_explicit_routes ? local.segments_l2 : {}
+
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id   = aws_api_gateway_resource.route_l1[each.value.parent_key].id
+  path_part   = each.value.path_part
+}
+
+resource "aws_api_gateway_resource" "route_l3" {
+  for_each = local.use_explicit_routes ? local.segments_l3 : {}
+
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id   = aws_api_gateway_resource.route_l2[each.value.parent_key].id
+  path_part   = each.value.path_part
+}
+
+resource "aws_api_gateway_resource" "route_l4" {
+  for_each = local.use_explicit_routes ? local.segments_l4 : {}
+
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id   = aws_api_gateway_resource.route_l3[each.value.parent_key].id
   path_part   = each.value.path_part
 }
 
@@ -213,7 +273,7 @@ resource "aws_api_gateway_method" "route" {
   for_each = local.use_explicit_routes ? local.route_methods : {}
 
   rest_api_id      = aws_api_gateway_rest_api.this.id
-  resource_id      = aws_api_gateway_resource.route[each.value.path].id
+  resource_id      = local.route_resource_ids[each.value.path]
   http_method      = each.value.method
   authorization    = "NONE"
   api_key_required = length(var.api_keys) > 0
@@ -228,7 +288,7 @@ resource "aws_api_gateway_integration" "route" {
   for_each = local.use_explicit_routes ? local.route_methods : {}
 
   rest_api_id = aws_api_gateway_rest_api.this.id
-  resource_id = aws_api_gateway_resource.route[each.value.path].id
+  resource_id = local.route_resource_ids[each.value.path]
   http_method = aws_api_gateway_method.route[each.key].http_method
 
   type                    = "AWS_PROXY"
@@ -245,7 +305,7 @@ resource "aws_api_gateway_method" "route_options" {
   for_each = local.use_explicit_routes ? local.route_leaf_paths : toset([])
 
   rest_api_id   = aws_api_gateway_rest_api.this.id
-  resource_id   = aws_api_gateway_resource.route[each.value].id
+  resource_id   = local.route_resource_ids[each.value]
   http_method   = "OPTIONS"
   authorization = "NONE"
 }
@@ -254,7 +314,7 @@ resource "aws_api_gateway_integration" "route_options" {
   for_each = local.use_explicit_routes ? local.route_leaf_paths : toset([])
 
   rest_api_id = aws_api_gateway_rest_api.this.id
-  resource_id = aws_api_gateway_resource.route[each.value].id
+  resource_id = local.route_resource_ids[each.value]
   http_method = aws_api_gateway_method.route_options[each.value].http_method
   type        = "MOCK"
 
@@ -267,7 +327,7 @@ resource "aws_api_gateway_method_response" "route_options" {
   for_each = local.use_explicit_routes ? local.route_leaf_paths : toset([])
 
   rest_api_id = aws_api_gateway_rest_api.this.id
-  resource_id = aws_api_gateway_resource.route[each.value].id
+  resource_id = local.route_resource_ids[each.value]
   http_method = aws_api_gateway_method.route_options[each.value].http_method
   status_code = "200"
 
@@ -286,7 +346,7 @@ resource "aws_api_gateway_integration_response" "route_options" {
   for_each = local.use_explicit_routes ? local.route_leaf_paths : toset([])
 
   rest_api_id = aws_api_gateway_rest_api.this.id
-  resource_id = aws_api_gateway_resource.route[each.value].id
+  resource_id = local.route_resource_ids[each.value]
   http_method = aws_api_gateway_method.route_options[each.value].http_method
   status_code = "200"
 
@@ -427,7 +487,10 @@ resource "aws_api_gateway_deployment" "this" {
       [for i in aws_api_gateway_integration.proxy_options : i.id],
       [for ir in aws_api_gateway_integration_response.proxy_options : ir.id],
       # Explicit route resources (empty map when proxy is used)
-      [for r in aws_api_gateway_resource.route : r.id],
+      [for r in aws_api_gateway_resource.route_l1 : r.id],
+      [for r in aws_api_gateway_resource.route_l2 : r.id],
+      [for r in aws_api_gateway_resource.route_l3 : r.id],
+      [for r in aws_api_gateway_resource.route_l4 : r.id],
       [for m in aws_api_gateway_method.route : m.id],
       [for i in aws_api_gateway_integration.route : i.id],
       [for m in aws_api_gateway_method.route_options : m.id],
@@ -449,6 +512,10 @@ resource "aws_api_gateway_deployment" "this" {
     aws_api_gateway_integration.proxy_options,
     aws_api_gateway_integration_response.proxy_options,
     # Explicit route resources
+    aws_api_gateway_resource.route_l1,
+    aws_api_gateway_resource.route_l2,
+    aws_api_gateway_resource.route_l3,
+    aws_api_gateway_resource.route_l4,
     aws_api_gateway_method.route,
     aws_api_gateway_integration.route,
     aws_api_gateway_method.route_options,
