@@ -18,6 +18,11 @@ data "databricks_service_principal" "run_as_sp" {
   display_name = "ctl-dev-us-east-1-hermes"
 }
 
+# Get the github-actions service principal used by alchemy workflows
+data "databricks_service_principal" "github_actions" {
+  display_name = "github-actions"
+}
+
 # Get the external contractors service principal for cross-workspace permissions
 # Service principals are workspace-scoped, so we fetch the application_id from
 # ctl-external-contractors Terraform state and use it for permission grants

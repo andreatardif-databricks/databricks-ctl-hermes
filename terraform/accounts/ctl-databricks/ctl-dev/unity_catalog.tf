@@ -16,6 +16,7 @@
 
 locals {
   databricks_principals = {
+    "sp:github-actions"              = data.databricks_service_principal.github_actions.application_id
     "sp:github-actions-hermes"       = module.github_actions_service_principal.application_id
     "group:data_eng"                 = data.databricks_group.data_eng.display_name
     "group:external-contractors-v4c" = "databricks-ctl-external-contractors-us-east-1-v4c"
@@ -32,6 +33,7 @@ locals {
       "group:data_eng"           = "admin"
     }
     "silver" = {
+      "sp:github-actions"        = "use_catalog_only"
       "sp:github-actions-hermes" = "admin"
       "group:data_eng"           = "admin"
     }
