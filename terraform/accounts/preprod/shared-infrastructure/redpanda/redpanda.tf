@@ -35,29 +35,19 @@ resource "aws_dynamodb_table" "redpanda_cluster_state" {
 }
 
 # S3 bucket for Redpanda cluster management
-resource "aws_s3_bucket" "redpanda_management" {
-  bucket = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-management"
+module "redpanda_management_bucket" {
+  source = "../../../../modules/storage"
 
-  tags = merge(var.common_tags, {
+  bucket_name       = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-management"
+  enable_versioning = true
+  sse_algorithm     = "AES256"
+
+  lifecycle_rules = []
+
+  common_tags = var.common_tags
+  bucket_tags = {
     Name    = "${var.project_name}-${var.environment}-${var.aws_region}-redpanda-management"
     Purpose = "redpanda-byoc-management"
-  })
-}
-
-resource "aws_s3_bucket_versioning" "redpanda_management" {
-  bucket = aws_s3_bucket.redpanda_management.id
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "redpanda_management" {
-  bucket = aws_s3_bucket.redpanda_management.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
   }
 }
 
@@ -108,7 +98,7 @@ module "redpanda_network" {
         arn = aws_dynamodb_table.redpanda_cluster_state.arn
       }
       management_bucket = {
-        arn = aws_s3_bucket.redpanda_management.arn
+        arn = module.redpanda_management_bucket.bucket_arn
       }
     }
   }
@@ -120,7 +110,7 @@ module "redpanda_network" {
 
   depends_on = [
     aws_dynamodb_table.redpanda_cluster_state,
-    aws_s3_bucket.redpanda_management
+    module.redpanda_management_bucket
   ]
 }
 
