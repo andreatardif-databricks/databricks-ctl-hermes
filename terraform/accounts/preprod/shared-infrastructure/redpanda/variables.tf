@@ -62,6 +62,75 @@ variable "chimera_stage_vpc_cidr" {
   description = "CIDR block of the Chimera Stage VPC"
   type        = string
 }
+
+# ==============================================================================
+# REDPANDA VPC CONFIGURATION
+# ==============================================================================
+
+variable "redpanda_use_existing_vpc" {
+  description = <<-EOT
+    Whether to use existing Redpanda VPC.
+    - true: Use existing VPC (Dev environment, manually created)
+    - false: Create new VPC (Stage/Prod environments, managed by Terraform)
+  EOT
+  type        = bool
+  default     = true
+}
+
+variable "redpanda_existing_vpc_id" {
+  description = <<-EOT
+    Existing Redpanda VPC ID (used when redpanda_use_existing_vpc = true)
+    Dev environment: vpc-0e8a897eeb7fd0142
+  EOT
+  type        = string
+  default     = "vpc-0e8a897eeb7fd0142"
+}
+
+variable "redpanda_existing_subnet_ids" {
+  description = <<-EOT
+    Subnet IDs used by the existing Redpanda broker (required when redpanda_use_existing_vpc = true)
+    Dev environment: Manually specify the subnets used by existing broker
+  EOT
+  type        = list(string)
+  default     = []
+}
+
+variable "redpanda_existing_route_table_ids" {
+  description = <<-EOT
+    Route table IDs for adding VPC peering routes to Chimera (required when redpanda_use_existing_vpc = true)
+    Dev environment: Manually specify all private subnet route tables
+  EOT
+  type        = list(string)
+  default     = []
+}
+
+variable "redpanda_new_vpc_cidr" {
+  description = <<-EOT
+    New VPC CIDR range (used when redpanda_use_existing_vpc = false)
+    Recommended allocation:
+    - Stage: 10.60.0.0/16
+    - Prod:  10.70.0.0/16
+  EOT
+  type        = string
+  default     = "10.60.0.0/16"
+}
+
+variable "redpanda_new_vpc_name" {
+  description = "New VPC name (used when redpanda_use_existing_vpc = false)"
+  type        = string
+  default     = "redpanda-cdc-vpc"
+}
+
+variable "redpanda_public_subnet_cidrs" {
+  description = "Public subnet CIDRs for new VPC (used when redpanda_use_existing_vpc = false)"
+  type        = list(string)
+}
+
+variable "redpanda_private_subnet_cidrs" {
+  description = "Private subnet CIDRs for new VPC (used when redpanda_use_existing_vpc = false)"
+  type        = list(string)
+}
+
 # ==============================================================================
 # REDPANDA SHARED INFRASTRUCTURE VARIABLES
 # ==============================================================================

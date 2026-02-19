@@ -5,14 +5,6 @@
 # Secret name: redpanda/cloud/api-credentials
 # Secret format: {"REDPANDA_CLIENT_ID": "rpk_xxx", "REDPANDA_CLIENT_SECRET": "secret_xxx"}
 
-data "aws_secretsmanager_secret" "redpanda_api_credentials" {
-  name = "redpanda/cloud/api-credentials"
-}
-
-data "aws_secretsmanager_secret_version" "redpanda_api_credentials" {
-  secret_id = data.aws_secretsmanager_secret.redpanda_api_credentials.id
-}
-
 locals {
   # Parse JSON secret
   redpanda_api_creds = jsondecode(data.aws_secretsmanager_secret_version.redpanda_api_credentials.secret_string)
