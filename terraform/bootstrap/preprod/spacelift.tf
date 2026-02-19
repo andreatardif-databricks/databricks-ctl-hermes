@@ -131,7 +131,9 @@ locals {
           # CloudFormation
           "cloudformation:*",
           # DynamoDB
-          "dynamodb:*"
+          "dynamodb:*",
+          # Auto Scaling (required for Redpanda BYOC agent)
+          "autoscaling:*"
         ]
         Resource = "*"
       },
