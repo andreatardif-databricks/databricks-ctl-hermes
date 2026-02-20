@@ -77,18 +77,6 @@ module "github_oidc" {
         }
       }
     },
-    # Secrets Manager - for reading API Gateway keys used in smoke tests
-    {
-      Sid    = "SecretsManagerAPIAccess"
-      Effect = "Allow"
-      Action = [
-        "secretsmanager:GetSecretValue"
-      ]
-      Resource = [
-        "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:convosim/api-gateway/keys/dataeng-*"
-      ]
-      Condition = {}
-    },
     # Secrets Manager - for Databricks credentials access (scoped to specific ARNs)
     {
       Sid       = "AllowReadDatabricksSecrets"
