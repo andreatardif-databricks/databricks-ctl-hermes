@@ -42,11 +42,8 @@ module "convosim_api_gateway" {
   usage_plan_name = "convosim-usage-plan"
 
   routes = [
-    { path = "api/v2/texter_simulator", method = "POST" },
-    { path = "api/v1/summary/invocation", method = "POST" },
-    { path = "api/v1/texter_simulator_training", method = "POST" },
-    { path = "api/v1/message_monitoring", method = "POST" },
     { path = "api/v1/texter_simulator", method = "POST" },
+    { path = "api/v1/message_monitoring", method = "POST" },
     { path = "api/v1/conversation_monitoring", method = "POST" },
   ]
 
