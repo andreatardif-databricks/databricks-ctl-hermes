@@ -8,6 +8,78 @@ This strategy assumes the Private AI service remains private (no public ALB path
 
 ---
 
+## Architecture (Option A: PrivateLink + NCC)
+
+This section captures the target architecture we discussed and validated during design exploration.
+
+### High-Level Topology
+
+```mermaid
+flowchart LR
+	subgraph WS1[Databricks Workspace: ctl-dev]
+		S1[Serverless Compute]
+	end
+
+	subgraph WS2[Databricks Workspace: ctl-contractors]
+		S2[Serverless Compute]
+	end
+
+	subgraph DBX[Databricks Account Connectivity]
+		NCC[Network Connectivity Config]
+		RULE[Private Endpoint Rule]
+	end
+
+	subgraph AWS[AWS ctl-databricks Account]
+		VPCE[VPC Interface Endpoint]
+		VPCE_SVC[VPC Endpoint Service]
+		NLB[Internal Network Load Balancer]
+		ECS[Private AI ECS Service]
+	end
+
+	S1 --> NCC
+	S2 --> NCC
+	NCC --> RULE
+	RULE --> VPCE
+	VPCE --> VPCE_SVC
+	VPCE_SVC --> NLB
+	NLB --> ECS
+```
+
+### Control Plane and Data Plane Responsibilities
+
+| Plane | Component | Responsibility |
+|------|-----------|----------------|
+| Control plane | `aws_vpc_endpoint_service` (AWS) | Publishes the private service backed by NLB |
+| Control plane | `databricks_mws_network_connectivity_config` (Databricks) | Defines account-level network connectivity container |
+| Control plane | `databricks_mws_ncc_private_endpoint_rule` (Databricks) | Associates NCC with the AWS endpoint service |
+| Control plane | `databricks_mws_ncc_binding` (Databricks) | Binds NCC to a specific workspace |
+| Data plane | NLB -> ECS Private AI | Carries HTTPS request/response traffic for scrubber calls |
+
+### End-to-End Request Flow
+
+1. Serverless workload in `ctl-dev` or `ctl-contractors` calls the configured Private AI URL.
+2. Workspace uses its NCC binding to route through the Databricks private endpoint rule.
+3. Databricks resolves/uses the AWS interface endpoint connected to the published endpoint service.
+4. Endpoint service forwards traffic to the internal NLB.
+5. NLB forwards to Private AI ECS tasks.
+6. Response returns along the same private path.
+
+### Security and Isolation Model
+
+- Private AI remains private (no public ALB exposure introduced).
+- Endpoint service access is restricted via explicit allowed principal ARNs.
+- Workspace access is controlled by NCC bindings (workspace-scoped enablement).
+- `ctl-dev` and `ctl-contractors` can be enabled independently to preserve blast-radius control.
+
+### Why This Design Was Chosen
+
+- PrivateLink is required for private, serverless-compatible connectivity to VPC-only services.
+- NLB is required because endpoint services cannot be backed by ALB.
+- NCC gives clean Databricks-side control over which workspaces can consume the private service.
+- The architecture is additive and reversible, supporting canary rollout and fast rollback.
+
+---
+
 ## Repositories in Scope
 
 1. `terraform-root-module` (network + endpoint service infrastructure)
