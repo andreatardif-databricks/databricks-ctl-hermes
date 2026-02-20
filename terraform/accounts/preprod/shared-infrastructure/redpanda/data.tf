@@ -18,10 +18,11 @@ data "aws_secretsmanager_secret_version" "redpanda_api_credentials" {
 # ==============================================================================
 
 # Redpanda BYOC VPC (created and managed by Redpanda agent in our AWS account)
+# Filter by redpanda-network-id to uniquely identify this cluster's VPC
 data "aws_vpc" "redpanda" {
   filter {
-    name   = "tag:redpanda-managed"
-    values = ["true"]
+    name   = "tag:redpanda-network-id"
+    values = [module.redpanda_network.id]
   }
   filter {
     name   = "state"
