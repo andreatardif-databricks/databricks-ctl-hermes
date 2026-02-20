@@ -33,4 +33,4 @@ redpanda_cidr_block          = "10.60.0.0/20"
 # AWS Zone IDs (not AZ names) - use1-az1=us-east-1a, use1-az2=us-east-1b, use1-az4=us-east-1c
 redpanda_zones          = ["use1-az1", "use1-az2", "use1-az4"]
 redpanda_version        = "25.3"
-redpanda_allow_deletion = false # Preprod environment - be careful!
+redpanda_allow_deletion = true # Temporarily enabled to allow destroy/recreate (tags + version force replacement)
