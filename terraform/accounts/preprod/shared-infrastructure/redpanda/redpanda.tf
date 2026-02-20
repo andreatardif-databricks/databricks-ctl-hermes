@@ -55,7 +55,7 @@ module "redpanda_cluster" {
   cloud_provider    = "aws"
   region            = var.aws_region
   cluster_type      = "byoc"
-  connection_type   = "private"
+  connection_type   = "public"
   throughput_tier   = var.redpanda_throughput_tier
   zones             = var.redpanda_zones
 
