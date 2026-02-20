@@ -27,9 +27,8 @@ env:
 #   - lambda:GetFunctionConfiguration
 #   - lambda:InvokeFunction (for smoke tests via direct invocation)
 #
-#   Smoke Test (SSM + Secrets Manager):
-#   - ssm:GetParameter (for /convosim/lambda/router_api_key_arn)
-#   - secretsmanager:GetSecretValue (for router_api_key secret)
+#   Smoke Test:
+#   - lambda:InvokeFunction (auth is enforced at API Gateway, not Lambda)
 
 jobs:
   deploy:
@@ -105,29 +104,24 @@ jobs:
 
           echo "🔄 Transforming SSM parameters for preprod..."
 
-          # 1. Router: hardcode router_api_key_arn path (no workspace variable)
-          sed -i 's|f"/{workspace}/api/v1/router/router_api_key_arn"|"/convosim/lambda/router_api_key_arn"|g' router.py
-
-          # 2. Texter Simulator
+          # 1. Texter Simulator
           sed -i 's|/{workspace}/api/v2/texter_simulator/endpoint_url|/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_url|g' bl_texter_simulator/main.py
           sed -i 's|/{workspace}/api/v2/texter_simulator/endpoint_bearer_token_link|/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_bearer_token_arn|g' bl_texter_simulator/main.py
 
-          # 3. Training Final Assessment (uses same endpoint as texter_simulator)
+          # 2. Training Final Assessment (uses same endpoint as texter_simulator)
           sed -i 's|/{workspace}/api/v2/texter_simulator/endpoint_url|/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_url|g' bl_training_final_assessment/main.py
           sed -i 's|/{workspace}/api/v2/texter_simulator/endpoint_bearer_token_link|/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_bearer_token_arn|g' bl_training_final_assessment/main.py
 
-          # 4. Message Monitoring (different service name: message_monitoring_llm)
+          # 3. Message Monitoring (different service name: message_monitoring_llm)
           sed -i 's|/{workspace}/api/v1/message_monitoring/endpoint_url|/databricks/{workspace}/serving-endpoint/message_monitoring_llm/endpoint_url|g' bl_message_monitoring/main.py
           sed -i 's|/{workspace}/api/v1/message_monitoring/endpoint_bearer_token_link|/databricks/{workspace}/serving-endpoint/message_monitoring_llm/endpoint_bearer_token_arn|g' bl_message_monitoring/main.py
 
-          # 5. Summaries
+          # 4. Summaries
           sed -i 's|/{workspace}/api/v1/summary/endpoint_url|/databricks/{workspace}/serving-endpoint/summary/endpoint_url|g' bl_summaries/main.py
           sed -i 's|/{workspace}/api/v1/summary/endpoint_bearer_token_link|/databricks/{workspace}/serving-endpoint/summary/endpoint_bearer_token_arn|g' bl_summaries/main.py
 
           # Verify transformations applied
           echo "✅ Transformations complete. Verifying..."
-          echo "--- router.py SSM calls ---"
-          grep -n "get_parameter" router.py || true
           echo "--- bl_texter_simulator/main.py SSM calls ---"
           grep -n "get_parameter" bl_texter_simulator/main.py || true
           echo "--- bl_message_monitoring/main.py SSM calls ---"
@@ -223,37 +217,10 @@ jobs:
           echo "🧪 Running smoke test for Lambda: ${FUNCTION_NAME}"
           echo "📍 Using: aws lambda invoke (direct invocation)"
 
-          # Step 1: Get Router API Key ARN from SSM (preprod uses hardcoded path)
-          echo "Step 1: Getting Router API Key ARN from SSM..."
-          API_KEY_ARN=$(aws ssm get-parameter \
-            --name "/convosim/lambda/router_api_key_arn" \
-            --query 'Parameter.Value' \
-            --output text)
-
-          if [ -z "$API_KEY_ARN" ]; then
-            echo "❌ Failed to get API Key ARN from SSM"
-            exit 1
-          fi
-          echo "✅ API Key ARN retrieved"
-
-          # Step 2: Get actual API Key from Secrets Manager
-          echo "Step 2: Getting API Key from Secrets Manager..."
-          API_KEY=$(aws secretsmanager get-secret-value \
-            --secret-id "${API_KEY_ARN}" \
-            --query 'SecretString' \
-            --output text)
-
-          if [ -z "$API_KEY" ]; then
-            echo "❌ Failed to get API Key from Secrets Manager"
-            exit 1
-          fi
-          echo "✅ API Key retrieved"
-
-          # Step 3: Build API Gateway proxy event payload
+          # Step 1: Build API Gateway proxy event payload
           # router_v2.main expects REST API proxy integration format
-          # Uses python3 to avoid shell escaping issues with nested JSON
-          echo "Step 3: Creating API Gateway proxy event payload..."
-          AUTH_HEADER=$(echo -n "token:${API_KEY}" | base64 -w 0)
+          # Auth is enforced at API Gateway level, not in the Lambda
+          echo "Step 1: Creating API Gateway proxy event payload..."
 
           python3 -c "
           import json
@@ -275,8 +242,7 @@ jobs:
               'path': '/api/v2/texter_simulator',
               'httpMethod': 'POST',
               'headers': {
-                  'Content-Type': 'application/json',
-                  'Authorization': 'Basic ${AUTH_HEADER}'
+                  'Content-Type': 'application/json'
               },
               'body': json.dumps(body),
               'isBase64Encoded': False,
@@ -286,8 +252,8 @@ jobs:
               json.dump(event, f)
           "
 
-          # Step 4: Invoke Lambda directly
-          echo "Step 4: Invoking Lambda function..."
+          # Step 2: Invoke Lambda directly
+          echo "Step 2: Invoking Lambda function..."
           INVOKE_OUTPUT=$(aws lambda invoke \
             --function-name "${FUNCTION_NAME}" \
             --payload fileb:///tmp/test_payload.json \
@@ -309,7 +275,7 @@ jobs:
             exit 1
           fi
 
-          # Step 5: Validate response
+          # Step 3: Validate response
           RESPONSE=$(cat /tmp/response.json)
           STATUS_CODE=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('statusCode',''))")
           RESPONSE_BODY=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('body',''))")
@@ -328,11 +294,6 @@ jobs:
               echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
               exit 1
             fi
-          elif [ "$STATUS_CODE" -eq 401 ]; then
-            echo "❌ Smoke test FAILED - Authentication error (401)"
-            echo "Check that Lambda has permission to access router_api_key secret"
-            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-            exit 1
           else
             echo "❌ Smoke test FAILED - statusCode ${STATUS_CODE}"
             echo "Response: ${RESPONSE_BODY}"
@@ -349,38 +310,11 @@ jobs:
           echo "🧪 Running smoke test for message_monitoring endpoint"
           echo "📍 Using: aws lambda invoke (direct invocation)"
 
-          # Step 1: Get Router API Key ARN from SSM (preprod uses hardcoded path)
-          echo "Step 1: Getting Router API Key ARN from SSM..."
-          API_KEY_ARN=$(aws ssm get-parameter \
-            --name "/convosim/lambda/router_api_key_arn" \
-            --query 'Parameter.Value' \
-            --output text)
-
-          if [ -z "$API_KEY_ARN" ]; then
-            echo "❌ Failed to get API Key ARN from SSM"
-            exit 1
-          fi
-          echo "✅ API Key ARN retrieved"
-
-          # Step 2: Get actual API Key from Secrets Manager
-          echo "Step 2: Getting API Key from Secrets Manager..."
-          API_KEY=$(aws secretsmanager get-secret-value \
-            --secret-id "${API_KEY_ARN}" \
-            --query 'SecretString' \
-            --output text)
-
-          if [ -z "$API_KEY" ]; then
-            echo "❌ Failed to get API Key from Secrets Manager"
-            exit 1
-          fi
-          echo "✅ API Key retrieved"
-
-          # Step 3: Build API Gateway proxy event payload
+          # Step 1: Build API Gateway proxy event payload
           # router_v2.main expects REST API proxy integration format
           # NOTE: message_monitoring endpoint expects plain strings, NOT arrays
-          # Uses single python3 call to avoid shell escaping issues with nested JSON
-          echo "Step 3: Creating API Gateway proxy event payload..."
-          AUTH_HEADER=$(echo -n "token:${API_KEY}" | base64 -w 0)
+          # Auth is enforced at API Gateway level, not in the Lambda
+          echo "Step 1: Creating API Gateway proxy event payload..."
 
           python3 -c "
           import json
@@ -397,8 +331,7 @@ jobs:
               'path': '/api/v1/message_monitoring',
               'httpMethod': 'POST',
               'headers': {
-                  'Content-Type': 'application/json',
-                  'Authorization': 'Basic ${AUTH_HEADER}'
+                  'Content-Type': 'application/json'
               },
               'body': json.dumps(body),
               'isBase64Encoded': False,
@@ -408,8 +341,8 @@ jobs:
               json.dump(event, f)
           "
 
-          # Step 4: Invoke Lambda directly
-          echo "Step 4: Invoking Lambda function..."
+          # Step 2: Invoke Lambda directly
+          echo "Step 2: Invoking Lambda function..."
           INVOKE_OUTPUT=$(aws lambda invoke \
             --function-name "${FUNCTION_NAME}" \
             --payload fileb:///tmp/test_payload_message_monitoring.json \
@@ -431,7 +364,7 @@ jobs:
             exit 1
           fi
 
-          # Step 5: Validate response
+          # Step 3: Validate response
           RESPONSE=$(cat /tmp/response_message_monitoring.json)
           STATUS_CODE=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('statusCode',''))")
           RESPONSE_BODY=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('body',''))")
@@ -442,11 +375,6 @@ jobs:
             echo "✅ Message monitoring smoke test PASSED!"
             echo "Response preview: $(echo "$RESPONSE_BODY" | head -c 200)..."
             echo "smoke_test_result=passed" >> $GITHUB_OUTPUT
-          elif [ "$STATUS_CODE" -eq 401 ]; then
-            echo "❌ Smoke test FAILED - Authentication error (401)"
-            echo "Check that Lambda has permission to access router_api_key secret"
-            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-            exit 1
           else
             echo "❌ Smoke test FAILED - statusCode ${STATUS_CODE}"
             echo "Response: ${RESPONSE_BODY}"
@@ -473,7 +401,6 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Component | Preprod SSM Path |" >> $GITHUB_STEP_SUMMARY
           echo "|-----------|------------------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Router API Key | \`/convosim/lambda/router_api_key_arn\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Texter Simulator | \`/databricks/{workspace}/serving-endpoint/texter_simulator/...\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Message Monitoring | \`/databricks/{workspace}/serving-endpoint/message_monitoring_llm/...\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Summaries | \`/databricks/{workspace}/serving-endpoint/summary/...\` |" >> $GITHUB_STEP_SUMMARY

@@ -42,7 +42,8 @@ module "stack" {
   labels            = var.labels
 
   aws_integration = {
-    enabled  = var.create_aws_integration
-    role_arn = var.aws_role_arn
+    enabled          = var.create_aws_integration
+    role_arn         = var.aws_role_arn
+    duration_seconds = 7200 # 2 hours - BYOC cluster operations can take 50+ minutes
   }
 }
