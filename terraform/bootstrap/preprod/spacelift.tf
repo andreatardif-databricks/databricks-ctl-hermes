@@ -131,7 +131,9 @@ locals {
           # CloudFormation
           "cloudformation:*",
           # DynamoDB
-          "dynamodb:*"
+          "dynamodb:*",
+          # Auto Scaling (required for Redpanda BYOC agent)
+          "autoscaling:*"
         ]
         Resource = "*"
       },
@@ -157,6 +159,7 @@ module "spacelift_role" {
 
   name                    = local.spacelift_role_name
   assume_role_policy_json = local.spacelift_assume_role_policy
+  max_session_duration    = 7200 # 2 hours - BYOC cluster operations can take 50+ minutes
 
   # Use admin policy or custom policy based on variable
   policy_arns = var.use_admin_policy ? {

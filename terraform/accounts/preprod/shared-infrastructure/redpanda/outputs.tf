@@ -55,20 +55,3 @@ output "redpanda_kafka_brokers" {
   description = "Kafka broker endpoint list (for use by pipelines)"
   value       = module.redpanda_cluster.kafka_api.seed_brokers
 }
-
-# ==============================================================================
-# VPC
-# ==============================================================================
-
-output "redpanda_vpc_config" {
-  description = "Redpanda VPC configuration information"
-  value = {
-    mode               = var.redpanda_use_existing_vpc ? "existing" : "new"
-    vpc_id             = local.redpanda_vpc_id
-    vpc_cidr           = local.redpanda_vpc_cidr
-    private_subnet_ids = local.redpanda_private_subnet_ids
-    route_table_ids    = local.redpanda_route_table_ids
-    subnet_count       = length(local.redpanda_private_subnet_ids)
-    route_table_count  = length(local.redpanda_route_table_ids)
-  }
-}

@@ -99,9 +99,9 @@ module "ctl_dev_service_principal" {
     databricks = databricks.ctl_dev
   }
 
-  service_display_name = "preprod-api-router"
+  service_display_name = "${var.aws_region}-preprod-api-router"
   workspace_name       = local.convosim_workspace
-  region               = "us-east-1"
+  region               = var.aws_region
   allow_cluster_create = false
 
   add_to_pat_group           = true
@@ -112,10 +112,15 @@ module "ctl_dev_service_principal" {
   store_token_in_secrets_manager  = true
   secret_manager_arn_for_sp_token = module.ctl_dev_obo_token_secret.secret_arn
 
+  grant_current_user_user_role = false
+
   databricks_access_control_rule_set = [
     {
       permission = "roles/servicePrincipal.user"
-      principals = [data.databricks_group.ctl_dev_data_eng.acl_principal_id]
+      principals = [
+        data.databricks_group.ctl_dev_data_eng.acl_principal_id,
+        "users/apasha@crisistextline.org",
+      ]
     }
   ]
 }
