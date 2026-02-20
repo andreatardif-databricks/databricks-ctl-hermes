@@ -14,7 +14,7 @@ module "redpanda_to_chimera_dev_peering" {
 
   vpc_id                    = data.aws_vpc.redpanda.id
   vpc_cidr                  = var.redpanda_cidr_block
-  requester_route_table_ids = data.aws_route_tables.redpanda.ids
+  requester_route_table_ids = data.aws_route_tables.redpanda_private.ids
 
   peer_vpc_id   = var.chimera_dev_vpc_id
   peer_vpc_cidr = var.chimera_dev_vpc_cidr
@@ -26,6 +26,18 @@ module "redpanda_to_chimera_dev_peering" {
   peer_owner_id = data.aws_caller_identity.current.account_id
   auto_accept   = true
   peering_name  = "redpanda-to-chimera-dev"
+
+  security_group_rules = [
+    {
+      type              = "ingress"
+      from_port         = 5432
+      to_port           = 5432
+      protocol          = "tcp"
+      security_group_id = var.chimera_dev_db_security_group_id
+      cidr_blocks       = [var.redpanda_cidr_block]
+      description       = "PostgreSQL from Redpanda BYOC VPC"
+    }
+  ]
 
   common_tags = merge(var.common_tags, {
     Purpose = "redpanda-chimera-connectivity"
@@ -41,7 +53,7 @@ module "redpanda_to_chimera_stage_peering" {
 
   vpc_id                    = data.aws_vpc.redpanda.id
   vpc_cidr                  = var.redpanda_cidr_block
-  requester_route_table_ids = data.aws_route_tables.redpanda.ids
+  requester_route_table_ids = data.aws_route_tables.redpanda_private.ids
 
   peer_vpc_id   = var.chimera_stage_vpc_id
   peer_vpc_cidr = var.chimera_stage_vpc_cidr
@@ -53,6 +65,18 @@ module "redpanda_to_chimera_stage_peering" {
   peer_owner_id = data.aws_caller_identity.current.account_id
   auto_accept   = true
   peering_name  = "redpanda-to-chimera-stage"
+
+  security_group_rules = [
+    {
+      type              = "ingress"
+      from_port         = 5432
+      to_port           = 5432
+      protocol          = "tcp"
+      security_group_id = var.chimera_stage_db_security_group_id
+      cidr_blocks       = [var.redpanda_cidr_block]
+      description       = "PostgreSQL from Redpanda BYOC VPC"
+    }
+  ]
 
   common_tags = merge(var.common_tags, {
     Purpose = "redpanda-chimera-connectivity"

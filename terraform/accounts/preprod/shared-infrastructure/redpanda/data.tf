@@ -30,8 +30,23 @@ data "aws_vpc" "redpanda" {
   }
 }
 
-data "aws_route_tables" "redpanda" {
+# Only private route tables (NAT gateway routes) -- excludes public (IGW) and default/unused
+data "aws_nat_gateways" "redpanda" {
   vpc_id = data.aws_vpc.redpanda.id
+
+  filter {
+    name   = "state"
+    values = ["available"]
+  }
+}
+
+data "aws_route_tables" "redpanda_private" {
+  vpc_id = data.aws_vpc.redpanda.id
+
+  filter {
+    name   = "route.nat-gateway-id"
+    values = data.aws_nat_gateways.redpanda.ids
+  }
 }
 
 # Chimera Dev route tables
