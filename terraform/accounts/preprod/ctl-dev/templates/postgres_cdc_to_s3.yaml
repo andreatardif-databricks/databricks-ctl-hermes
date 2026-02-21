@@ -1,6 +1,12 @@
 input:
   postgres_cdc:
-    dsn: "$${secrets.POSTGRES_DSN_CHIMERA_DEV}"
+    dsn: "$${secrets.POSTGRES_DSN_CTL_DEV}"
+    aws:
+      enabled: true
+      region: ${s3_region}
+      endpoint: "${postgres_aws_endpoint}"
+      roles:
+        - role: "${postgres_iam_role_arn}"
     tls:
       skip_cert_verify: true
     include_transaction_markers: false
@@ -12,16 +18,14 @@ input:
     checkpoint_limit: 1024
     temporary_slot: false
     slot_name: "${postgres_slot_name}"
-    unchanged_toast_value: null
     pg_standby_timeout: 10s
     pg_wal_monitor_interval: 3s
-    max_parallel_snapshot_tables: 1
+    max_parallel_snapshot_tables: 2
+    heartbeat_interval: 15m
     auto_replay_nacks: true
     batching:
-      count: 1
-      byte_size: 0
+      count: ${s3_batching_count}
       period: "${s3_batching_period}"
-      check: ""
 
 pipeline:
   processors:
@@ -33,7 +37,7 @@ pipeline:
 output:
   aws_s3:
     bucket: "${s3_bucket}"
-    path: "$${!meta(\"schema\")}/$${!meta(\"table\")}/year=$${!now().format_timestamp(\"2006\")}/month=$${!now().format_timestamp(\"01\")}/day=$${!now().format_timestamp(\"02\")}/$${!timestamp_unix_nano()}.json"
+    path: "${s3_path_prefix}$${!meta(\"schema\")}/$${!meta(\"table\")}/$${!timestamp_unix_nano()}.json"
     region: "${s3_region}"
     credentials:
       id: $${secrets.AWS_ACCESS_KEY_ID_CTL_DEV}

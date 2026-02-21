@@ -24,36 +24,14 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # PostgreSQL Source Configuration
 # ------------------------------------------------------------------------------
+postgres_aws_endpoint = "shared-chimera-dev-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432"
+postgres_iam_role_arn = "arn:aws:iam::533267194638:role/hermes-preprod-us-east-1-ctl-dev-redpanda-cdc-iam"
 postgres_tables = [
-  "follow_ups_api",
-  "follow_ups_ctl",
-  "follow_ups_facade",
-  "follow_ups_jobs",
-  "follow_ups_sampleaff1",
-  "feedback_api",
-  "feedback_ctl",
-  "feedback_facade",
-  "feedback_jobs",
-  "feedback_sampleaff1",
-  "follow_up_attempts_api",
-  "follow_up_attempts_ctl",
-  "follow_up_attempts_facade",
-  "follow_up_attempts_jobs",
-  "follow_up_attempts_sampleaff1",
-  "follow_up_prompts_api",
-  "follow_up_prompts_ctl",
-  "follow_up_prompts_facade",
-  "follow_up_prompts_jobs",
-  "follow_up_prompts_sampleaff1",
-  "forms_api",
-  "forms_ctl",
-  "forms_facade",
-  "forms_jobs",
-  "forms_sampleaff1",
+  "follow_up_prompts_dedryrun",
+  "follow_ups_dedryrun",
+  "follow_up_attempts_dedryrun"
 ]
-postgres_slot_name        = "redpanda_dev_slot"
-postgres_publication_name = "redpanda_dev_pub"
-postgres_snapshot_mode    = "initial"
+postgres_slot_name = "redpanda_dev_slot"
 
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
@@ -63,7 +41,6 @@ redpanda_s3_bucket          = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-
 redpanda_s3_path_prefix     = "ctl-dev-cdc/"
 redpanda_s3_batching_count  = 1000
 redpanda_s3_batching_period = "60s"
-redpanda_s3_batching_size   = 10485760 # 10MB
 
 # ------------------------------------------------------------------------------
 # Pipeline Configuration

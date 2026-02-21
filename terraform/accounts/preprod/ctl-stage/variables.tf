@@ -34,10 +34,14 @@ variable "common_tags" {
 # PostgreSQL Source Configuration
 # ------------------------------------------------------------------------------
 
-variable "postgres_dsn" {
-  description = "PostgreSQL connection string (DSN)"
+variable "postgres_aws_endpoint" {
+  description = "RDS endpoint for AWS IAM auth (host:port)"
   type        = string
-  sensitive   = true
+}
+
+variable "postgres_iam_role_arn" {
+  description = "IAM role ARN for Redpanda to assume for RDS access"
+  type        = string
 }
 
 variable "postgres_tables" {
@@ -48,23 +52,6 @@ variable "postgres_tables" {
 variable "postgres_slot_name" {
   description = "PostgreSQL replication slot name"
   type        = string
-}
-
-variable "postgres_publication_name" {
-  description = "PostgreSQL publication name"
-  type        = string
-}
-
-variable "postgres_snapshot_mode" {
-  description = "Snapshot mode (initial or never)"
-  type        = string
-  default     = "initial"
-}
-
-variable "postgres_use_iam_auth" {
-  description = "Whether to use IAM authentication for PostgreSQL"
-  type        = bool
-  default     = true
 }
 
 # ------------------------------------------------------------------------------
@@ -81,12 +68,6 @@ variable "redpanda_s3_path_prefix" {
   type        = string
 }
 
-variable "redpanda_s3_use_iam_role" {
-  description = "Whether to use IAM role for S3 access"
-  type        = bool
-  default     = false
-}
-
 variable "redpanda_s3_batching_count" {
   description = "Number of messages per batch"
   type        = number
@@ -97,12 +78,6 @@ variable "redpanda_s3_batching_period" {
   description = "Batching period (e.g., '60s')"
   type        = string
   default     = "60s"
-}
-
-variable "redpanda_s3_batching_size" {
-  description = "Batching size in bytes"
-  type        = number
-  default     = 10485760 # 10MB
 }
 
 # ------------------------------------------------------------------------------
