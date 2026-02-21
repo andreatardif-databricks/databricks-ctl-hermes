@@ -25,7 +25,7 @@ common_tags = {
 # PostgreSQL Source Configuration
 # ------------------------------------------------------------------------------
 postgres_aws_endpoint = "shared-chimera-dev-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432"
-postgres_iam_role_arn = "arn:aws:iam::533267194638:role/hermes-preprod-us-east-1-ctl-dev-redpanda-cdc-iam"
+postgres_iam_role_arn = "arn:aws:iam::533267194638:role/hermes-preprod-us-east-1-chimera-dev-db-redpanda-cdc-iam"
 postgres_tables = [
   "follow_up_prompts_dedryrun",
   "follow_ups_dedryrun",
