@@ -13,11 +13,11 @@ terraform {
   }
 
   backend "s3" {
-    bucket       = "hermes-preprod-terraform-state"
-    key          = "accounts/preprod/ctl-stage/terraform.tfstate"
-    region       = "us-east-1"
-    encrypt      = true
-    use_lockfile = true
+    bucket         = "hermes-terraform-state"
+    key            = "accounts/preprod/stage/terraform.tfstate"
+    region         = "us-east-1"
+    encrypt        = true
+    dynamodb_table = "hermes-terraform-locks"
   }
 }
 

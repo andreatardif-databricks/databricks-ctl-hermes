@@ -14,9 +14,9 @@ module "redpanda_s3_pipeline_user" {
 
   name = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}-redpanda-s3-pipeline"
 
-  policy_arns = {
-    s3_access = module.redpanda_s3_access_policy.arn
-  }
+  policy_arns = [
+    module.redpanda_s3_access_policy.arn
+  ]
 
   secret_path = "redpanda/iam-users"
 }
@@ -65,15 +65,6 @@ module "redpanda_s3_access_policy" {
 }
 
 # ------------------------------------------------------------------------------
-# IAM CREDENTIALS FOR PIPELINE
-# ------------------------------------------------------------------------------
-# Note: AWS access keys are stored in AWS Secrets Manager via the IAM user module.
-# The pipeline will reference these credentials via environment variables:
-# - AWS_ACCESS_KEY_ID
-# - AWS_SECRET_ACCESS_KEY
-# These are injected into the pipeline at runtime from Secrets Manager.
-
-# ------------------------------------------------------------------------------
 # PIPELINE
 # ------------------------------------------------------------------------------
 
@@ -87,26 +78,12 @@ module "redpanda_postgres_to_s3_pipeline" {
   allow_deletion  = var.redpanda_allow_deletion
 
   config_yaml = templatefile("${path.module}/templates/postgres_cdc_to_s3.yaml", {
-    # PostgreSQL configuration
-    postgres_dsn           = var.postgres_dsn
-    postgres_tables        = jsonencode(var.postgres_tables)
-    postgres_slot_name     = var.postgres_slot_name
-    postgres_publication   = var.postgres_publication_name
-    postgres_snapshot_mode = var.postgres_snapshot_mode
-    postgres_use_iam_auth  = var.postgres_use_iam_auth
-    postgres_aws_region    = var.aws_region
-    environment            = var.environment
-
-    # Pipeline metadata
-    redpanda_pipeline_name = var.redpanda_pipeline_name
-
-    # S3 configuration
+    postgres_tables    = jsonencode(var.postgres_tables)
+    postgres_slot_name = var.postgres_slot_name
     s3_bucket          = var.redpanda_s3_bucket
     s3_region          = var.aws_region
-    s3_path_prefix     = var.redpanda_s3_path_prefix
     s3_batching_count  = var.redpanda_s3_batching_count
     s3_batching_period = var.redpanda_s3_batching_period
-    s3_batching_size   = var.redpanda_s3_batching_size
   })
 
   resources = {

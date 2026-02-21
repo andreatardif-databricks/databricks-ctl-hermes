@@ -14,7 +14,7 @@ common_tags = {
   Project     = "hermes"
   Environment = "preprod"
   Region      = "us-east-1"
-  workspace   = "ctl-stage"
+  DatabricksWorkspace = "ctl-stage"
   ManagedBy   = "terraform"
   Component   = "redpanda-cdc-pipeline"
   Purpose     = "chimera-cdc-to-s3"
@@ -23,12 +23,36 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # PostgreSQL Source Configuration
 # ------------------------------------------------------------------------------
-postgres_dsn              = "postgres://redpanda_cdc_iam@shared-chimera-stage-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432/chimera_backend?sslmode=require"
-postgres_tables           = ["public.follow_up_prompts_dedryrun", "public.follow_ups_dedryrun", "public.follow_up_attempts_dedryrun"]
+postgres_tables = [
+  "follow_ups_api",
+  "follow_ups_ctl",
+  "follow_ups_facade",
+  "follow_ups_jobs",
+  "follow_ups_sampleaff1",
+  "feedback_api",
+  "feedback_ctl",
+  "feedback_facade",
+  "feedback_jobs",
+  "feedback_sampleaff1",
+  "follow_up_attempts_api",
+  "follow_up_attempts_ctl",
+  "follow_up_attempts_facade",
+  "follow_up_attempts_jobs",
+  "follow_up_attempts_sampleaff1",
+  "follow_up_prompts_api",
+  "follow_up_prompts_ctl",
+  "follow_up_prompts_facade",
+  "follow_up_prompts_jobs",
+  "follow_up_prompts_sampleaff1",
+  "forms_api",
+  "forms_ctl",
+  "forms_facade",
+  "forms_jobs",
+  "forms_sampleaff1",
+]
 postgres_slot_name        = "redpanda_stage_slot"
 postgres_publication_name = "redpanda_stage_pub"
 postgres_snapshot_mode    = "initial"
-postgres_use_iam_auth     = true
 
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
@@ -36,8 +60,8 @@ postgres_use_iam_auth     = true
 # Stage environment writes to hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw bucket
 redpanda_s3_bucket          = "hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw"
 redpanda_s3_path_prefix     = "ctl-stage-cdc/"
-redpanda_s3_batching_count  = 10
-redpanda_s3_batching_period = "10s"
+redpanda_s3_batching_count  = 1000
+redpanda_s3_batching_period = "60s"
 redpanda_s3_batching_size   = 10485760 # 10MB
 
 # ------------------------------------------------------------------------------
