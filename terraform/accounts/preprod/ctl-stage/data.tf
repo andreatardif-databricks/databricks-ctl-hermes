@@ -10,7 +10,7 @@ data "terraform_remote_state" "shared_infrastructure" {
   backend = "s3"
 
   config = {
-    bucket = "hermes-terraform-state"
+    bucket = "hermes-preprod-terraform-state"
     key    = "accounts/preprod/shared-infrastructure/terraform.tfstate"
     region = "us-east-1"
   }
