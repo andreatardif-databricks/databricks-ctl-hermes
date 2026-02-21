@@ -11,7 +11,7 @@ data "terraform_remote_state" "shared_infrastructure" {
 
   config = {
     bucket = "hermes-preprod-terraform-state"
-    key    = "accounts/preprod/shared-infrastructure/terraform.tfstate"
+    key    = "accounts/preprod/redpanda/terraform.tfstate"
     region = "us-east-1"
   }
 }

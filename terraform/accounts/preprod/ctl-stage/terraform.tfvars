@@ -23,7 +23,7 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # PostgreSQL Source Configuration
 # ------------------------------------------------------------------------------
-postgres_aws_endpoint = "shared-chimera-stage-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432"
+postgres_aws_endpoint = "shared-chimera-stg-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432"
 postgres_iam_role_arn = "arn:aws:iam::533267194638:role/hermes-preprod-us-east-1-ctl-stage-redpanda-cdc-iam"
 postgres_tables = [
   "follow_ups_api"
