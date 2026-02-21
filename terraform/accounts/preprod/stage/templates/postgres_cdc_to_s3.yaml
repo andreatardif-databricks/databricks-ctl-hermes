@@ -1,0 +1,47 @@
+input:
+  postgres_cdc:
+    dsn: "$${secrets.POSTGRES_DSN_CHIMERA_STAGE}"
+    tls:
+      skip_cert_verify: true
+    include_transaction_markers: false
+    stream_snapshot: true
+    snapshot_memory_safety_factor: 1
+    snapshot_batch_size: 1000
+    schema: public
+    tables: ${postgres_tables}
+    checkpoint_limit: 1024
+    temporary_slot: false
+    slot_name: "${postgres_slot_name}"
+    unchanged_toast_value: null
+    pg_standby_timeout: 10s
+    pg_wal_monitor_interval: 3s
+    max_parallel_snapshot_tables: 1
+    auto_replay_nacks: true
+    batching:
+      count: 1
+      byte_size: 0
+      period: "${s3_batching_period}"
+      check: ""
+
+pipeline:
+  processors:
+    - mapping: |
+        meta schema = "public"
+        root = this
+        root.operation = meta("operation")
+
+output:
+  aws_s3:
+    bucket: "${s3_bucket}"
+    path: "$${!meta(\"schema\")}/$${!meta(\"table\")}/year=$${!now().format_timestamp(\"2006\")}/month=$${!now().format_timestamp(\"01\")}/day=$${!now().format_timestamp(\"02\")}/$${!timestamp_unix_nano()}.json"
+    region: "${s3_region}"
+    credentials:
+      id: $${secrets.AWS_ACCESS_KEY_ID_CTL_STAGE}
+      secret: $${secrets.AWS_SECRET_ACCESS_KEY_CTL_STAGE}
+    content_type: "application/json"
+    batching:
+      count: ${s3_batching_count}
+      period: "${s3_batching_period}"
+      processors:
+        - archive:
+            format: json_array
