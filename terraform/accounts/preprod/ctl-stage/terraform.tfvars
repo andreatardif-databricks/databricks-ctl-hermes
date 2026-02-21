@@ -11,13 +11,13 @@ workspace    = "ctl-stage"
 # COMMON TAGS
 # ==============================================================================
 common_tags = {
-  Project     = "hermes"
-  Environment = "preprod"
-  Region      = "us-east-1"
+  Project             = "hermes"
+  Environment         = "preprod"
+  Region              = "us-east-1"
   DatabricksWorkspace = "ctl-stage"
-  ManagedBy   = "terraform"
-  Component   = "redpanda-cdc-pipeline"
-  Purpose     = "chimera-cdc-to-s3"
+  ManagedBy           = "terraform"
+  Component           = "redpanda-cdc-pipeline"
+  Purpose             = "chimera-cdc-to-s3"
 }
 
 # ------------------------------------------------------------------------------
