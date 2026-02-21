@@ -70,9 +70,10 @@ resource "spacelift_stack" "this" {
 resource "spacelift_aws_integration" "this" {
   count = var.aws_integration.enabled ? 1 : 0
 
-  name     = "${var.name}-aws-integration"
-  space_id = var.space_id
-  role_arn = var.aws_integration.role_arn
+  name             = "${var.name}-aws-integration"
+  space_id         = var.space_id
+  role_arn         = var.aws_integration.role_arn
+  duration_seconds = var.aws_integration.duration_seconds
 }
 
 resource "spacelift_aws_integration_attachment" "this" {

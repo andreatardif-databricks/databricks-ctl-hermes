@@ -87,12 +87,14 @@ variable "additional_project_globs" {
 variable "aws_integration" {
   description = "AWS integration configuration"
   type = object({
-    enabled  = bool
-    role_arn = optional(string, "")
+    enabled          = bool
+    role_arn         = optional(string, "")
+    duration_seconds = optional(number, 900)
   })
   default = {
-    enabled  = false
-    role_arn = ""
+    enabled          = false
+    role_arn         = ""
+    duration_seconds = 900
   }
 }
 

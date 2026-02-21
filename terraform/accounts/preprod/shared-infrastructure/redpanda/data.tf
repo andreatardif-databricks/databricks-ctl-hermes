@@ -14,41 +14,71 @@ data "aws_secretsmanager_secret_version" "redpanda_api_credentials" {
 }
 
 # ==============================================================================
-# VPC - Query Existing VPC Resources
+# VPC PEERING - DATA SOURCES
 # ==============================================================================
 
-# Query existing VPC information
-data "aws_vpc" "redpanda_existing" {
-  count = var.redpanda_use_existing_vpc ? 1 : 0
-  id    = var.redpanda_existing_vpc_id
-}
-
-# Query Route Table associated with each Private Subnet
-data "aws_route_table" "redpanda_existing_private" {
-  for_each = var.redpanda_use_existing_vpc ? toset(var.redpanda_existing_subnet_ids) : []
-
-  subnet_id = each.value
-}
-
-# ==============================================================================
-# VPC PEERING - Chimera Route Tables
-# ==============================================================================
-# Note: VPC IDs are provided via variables since multiple VPCs can share the same CIDR
-
-data "aws_route_tables" "chimera_dev" {
-  vpc_id = var.chimera_dev_vpc_id
-
+# Redpanda BYOC VPC (created and managed by Redpanda agent in our AWS account)
+# Filter by redpanda-network-id to uniquely identify this cluster's VPC
+data "aws_vpc" "redpanda" {
   filter {
-    name   = "tag:Name"
-    values = ["*private*", "*backend*"]
+    name   = "tag:redpanda-network-id"
+    values = [module.redpanda_network.id]
+  }
+  filter {
+    name   = "state"
+    values = ["available"]
   }
 }
 
-data "aws_route_tables" "chimera_stage" {
-  vpc_id = var.chimera_stage_vpc_id
+# Only private route tables (NAT gateway routes) -- excludes public (IGW) and default/unused
+data "aws_nat_gateways" "redpanda" {
+  vpc_id = data.aws_vpc.redpanda.id
 
   filter {
+    name   = "state"
+    values = ["available"]
+  }
+}
+
+data "aws_route_tables" "redpanda_private" {
+  vpc_id = data.aws_vpc.redpanda.id
+
+  filter {
+    name   = "route.nat-gateway-id"
+    values = data.aws_nat_gateways.redpanda.ids
+  }
+}
+
+# Chimera Dev route tables
+data "aws_route_tables" "chimera_dev_private" {
+  vpc_id = var.chimera_dev_vpc_id
+  filter {
     name   = "tag:Name"
-    values = ["*private*", "*backend*"]
+    values = ["*private*"]
+  }
+}
+
+data "aws_route_tables" "chimera_dev_backend" {
+  vpc_id = var.chimera_dev_vpc_id
+  filter {
+    name   = "tag:service"
+    values = ["backend"]
+  }
+}
+
+# Chimera Stage route tables
+data "aws_route_tables" "chimera_stg_private" {
+  vpc_id = var.chimera_stage_vpc_id
+  filter {
+    name   = "tag:Name"
+    values = ["*private*"]
+  }
+}
+
+data "aws_route_tables" "chimera_stg_backend" {
+  vpc_id = var.chimera_stage_vpc_id
+  filter {
+    name   = "tag:service"
+    values = ["backend"]
   }
 }
