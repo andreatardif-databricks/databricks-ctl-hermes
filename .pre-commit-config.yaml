@@ -16,6 +16,17 @@ repos:
       - id: name-tests-test
       - id: no-commit-to-branch
 
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.2
+    hooks:
+      # Linter MUST come before formatter (lint fixes can need reformatting)
+      - id: ruff-check
+        args: [--fix, --config=lambdas/endpoint_api/pyproject.toml]
+        files: ^lambdas/endpoint_api/
+      - id: ruff-format
+        args: [--config=lambdas/endpoint_api/pyproject.toml]
+        files: ^lambdas/endpoint_api/
+
   - repo: local
     hooks:
       - id: tofu-fmt
