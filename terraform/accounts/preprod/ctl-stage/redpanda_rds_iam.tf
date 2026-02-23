@@ -15,39 +15,28 @@ locals {
   redpanda_connect_pipeline_role_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/redpanda-${local.redpanda_cluster_id}-redpanda-connect-pipeline"
 }
 
-resource "aws_iam_role" "redpanda_chimera_stg_db" {
-  name        = "${var.project_name}-${var.environment}-${var.aws_region}-chimera-stg-db-redpanda-cdc-iam"
-  description = "Allows Redpanda Connect CDC pipeline to authenticate to Chimera stage RDS via IAM"
+module "redpanda_chimera_stg_db_role" {
+  source = "../../../modules/iam/role"
 
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect    = "Allow"
-        Principal = { AWS = local.redpanda_connect_pipeline_role_arn }
-        Action    = "sts:AssumeRole"
-      }
-    ]
-  })
+  name = "${var.project_name}-${var.environment}-${var.aws_region}-chimera-stg-db-redpanda-cdc-iam"
+
+  assumable_role_arns = [local.redpanda_connect_pipeline_role_arn]
+
+  inline_policies = {
+    "rds-iam-connect" = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Effect   = "Allow"
+          Action   = "rds-db:connect"
+          Resource = "arn:aws:rds-db:${var.aws_region}:${data.aws_caller_identity.current.account_id}:dbuser:${data.aws_rds_cluster.chimera.cluster_resource_id}/redpanda_cdc_iam"
+        }
+      ]
+    })
+  }
 
   tags = merge(var.common_tags, {
     Name    = "${var.project_name}-${var.environment}-${var.aws_region}-chimera-stg-db-redpanda-cdc-iam"
     Purpose = "redpanda-cdc-rds-iam-auth"
-  })
-}
-
-resource "aws_iam_role_policy" "redpanda_chimera_stg_db_connect" {
-  name = "rds-iam-connect"
-  role = aws_iam_role.redpanda_chimera_stg_db.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = "rds-db:connect"
-        Resource = "arn:aws:rds-db:${var.aws_region}:${data.aws_caller_identity.current.account_id}:dbuser:${data.aws_rds_cluster.chimera.cluster_resource_id}/redpanda_cdc_iam"
-      }
-    ]
   })
 }
