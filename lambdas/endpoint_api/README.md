@@ -149,15 +149,78 @@ Configuration is managed via Terraform in hermes:
 
 **Config file**: `terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf`
 
-## Local Testing (Optional)
+## Unit Tests
+
+Unit tests verify that each business logic module and the router behave correctly **without** making real AWS or Databricks calls. They run automatically in CI before every deploy, so a failing test will block deployment. This protects production from accidental regressions when you update business logic code.
+
+### Quick Start
+
+From the `lambdas/endpoint_api/` directory:
 
 ```bash
-# Syntax check
-python -c "import router; print('✓ Router imports successfully')"
+# Install test dependencies (only needed once, or after requirements-test.txt changes)
+pip install -r requirements-test.txt
 
-# Test business logic import
-python -c "from bl_texter_simulator.main import function_handler; print('✓ BL module OK')"
+# Run the full test suite
+python -m pytest
+
+# Run tests for a single module (e.g., texter_simulator)
+python -m pytest tests/test_bl_texter_simulator.py
+
+# Run a single test by name
+python -m pytest tests/test_bl_texter_simulator.py -k "test_valid_request"
 ```
+
+A successful run looks like:
+
+```
+tests/test_bl_texter_simulator.py::TestTexterSimulator::test_valid_request PASSED
+tests/test_bl_texter_simulator.py::TestTexterSimulator::test_missing_messages PASSED
+...
+============================== 30 passed in 2.50s ==============================
+```
+
+If any test shows `FAILED`, the output will tell you what was expected vs. what actually happened. Fix your code until all tests pass before pushing.
+
+### How Tests Are Structured
+
+```
+tests/
+  conftest.py                              # Shared setup used by all test files
+  test_router_v2.py                        # Tests for the request router
+  test_bl_texter_simulator.py              # Tests for bl_texter_simulator
+  test_bl_message_monitoring.py            # Tests for bl_message_monitoring
+  test_bl_conversation_monitoring.py       # Tests for bl_conversation_monitoring
+  test_bl_summaries.py                     # Tests for bl_summaries
+  test_bl_training_final_assessment.py     # Tests for bl_training_final_assessment
+```
+
+Each test file maps 1-to-1 with a business logic module. If you add or change a module, update (or create) its matching test file.
+
+**`conftest.py`** contains shared fixtures — reusable helpers that set up common test data. For example, `make_apigw_event` builds a fake API Gateway event so you don't have to construct one manually in every test, and `mock_aws_env` sets fake AWS credentials to ensure tests never touch real AWS resources.
+
+### Tools We Use
+
+| Tool | What It Does |
+|------|-------------|
+| [pytest](https://docs.pytest.org/) | Runs the tests and reports pass/fail. It discovers any function starting with `test_` automatically. |
+| [moto](https://docs.getmoto.org/) | Fakes AWS services (SSM Parameter Store, Secrets Manager) in memory. This means tests can call `boto3` as usual but nothing real happens. |
+| [unittest.mock](https://docs.python.org/3/library/unittest.mock.html) | Replaces real function calls with fake ones. Used to prevent HTTP calls to Databricks endpoints and to control what responses those calls return. |
+| [pytest-cov](https://pytest-cov.readthedocs.io/) | Measures code coverage (optional, included in dependencies). |
+
+### What the Tests Cover
+
+- **Input validation** — missing or malformed fields return the correct error response
+- **Request routing** — the router dispatches each URL path to the right business logic module
+- **Happy path** — valid requests produce correctly shaped responses
+- **Error handling** — AWS errors and Databricks failures are handled gracefully
+
+### How CI Uses Tests
+
+The three deploy workflows (`ctl-dev`, `preprod`, `ctl-prod`) each run a `unit-tests` job **before** the deploy job. If any test fails, the deploy is skipped entirely. This means:
+
+1. You can push test-only changes (files in `tests/`, `pytest.ini`, `requirements-test.txt`) without triggering a deploy.
+2. Any push that changes business logic code will run tests first — deploy only happens if tests pass.
 
 ## Security
 
