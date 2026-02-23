@@ -9,8 +9,7 @@ on:
       - '.github/workflows/spacelift.yml'
   pull_request:
     # No paths filter - workflow runs on all PRs so "Spacelift Summary" can be
-    # a required status check. The detect-changes job quickly skips if no
-    # spacelift files changed (~5 seconds overhead).
+    # a required status check.
     branches:
       - main
   workflow_dispatch:
