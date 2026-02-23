@@ -84,6 +84,19 @@ locals {
           "iam:TagPolicy",
           "iam:UntagPolicy",
           "iam:ListInstanceProfilesForRole",
+          # IAM user permissions (for Redpanda S3 pipeline service users)
+          "iam:CreateUser",
+          "iam:DeleteUser",
+          "iam:GetUser",
+          "iam:TagUser",
+          "iam:UntagUser",
+          "iam:ListUserTags",
+          "iam:CreateAccessKey",
+          "iam:DeleteAccessKey",
+          "iam:ListAccessKeys",
+          "iam:AttachUserPolicy",
+          "iam:DetachUserPolicy",
+          "iam:ListAttachedUserPolicies",
           # Instance Profile permissions (required for Databricks clusters)
           "iam:CreateInstanceProfile",
           "iam:DeleteInstanceProfile",
@@ -137,19 +150,6 @@ locals {
         ]
         Resource = "*"
       },
-      {
-        # Deny dangerous IAM actions
-        Effect = "Deny"
-        Action = [
-          "iam:CreateUser",
-          "iam:DeleteUser",
-          "iam:CreateAccessKey",
-          "iam:DeleteAccessKey",
-          "iam:PutUserPolicy",
-          "iam:AttachUserPolicy"
-        ]
-        Resource = "*"
-      }
     ]
   })
 }
