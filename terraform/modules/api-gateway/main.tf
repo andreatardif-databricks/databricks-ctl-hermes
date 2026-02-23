@@ -526,6 +526,10 @@ resource "aws_api_gateway_deployment" "this" {
     aws_api_gateway_integration.route_options,
     aws_api_gateway_integration_response.route_options,
   ]
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # ==============================================================================
