@@ -18,17 +18,18 @@ The Conversation Simulator Lambda Function URL changes every time there's a new 
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │                         AWS Account: preprod (dev/staging only)                         │
 │  ┌─────────────────────────────────────────────────────────────────────────────────┐    │
-│  │  API Gateway (REST API)                                                         │    │
+│  │  API Gateway (REST API) — Explicit Route Definitions                           │    │
 │  │  Custom Domain: https://api.ai-services-dev.crisistextline.org                  │    │
 │  │  Stage: dev │ Integration: AWS_PROXY → Lambda (invoke ARN)                      │    │
+│  │  Routes: POST /api/v1/*, POST /api/v2/* (no {proxy+} catch-all)                │    │
 │  └──────────────────────────────────┬──────────────────────────────────────────────┘    │
 │                                     │ AWS_PROXY (direct invocation, no public URL)      │
 │                                     ▼                                                   │
 │  ┌─────────────────────────────────────────────────────────────────────────────────┐    │
 │  │  Conversation Simulator Lambda (no Function URL, no public endpoint)            │    │
-│  │  - Handler: router_v2.main (API Gateway REST API event format)                  │    │
+│  │  - Handler: router_v2.main (dispatch table, API Gateway validates routes)       │    │
 │  │  - Auth handled by API Gateway (API Keys + Usage Plans)                         │    │
-│  │  - Routes: /api/v1/texter_simulator, /api/v2/...                                │    │
+│  │  - Only defined routes reach Lambda; undefined paths get 403 at gateway         │    │
 │  └──────────────────────────────────┬──────────────────────────────────────────────┘    │
 │                                     │                                                   │
 │  ┌──────────────────────────────────▼──────────────────────────────────────────────┐    │
@@ -82,6 +83,16 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 > - Lambda IAM permissions for `router_api_key` SSM param and Secrets Manager secret removed
 > - Terraform: `terraform/modules/api-gateway/main.tf` (API key resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (key wiring)
 >
+> **Explicit Route Definitions** ✅
+>
+> Routing moved from Lambda to API Gateway as part of [DATA-1675](https://crisistextline.atlassian.net/browse/DATA-1675).
+> - `{proxy+}` catch-all replaced with explicit route resources per path/method
+> - API Gateway validates routes and methods before invoking Lambda; undefined paths get 403
+> - CORS OPTIONS handled per leaf route via MOCK integration
+> - `api_key_required = true` enforced on each explicit method (not just a single `ANY`)
+> - Router v2 simplified to dispatch dict with exact path matching (no `path.startswith()` or method checks)
+> - Module backward compatible: omitting `routes` variable keeps the `{proxy+}` catch-all
+> - Terraform: `terraform/modules/api-gateway/main.tf` (route resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (route list)
 > **API Key Secrets Manager Persistence** ✅
 >
 > API Gateway API key values are persisted to Secrets Manager so CI workflows and consumers can retrieve them without Terraform output access.
@@ -127,7 +138,11 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 | `cloudflare_dns_record` resource | Creates DNS records in Cloudflare (inline) |
 | `api-gateway-custom-domain` module | Creates API Gateway custom domain with base path mapping |
 | `aws_lambda_permission` resource | Allows API Gateway to invoke the Lambda (inside `api-gateway` module) |
-| `aws_api_gateway_integration` (MOCK) | Handles OPTIONS preflight without invoking Lambda |
+| `aws_api_gateway_resource.route` | One resource per path segment in the route tree (explicit routing) |
+| `aws_api_gateway_method.route` | POST method per explicit route |
+| `aws_api_gateway_integration.route` | AWS_PROXY integration per explicit route |
+| `aws_api_gateway_method.route_options` | OPTIONS method per leaf route (CORS preflight) |
+| `aws_api_gateway_integration.route_options` | MOCK integration for OPTIONS per leaf route |
 | `aws_api_gateway_api_key` resource | API keys for consumer authentication |
 | `aws_api_gateway_usage_plan` resource | Usage plan with throttle/quota settings |
 | `aws_api_gateway_usage_plan_key` resource | Links API keys to the usage plan |
@@ -190,8 +205,10 @@ The original `router.py` was designed for HTTP API payload format 2.0 (using `ra
 - Reads `path` and `httpMethod` from the event (REST API format)
 - Handles base64 body decoding (`isBase64Encoded`)
 - Strips the stage prefix (e.g., `/dev`) that API Gateway prepends to paths
+- Uses a dispatch dictionary with exact path matching (API Gateway validates routes and methods upstream)
 - Injects CORS headers into all responses (`_with_cors()` helper and `_response()` builder)
 - Authentication is handled at the API Gateway level (API Keys + Usage Plans); the Lambda assumes all requests are pre-authorized
+- Includes a safety-net 404 with warning log for unexpected paths (should never be hit)
 
 **Routes:**
 
@@ -232,7 +249,7 @@ The Lambda Function URL CORS configuration is no longer used (Function URL is di
 **Decision:** Authentication enforced at API Gateway via API Keys + Usage Plans
 
 - Replaces previous Lambda-level auth (Bearer/Basic tokens with Secrets Manager lookup)
-- `api_key_required = true` on the `ANY` method; clients send `x-api-key` header
+- `api_key_required = true` on each explicit route method (e.g., POST); clients send `x-api-key` header
 - `OPTIONS` method remains unauthenticated (CORS preflight must work without keys)
 - Usage plan provides throttling (default: 100 rps steady, 200 burst) and optional quotas
 - Per-client keys enable individual tracking, revocation, and rate limiting
@@ -265,6 +282,85 @@ The Lambda Function URL CORS configuration is no longer used (Function URL is di
 - URL remains stable for normal config changes
 
 **Spacelift Stack:** `hermes-preprod-shared-infrastructure`
+
+### 9. Explicit Route Definitions (replacing `{proxy+}`)
+
+**Decision:** Define explicit routes in API Gateway instead of using a `{proxy+}` catch-all
+
+| Aspect | `{proxy+}` catch-all (previous) | Explicit routes (current) |
+|--------|--------------------------------|--------------------------|
+| **Route validation** | Lambda validates path/method | API Gateway validates before invoking Lambda |
+| **Undefined paths** | Reach Lambda, get 404 from router | Rejected at gateway with 403 (Lambda never invoked) |
+| **Method enforcement** | Lambda checks `httpMethod == "POST"` | API Gateway only allows defined methods |
+| **CORS OPTIONS** | Single OPTIONS on `{proxy+}` | Per-route OPTIONS on each leaf path |
+| **Adding routes** | Lambda code change only | Terraform + Lambda code change (see below) |
+| **Cost** | Lambda invoked for invalid requests | Invalid requests blocked at gateway (no Lambda cost) |
+| **Backward compatibility** | N/A | Module defaults to `{proxy+}` when `routes = []` |
+
+The `api-gateway` module accepts an optional `routes` variable. When non-empty, it:
+1. Disables the `{proxy+}` resource, `ANY` method, and proxy CORS resources (via `count = 0`)
+2. Builds a path segment tree from the flat route list (e.g., `api/v1/summary/invocation` creates resources for `api`, `api/v1`, `api/v1/summary`, `api/v1/summary/invocation`)
+3. Creates a method + AWS_PROXY integration per route
+4. Creates OPTIONS + MOCK integration per leaf path for CORS preflight
+5. Enforces `api_key_required` on each route method
+
+**Rollback:** Remove the `routes` parameter from the module call to restore `{proxy+}` behavior.
+
+---
+
+## How to Add a New API Route
+
+When a new API endpoint is needed, follow these steps:
+
+### Step 1: Create the business logic handler
+
+Create a new handler module under `lambdas/endpoint_api/` following the existing pattern (e.g., `bl_message_monitoring`). The handler should expose a `function_handler(event, workspace, aws_region)` function.
+
+### Step 2: Add the route to API Gateway (Terraform)
+
+In `terraform/accounts/preprod/shared-infrastructure/main.tf`, add the new route to the `routes` list in the `convosim_api_gateway` module:
+
+```hcl
+routes = [
+  # ... existing routes ...
+  { path = "api/v1/your_new_endpoint", method = "POST" },
+]
+```
+
+The path should **not** have a leading slash. The `api-gateway` module automatically creates:
+- API Gateway resource(s) for each path segment
+- The method (e.g., POST) with `api_key_required`
+- AWS_PROXY integration to the Lambda
+- OPTIONS method with MOCK integration for CORS preflight
+
+### Step 3: Add the route to the Lambda dispatch table
+
+In `lambdas/endpoint_api/router_v2.py`:
+
+1. Import the new handler:
+   ```python
+   import bl_your_new_endpoint.main as bl_your_new_endpoint
+   ```
+
+2. Add an entry to the `dispatch` dictionary in `main()`:
+   ```python
+   dispatch = {
+       # ... existing routes ...
+       f"/{BASE_URI_PREFIX}/v1/your_new_endpoint": lambda: bl_your_new_endpoint.function_handler(event=event, workspace=workspace, aws_region=aws_region),
+   }
+   ```
+
+### Step 4: Deploy
+
+1. **Terraform** — Run the Spacelift stack (`hermes-preprod-shared-infrastructure`) to create the new API Gateway resources
+2. **Lambda** — Deploy the updated Lambda code via the GitHub Actions workflow
+
+Both steps can run in any order. If API Gateway is deployed first, requests to the new path will reach Lambda but get a 404 until the Lambda code is updated. If Lambda is deployed first, the new dispatch entry is inert until API Gateway starts routing to it.
+
+### Step 5: Verify
+
+- Test the new endpoint: `curl -X POST -H "x-api-key: <key>" https://api.ai-services-dev.crisistextline.org/api/v1/your_new_endpoint`
+- Confirm undefined paths still return 403 from API Gateway
 
 ---
 

@@ -10,9 +10,9 @@ variable "path" {
 }
 
 variable "policy_arns" {
-  description = "Set of IAM policy ARNs to attach to the user"
-  type        = set(string)
-  default     = []
+  description = "Map of IAM policy ARNs to attach to the user. Keys are used as static identifiers for for_each."
+  type        = map(string)
+  default     = {}
 }
 
 variable "inline_policies" {
