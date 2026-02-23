@@ -1,7 +1,6 @@
 """Tests for bl_training_final_assessment — input validation & output shape."""
 
 import json
-import pytest
 from unittest.mock import patch
 
 from moto import mock_aws

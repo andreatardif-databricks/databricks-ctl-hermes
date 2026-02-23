@@ -1,7 +1,6 @@
 """Tests for bl_texter_simulator — input validation & output shape."""
 
 import json
-import pytest
 from unittest.mock import patch
 
 from moto import mock_aws
