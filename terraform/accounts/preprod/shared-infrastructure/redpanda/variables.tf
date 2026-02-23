@@ -112,3 +112,39 @@ variable "redpanda_allow_deletion" {
   type        = bool
   default     = false
 }
+
+# ==============================================================================
+# VPC PEERING - CHIMERA
+# ==============================================================================
+# VPC IDs are explicitly required because multiple VPCs share the same CIDR blocks.
+# Route tables are automatically discovered via tags (*private*, service=backend).
+
+variable "chimera_dev_vpc_id" {
+  description = "Chimera Dev VPC ID"
+  type        = string
+}
+
+variable "chimera_dev_vpc_cidr" {
+  description = "CIDR block for Chimera Dev VPC"
+  type        = string
+}
+
+variable "chimera_stage_vpc_id" {
+  description = "Chimera Stage VPC ID"
+  type        = string
+}
+
+variable "chimera_stage_vpc_cidr" {
+  description = "CIDR block for Chimera Stage VPC"
+  type        = string
+}
+
+variable "chimera_dev_db_security_group_id" {
+  description = "Security group ID for Chimera Dev RDS instances"
+  type        = string
+}
+
+variable "chimera_stage_db_security_group_id" {
+  description = "Security group ID for Chimera Stage RDS instances"
+  type        = string
+}
