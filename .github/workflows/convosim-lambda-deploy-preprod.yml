@@ -48,6 +48,9 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
+      - name: Install UV
+        uses: astral-sh/setup-uv@v4
+
       - name: Set environment-specific variables
         id: env-vars
         run: |
@@ -141,20 +144,15 @@ jobs:
           # Create clean package directory
           mkdir -p package
 
-          # Install dependencies to package directory
+          # Install dependencies to package directory using UV
           # Use --platform to get Linux-compatible wheels for Lambda (Amazon Linux 2)
-          if [ -f requirements.txt ]; then
-            pip install \
-              --target ./package \
-              --platform manylinux2014_x86_64 \
-              --implementation cp \
-              --python-version 3.12 \
-              --only-binary=:all: \
-              -r requirements.txt
-            echo "✅ Dependencies installed (Linux x86_64 wheels)"
-          else
-            echo "⚠️  No requirements.txt found"
-          fi
+          uv pip install \
+            --target ./package \
+            --platform manylinux2014_x86_64 \
+            --python-version 3.12 \
+            --only-binary :all: \
+            -r pyproject.toml
+          echo "✅ Dependencies installed via UV (Linux x86_64 wheels)"
 
       - name: Package Lambda
         id: package
