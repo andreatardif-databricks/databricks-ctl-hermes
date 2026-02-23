@@ -1,6 +1,6 @@
 input:
   postgres_cdc:
-    dsn: "$${secrets.POSTGRES_DSN_CTL_DEV}"
+    dsn: "${postgres_dsn_secret_ref}"
     aws:
       enabled: true
       region: ${s3_region}
@@ -40,8 +40,8 @@ output:
     path: "${s3_path_prefix}$${!meta(\"schema\")}/$${!meta(\"table\")}/$${!timestamp_unix_nano()}.json"
     region: "${s3_region}"
     credentials:
-      id: $${secrets.AWS_ACCESS_KEY_ID_CTL_DEV}
-      secret: $${secrets.AWS_SECRET_ACCESS_KEY_CTL_DEV}
+      id: ${aws_key_id_secret_ref}
+      secret: ${aws_secret_key_secret_ref}
     content_type: "application/json"
     batching:
       count: ${s3_batching_count}
