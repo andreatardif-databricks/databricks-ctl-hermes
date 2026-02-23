@@ -1,28 +1,28 @@
-import json
-import os
-import logging
-from typing import Tuple
 import base64
-import boto3
-import bl_texter_simulator.main as bl_texter_simulator
-import bl_summaries.main as bl_summaries
-import bl_training_final_assessment.main as bl_training_final_assessment
-import bl_message_monitoring.main as bl_message_monitoring
+import json
+import logging
+import os
+
 import bl_conversation_monitoring.main as bl_conversation_monitoring
+import bl_message_monitoring.main as bl_message_monitoring
+import bl_summaries.main as bl_summaries
+import bl_texter_simulator.main as bl_texter_simulator
+import bl_training_final_assessment.main as bl_training_final_assessment
+import boto3
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 BASE_URI_PREFIX = "api"
 
-def main(event, context):
-    
-    # Extract the path and method from the event object
-    path = event.get('rawPath', '')
-    method = event.get('requestContext', {}).get('http', {}).get('method', '')
 
-    workspace = os.getenv('WORKSPACE', 'ctl-dev')
-    aws_region = os.getenv('AWS_REGION')
+def main(event, context):
+    # Extract the path and method from the event object
+    path = event.get("rawPath", "")
+    method = event.get("requestContext", {}).get("http", {}).get("method", "")
+
+    workspace = os.getenv("WORKSPACE", "ctl-dev")
+    aws_region = os.getenv("AWS_REGION")
     logger.info(f"Workspace: {workspace}")
     logger.info(f"AWS Region: {aws_region}")
     if workspace is None:
@@ -30,13 +30,15 @@ def main(event, context):
         return {
             "statusCode": 500,
             "headers": {"Content-Type": "application/json"},
-            "body": "WORKSPACE environment variable is not set"
+            "body": "WORKSPACE environment variable is not set",
         }
     session = boto3.session.Session(region_name=aws_region)
     ssm_client = session.client("ssm")
 
     # Auth
-    auth_secret_arn = ssm_client.get_parameter(Name=f"/{workspace}/api/v1/router/router_api_key_arn")["Parameter"]["Value"]
+    auth_secret_arn = ssm_client.get_parameter(
+        Name=f"/{workspace}/api/v1/router/router_api_key_arn"
+    )["Parameter"]["Value"]
     if not is_authorized(event.get("headers", {}), auth_secret_arn, session):
         return {
             "statusCode": 401,
@@ -49,27 +51,49 @@ def main(event, context):
     if path == (f"/{BASE_URI_PREFIX}/v1/texter_simulator") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator")
         return texter_simulator_handle_v1(event, session)
-    elif (path.startswith(f"/{BASE_URI_PREFIX}/v2/texter_simulator") and method == "POST"):
+    if path.startswith(f"/{BASE_URI_PREFIX}/v2/texter_simulator") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v2/texter_simulator")
-        return bl_texter_simulator.function_handler(event=event, workspace=workspace, aws_region=aws_region)
-    elif (path.startswith(f"/{BASE_URI_PREFIX}/v1/summary/invocation") and method == "POST"):
+        return bl_texter_simulator.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        )
+    if (
+        path.startswith(f"/{BASE_URI_PREFIX}/v1/summary/invocation")
+        and method == "POST"
+    ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/summary/invocation")
-        return bl_summaries.function_handler(event=event, workspace=workspace, aws_region=aws_region)
-    elif (path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training") and method == "POST"):
+        return bl_summaries.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        )
+    if (
+        path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training")
+        and method == "POST"
+    ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator_training")
-        return bl_training_final_assessment.function_handler(event=event, workspace=workspace, aws_region=aws_region)
-    elif (path.startswith(f"/{BASE_URI_PREFIX}/v1/message_monitoring") and method == "POST"):
+        return bl_training_final_assessment.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        )
+    if (
+        path.startswith(f"/{BASE_URI_PREFIX}/v1/message_monitoring")
+        and method == "POST"
+    ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/message_monitoring")
-        return bl_message_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region)
-    elif (path.startswith(f"/{BASE_URI_PREFIX}/v1/conversation_monitoring") and method == "POST"):
+        return bl_message_monitoring.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        )
+    if (
+        path.startswith(f"/{BASE_URI_PREFIX}/v1/conversation_monitoring")
+        and method == "POST"
+    ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/conversation_monitoring")
-        return bl_conversation_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region)
-    else:
-        logger.info(f"Called unknown endpoint: /{BASE_URI_PREFIX}/{path}")
-        return {
-            'statusCode': 404,
-            'body': json.dumps({'message': f'Resource(endpoint: "{path}") Not Found'})
-        }
+        return bl_conversation_monitoring.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        )
+    logger.info(f"Called unknown endpoint: /{BASE_URI_PREFIX}/{path}")
+    return {
+        "statusCode": 404,
+        "body": json.dumps({"message": f'Resource(endpoint: "{path}") Not Found'}),
+    }
+
 
 def texter_simulator_handle_v1(event, session):
     """
@@ -100,48 +124,47 @@ def is_authorized(headers, auth_secret_arn, session):
     return True
 
 
-def parse_auth_header(headers) -> Tuple[str, str]:
+def parse_auth_header(headers) -> tuple[str, str]:
     """
     Parse the credentials from the headers based on the Auth scheme
     """
     auth_header = headers.get("authorization", headers.get("Authorization", None))
     if not auth_header:
-        raise ValueError('No authentication header')
-    
-    auth_type = auth_header.split(' ')[0].lower()
+        raise ValueError("No authentication header")
+
+    auth_type = auth_header.split(" ")[0].lower()
     if auth_header and auth_type == "basic":
         # Decode the Basic Auth header
-        username, password = parse_basic_auth(auth_header)        
+        username, password = parse_basic_auth(auth_header)
         return username, password
-    elif auth_header and auth_type == "bearer":
-        # Decode the Bearer token        
+    if auth_header and auth_type == "bearer":
+        # Decode the Bearer token
         return parse_bearer_token(auth_header)
-    else:
-        raise ValueError("Authorization header missing or not Basic")
-    
+    raise ValueError("Authorization header missing or not Basic")
 
-def parse_basic_auth(auth_header) -> Tuple[str, str]:
+
+def parse_basic_auth(auth_header) -> tuple[str, str]:
     """
     Parse the credentials from the headers based on the Basic Auth scheme
     """
     try:
         auth_value = auth_header.split(" ")[1]
-        decoded = base64.b64decode(auth_value).decode('utf-8')
-        username, password = decoded.split(':')
+        decoded = base64.b64decode(auth_value).decode("utf-8")
+        username, password = decoded.split(":")
         return username, password
     except (ValueError, TypeError, base64.binascii.Error) as e:
-        raise ValueError('Invalid basic auth credentials') from e
+        raise ValueError("Invalid basic auth credentials") from e
 
 
-def parse_bearer_token(auth_header) -> Tuple[str, str]:
+def parse_bearer_token(auth_header) -> tuple[str, str]:
     """
     Parse the credentials from the headers based on the Bearer Auth scheme
     """
     try:
         parts = auth_header.split()
-        if len(parts) != 2 or parts[0].lower() != 'bearer':
+        if len(parts) != 2 or parts[0].lower() != "bearer":
             raise ValueError("Invalid Authorization header format")
         token = parts[1]
         return "", token
     except ValueError as e:
-        raise ValueError('Invalid bearer token') from e
+        raise ValueError("Invalid bearer token") from e

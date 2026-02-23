@@ -10,16 +10,16 @@ Authentication is enforced at the API Gateway level via API Keys + Usage Plans.
 This Lambda assumes all requests have already been authorized by API Gateway.
 """
 
-import json
-import os
-import logging
 import base64
+import json
+import logging
+import os
 
-import bl_texter_simulator.main as bl_texter_simulator
-import bl_summaries.main as bl_summaries
-import bl_training_final_assessment.main as bl_training_final_assessment
-import bl_message_monitoring.main as bl_message_monitoring
 import bl_conversation_monitoring.main as bl_conversation_monitoring
+import bl_message_monitoring.main as bl_message_monitoring
+import bl_summaries.main as bl_summaries
+import bl_texter_simulator.main as bl_texter_simulator
+import bl_training_final_assessment.main as bl_training_final_assessment
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -59,30 +59,61 @@ def main(event, context):
     # Strip the stage prefix (e.g., /dev) that API Gateway prepends
     stage = event.get("requestContext", {}).get("stage", "")
     if stage and path.startswith(f"/{stage}"):
-        path = path[len(f"/{stage}"):]
+        path = path[len(f"/{stage}") :]
 
     # Routing table — same handlers as router.py
     if path == f"/{BASE_URI_PREFIX}/v1/texter_simulator" and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator")
         return _texter_simulator_handle_v1(event)
-    elif path.startswith(f"/{BASE_URI_PREFIX}/v2/texter_simulator") and method == "POST":
+    if path.startswith(f"/{BASE_URI_PREFIX}/v2/texter_simulator") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v2/texter_simulator")
-        return _with_cors(bl_texter_simulator.function_handler(event=event, workspace=workspace, aws_region=aws_region))
-    elif path.startswith(f"/{BASE_URI_PREFIX}/v1/summary/invocation") and method == "POST":
+        return _with_cors(
+            bl_texter_simulator.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
+        )
+    if (
+        path.startswith(f"/{BASE_URI_PREFIX}/v1/summary/invocation")
+        and method == "POST"
+    ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/summary/invocation")
-        return _with_cors(bl_summaries.function_handler(event=event, workspace=workspace, aws_region=aws_region))
-    elif path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training") and method == "POST":
+        return _with_cors(
+            bl_summaries.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
+        )
+    if (
+        path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training")
+        and method == "POST"
+    ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator_training")
-        return _with_cors(bl_training_final_assessment.function_handler(event=event, workspace=workspace, aws_region=aws_region))
-    elif path.startswith(f"/{BASE_URI_PREFIX}/v1/message_monitoring") and method == "POST":
+        return _with_cors(
+            bl_training_final_assessment.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
+        )
+    if (
+        path.startswith(f"/{BASE_URI_PREFIX}/v1/message_monitoring")
+        and method == "POST"
+    ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/message_monitoring")
-        return _with_cors(bl_message_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region))
-    elif path.startswith(f"/{BASE_URI_PREFIX}/v1/conversation_monitoring") and method == "POST":
+        return _with_cors(
+            bl_message_monitoring.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
+        )
+    if (
+        path.startswith(f"/{BASE_URI_PREFIX}/v1/conversation_monitoring")
+        and method == "POST"
+    ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/conversation_monitoring")
-        return _with_cors(bl_conversation_monitoring.function_handler(event=event, workspace=workspace, aws_region=aws_region))
-    else:
-        logger.info(f"Called unknown endpoint: {path}")
-        return _response(404, {"message": f'Resource(endpoint: "{path}") Not Found'})
+        return _with_cors(
+            bl_conversation_monitoring.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
+        )
+    logger.info(f"Called unknown endpoint: {path}")
+    return _response(404, {"message": f'Resource(endpoint: "{path}") Not Found'})
 
 
 def _response(status_code: int, body: dict) -> dict:

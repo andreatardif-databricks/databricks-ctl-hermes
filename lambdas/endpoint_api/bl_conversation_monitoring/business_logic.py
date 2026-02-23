@@ -14,10 +14,11 @@ def process_app_request(app_request: dict) -> dict:
     qi = calculate_indicators(model_input)
 
     # Format the response for the APP
-    response = [{
-        "0": {
-            "conversation_id": model_input.get("conversation_id", ""),
-            "quality_indicators": qi
+    return [
+        {
+            "0": {
+                "conversation_id": model_input.get("conversation_id", ""),
+                "quality_indicators": qi,
+            }
         }
-    }]
-    return response
+    ]

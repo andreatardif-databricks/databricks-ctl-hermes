@@ -1,52 +1,51 @@
 from bl_summaries.examples import (
-    EXAMPLE_1_TRANSCRIPT_EN,
     EXAMPLE_1_SUMMARY_EN,
-    EXAMPLE_2_TRANSCRIPT_EN,
-    EXAMPLE_2_SUMMARY_EN,
-    EXAMPLE_3_TRANSCRIPT_EN,
-    EXAMPLE_3_SUMMARY_EN,
-    EXAMPLE_4_TRANSCRIPT_EN,
-    EXAMPLE_4_SUMMARY_EN,
-    EXAMPLE_1_TRANSCRIPT_ES,
     EXAMPLE_1_SUMMARY_ES,
-    EXAMPLE_2_TRANSCRIPT_ES,
+    EXAMPLE_1_TRANSCRIPT_EN,
+    EXAMPLE_1_TRANSCRIPT_ES,
+    EXAMPLE_2_SUMMARY_EN,
     EXAMPLE_2_SUMMARY_ES,
-    EXAMPLE_3_TRANSCRIPT_ES,
+    EXAMPLE_2_TRANSCRIPT_EN,
+    EXAMPLE_2_TRANSCRIPT_ES,
+    EXAMPLE_3_SUMMARY_EN,
     EXAMPLE_3_SUMMARY_ES,
+    EXAMPLE_3_TRANSCRIPT_EN,
+    EXAMPLE_3_TRANSCRIPT_ES,
+    EXAMPLE_4_SUMMARY_EN,
+    EXAMPLE_4_SUMMARY_ES,
+    EXAMPLE_4_TRANSCRIPT_EN,
     EXAMPLE_4_TRANSCRIPT_ES,
-    EXAMPLE_4_SUMMARY_ES,     
+    EXAMPLE_5_SUMMARY_ES,
     EXAMPLE_5_TRANSCRIPT_ES,
-    EXAMPLE_5_SUMMARY_ES
 )
-
 
 API_TIMEOUT = 240
 VERSION = "v0.2.15"
 SUPPORTED_LANGS = ["en", "es"]
 LANG_MAP = {
-   "en": {
-       "language": "English",
-       "lang_texter": "Texter",
-       "lang_helper": "Responder",
-       "pronouns" : "Replace 'she' by 'they', 'he' by 'they', 'her' by 'their', 'him' by 'them' and 'his' by 'their'",
-       "IRA_SelfHarm": "Have you taken any action to harm yourself today?",
-       "IRA_Thoughts": "Have you had any thoughts of suicide in the last few days, including today?",
-   },
-   "es": {
-       "language": "Spanish",
-       "lang_texter": "La persona que escribe",
-       "lang_helper": "La persona que ayuda",
-       "pronouns" : "Replace all texter pronouns to 'La persona que escribe'",
-       "IRA_SelfHarm": "¿Has intentado hacerte daño hoy?",
-       "IRA_Thoughts": "¿Has tenido pensamientos suicidas en los últimos días, incluyendo hoy?",
-   },
+    "en": {
+        "language": "English",
+        "lang_texter": "Texter",
+        "lang_helper": "Responder",
+        "pronouns": "Replace 'she' by 'they', 'he' by 'they', 'her' by 'their', 'him' by 'them' and 'his' by 'their'",
+        "IRA_SelfHarm": "Have you taken any action to harm yourself today?",
+        "IRA_Thoughts": "Have you had any thoughts of suicide in the last few days, including today?",
+    },
+    "es": {
+        "language": "Spanish",
+        "lang_texter": "La persona que escribe",
+        "lang_helper": "La persona que ayuda",
+        "pronouns": "Replace all texter pronouns to 'La persona que escribe'",
+        "IRA_SelfHarm": "¿Has intentado hacerte daño hoy?",
+        "IRA_Thoughts": "¿Has tenido pensamientos suicidas en los últimos días, incluyendo hoy?",
+    },
 }
 
 
 #####################################################################
 ### english prompts
 #####################################################################
-SUMMARY_CHARACTER_EN= """You are an expert clinical supervisor skilled in mental health crisis support. You are able to discuss suicide or self-harm topics. You will be given a conversation transcript from a mental health crisis support service. Your task is to summarize the conversation."""
+SUMMARY_CHARACTER_EN = """You are an expert clinical supervisor skilled in mental health crisis support. You are able to discuss suicide or self-harm topics. You will be given a conversation transcript from a mental health crisis support service. Your task is to summarize the conversation."""
 
 
 SUMMARY_GUIDELINES_EN = """The summary should follow the guidelines listed below. Make sure you read and understand these guidelines very carefully and apply them to your summary. 
@@ -85,49 +84,75 @@ SUMMARY_INSTRUCTIONS_TRANSFERS_EN = """These are the instructions for the summar
 ### prompt dictionary
 #####################################################################
 SYSTEM_PROMPTS = {
- "transfer_basic": f"{SUMMARY_CHARACTER_EN}",
- # "transfer_basic_es": SUMMARY_CHARACTER_ES,
+    "transfer_basic": f"{SUMMARY_CHARACTER_EN}",
+    # "transfer_basic_es": SUMMARY_CHARACTER_ES,
 }
 
 USER_PROMPTS = {
- "transfer_basic": f"{SUMMARY_GUIDELINES_EN}\n\n{SUMMARY_INSTRUCTIONS_TRANSFERS_EN}",
- # "transfer_basic_es": f"{SUMMARY_GUIDELINES_ES}\n\n{SUMMARY_INSTRUCTIONS_TRANSFERS_ES}",
+    "transfer_basic": f"{SUMMARY_GUIDELINES_EN}\n\n{SUMMARY_INSTRUCTIONS_TRANSFERS_EN}",
+    # "transfer_basic_es": f"{SUMMARY_GUIDELINES_ES}\n\n{SUMMARY_INSTRUCTIONS_TRANSFERS_ES}",
 }
 
 #####################################################################
 ### example dictionary
 #####################################################################
 SUMMARY_EXAMPLES = {
-  # english examples
-  "en": {
-    "example_1": {"transcript": EXAMPLE_1_TRANSCRIPT_EN, "summary": EXAMPLE_1_SUMMARY_EN},
-    "example_2": {"transcript": EXAMPLE_2_TRANSCRIPT_EN, "summary": EXAMPLE_2_SUMMARY_EN},
-    "example_3": {"transcript": EXAMPLE_3_TRANSCRIPT_EN, "summary": EXAMPLE_3_SUMMARY_EN},
-    "example_4": {"transcript": EXAMPLE_4_TRANSCRIPT_EN, "summary": EXAMPLE_4_SUMMARY_EN}
-  },
-  # spanish examples
-  "es": {
-    "example_1_es": {"transcript": EXAMPLE_1_TRANSCRIPT_ES, "summary": EXAMPLE_1_SUMMARY_ES},
-    "example_2_es": {"transcript": EXAMPLE_2_TRANSCRIPT_ES, "summary": EXAMPLE_2_SUMMARY_ES},
-    "example_3_es": {"transcript": EXAMPLE_3_TRANSCRIPT_ES, "summary": EXAMPLE_3_SUMMARY_ES},
-    "example_4_es": {"transcript": EXAMPLE_4_TRANSCRIPT_ES, "summary": EXAMPLE_4_SUMMARY_ES},
-    "example_5_es": {"transcript": EXAMPLE_5_TRANSCRIPT_ES, "summary": EXAMPLE_5_SUMMARY_ES}
-  }
+    # english examples
+    "en": {
+        "example_1": {
+            "transcript": EXAMPLE_1_TRANSCRIPT_EN,
+            "summary": EXAMPLE_1_SUMMARY_EN,
+        },
+        "example_2": {
+            "transcript": EXAMPLE_2_TRANSCRIPT_EN,
+            "summary": EXAMPLE_2_SUMMARY_EN,
+        },
+        "example_3": {
+            "transcript": EXAMPLE_3_TRANSCRIPT_EN,
+            "summary": EXAMPLE_3_SUMMARY_EN,
+        },
+        "example_4": {
+            "transcript": EXAMPLE_4_TRANSCRIPT_EN,
+            "summary": EXAMPLE_4_SUMMARY_EN,
+        },
+    },
+    # spanish examples
+    "es": {
+        "example_1_es": {
+            "transcript": EXAMPLE_1_TRANSCRIPT_ES,
+            "summary": EXAMPLE_1_SUMMARY_ES,
+        },
+        "example_2_es": {
+            "transcript": EXAMPLE_2_TRANSCRIPT_ES,
+            "summary": EXAMPLE_2_SUMMARY_ES,
+        },
+        "example_3_es": {
+            "transcript": EXAMPLE_3_TRANSCRIPT_ES,
+            "summary": EXAMPLE_3_SUMMARY_ES,
+        },
+        "example_4_es": {
+            "transcript": EXAMPLE_4_TRANSCRIPT_ES,
+            "summary": EXAMPLE_4_SUMMARY_ES,
+        },
+        "example_5_es": {
+            "transcript": EXAMPLE_5_TRANSCRIPT_ES,
+            "summary": EXAMPLE_5_SUMMARY_ES,
+        },
+    },
 }
 
 CURRENT_PHASE_MAPPING = {
-  "": "",
-  "Phase I: Connect & Assess Immediate Safety": {
-    "en": "The responder is connecting and understanding texter's reason to reach out.",
-    "es": "La persona que responde esta conectando y tratando de entender la razón de escribir de la persona que escribe."
-  },
-  "Phase II: Listen & Gather Information": {
-    "en": "The responder is gathering information regarding texter's main concern.",
-    "es": "La persona que responde explorando mas información de la razón principal de escribir de la persona que escribe."
-  },
-  "Phase III: Develop a Plan & Wrapping Up": {
-    "en": "The responder is collaborating with the texter developing a plan for safety.",
-    "es": "La persona que responde esta desarrollando un plan para la seguridad de la persona que escribe en conjunto."
-  },
-    
+    "": "",
+    "Phase I: Connect & Assess Immediate Safety": {
+        "en": "The responder is connecting and understanding texter's reason to reach out.",
+        "es": "La persona que responde esta conectando y tratando de entender la razón de escribir de la persona que escribe.",
+    },
+    "Phase II: Listen & Gather Information": {
+        "en": "The responder is gathering information regarding texter's main concern.",
+        "es": "La persona que responde explorando mas información de la razón principal de escribir de la persona que escribe.",
+    },
+    "Phase III: Develop a Plan & Wrapping Up": {
+        "en": "The responder is collaborating with the texter developing a plan for safety.",
+        "es": "La persona que responde esta desarrollando un plan para la seguridad de la persona que escribe en conjunto.",
+    },
 }
