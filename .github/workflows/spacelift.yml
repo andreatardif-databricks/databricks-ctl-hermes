@@ -3,7 +3,7 @@ name: Spacelift Infrastructure
 on:
   push:
     branches:
-      - feature/DATA-1747-spacelift-pr-automation
+      - main
     paths:
       - 'terraform/spacelift/**'
       - '.github/workflows/spacelift.yml'
