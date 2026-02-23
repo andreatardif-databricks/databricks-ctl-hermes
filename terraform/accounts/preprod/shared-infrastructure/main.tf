@@ -46,6 +46,7 @@ module "convosim_api_gateway" {
     { path = "api/v1/message_monitoring", method = "POST" },
     { path = "api/v1/conversation_monitoring", method = "POST" },
     { path = "api/v2/texter_simulator", method = "POST" },
+    { path = "api/v1/summary/invocation", method = "POST" },
   ]
 
   depends_on = [aws_api_gateway_account.this]
