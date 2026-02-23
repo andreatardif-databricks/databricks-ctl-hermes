@@ -504,7 +504,7 @@ resource "aws_api_gateway_deployment" "this" {
       [for m in aws_api_gateway_method.route_options : m.id],
       [for i in aws_api_gateway_integration.route_options : i.id],
       [for ir in aws_api_gateway_integration_response.route_options : ir.id],
-      ["v7-explicit-routes"],
+      ["v8-fix-stale-snapshot"],
     )))
   }
 
