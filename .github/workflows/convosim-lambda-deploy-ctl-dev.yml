@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - 'lambdas/endpoint_api/**'
+      - '!lambdas/endpoint_api/tests/**'
+      - '!lambdas/endpoint_api/pytest.ini'
+      - '!lambdas/endpoint_api/requirements-test.txt'
       - '.github/workflows/convosim-lambda-deploy-ctl-dev.yml'
   workflow_dispatch:
     # Allow manual trigger for emergency deployments
@@ -32,8 +35,29 @@ env:
 #   - secretsmanager:GetSecretValue (for router_api_key secret)
 
 jobs:
+  unit-tests:
+    name: Run unit tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install test dependencies
+        run: pip install -r ${{ env.LAMBDA_SOURCE_DIR }}/requirements-test.txt
+
+      - name: Run tests
+        run: python -m pytest ${{ env.LAMBDA_SOURCE_DIR }}/tests/ -v --tb=short
+
   deploy:
     name: Deploy to ctl-dev
+    needs: [unit-tests]
     runs-on: ubuntu-latest
     environment: ctl-dev
     permissions:
