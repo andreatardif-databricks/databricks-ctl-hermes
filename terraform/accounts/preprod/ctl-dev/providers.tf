@@ -13,9 +13,9 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "hermes-preprod-terraform-state"
-    key            = "accounts/preprod/dev/terraform.tfstate"
-    region         = "us-east-1"
+    bucket       = "hermes-preprod-terraform-state"
+    key          = "accounts/preprod/dev/terraform.tfstate"
+    region       = "us-east-1"
     encrypt      = true
     use_lockfile = true
   }
