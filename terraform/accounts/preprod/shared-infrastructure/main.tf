@@ -43,6 +43,7 @@ module "convosim_api_gateway" {
 
   routes = [
     { path = "api/v1/texter_simulator", method = "POST" },
+    { path = "api/v1/message_monitoring", method = "POST" },
     { path = "api/v1/conversation_monitoring", method = "POST" },
   ]
 
