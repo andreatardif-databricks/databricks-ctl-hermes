@@ -508,10 +508,6 @@ resource "aws_api_gateway_deployment" "this" {
     )))
   }
 
-  lifecycle {
-    create_before_destroy = true
-  }
-
   depends_on = [
     # Proxy resources
     aws_api_gateway_method.proxy_any,
