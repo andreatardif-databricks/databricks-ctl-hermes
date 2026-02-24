@@ -18,7 +18,9 @@ locals {
   databricks_principals = {
     # Stable app ID for account-level github-actions SP; display_name lookup is not workspace-consistent.
     "sp:github-actions"              = "b65862f3-146a-4247-80ba-ba2d4f14d5ee"
-    "sp:github-actions-hermes"       = data.databricks_service_principal.run_as_sp.application_id
+    "sp:github-actions-hermes"       = local.run_as_service_principal_application_ids["hermes"]
+    "sp:salesforce"                  = local.run_as_service_principal_application_ids["salesforce"]
+    "sp:alchemer"                    = local.run_as_service_principal_application_ids["alchemer"]
     "group:data_eng"                 = data.databricks_group.data_eng.display_name
     "group:external-contractors-v4c" = "databricks-ctl-external-contractors-us-east-1-v4c"
   }
@@ -27,15 +29,21 @@ locals {
   dev_catalog_permissions = {
     "raw" = {
       "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
       "group:data_eng"           = "admin"
     }
     "bronze" = {
       "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
       "group:data_eng"           = "admin"
     }
     "silver" = {
       "sp:github-actions"        = "use_catalog_only"
       "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
       "group:data_eng"           = "admin"
     }
   }
@@ -129,6 +137,16 @@ module "schemas" {
       schema_name  = "chimeradb"
       comment      = "Chimera project schema - silver layer"
     }
+    "silver.salesforce" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "salesforcedb"
+      comment      = "Salesforce data source schema - silver layer"
+    }
+    "silver.alchemer" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "alchemerdb"
+      comment      = "Alchemer data source schema - silver layer"
+    }
   }
 
   principals = local.databricks_principals
@@ -176,6 +194,8 @@ module "volumes" {
     "ctl_dev_silver.chimeradb.external_libraries" = {
       "sp:github-actions"        = "read_write"
       "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_write"
+      "sp:alchemer"              = "read_write"
       "group:data_eng"           = "admin"
     }
   }
@@ -205,8 +225,10 @@ module "redpanda_storage_credential" {
 
   # Grant permissions
   grants = {
-    (data.databricks_group.data_eng.display_name)                = ["CREATE_EXTERNAL_LOCATION"]
-    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES"]
+    (data.databricks_group.data_eng.display_name)                  = ["CREATE_EXTERNAL_LOCATION"]
+    (local.run_as_service_principal_application_ids["hermes"])     = ["READ_FILES"]
+    (local.run_as_service_principal_application_ids["salesforce"]) = ["READ_FILES", "BROWSE"]
+    (local.run_as_service_principal_application_ids["alchemer"])   = ["READ_FILES", "BROWSE"]
   }
 }
 
@@ -239,7 +261,9 @@ module "redpanda_external_location" {
   # will overwrite each other's grants on every apply.
   grants = {
     (data.databricks_group.data_eng.display_name)                                 = ["READ_FILES", "BROWSE"]
-    (data.databricks_service_principal.run_as_sp.application_id)                  = ["READ_FILES", "BROWSE"]
+    (local.run_as_service_principal_application_ids["hermes"])                    = ["READ_FILES", "BROWSE"]
+    (local.run_as_service_principal_application_ids["salesforce"])                = ["READ_FILES", "BROWSE"]
+    (local.run_as_service_principal_application_ids["alchemer"])                  = ["READ_FILES", "BROWSE"]
     (data.terraform_remote_state.ctl_external_contractors.outputs.application_id) = ["READ_FILES", "BROWSE"]
   }
 
@@ -269,8 +293,10 @@ module "secrets_service_credential" {
 
   # Grant permissions
   grants = {
-    (data.databricks_group.data_eng.display_name)                = ["ACCESS"]
-    (data.databricks_service_principal.run_as_sp.application_id) = ["ACCESS"]
+    (data.databricks_group.data_eng.display_name)                  = ["ACCESS"]
+    (local.run_as_service_principal_application_ids["hermes"])     = ["ACCESS"]
+    (local.run_as_service_principal_application_ids["salesforce"]) = ["ACCESS"]
+    (local.run_as_service_principal_application_ids["alchemer"])   = ["ACCESS"]
   }
 }
 
