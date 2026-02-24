@@ -17,7 +17,9 @@
 locals {
   databricks_principals = {
     "group:v4c"     = data.databricks_group.data_eng.display_name
-    "sp:hermes-dev" = data.databricks_service_principal.run_as_sp.application_id
+    "sp:hermes-dev" = local.run_as_service_principal_application_ids["hermes"]
+    "sp:salesforce" = local.run_as_service_principal_application_ids["salesforce"]
+    "sp:alchemer"   = local.run_as_service_principal_application_ids["alchemer"]
   }
 
   # Define permission matrix for schemas (schema -> principal -> role)
@@ -25,6 +27,18 @@ locals {
     "ctl_external_contractors_v4c_raw.chimeradb" = {
       "group:v4c"     = "admin"
       "sp:hermes-dev" = "admin"
+    }
+    "ctl_external_contractors_v4c_silver.salesforcedb" = {
+      "sp:hermes-dev" = "admin"
+      "sp:salesforce" = "admin"
+      "sp:alchemer"   = "admin"
+      "group:v4c"     = "admin"
+    }
+    "ctl_external_contractors_v4c_silver.alchemerdb" = {
+      "sp:hermes-dev" = "admin"
+      "sp:salesforce" = "admin"
+      "sp:alchemer"   = "admin"
+      "group:v4c"     = "admin"
     }
     # NOTE: Permissions for ctl_dev_transformation.alchemerdb_privateai are granted
     # from ctl-dev workspace (where catalog is owned) using account-level group name.
@@ -47,6 +61,16 @@ module "schemas" {
       catalog_name = "ctl_external_contractors_v4c_raw"
       schema_name  = "chimeradb"
       comment      = "Chimera project schema for external contractors"
+    }
+    "silver.salesforce" = {
+      catalog_name = "ctl_external_contractors_v4c_silver"
+      schema_name  = "salesforcedb"
+      comment      = "Salesforce data source schema for external contractors - silver layer"
+    }
+    "silver.alchemer" = {
+      catalog_name = "ctl_external_contractors_v4c_silver"
+      schema_name  = "alchemerdb"
+      comment      = "Alchemer data source schema for external contractors - silver layer"
     }
   }
 
@@ -100,8 +124,22 @@ module "secrets_service_credential" {
   force_destroy = false
 
   # Grant permissions
-  grants = {
-    (data.databricks_group.data_eng.display_name)                = ["ACCESS"]
-    (data.databricks_service_principal.run_as_sp.application_id) = ["ACCESS"]
-  }
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["ACCESS"]
+    }
+  ]
 }
