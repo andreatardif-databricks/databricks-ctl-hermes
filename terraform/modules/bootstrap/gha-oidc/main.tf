@@ -62,7 +62,7 @@ locals {
   # State Access Statements
   # --------------------------------------------------------------------------
   state_access_statements = var.is_state_bucket_owner ? [
-    # Owner account - direct access to state bucket with bootstrap prefix
+    # Owner account - direct access to state bucket with bootstrap and spacelift prefixes
     {
       Sid    = "TerraformStateAccess"
       Effect = "Allow"
@@ -75,7 +75,8 @@ locals {
       ]
       Resource = [
         "arn:aws:s3:::${var.state_bucket_name}",
-        "arn:aws:s3:::${var.state_bucket_name}/bootstrap/*"
+        "arn:aws:s3:::${var.state_bucket_name}/bootstrap/*",
+        "arn:aws:s3:::${var.state_bucket_name}/spacelift/*"
       ]
     }
     ] : [
@@ -92,7 +93,8 @@ locals {
       ]
       Resource = [
         "arn:aws:s3:::${var.state_bucket_name}",
-        "arn:aws:s3:::${var.state_bucket_name}/bootstrap/${var.environment}/*"
+        "arn:aws:s3:::${var.state_bucket_name}/bootstrap/${var.environment}/*",
+        "arn:aws:s3:::${var.state_bucket_name}/spacelift/${var.environment}/*"
       ]
     }
   ]
