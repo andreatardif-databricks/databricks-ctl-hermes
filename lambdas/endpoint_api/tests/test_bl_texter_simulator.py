@@ -3,9 +3,10 @@
 import json
 from unittest.mock import patch
 
-import bl_texter_simulator.main as bl_ts_main
 import boto3
 from moto import mock_aws
+
+import bl_texter_simulator.main as bl_ts_main
 
 # ---------------------------------------------------------------------------
 # Helpers

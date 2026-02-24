@@ -1,6 +1,7 @@
 import re
 
 import pandas as pd
+
 from bl_conversation_monitoring.config import CHAR_VARIANTS
 
 

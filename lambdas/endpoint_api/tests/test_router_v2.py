@@ -4,6 +4,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
+
 import router_v2
 
 # ---------------------------------------------------------------------------

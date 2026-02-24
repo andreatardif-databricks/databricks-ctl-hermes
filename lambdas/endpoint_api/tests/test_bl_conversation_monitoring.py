@@ -3,9 +3,10 @@
 import json
 from unittest.mock import patch
 
-import bl_conversation_monitoring.main as bl_cm_main
 import numpy as np
 import pandas as pd
+
+import bl_conversation_monitoring.main as bl_cm_main
 from bl_conversation_monitoring.proxy_generation import (
     _normalize_pos,
     _to_python_scalar,

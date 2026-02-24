@@ -3,6 +3,7 @@ import re
 from collections import Counter
 
 import requests
+
 from common_utils.simulator_config import (
     AI_PHRASES,
     API_TIMEOUT,

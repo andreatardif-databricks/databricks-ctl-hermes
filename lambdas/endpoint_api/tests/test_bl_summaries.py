@@ -3,9 +3,10 @@
 import json
 from unittest.mock import patch
 
-import bl_summaries.main as bl_sum_main
 import boto3
 from moto import mock_aws
+
+import bl_summaries.main as bl_sum_main
 
 # ---------------------------------------------------------------------------
 # Helpers

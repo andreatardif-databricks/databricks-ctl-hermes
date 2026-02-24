@@ -3,12 +3,13 @@ import json
 import logging
 import os
 
+import boto3
+
 import bl_conversation_monitoring.main as bl_conversation_monitoring
 import bl_message_monitoring.main as bl_message_monitoring
 import bl_summaries.main as bl_summaries
 import bl_texter_simulator.main as bl_texter_simulator
 import bl_training_final_assessment.main as bl_training_final_assessment
-import boto3
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)

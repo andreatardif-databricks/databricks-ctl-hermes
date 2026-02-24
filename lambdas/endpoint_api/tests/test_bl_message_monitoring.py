@@ -3,9 +3,10 @@
 import json
 from unittest.mock import patch
 
-import bl_message_monitoring.main as bl_mm_main
 import boto3
 from moto import mock_aws
+
+import bl_message_monitoring.main as bl_mm_main
 
 # ---------------------------------------------------------------------------
 # Helpers

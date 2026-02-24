@@ -3,9 +3,10 @@
 import json
 from unittest.mock import patch
 
-import bl_training_final_assessment.main as bl_tfa_main
 import boto3
 from moto import mock_aws
+
+import bl_training_final_assessment.main as bl_tfa_main
 
 # ---------------------------------------------------------------------------
 # Helpers

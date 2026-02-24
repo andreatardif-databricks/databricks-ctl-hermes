@@ -1,12 +1,13 @@
 import json
 from typing import Any
 
-from bl_message_monitoring.config import LABEL_COLS
 from langchain.schema import OutputParserException
 from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.output_parsers.format_instructions import JSON_FORMAT_INSTRUCTIONS
 from langchain_core.outputs import Generation
 from pydantic import BaseModel, Field
+
+from bl_message_monitoring.config import LABEL_COLS
 
 
 class CustomJsonOutputParser(JsonOutputParser):

@@ -2,6 +2,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+
 from bl_conversation_monitoring.config import (
     MESSAGE_THRESHOLD_IRA,
     STANDARD_SELFHARM_QUESTION,
