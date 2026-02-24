@@ -24,15 +24,15 @@ module "redpanda_preprod_read_policy" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "ListBucket"
-        Effect = "Allow"
-        Action = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Sid      = "ListBucket"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
         Resource = "arn:aws:s3:::${local.redpanda_dev_bucket_name}"
       },
       {
-        Sid    = "ReadObjects"
-        Effect = "Allow"
-        Action = ["s3:GetObject", "s3:GetObjectVersion"]
+        Sid      = "ReadObjects"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
         Resource = "arn:aws:s3:::${local.redpanda_dev_bucket_name}/*"
       }
     ]
