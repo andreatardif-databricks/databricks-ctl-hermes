@@ -48,6 +48,12 @@ module "redpanda_preprod_read_policy" {
 # IAM ROLE
 # ==============================================================================
 
+# Databricks cross-account role that manages the ctl-dev workspace
+# Name convention: {workspace_name}-databricks-crossaccount (managed in terraform-root-modules)
+data "aws_iam_role" "databricks_crossaccount" {
+  name = "${var.workspace_name}-${var.aws_region}-databricks-crossaccount"
+}
+
 module "redpanda_iam_role" {
   source = "../../../modules/iam/role"
 
@@ -73,6 +79,32 @@ module "redpanda_iam_role" {
     Name    = local.ingestion_instance_profile_name
     Purpose = "databricks-classic-compute-s3-ingestion"
   })
+}
+
+# ==============================================================================
+# PASSROLE
+# ==============================================================================
+# Allows the Databricks cross-account role to pass the instance profile role
+# to clusters. Required for Databricks to verify and use the instance profile.
+
+module "redpanda_passrole" {
+  source = "../../../modules/iam/role"
+
+  create_role        = false
+  existing_role_name = data.aws_iam_role.databricks_crossaccount.name
+
+  inline_policies = {
+    "databricks-pass-role-${local.ingestion_instance_profile_name}" = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Effect   = "Allow"
+          Action   = "iam:PassRole"
+          Resource = module.redpanda_iam_role.role_arn
+        }
+      ]
+    })
+  }
 }
 
 # ==============================================================================
