@@ -52,6 +52,7 @@ ignore = ["ISC001", "S311"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101"]
+"**/tests/**/*.py" = ["S101"]
 "**/tokenizer.py" = ["S101", "E402", "UP035"]
 
 [tool.ruff.lint.isort]

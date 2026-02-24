@@ -65,20 +65,30 @@ def main(event, context):
         f"/{BASE_URI_PREFIX}/v1/texter_simulator": lambda: _texter_simulator_handle_v1(
             event
         ),
-        f"/{BASE_URI_PREFIX}/v2/texter_simulator": lambda: bl_texter_simulator.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        f"/{BASE_URI_PREFIX}/v2/texter_simulator": lambda: (
+            bl_texter_simulator.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
         ),
-        f"/{BASE_URI_PREFIX}/v1/summary/invocation": lambda: bl_summaries.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        f"/{BASE_URI_PREFIX}/v1/summary/invocation": lambda: (
+            bl_summaries.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
         ),
-        f"/{BASE_URI_PREFIX}/v1/texter_simulator_training": lambda: bl_training_final_assessment.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        f"/{BASE_URI_PREFIX}/v1/texter_simulator_training": lambda: (
+            bl_training_final_assessment.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
         ),
-        f"/{BASE_URI_PREFIX}/v1/message_monitoring": lambda: bl_message_monitoring.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        f"/{BASE_URI_PREFIX}/v1/message_monitoring": lambda: (
+            bl_message_monitoring.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
         ),
-        f"/{BASE_URI_PREFIX}/v1/conversation_monitoring": lambda: bl_conversation_monitoring.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        f"/{BASE_URI_PREFIX}/v1/conversation_monitoring": lambda: (
+            bl_conversation_monitoring.function_handler(
+                event=event, workspace=workspace, aws_region=aws_region
+            )
         ),
     }
 
