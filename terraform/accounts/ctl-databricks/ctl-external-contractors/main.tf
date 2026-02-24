@@ -5,7 +5,7 @@
 # Rename state key from old UUID-based key (produced when run_as_service_principal_ids
 # was a list/toset) to the new stable named key.
 moved {
-  from = module.github_actions_service_principal.databricks_access_control_rule_set.run_as_sp_permissions["97658637-38e6-4dd8-a891-af56d1c3c91c"]
+  from = module.github_actions_service_principal.databricks_access_control_rule_set.run_as_sp_permissions["492e838a-370b-475f-938a-a177eb6cdd9f"]
   to   = module.github_actions_service_principal.databricks_access_control_rule_set.run_as_sp_permissions["hermes"]
 }
 # ==============================================================================
