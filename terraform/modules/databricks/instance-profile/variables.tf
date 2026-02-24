@@ -21,3 +21,15 @@ variable "is_meta_instance_profile" {
   description = "Whether this is a meta instance profile that can be used to create other instance profiles"
   default     = false
 }
+
+variable "group_ids" {
+  type        = list(string)
+  description = "List of Databricks group IDs to grant CAN_USE access to the instance profile"
+  default     = []
+}
+
+variable "service_principal_ids" {
+  type        = list(string)
+  description = "List of Databricks service principal IDs to grant CAN_USE access to the instance profile"
+  default     = []
+}
