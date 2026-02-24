@@ -77,19 +77,6 @@ module "github_oidc" {
         }
       }
     },
-    # Secrets Manager - for reading router API keys
-    {
-      Sid    = "SecretsManagerAPIAccess"
-      Effect = "Allow"
-      Action = [
-        "secretsmanager:GetSecretValue"
-      ]
-      Resource = [
-        # Router API keys
-        "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:/convosim/lambda/router_api_key_arn"
-      ]
-      Condition = {}
-    },
     # Secrets Manager - for Databricks credentials access (scoped to specific ARNs)
     {
       Sid       = "AllowReadDatabricksSecrets"

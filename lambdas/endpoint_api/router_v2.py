@@ -38,7 +38,6 @@ def main(event, context):
 
     # API Gateway proxy event format
     path = event.get("path", "")
-    method = event.get("httpMethod", "")
 
     # Decode body if base64-encoded
     body = event.get("body", "")
@@ -61,58 +60,33 @@ def main(event, context):
     if stage and path.startswith(f"/{stage}"):
         path = path[len(f"/{stage}") :]
 
-    # Routing table — same handlers as router.py
-    if path == f"/{BASE_URI_PREFIX}/v1/texter_simulator" and method == "POST":
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator")
-        return _texter_simulator_handle_v1(event)
-    if path.startswith(f"/{BASE_URI_PREFIX}/v2/texter_simulator") and method == "POST":
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v2/texter_simulator")
-        return _with_cors(
-            bl_texter_simulator.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
-        )
-    if (
-        path.startswith(f"/{BASE_URI_PREFIX}/v1/summary/invocation")
-        and method == "POST"
-    ):
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/summary/invocation")
-        return _with_cors(
-            bl_summaries.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
-        )
-    if (
-        path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training")
-        and method == "POST"
-    ):
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator_training")
-        return _with_cors(
-            bl_training_final_assessment.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
-        )
-    if (
-        path.startswith(f"/{BASE_URI_PREFIX}/v1/message_monitoring")
-        and method == "POST"
-    ):
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/message_monitoring")
-        return _with_cors(
-            bl_message_monitoring.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
-        )
-    if (
-        path.startswith(f"/{BASE_URI_PREFIX}/v1/conversation_monitoring")
-        and method == "POST"
-    ):
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/conversation_monitoring")
-        return _with_cors(
-            bl_conversation_monitoring.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
-        )
-    logger.info(f"Called unknown endpoint: {path}")
+    # Dispatch table — API Gateway guarantees only valid routes arrive
+    dispatch = {
+        f"/{BASE_URI_PREFIX}/v1/texter_simulator": lambda: _texter_simulator_handle_v1(
+            event
+        ),
+        f"/{BASE_URI_PREFIX}/v2/texter_simulator": lambda: bl_texter_simulator.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        ),
+        f"/{BASE_URI_PREFIX}/v1/summary/invocation": lambda: bl_summaries.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        ),
+        f"/{BASE_URI_PREFIX}/v1/texter_simulator_training": lambda: bl_training_final_assessment.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        ),
+        f"/{BASE_URI_PREFIX}/v1/message_monitoring": lambda: bl_message_monitoring.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        ),
+        f"/{BASE_URI_PREFIX}/v1/conversation_monitoring": lambda: bl_conversation_monitoring.function_handler(
+            event=event, workspace=workspace, aws_region=aws_region
+        ),
+    }
+
+    handler = dispatch.get(path)
+    if handler:
+        logger.info(f"Dispatching to {path}")
+        return _with_cors(handler())
+    logger.warning(f"Unexpected path reached Lambda: {path}")
     return _response(404, {"message": f'Resource(endpoint: "{path}") Not Found'})
 
 

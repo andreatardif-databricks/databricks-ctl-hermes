@@ -36,10 +36,19 @@ module "convosim_api_gateway" {
     }
   ]
 
-  usage_plan_name = "convosim-usage-plan"
-
   # Persist API key values in Secrets Manager for CI and consumer access
   api_key_secret_name_prefix = "convosim/api-gateway/keys"
+
+  usage_plan_name = "convosim-usage-plan"
+
+  routes = [
+    { path = "api/v1/texter_simulator", method = "POST" },
+    { path = "api/v1/message_monitoring", method = "POST" },
+    { path = "api/v1/conversation_monitoring", method = "POST" },
+    { path = "api/v2/texter_simulator", method = "POST" },
+    { path = "api/v1/summary/invocation", method = "POST" },
+    { path = "api/v1/texter_simulator_training", method = "POST" },
+  ]
 
   depends_on = [aws_api_gateway_account.this]
 }
