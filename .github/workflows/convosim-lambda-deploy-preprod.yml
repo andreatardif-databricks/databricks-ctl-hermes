@@ -167,6 +167,9 @@ jobs:
           # Create clean package directory
           mkdir -p package
 
+          # Export pinned versions from uv.lock (production deps only)
+          uv export --no-dev --no-hashes -o requirements.txt
+
           # Install dependencies to package directory using UV
           # Use --platform to get Linux-compatible wheels for Lambda (Amazon Linux 2)
           uv pip install \
@@ -174,7 +177,7 @@ jobs:
             --platform manylinux2014_x86_64 \
             --python-version 3.12 \
             --only-binary :all: \
-            -r pyproject.toml
+            -r requirements.txt
           echo "✅ Dependencies installed via UV (Linux x86_64 wheels)"
 
       - name: Package Lambda
