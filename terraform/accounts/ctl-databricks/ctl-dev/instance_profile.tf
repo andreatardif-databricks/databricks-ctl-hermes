@@ -84,3 +84,28 @@ module "redpanda_instance_profile" {
 
   instance_profile_arn = module.redpanda_iam_role.instance_profile_arn
 }
+
+# ==============================================================================
+# INSTANCE PROFILE ACCESS
+# ==============================================================================
+
+module "data_eng_redpanda_instance_profile" {
+  source = "../../../modules/databricks/group-instance-profile"
+
+  group_id            = data.databricks_group.data_eng.id
+  instance_profile_id = module.redpanda_instance_profile.instance_profile_arn
+}
+
+module "github_actions_redpanda_role" {
+  source = "../../../modules/databricks/service-principal-role"
+
+  service_principal_id = module.github_actions_service_principal.service_principal_id
+  role                 = module.redpanda_instance_profile.instance_profile_arn
+}
+
+module "run_as_sp_redpanda_role" {
+  source = "../../../modules/databricks/service-principal-role"
+
+  service_principal_id = data.databricks_service_principal.run_as_sp.id
+  role                 = module.redpanda_instance_profile.instance_profile_arn
+}
