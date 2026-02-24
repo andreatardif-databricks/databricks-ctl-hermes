@@ -57,6 +57,16 @@ ignore = ["ISC001", "S311"]
 
 [tool.ruff.lint.isort]
 case-sensitive = true
+known-first-party = [
+    "bl_conversation_monitoring",
+    "bl_message_monitoring",
+    "bl_summaries",
+    "bl_texter_simulator",
+    "bl_training_final_assessment",
+    "common_utils",
+    "router",
+    "router_v2",
+]
 
 [tool.ruff.format]
 quote-style = "double"
