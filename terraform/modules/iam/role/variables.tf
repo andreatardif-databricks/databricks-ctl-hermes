@@ -52,6 +52,12 @@ variable "assume_role_policy_json" {
   default     = null
 }
 
+variable "max_session_duration" {
+  description = "Maximum session duration (in seconds) for the IAM role. Default is 3600 (1 hour). Max is 43200 (12 hours)."
+  type        = number
+  default     = 3600
+}
+
 variable "instance_profile" {
   description = "Whether to create an IAM instance profile for this role (required for EC2 instances)"
   type        = bool

@@ -49,3 +49,12 @@ output "ai_api_certificate_arn" {
   description = "ARN of the ACM certificate for the AI API custom domain"
   value       = module.ai_api_certificate.validated_certificate_arn
 }
+
+# ==============================================================================
+# API KEY OUTPUTS
+# ==============================================================================
+
+output "convosim_api_key_secret_arns" {
+  description = "Secrets Manager ARNs for ConvoSim API Gateway API keys"
+  value       = module.convosim_api_gateway.api_key_secret_arns
+}

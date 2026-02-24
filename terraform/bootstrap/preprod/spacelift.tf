@@ -84,6 +84,19 @@ locals {
           "iam:TagPolicy",
           "iam:UntagPolicy",
           "iam:ListInstanceProfilesForRole",
+          # IAM user permissions (for Redpanda S3 pipeline service users)
+          "iam:CreateUser",
+          "iam:DeleteUser",
+          "iam:GetUser",
+          "iam:TagUser",
+          "iam:UntagUser",
+          "iam:ListUserTags",
+          "iam:CreateAccessKey",
+          "iam:DeleteAccessKey",
+          "iam:ListAccessKeys",
+          "iam:AttachUserPolicy",
+          "iam:DetachUserPolicy",
+          "iam:ListAttachedUserPolicies",
           # Instance Profile permissions (required for Databricks clusters)
           "iam:CreateInstanceProfile",
           "iam:DeleteInstanceProfile",
@@ -129,23 +142,14 @@ locals {
           # Systems Manager
           "ssm:*",
           # CloudFormation
-          "cloudformation:*"
+          "cloudformation:*",
+          # DynamoDB
+          "dynamodb:*",
+          # Auto Scaling (required for Redpanda BYOC agent)
+          "autoscaling:*"
         ]
         Resource = "*"
       },
-      {
-        # Deny dangerous IAM actions
-        Effect = "Deny"
-        Action = [
-          "iam:CreateUser",
-          "iam:DeleteUser",
-          "iam:CreateAccessKey",
-          "iam:DeleteAccessKey",
-          "iam:PutUserPolicy",
-          "iam:AttachUserPolicy"
-        ]
-        Resource = "*"
-      }
     ]
   })
 }
@@ -155,6 +159,7 @@ module "spacelift_role" {
 
   name                    = local.spacelift_role_name
   assume_role_policy_json = local.spacelift_assume_role_policy
+  max_session_duration    = 7200 # 2 hours - BYOC cluster operations can take 50+ minutes
 
   # Use admin policy or custom policy based on variable
   policy_arns = var.use_admin_policy ? {
