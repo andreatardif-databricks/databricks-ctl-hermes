@@ -36,7 +36,7 @@ on:
           - uk-primary/shared-infrastructure
           - us-staging/multi-account/ctl-stage
           - us-staging/shared-infrastructure
-          - us-staging/throwaway-test
+          - data-sandbox/throwaway-test
 
 # Spacelift module configuration
 # Each module maps to a specific AWS account, region, and IAM role
@@ -140,11 +140,11 @@ env:
         "region": "us-east-1",
         "role_arn": "arn:aws:iam::092841053073:role/hermes-us-east-1-github-actions"
       },
-      "us-staging/throwaway-test": {
-        "account": "us-staging",
-        "account_id": "092841053073",
+      "data-sandbox/throwaway-test": {
+        "account": "data-sandbox",
+        "account_id": "851725615284",
         "region": "us-east-1",
-        "role_arn": "arn:aws:iam::092841053073:role/hermes-us-east-1-github-actions"
+        "role_arn": "arn:aws:iam::851725615284:role/hermes-data-sandbox-github-actions"
       }
     }
 
