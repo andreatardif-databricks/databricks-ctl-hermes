@@ -59,6 +59,11 @@ locals {
   ]
 }
 
+moved {
+  from = databricks_grants.this[0]
+  to   = databricks_grants.this["default"]
+}
+
 resource "databricks_grants" "this" {
   for_each = length(local.grant_entries) > 0 ? { "default" = true } : {}
 

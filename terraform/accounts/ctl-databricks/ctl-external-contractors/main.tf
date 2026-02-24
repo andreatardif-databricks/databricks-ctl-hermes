@@ -46,9 +46,8 @@ module "github_actions_service_principal" {
   # Grant this SP permission to use the run_as SP for DAB deployments
   # This allows GitHub Actions to deploy Databricks Asset Bundles (DAB) as the run_as service principal
   # The run_as SP owns the deployed resources while this SP orchestrates the deployment
-  run_as_service_principal_ids = [
-    for key in ["hermes", "salesforce", "alchemer"] : local.run_as_service_principal_application_ids[key]
-  ]
+  # Passed as a map so each entry gets a stable state key (name, not index).
+  run_as_service_principal_ids = local.run_as_service_principal_application_ids
 }
 
 # Run-as SPs for Salesforce/Alchemer pipelines (accounts layer ownership, no OBO token)
