@@ -12,13 +12,13 @@ variable "name" {
   }
 }
 
-variable "s3_read_bucket_arns" {
-  type        = list(string)
-  description = "List of S3 bucket ARNs (without /*) that this instance profile will have read access to"
+variable "policy_arns" {
+  type        = map(string)
+  description = "Map of policy names to IAM managed policy ARNs to attach to the instance profile role"
 
   validation {
-    condition     = alltrue([for arn in var.s3_read_bucket_arns : can(regex("^arn:aws:s3:::", arn))])
-    error_message = "All entries must be valid S3 bucket ARNs (arn:aws:s3:::bucket-name)."
+    condition     = alltrue([for k, v in var.policy_arns : can(regex("^arn:aws:iam::", v))])
+    error_message = "All values must be valid IAM policy ARNs (arn:aws:iam::...)."
   }
 }
 

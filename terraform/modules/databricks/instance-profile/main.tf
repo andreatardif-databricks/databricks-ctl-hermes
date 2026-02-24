@@ -5,6 +5,9 @@
  * and registers it with Databricks so it can be selected in cluster/pipeline
  * configurations under Admin Settings > Instance Profiles.
  *
+ * Accepts managed policy ARNs so policies can be shared across multiple
+ * instance profiles without duplication.
+ *
  * ## Usage
  * ```hcl
  * module "redpanda_instance_profile" {
@@ -12,9 +15,9 @@
  *
  *   name = "hermes-preprod-ctl-dev-ingestion-instance-profile"
  *
- *   s3_read_bucket_arns = [
- *     "arn:aws:s3:::hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
- *   ]
+ *   policy_arns = {
+ *     redpanda-read = aws_iam_policy.redpanda_preprod_read.arn
+ *   }
  *
  *   tags = {
  *     Project   = "hermes"
@@ -45,31 +48,7 @@ module "iam_role" {
     ]
   })
 
-  inline_policies = {
-    s3-read-access = jsonencode({
-      Version = "2012-10-17"
-      Statement = [
-        {
-          Sid    = "ListBuckets"
-          Effect = "Allow"
-          Action = [
-            "s3:ListBucket",
-            "s3:GetBucketLocation"
-          ]
-          Resource = var.s3_read_bucket_arns
-        },
-        {
-          Sid    = "ReadObjects"
-          Effect = "Allow"
-          Action = [
-            "s3:GetObject",
-            "s3:GetObjectVersion"
-          ]
-          Resource = [for arn in var.s3_read_bucket_arns : "${arn}/*"]
-        }
-      ]
-    })
-  }
+  policy_arns = var.policy_arns
 
   tags = var.tags
 }
