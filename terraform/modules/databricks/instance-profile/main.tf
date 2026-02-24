@@ -28,11 +28,11 @@ resource "databricks_instance_profile" "this" {
   is_meta_instance_profile = var.is_meta_instance_profile
 }
 
-resource "databricks_group_instance_profile" "this" {
+resource "databricks_group_role" "this" {
   for_each = toset(var.group_ids)
 
-  group_id            = each.value
-  instance_profile_id = var.instance_profile_arn
+  group_id = each.value
+  role     = var.instance_profile_arn
 }
 
 resource "databricks_service_principal_role" "this" {
