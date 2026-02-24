@@ -1,3 +1,8 @@
+variable "project" {
+  description = "Project name"
+  type        = string
+}
+
 variable "aws_region" {
   description = "AWS region"
   type        = string
@@ -56,6 +61,15 @@ variable "metastore_id" {
 
 variable "external_contractors_workspace_id" {
   description = "Databricks workspace ID for ctl-external-contractors (for catalog binding)"
+  type        = string
+}
+
+# ==============================================================================
+# REDPANDA S3 VARIABLES
+# ==============================================================================
+
+variable "redpanda_s3_environment" {
+  description = "Environment name of the AWS account where the Redpanda S3 bucket lives (e.g. preprod)"
   type        = string
 }
 
