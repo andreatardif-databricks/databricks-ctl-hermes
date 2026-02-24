@@ -2,8 +2,8 @@
 # INGESTION INSTANCE PROFILES
 # ==============================================================================
 # Instance profiles for Databricks classic compute pipelines.
-# Managed policies are defined once and attached to instance profiles,
-# so they can be shared across multiple profiles as new data sources are added.
+# Managed policies are defined once and can be shared across multiple profiles
+# as new data sources are added.
 
 locals {
   ingestion_instance_profile_name = "${var.project}-${var.redpanda_s3_environment}-${var.workspace_name}-ingestion-instance-profile"
@@ -26,19 +26,13 @@ module "redpanda_preprod_read_policy" {
       {
         Sid    = "ListBucket"
         Effect = "Allow"
-        Action = [
-          "s3:ListBucket",
-          "s3:GetBucketLocation"
-        ]
+        Action = ["s3:ListBucket", "s3:GetBucketLocation"]
         Resource = "arn:aws:s3:::${local.redpanda_dev_bucket_name}"
       },
       {
         Sid    = "ReadObjects"
         Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:GetObjectVersion"
-        ]
+        Action = ["s3:GetObject", "s3:GetObjectVersion"]
         Resource = "arn:aws:s3:::${local.redpanda_dev_bucket_name}/*"
       }
     ]
@@ -51,13 +45,25 @@ module "redpanda_preprod_read_policy" {
 }
 
 # ==============================================================================
-# INSTANCE PROFILES
+# IAM ROLE + INSTANCE PROFILE
 # ==============================================================================
 
-module "redpanda_instance_profile" {
-  source = "../../../modules/databricks/instance-profile"
+module "redpanda_iam_role" {
+  source = "../../../modules/iam/role"
 
-  name = local.ingestion_instance_profile_name
+  name             = local.ingestion_instance_profile_name
+  instance_profile = true
+
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Allow"
+        Principal = { Service = "ec2.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+      }
+    ]
+  })
 
   policy_arns = {
     redpanda-read = module.redpanda_preprod_read_policy.arn
@@ -67,4 +73,14 @@ module "redpanda_instance_profile" {
     Name    = local.ingestion_instance_profile_name
     Purpose = "databricks-classic-compute-s3-ingestion"
   })
+}
+
+# ==============================================================================
+# DATABRICKS REGISTRATION
+# ==============================================================================
+
+module "redpanda_instance_profile" {
+  source = "../../../modules/databricks/instance-profile"
+
+  instance_profile_arn = module.redpanda_iam_role.instance_profile_arn
 }
