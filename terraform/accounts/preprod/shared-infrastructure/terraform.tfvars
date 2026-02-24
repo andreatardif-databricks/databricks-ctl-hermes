@@ -42,6 +42,12 @@ stages = {
 datadog_forwarder_name = "preprod-datadog-logs-forwarder"
 
 # ==============================================================================
+# DATABRICKS INSTANCE PROFILE
+# ==============================================================================
+# ctl-databricks account: 135624721198
+ctl_dev_instance_profile_arn = "arn:aws:iam::135624721198:instance-profile/hermes-preprod-ctl-dev-ingestion-instance-profile"
+
+# ==============================================================================
 # COMMON TAGS
 # ==============================================================================
 common_tags = {

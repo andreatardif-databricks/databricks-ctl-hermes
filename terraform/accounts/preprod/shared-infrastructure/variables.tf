@@ -71,6 +71,15 @@ variable "datadog_forwarder_name" {
 }
 
 # ==============================================================================
+# DATABRICKS INSTANCE PROFILE
+# ==============================================================================
+
+variable "ctl_dev_instance_profile_arn" {
+  description = "ARN of the Databricks ctl-dev ingestion instance profile (ctl-databricks account) for cross-account S3 read access"
+  type        = string
+}
+
+# ==============================================================================
 # COMMON TAGS
 # ==============================================================================
 
