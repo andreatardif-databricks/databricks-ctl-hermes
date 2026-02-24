@@ -9,8 +9,8 @@ terraform {
   }
 
   backend "s3" {
-    bucket = "hermes-us-staging-terraform-state"
-    key    = "spacelift/us-staging/throwaway-test/terraform.tfstate"
+    bucket = "hermes-shared-infra-terraform-state"
+    key    = "spacelift/data-sandbox/throwaway-test/terraform.tfstate"
     region = "us-east-1"
   }
 }
