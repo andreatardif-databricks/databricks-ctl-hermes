@@ -8,7 +8,6 @@ on:
       - 'lambdas/endpoint_api/**'
       - '!lambdas/endpoint_api/tests/**'
       - '!lambdas/endpoint_api/pytest.ini'
-      - '!lambdas/endpoint_api/requirements-test.txt'
       - '.github/workflows/convosim-lambda-deploy-preprod.yml'
   workflow_dispatch:
     # Allow manual trigger for emergency deployments
@@ -43,16 +42,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install UV
+        uses: astral-sh/setup-uv@v4
 
-      - name: Install test dependencies
-        run: pip install -r ${{ env.LAMBDA_SOURCE_DIR }}/requirements-test.txt
+      - name: Install dependencies
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv sync --group dev
 
       - name: Run tests
-        run: python -m pytest ${{ env.LAMBDA_SOURCE_DIR }}/tests/ -v --tb=short
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv run pytest
 
   deploy:
     name: Deploy to preprod
@@ -186,7 +185,7 @@ jobs:
           # Copy all Python packages (directories) and modules (.py files)
           # Excludes: README, requirements.txt, and build artifacts
           for item in *; do
-            if [ -d "$item" ] && [ "$item" != "package" ]; then
+            if [ -d "$item" ] && [ "$item" != "package" ] && [ "$item" != "tests" ] && [ "$item" != ".venv" ]; then
               cp -r "$item" package/
             elif [ -f "$item" ] && [[ "$item" == *.py ]]; then
               cp "$item" package/
