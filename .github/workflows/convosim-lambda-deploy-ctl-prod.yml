@@ -166,10 +166,10 @@ jobs:
           uv export --no-dev --no-hashes -o requirements.txt
 
           # Install dependencies to package directory using UV
-          # Use --platform to get Linux-compatible wheels for Lambda (Amazon Linux 2)
+          # Use --python-platform to get Linux-compatible wheels for Lambda (AL2023, glibc 2.34)
           uv pip install \
             --target ./package \
-            --platform manylinux2014_x86_64 \
+            --python-platform x86_64-manylinux_2_28 \
             --python-version 3.12 \
             --only-binary :all: \
             -r requirements.txt
