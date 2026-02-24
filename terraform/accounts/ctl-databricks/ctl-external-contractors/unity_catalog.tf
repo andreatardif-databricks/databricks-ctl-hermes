@@ -124,10 +124,22 @@ module "secrets_service_credential" {
   force_destroy = false
 
   # Grant permissions
-  grants = {
-    (data.databricks_group.data_eng.display_name)                  = ["ACCESS"]
-    (local.run_as_service_principal_application_ids["hermes"])     = ["ACCESS"]
-    (local.run_as_service_principal_application_ids["salesforce"]) = ["ACCESS"]
-    (local.run_as_service_principal_application_ids["alchemer"])   = ["ACCESS"]
-  }
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["ACCESS"]
+    }
+  ]
 }

@@ -224,12 +224,24 @@ module "redpanda_storage_credential" {
   force_destroy = false
 
   # Grant permissions
-  grants = {
-    (data.databricks_group.data_eng.display_name)                  = ["CREATE_EXTERNAL_LOCATION"]
-    (local.run_as_service_principal_application_ids["hermes"])     = ["READ_FILES"]
-    (local.run_as_service_principal_application_ids["salesforce"]) = ["READ_FILES", "BROWSE"]
-    (local.run_as_service_principal_application_ids["alchemer"])   = ["READ_FILES", "BROWSE"]
-  }
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["CREATE_EXTERNAL_LOCATION"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
+    }
+  ]
 }
 
 # ==============================================================================
@@ -259,13 +271,28 @@ module "redpanda_external_location" {
   # Terraform state conflicts. The databricks_grants resource uses PUT API (replaces
   # all grants), not PATCH. Multiple Terraform states managing the same resource
   # will overwrite each other's grants on every apply.
-  grants = {
-    (data.databricks_group.data_eng.display_name)                                 = ["READ_FILES", "BROWSE"]
-    (local.run_as_service_principal_application_ids["hermes"])                    = ["READ_FILES", "BROWSE"]
-    (local.run_as_service_principal_application_ids["salesforce"])                = ["READ_FILES", "BROWSE"]
-    (local.run_as_service_principal_application_ids["alchemer"])                  = ["READ_FILES", "BROWSE"]
-    (data.terraform_remote_state.ctl_external_contractors.outputs.application_id) = ["READ_FILES", "BROWSE"]
-  }
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
+      privileges = ["READ_FILES", "BROWSE"]
+    }
+  ]
 
   depends_on = [module.redpanda_storage_credential]
 }
@@ -292,12 +319,24 @@ module "secrets_service_credential" {
   force_destroy = false
 
   # Grant permissions
-  grants = {
-    (data.databricks_group.data_eng.display_name)                  = ["ACCESS"]
-    (local.run_as_service_principal_application_ids["hermes"])     = ["ACCESS"]
-    (local.run_as_service_principal_application_ids["salesforce"]) = ["ACCESS"]
-    (local.run_as_service_principal_application_ids["alchemer"])   = ["ACCESS"]
-  }
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["ACCESS"]
+    }
+  ]
 }
 
 # ==============================================================================
