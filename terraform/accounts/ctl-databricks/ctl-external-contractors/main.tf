@@ -1,6 +1,13 @@
 # Trigger rebuild: 2026-02-11T00:00:00Z
 # ==============================================================================
 # CTL-EXTERNAL-CONTRACTORS GITHUB ACTIONS SERVICE PRINCIPAL
+
+# Rename state key from old UUID-based key (produced when run_as_service_principal_ids
+# was a list/toset) to the new stable named key.
+moved {
+  from = module.github_actions_service_principal.databricks_access_control_rule_set.run_as_sp_permissions["97658637-38e6-4dd8-a891-af56d1c3c91c"]
+  to   = module.github_actions_service_principal.databricks_access_control_rule_set.run_as_sp_permissions["hermes"]
+}
 # ==============================================================================
 # Creates a Databricks Service Principal with OBO token for GitHub Actions
 # in the ctl-external-contractors workspace
