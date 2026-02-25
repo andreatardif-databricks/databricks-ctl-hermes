@@ -27,12 +27,6 @@ locals {
 
   # Define permission matrix for catalogs (catalog -> principal -> role)
   dev_catalog_permissions = {
-    "raw" = {
-      "sp:github-actions-hermes" = "admin"
-      "sp:salesforce"            = "admin"
-      "sp:alchemer"              = "admin"
-      "group:data_eng"           = "admin"
-    }
     "bronze" = {
       "sp:github-actions-hermes" = "admin"
       "sp:salesforce"            = "admin"
@@ -80,9 +74,6 @@ module "catalog_creation_and_permissions" {
 
   # Create catalogs for ctl-dev workspace
   catalogs = {
-    "raw" = {
-      comment = "Raw data catalog for ctl-dev workspace"
-    }
     "bronze" = {
       comment = "Bronze layer catalog for ctl-dev workspace"
     }
@@ -115,23 +106,13 @@ import {
   id = "ctl_dev_silver.chimeradb"
 }
 
-import {
-  to = module.schemas.databricks_schema.main["raw.chimera"]
-  id = "ctl_dev_raw.chimeradb"
-}
-
 module "schemas" {
   source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
 
-  # Create chimera schemas in raw and silver catalogs
+  # Create chimera schema in silver catalog
   schemas = {
-    "raw.chimera" = {
-      catalog_name = "ctl_dev_raw"
-      schema_name  = "chimeradb"
-      comment      = "Chimera project schema"
-    }
     "silver.chimera" = {
       catalog_name = "ctl_dev_silver"
       schema_name  = "chimeradb"
@@ -146,6 +127,16 @@ module "schemas" {
       catalog_name = "ctl_dev_silver"
       schema_name  = "alchemerdb"
       comment      = "Alchemer data source schema - silver layer"
+    }
+    "bronze.salesforce" = {
+      catalog_name = "ctl_dev_bronze"
+      schema_name  = "salesforcedb"
+      comment      = "Salesforce data source schema - bronze layer"
+    }
+    "bronze.alchemer" = {
+      catalog_name = "ctl_dev_bronze"
+      schema_name  = "alchemerdb"
+      comment      = "Alchemer data source schema - bronze layer"
     }
   }
 
