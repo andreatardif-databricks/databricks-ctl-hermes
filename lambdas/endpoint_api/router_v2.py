@@ -20,6 +20,7 @@ import bl_message_monitoring.main as bl_message_monitoring
 import bl_summaries.main as bl_summaries
 import bl_texter_simulator.main as bl_texter_simulator
 import bl_training_final_assessment.main as bl_training_final_assessment
+from common_utils.aws_config import get_endpoint_credentials
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -30,6 +31,14 @@ CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
     "Access-Control-Allow-Headers": "*",
+}
+
+# SSM prefix used by each module that needs LLM endpoint credentials.
+_SSM_PREFIXES = {
+    "texter_simulator": "api/v2/texter_simulator",
+    "training_final_assessment": "api/v2/texter_simulator",
+    "summaries": "api/v1/summary",
+    "message_monitoring": "api/v1/message_monitoring",
 }
 
 
@@ -44,9 +53,6 @@ def main(event, context):
     if event.get("isBase64Encoded") and body:
         body = base64.b64decode(body).decode("utf-8")
 
-    # Re-pack event body so downstream handlers always see a decoded string
-    event["body"] = body
-
     workspace = os.getenv("WORKSPACE", "ctl-dev")
     aws_region = os.getenv("AWS_REGION")
     logger.info(f"Workspace: {workspace}")
@@ -60,35 +66,51 @@ def main(event, context):
     if stage and path.startswith(f"/{stage}"):
         path = path[len(f"/{stage}") :]
 
-    # Dispatch table — API Gateway guarantees only valid routes arrive
+    # --- Body parsing (shared across all POST endpoints) ---
+    if not body:
+        return _response(400, {"message": "Request body is missing"})
+    try:
+        app_request = json.loads(body)
+    except json.JSONDecodeError:
+        return _response(400, {"message": "Invalid JSON in request body"})
+
+    # --- Dispatch table ---
     dispatch = {
-        f"/{BASE_URI_PREFIX}/v1/texter_simulator": lambda: _texter_simulator_handle_v1(
-            event
+        f"/{BASE_URI_PREFIX}/v1/texter_simulator": lambda: (
+            _texter_simulator_handle_v1()
         ),
-        f"/{BASE_URI_PREFIX}/v2/texter_simulator": lambda: (
-            bl_texter_simulator.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
+        f"/{BASE_URI_PREFIX}/v2/texter_simulator": lambda: _dispatch_with_credentials(
+            bl_texter_simulator.function_handler,
+            app_request,
+            workspace,
+            aws_region,
+            "texter_simulator",
         ),
-        f"/{BASE_URI_PREFIX}/v1/summary/invocation": lambda: (
-            bl_summaries.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
+        f"/{BASE_URI_PREFIX}/v1/summary/invocation": lambda: _dispatch_with_credentials(
+            bl_summaries.function_handler,
+            app_request,
+            workspace,
+            aws_region,
+            "summaries",
         ),
         f"/{BASE_URI_PREFIX}/v1/texter_simulator_training": lambda: (
-            bl_training_final_assessment.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
+            _dispatch_with_credentials(
+                bl_training_final_assessment.function_handler,
+                app_request,
+                workspace,
+                aws_region,
+                "training_final_assessment",
             )
         ),
-        f"/{BASE_URI_PREFIX}/v1/message_monitoring": lambda: (
-            bl_message_monitoring.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
+        f"/{BASE_URI_PREFIX}/v1/message_monitoring": lambda: _dispatch_with_credentials(
+            bl_message_monitoring.function_handler,
+            app_request,
+            workspace,
+            aws_region,
+            "message_monitoring",
         ),
         f"/{BASE_URI_PREFIX}/v1/conversation_monitoring": lambda: (
-            bl_conversation_monitoring.function_handler(
-                event=event, workspace=workspace, aws_region=aws_region
-            )
+            bl_conversation_monitoring.function_handler(app_request=app_request)
         ),
     }
 
@@ -98,6 +120,18 @@ def main(event, context):
         return _with_cors(handler())
     logger.warning(f"Unexpected path reached Lambda: {path}")
     return _response(404, {"message": f'Resource(endpoint: "{path}") Not Found'})
+
+
+def _dispatch_with_credentials(handler, app_request, workspace, aws_region, module_key):
+    """Retrieve LLM endpoint credentials and call the BL handler."""
+    endpoint_url, endpoint_bearer_token = get_endpoint_credentials(
+        workspace, aws_region, _SSM_PREFIXES[module_key]
+    )
+    return handler(
+        app_request=app_request,
+        endpoint_url=endpoint_url,
+        endpoint_bearer_token=endpoint_bearer_token,
+    )
 
 
 def _response(status_code: int, body: dict) -> dict:
@@ -115,6 +149,6 @@ def _with_cors(response: dict) -> dict:
     return response
 
 
-def _texter_simulator_handle_v1(event):
+def _texter_simulator_handle_v1():
     """Dummy response for the texter simulator v1 endpoint."""
     return _response(200, {"message": "Dummy response from v1/texter_simulator!"})

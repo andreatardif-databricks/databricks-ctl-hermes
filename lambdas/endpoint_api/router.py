@@ -10,11 +10,20 @@ import bl_message_monitoring.main as bl_message_monitoring
 import bl_summaries.main as bl_summaries
 import bl_texter_simulator.main as bl_texter_simulator
 import bl_training_final_assessment.main as bl_training_final_assessment
+from common_utils.aws_config import get_endpoint_credentials
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 BASE_URI_PREFIX = "api"
+
+# SSM prefix used by each module that needs LLM endpoint credentials.
+_SSM_PREFIXES = {
+    "texter_simulator": "api/v2/texter_simulator",
+    "training_final_assessment": "api/v2/texter_simulator",
+    "summaries": "api/v1/summary",
+    "message_monitoring": "api/v1/message_monitoring",
+}
 
 
 def main(event, context):
@@ -47,6 +56,23 @@ def main(event, context):
             "body": "Unauthorized",
         }
 
+    # --- Body parsing (shared across all POST endpoints) ---
+    body = event.get("body", "")
+    if not body:
+        return {
+            "statusCode": 400,
+            "headers": {"Content-Type": "application/json"},
+            "body": json.dumps({"message": "Request body is missing"}),
+        }
+    try:
+        app_request = json.loads(body)
+    except json.JSONDecodeError:
+        return {
+            "statusCode": 400,
+            "headers": {"Content-Type": "application/json"},
+            "body": json.dumps({"message": "Invalid JSON in request body"}),
+        }
+
     # Define the routing logic
     # new route(s) should be added here
     if path == (f"/{BASE_URI_PREFIX}/v1/texter_simulator") and method == "POST":
@@ -54,46 +80,72 @@ def main(event, context):
         return texter_simulator_handle_v1(event, session)
     if path.startswith(f"/{BASE_URI_PREFIX}/v2/texter_simulator") and method == "POST":
         logger.info(f"Calling /{BASE_URI_PREFIX}/v2/texter_simulator")
-        return bl_texter_simulator.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        return _dispatch_with_credentials(
+            bl_texter_simulator.function_handler,
+            app_request,
+            workspace,
+            aws_region,
+            "texter_simulator",
         )
     if (
         path.startswith(f"/{BASE_URI_PREFIX}/v1/summary/invocation")
         and method == "POST"
     ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/summary/invocation")
-        return bl_summaries.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        return _dispatch_with_credentials(
+            bl_summaries.function_handler,
+            app_request,
+            workspace,
+            aws_region,
+            "summaries",
         )
     if (
         path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training")
         and method == "POST"
     ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator_training")
-        return bl_training_final_assessment.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        return _dispatch_with_credentials(
+            bl_training_final_assessment.function_handler,
+            app_request,
+            workspace,
+            aws_region,
+            "training_final_assessment",
         )
     if (
         path.startswith(f"/{BASE_URI_PREFIX}/v1/message_monitoring")
         and method == "POST"
     ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/message_monitoring")
-        return bl_message_monitoring.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
+        return _dispatch_with_credentials(
+            bl_message_monitoring.function_handler,
+            app_request,
+            workspace,
+            aws_region,
+            "message_monitoring",
         )
     if (
         path.startswith(f"/{BASE_URI_PREFIX}/v1/conversation_monitoring")
         and method == "POST"
     ):
         logger.info(f"Calling /{BASE_URI_PREFIX}/v1/conversation_monitoring")
-        return bl_conversation_monitoring.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
-        )
+        return bl_conversation_monitoring.function_handler(app_request=app_request)
     logger.info(f"Called unknown endpoint: /{BASE_URI_PREFIX}/{path}")
     return {
         "statusCode": 404,
         "body": json.dumps({"message": f'Resource(endpoint: "{path}") Not Found'}),
     }
+
+
+def _dispatch_with_credentials(handler, app_request, workspace, aws_region, module_key):
+    """Retrieve LLM endpoint credentials and call the BL handler."""
+    endpoint_url, endpoint_bearer_token = get_endpoint_credentials(
+        workspace, aws_region, _SSM_PREFIXES[module_key]
+    )
+    return handler(
+        app_request=app_request,
+        endpoint_url=endpoint_url,
+        endpoint_bearer_token=endpoint_bearer_token,
+    )
 
 
 def texter_simulator_handle_v1(event, session):

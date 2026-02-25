@@ -1,4 +1,4 @@
-"""Tests for bl_conversation_monitoring — input validation & quality indicator logic."""
+"""Tests for bl_conversation_monitoring — output shape & quality indicator logic."""
 
 import json
 from unittest.mock import patch
@@ -23,10 +23,6 @@ from bl_conversation_monitoring.utils import (
 # ---------------------------------------------------------------------------
 
 
-def _make_event(body):
-    return {"body": body if isinstance(body, str) else json.dumps(body)}
-
-
 def _make_messages_df(messages):
     """Build a DataFrame matching the shape expected by proxy_generation.
 
@@ -39,36 +35,7 @@ def _make_messages_df(messages):
 
 
 # ---------------------------------------------------------------------------
-# Input edge cases (function_handler level)
-# ---------------------------------------------------------------------------
-
-
-def test_event_without_body_key_returns_400_with_missing_message():
-    result = bl_cm_main.function_handler(
-        event={}, workspace="ctl-dev", aws_region="us-east-1"
-    )
-    assert result["statusCode"] == 400
-    assert "missing" in result["body"].lower()
-
-
-def test_malformed_json_string_in_body_returns_400():
-    event = _make_event("{{not json")
-    result = bl_cm_main.function_handler(
-        event=event, workspace="ctl-dev", aws_region="us-east-1"
-    )
-    assert result["statusCode"] == 400
-
-
-def test_empty_string_body_returns_400_because_it_cannot_be_parsed_as_json():
-    event = _make_event("")
-    result = bl_cm_main.function_handler(
-        event=event, workspace="ctl-dev", aws_region="us-east-1"
-    )
-    assert result["statusCode"] == 400
-
-
-# ---------------------------------------------------------------------------
-# Output shape
+# Output shape (function_handler level)
 # ---------------------------------------------------------------------------
 
 
@@ -79,9 +46,8 @@ def test_successful_request_returns_200_with_list_containing_quality_indicators(
         "bl_conversation_monitoring.main.process_app_request",
         return_value=fake_response,
     ):
-        event = _make_event({"conversation_id": "c1", "messages": []})
         result = bl_cm_main.function_handler(
-            event=event, workspace="ctl-dev", aws_region="us-east-1"
+            app_request={"conversation_id": "c1", "messages": []}
         )
 
     assert result["statusCode"] == 200
@@ -96,10 +62,7 @@ def test_unhandled_exception_in_business_logic_is_caught_and_returns_500():
         "bl_conversation_monitoring.main.process_app_request",
         side_effect=KeyError("bad column"),
     ):
-        event = _make_event({"messages": []})
-        result = bl_cm_main.function_handler(
-            event=event, workspace="ctl-dev", aws_region="us-east-1"
-        )
+        result = bl_cm_main.function_handler(app_request={"messages": []})
 
     assert result["statusCode"] == 500
 
