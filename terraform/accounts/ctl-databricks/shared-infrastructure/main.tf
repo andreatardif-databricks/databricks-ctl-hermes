@@ -192,30 +192,37 @@ module "uc_storage_credential_redpanda_preprod" {
   name = "databricks-uc-storage-credential-redpanda-preprod"
 
   # Trust policy: UC Master Role + self-assuming (required by Unity Catalog for validation)
+  # Self-assuming is conditionally added after first creation to avoid circular dependency
+  # Set first_run = true for initial apply, then false for second apply
   assume_role_policy_json = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Principal = {
-          AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
-        }
-        Action = "sts:AssumeRole"
-        Condition = {
-          StringEquals = {
-            "sts:ExternalId" = var.databricks_account_id
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+          }
+          Action = "sts:AssumeRole"
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.databricks_account_id
+            }
           }
         }
-      },
-      {
-        # Allow the role to assume itself (required by Unity Catalog for validation)
-        Effect = "Allow"
-        Principal = {
-          AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda-preprod"
+      ],
+      var.first_run ? [] : [
+        {
+          # Self-assuming — REQUIRED by Unity Catalog for credential validation
+          # Only added after first apply to avoid circular dependency
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda-preprod"
+          }
+          Action = "sts:AssumeRole"
         }
-        Action = "sts:AssumeRole"
-      }
-    ]
+      ]
+    )
   })
 
   # Inline policy: Direct S3 read access to preprod redpanda bucket (cross-account)
