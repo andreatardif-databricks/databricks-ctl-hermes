@@ -308,8 +308,20 @@ module "redpanda_preprod_storage_credential" {
 
   grants_list = [
     {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["CREATE_EXTERNAL_LOCATION"]
+    },
+    {
       principal  = local.run_as_service_principal_application_ids["hermes"]
       privileges = ["READ_FILES"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
     }
   ]
 }
@@ -340,6 +352,18 @@ module "redpanda_preprod_external_location" {
     },
     {
       principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
       privileges = ["READ_FILES", "BROWSE"]
     }
   ]
