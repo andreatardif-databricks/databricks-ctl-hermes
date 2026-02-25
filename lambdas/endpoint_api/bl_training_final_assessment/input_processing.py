@@ -1,5 +1,5 @@
-import re
-from common_utils.simulator_utils import parse_messages, check_and_modify_messages
+from common_utils.simulator_utils import check_and_modify_messages, parse_messages
+
 
 def parse_app_request(app_request: dict) -> tuple:
     """
@@ -13,7 +13,7 @@ def parse_app_request(app_request: dict) -> tuple:
     language = app_request.get("language", "en")
     temperature = float(app_request.get("temperature", "0.7"))
     max_tokens = int(app_request.get("max_tokens", "128"))
-    raw_name = app_request.get("texter_name", None)
+    raw_name = app_request.get("texter_name")
 
     messages = app_request.get("messages", [])
     # parse messages to standard format

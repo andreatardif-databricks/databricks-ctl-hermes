@@ -1,11 +1,13 @@
-import re
-import random
-from collections import Counter
-from common_utils.simulator_response_utils import parse_model_response, apply_guardrails, truncate_response
-from bl_training_final_assessment.response_generation import generate_sim
+from common_utils.simulator_response_utils import (
+    apply_guardrails,
+    parse_model_response,
+    truncate_response,
+)
 
 
-def process_model_response(completion: dict, model_input: dict, endpoint_url: str, endpoint_bearer_token: str) -> str:
+def process_model_response(
+    completion: dict, model_input: dict, endpoint_url: str, endpoint_bearer_token: str
+) -> str:
     """
     Process the raw model response, including parsing, applying guardrails,
     truncation, and splitting the response into multiple messages if necessary.
@@ -23,9 +25,13 @@ def process_model_response(completion: dict, model_input: dict, endpoint_url: st
     assistant_message = parse_model_response(completion, capitalize=True)
 
     # Step 2: Apply guardrails (handle possible AI responses)
-    guardrail_message = apply_guardrails(model_input, assistant_message, endpoint_url, endpoint_bearer_token, capitalize=True)
+    guardrail_message = apply_guardrails(
+        model_input,
+        assistant_message,
+        endpoint_url,
+        endpoint_bearer_token,
+        capitalize=True,
+    )
 
     # Step 3: Apply response truncation
-    final_response = truncate_response(guardrail_message)
-
-    return final_response
+    return truncate_response(guardrail_message)

@@ -1,15 +1,18 @@
-import re
+from typing import Any
+
 import numpy as np
 import pandas as pd
-from typing import Dict, Optional, Any, Tuple, List
 
 from bl_conversation_monitoring.config import (
     MESSAGE_THRESHOLD_IRA,
-    STANDARD_THOUGHTS_QUESTION,
     STANDARD_SELFHARM_QUESTION,
+    STANDARD_THOUGHTS_QUESTION,
 )
-from bl_conversation_monitoring.utils import search_n_tag, clean_text, has_phrases_general
-
+from bl_conversation_monitoring.utils import (
+    clean_text,
+    has_phrases_general,
+    search_n_tag,
+)
 
 MAX_MSGS_BETWEEN_SAFETY_PROMPTS = 3
 
@@ -48,16 +51,14 @@ def calculate_indicators(model_input):
     return {"phase_I": phI_indicators}
 
 
-def phase_I_indicators(messages: pd.DataFrame) -> Dict[str, Optional[bool]]:
-    phI_indicators: Dict[str, Optional[bool]] = {}
-    phI_indicators = a_1_3(messages, phI_indicators)
-    return phI_indicators
+def phase_I_indicators(messages: pd.DataFrame) -> dict[str, bool | None]:
+    phI_indicators: dict[str, bool | None] = {}
+    return a_1_3(messages, phI_indicators)
 
 
 def a_1_3(
-    messages: pd.DataFrame,
-    indicators: Optional[Dict[str, Optional[bool]]] = None
-) -> Dict[str, Optional[bool]]:
+    messages: pd.DataFrame, indicators: dict[str, bool | None] | None = None
+) -> dict[str, bool | None]:
     """
     Quality Indicator 1.3: Proper risk assessment questions.
 
@@ -85,8 +86,12 @@ def a_1_3(
         indicators.setdefault(key, None)
 
     # Find first occurrences
-    thoughts_pos = _normalize_pos(search_n_tag(counselor_msgs, tags2filter=["IRA_Thoughts"], n=0))
-    selfharm_pos = _normalize_pos(search_n_tag(counselor_msgs, tags2filter=["IRA_SelfHarm"], n=0))
+    thoughts_pos = _normalize_pos(
+        search_n_tag(counselor_msgs, tags2filter=["IRA_Thoughts"], n=0)
+    )
+    selfharm_pos = _normalize_pos(
+        search_n_tag(counselor_msgs, tags2filter=["IRA_SelfHarm"], n=0)
+    )
 
     # Inclusive threshold window: helper positions 0..(threshold-1)
     threshold = int(MESSAGE_THRESHOLD_IRA)
@@ -118,7 +123,9 @@ def a_1_3(
     if thoughts_pos != -1:
         msg_t = str(counselor_msgs.iloc[thoughts_pos]["message"]).lower()
         clean_m_t = clean_text(msg_t, remove_punctuation=False)
-        indicators["1.3C"] = bool(has_phrases_general(clean_m_t, [STANDARD_THOUGHTS_QUESTION]))
+        indicators["1.3C"] = bool(
+            has_phrases_general(clean_m_t, [STANDARD_THOUGHTS_QUESTION])
+        )
 
     # -------------------------
     # 1.3D (standard script for prompt2)
@@ -126,7 +133,9 @@ def a_1_3(
     if selfharm_pos != -1:
         msg_sh = str(counselor_msgs.iloc[selfharm_pos]["message"]).lower()
         clean_m_sh = clean_text(msg_sh, remove_punctuation=False)
-        indicators["1.3D"] = bool(has_phrases_general(clean_m_sh, [STANDARD_SELFHARM_QUESTION]))
+        indicators["1.3D"] = bool(
+            has_phrases_general(clean_m_sh, [STANDARD_SELFHARM_QUESTION])
+        )
 
     # -------------------------
     # 1.3E (order + distance) FAIL-FAST relative to prompt1

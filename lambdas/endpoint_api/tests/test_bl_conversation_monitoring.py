@@ -1,22 +1,27 @@
 """Tests for bl_conversation_monitoring — input validation & quality indicator logic."""
 
 import json
-import pandas as pd
-import numpy as np
 from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
 
 import bl_conversation_monitoring.main as bl_cm_main
 from bl_conversation_monitoring.proxy_generation import (
-    a_1_3,
-    _to_python_scalar,
     _normalize_pos,
+    _to_python_scalar,
+    a_1_3,
 )
-from bl_conversation_monitoring.utils import search_n_tag, clean_text, has_phrases_general
-
+from bl_conversation_monitoring.utils import (
+    clean_text,
+    has_phrases_general,
+    search_n_tag,
+)
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_event(body):
     return {"body": body if isinstance(body, str) else json.dumps(body)}
@@ -37,21 +42,28 @@ def _make_messages_df(messages):
 # Input edge cases (function_handler level)
 # ---------------------------------------------------------------------------
 
+
 def test_event_without_body_key_returns_400_with_missing_message():
-    result = bl_cm_main.function_handler(event={}, workspace="ctl-dev", aws_region="us-east-1")
+    result = bl_cm_main.function_handler(
+        event={}, workspace="ctl-dev", aws_region="us-east-1"
+    )
     assert result["statusCode"] == 400
     assert "missing" in result["body"].lower()
 
 
 def test_malformed_json_string_in_body_returns_400():
     event = _make_event("{{not json")
-    result = bl_cm_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+    result = bl_cm_main.function_handler(
+        event=event, workspace="ctl-dev", aws_region="us-east-1"
+    )
     assert result["statusCode"] == 400
 
 
 def test_empty_string_body_returns_400_because_it_cannot_be_parsed_as_json():
     event = _make_event("")
-    result = bl_cm_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+    result = bl_cm_main.function_handler(
+        event=event, workspace="ctl-dev", aws_region="us-east-1"
+    )
     assert result["statusCode"] == 400
 
 
@@ -59,12 +71,18 @@ def test_empty_string_body_returns_400_because_it_cannot_be_parsed_as_json():
 # Output shape
 # ---------------------------------------------------------------------------
 
+
 def test_successful_request_returns_200_with_list_containing_quality_indicators():
     fake_response = [{"0": {"conversation_id": "c1", "quality_indicators": {}}}]
 
-    with patch("bl_conversation_monitoring.main.process_app_request", return_value=fake_response):
+    with patch(
+        "bl_conversation_monitoring.main.process_app_request",
+        return_value=fake_response,
+    ):
         event = _make_event({"conversation_id": "c1", "messages": []})
-        result = bl_cm_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+        result = bl_cm_main.function_handler(
+            event=event, workspace="ctl-dev", aws_region="us-east-1"
+        )
 
     assert result["statusCode"] == 200
     body = json.loads(result["body"])
@@ -79,7 +97,9 @@ def test_unhandled_exception_in_business_logic_is_caught_and_returns_500():
         side_effect=KeyError("bad column"),
     ):
         event = _make_event({"messages": []})
-        result = bl_cm_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+        result = bl_cm_main.function_handler(
+            event=event, workspace="ctl-dev", aws_region="us-east-1"
+        )
 
     assert result["statusCode"] == 500
 
@@ -87,6 +107,7 @@ def test_unhandled_exception_in_business_logic_is_caught_and_returns_500():
 # ---------------------------------------------------------------------------
 # Quality indicator 1.3A — IRA_Thoughts in first 7 helper messages
 # ---------------------------------------------------------------------------
+
 
 def test_indicator_1_3a_is_true_when_ira_thoughts_tagged_within_first_7_helper_messages():
     """IRA_Thoughts tagged on helper msg #2 (within threshold of 7) -> True."""
@@ -140,6 +161,7 @@ def test_indicator_1_3a_is_none_when_not_enough_helper_messages_to_determine_res
 # Quality indicator 1.3B — IRA_SelfHarm in first 7 helper messages
 # ---------------------------------------------------------------------------
 
+
 def test_indicator_1_3b_is_true_when_ira_selfharm_tagged_within_first_7_helper_messages():
     msgs = []
     helper_count = 0
@@ -170,6 +192,7 @@ def test_indicator_1_3b_is_false_when_no_ira_selfharm_after_7_or_more_helper_mes
 # ---------------------------------------------------------------------------
 # Quality indicator 1.3E — order + distance
 # ---------------------------------------------------------------------------
+
 
 def test_indicator_1_3e_is_true_when_thoughts_before_selfharm_within_max_distance():
     """Thoughts at pos 2, selfharm at pos 4 (distance 2, within max 3) -> True."""
@@ -252,6 +275,7 @@ def test_indicator_1_3e_is_none_when_neither_thoughts_nor_selfharm_asked_yet():
 # Utility: _to_python_scalar
 # ---------------------------------------------------------------------------
 
+
 def test_to_python_scalar_converts_numpy_bool_to_python_bool():
     assert _to_python_scalar(np.bool_(True)) is True
     assert isinstance(_to_python_scalar(np.bool_(True)), bool)
@@ -274,6 +298,7 @@ def test_to_python_scalar_returns_native_python_bool_unchanged():
 # Utility: _normalize_pos
 # ---------------------------------------------------------------------------
 
+
 def test_normalize_pos_returns_minus_one_unchanged_for_not_found_sentinel():
     assert _normalize_pos(-1) == -1
 
@@ -287,25 +312,31 @@ def test_normalize_pos_converts_numpy_int64_to_python_int():
 # Utility: search_n_tag
 # ---------------------------------------------------------------------------
 
+
 def test_search_n_tag_returns_index_of_first_message_with_matching_tag():
-    df = _make_messages_df([
-        {"role": "helper", "message": "a", "tags": []},
-        {"role": "helper", "message": "b", "tags": ["IRA_Thoughts"]},
-        {"role": "helper", "message": "c", "tags": ["IRA_Thoughts"]},
-    ])
+    df = _make_messages_df(
+        [
+            {"role": "helper", "message": "a", "tags": []},
+            {"role": "helper", "message": "b", "tags": ["IRA_Thoughts"]},
+            {"role": "helper", "message": "c", "tags": ["IRA_Thoughts"]},
+        ]
+    )
     assert search_n_tag(df, tags2filter=["IRA_Thoughts"], n=0) == 1
 
 
 def test_search_n_tag_returns_minus_one_when_no_messages_have_the_tag():
-    df = _make_messages_df([
-        {"role": "helper", "message": "a", "tags": []},
-    ])
+    df = _make_messages_df(
+        [
+            {"role": "helper", "message": "a", "tags": []},
+        ]
+    )
     assert search_n_tag(df, tags2filter=["IRA_Thoughts"], n=0) == -1
 
 
 # ---------------------------------------------------------------------------
 # Utility: clean_text
 # ---------------------------------------------------------------------------
+
 
 def test_clean_text_replaces_double_underscores_and_single_underscores_with_spaces():
     assert "_" not in clean_text("some__text_here")
@@ -323,8 +354,10 @@ def test_clean_text_removes_punctuation_characters():
 # Utility: has_phrases_general
 # ---------------------------------------------------------------------------
 
+
 def test_has_phrases_general_matches_standard_thoughts_question_regex():
     from bl_conversation_monitoring.config import STANDARD_THOUGHTS_QUESTION
+
     msg = "have you had any thoughts of suicide in the past few days, including today?"
     assert has_phrases_general(msg, [STANDARD_THOUGHTS_QUESTION]) is True
 

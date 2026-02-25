@@ -4,7 +4,9 @@ from bl_message_monitoring.response_generation import generate_sim
 from bl_message_monitoring.response_processing import process_model_response
 
 
-def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_token: str) -> dict:
+def process_app_request(
+    app_request: dict, endpoint_url: str, endpoint_bearer_token: str
+) -> dict:
     """Process the app request and return the response in the required format."""
 
     ############################# Input Processing ###################################
@@ -26,12 +28,6 @@ def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_to
     final_response = process_model_response(completion, model_input)
 
     # Format the response for the APP
-    response = {"predictions":
-        [{
-            "0": final_response
-        }]
-    }
+    return {"predictions": [{"0": final_response}]}
 
     ####################################################################################
-
-    return response

@@ -8,7 +8,6 @@ on:
       - 'lambdas/endpoint_api/**'
       - '!lambdas/endpoint_api/tests/**'
       - '!lambdas/endpoint_api/pytest.ini'
-      - '!lambdas/endpoint_api/requirements-test.txt'
       - '.github/workflows/convosim-lambda-deploy-ctl-dev.yml'
   workflow_dispatch:
     # Allow manual trigger for emergency deployments
@@ -35,6 +34,30 @@ env:
 #   - secretsmanager:GetSecretValue (for router_api_key secret)
 
 jobs:
+  lint:
+    name: Lint and format check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@v4
+
+      - name: Install dependencies
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv sync --group dev
+
+      - name: Run ruff linter
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv run ruff check .
+
+      - name: Run ruff formatter check
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv run ruff format --check .
+
   unit-tests:
     name: Run unit tests
     runs-on: ubuntu-latest
@@ -44,20 +67,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install UV
+        uses: astral-sh/setup-uv@v4
 
-      - name: Install test dependencies
-        run: pip install -r ${{ env.LAMBDA_SOURCE_DIR }}/requirements-test.txt
+      - name: Install dependencies
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv sync --group dev
 
       - name: Run tests
-        run: python -m pytest ${{ env.LAMBDA_SOURCE_DIR }}/tests/ -v --tb=short
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv run pytest
 
   deploy:
     name: Deploy to ctl-dev
-    needs: [unit-tests]
+    needs: [lint, unit-tests]
     runs-on: ubuntu-latest
     environment: ctl-dev
     permissions:
@@ -72,6 +95,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@v4
 
       - name: Set environment-specific variables
         id: env-vars
@@ -120,24 +146,22 @@ jobs:
       - name: Install dependencies
         run: |
           cd ${{ env.LAMBDA_SOURCE_DIR }}
-          
+
           # Create clean package directory
           mkdir -p package
-          
-          # Install dependencies to package directory
-          # Use --platform to get Linux-compatible wheels for Lambda (Amazon Linux 2)
-          if [ -f requirements.txt ]; then
-            pip install \
-              --target ./package \
-              --platform manylinux2014_x86_64 \
-              --implementation cp \
-              --python-version 3.12 \
-              --only-binary=:all: \
-              -r requirements.txt
-            echo "✅ Dependencies installed (Linux x86_64 wheels)"
-          else
-            echo "⚠️  No requirements.txt found"
-          fi
+
+          # Export pinned versions from uv.lock (production deps only)
+          uv export --no-dev --no-hashes -o requirements.txt
+
+          # Install dependencies to package directory using UV
+          # Use --python-platform to get Linux-compatible wheels for Lambda (AL2023, glibc 2.34)
+          uv pip install \
+            --target ./package \
+            --python-platform x86_64-manylinux_2_28 \
+            --python-version 3.12 \
+            --only-binary :all: \
+            -r requirements.txt
+          echo "✅ Dependencies installed via UV (Linux x86_64 wheels)"
 
       - name: Package Lambda
         id: package
@@ -147,7 +171,7 @@ jobs:
           # Copy all Python packages (directories) and modules (.py files)
           # Excludes: README, requirements.txt, and build artifacts
           for item in *; do
-            if [ -d "$item" ] && [ "$item" != "package" ]; then
+            if [ -d "$item" ] && [ "$item" != "package" ] && [ "$item" != "tests" ] && [ "$item" != ".venv" ]; then
               cp -r "$item" package/
             elif [ -f "$item" ] && [[ "$item" == *.py ]]; then
               cp "$item" package/

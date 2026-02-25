@@ -3,15 +3,15 @@
 import json
 from unittest.mock import patch
 
-from moto import mock_aws
 import boto3
+from moto import mock_aws
 
 import bl_training_final_assessment.main as bl_tfa_main
-
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _seed_aws(region="us-east-1", workspace="ctl-dev"):
     ssm = boto3.client("ssm", region_name=region)
@@ -40,10 +40,13 @@ def _make_event(body):
 # Input edge cases
 # ---------------------------------------------------------------------------
 
+
 @mock_aws
 def test_event_without_body_key_returns_400_with_missing_message(mock_aws_env):
     _seed_aws()
-    result = bl_tfa_main.function_handler(event={}, workspace="ctl-dev", aws_region="us-east-1")
+    result = bl_tfa_main.function_handler(
+        event={}, workspace="ctl-dev", aws_region="us-east-1"
+    )
     assert result["statusCode"] == 400
     assert "missing" in result["body"].lower()
 
@@ -52,16 +55,22 @@ def test_event_without_body_key_returns_400_with_missing_message(mock_aws_env):
 def test_malformed_json_string_in_body_returns_400_with_invalid_message(mock_aws_env):
     _seed_aws()
     event = _make_event("{broken json")
-    result = bl_tfa_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+    result = bl_tfa_main.function_handler(
+        event=event, workspace="ctl-dev", aws_region="us-east-1"
+    )
     assert result["statusCode"] == 400
     assert "invalid" in result["body"].lower()
 
 
 @mock_aws
-def test_empty_string_body_returns_400_because_it_cannot_be_parsed_as_json(mock_aws_env):
+def test_empty_string_body_returns_400_because_it_cannot_be_parsed_as_json(
+    mock_aws_env,
+):
     _seed_aws()
     event = _make_event("")
-    result = bl_tfa_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+    result = bl_tfa_main.function_handler(
+        event=event, workspace="ctl-dev", aws_region="us-east-1"
+    )
     assert result["statusCode"] == 400
 
 
@@ -69,8 +78,11 @@ def test_empty_string_body_returns_400_because_it_cannot_be_parsed_as_json(mock_
 # Output edge cases
 # ---------------------------------------------------------------------------
 
+
 @mock_aws
-def test_successful_request_returns_200_with_list_containing_dict_with_key_0(mock_aws_env):
+def test_successful_request_returns_200_with_list_containing_dict_with_key_0(
+    mock_aws_env,
+):
     _seed_aws()
     app_request = {
         "conversation_id": "conv-fa-1",
@@ -80,9 +92,14 @@ def test_successful_request_returns_200_with_list_containing_dict_with_key_0(moc
     }
     fake_response = [{"0": "I understand."}]
 
-    with patch("bl_training_final_assessment.main.process_app_request", return_value=fake_response):
+    with patch(
+        "bl_training_final_assessment.main.process_app_request",
+        return_value=fake_response,
+    ):
         event = _make_event(app_request)
-        result = bl_tfa_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+        result = bl_tfa_main.function_handler(
+            event=event, workspace="ctl-dev", aws_region="us-east-1"
+        )
 
     assert result["statusCode"] == 200
     body = json.loads(result["body"])
@@ -91,7 +108,9 @@ def test_successful_request_returns_200_with_list_containing_dict_with_key_0(moc
 
 
 @mock_aws
-def test_unhandled_exception_in_business_logic_is_caught_and_returns_500_with_error_key(mock_aws_env):
+def test_unhandled_exception_in_business_logic_is_caught_and_returns_500_with_error_key(
+    mock_aws_env,
+):
     _seed_aws()
     app_request = {"messages": [{"role": "user", "content": "hi"}]}
 
@@ -100,7 +119,9 @@ def test_unhandled_exception_in_business_logic_is_caught_and_returns_500_with_er
         side_effect=ValueError("invalid scenario"),
     ):
         event = _make_event(app_request)
-        result = bl_tfa_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+        result = bl_tfa_main.function_handler(
+            event=event, workspace="ctl-dev", aws_region="us-east-1"
+        )
 
     assert result["statusCode"] == 500
     body = json.loads(result["body"])

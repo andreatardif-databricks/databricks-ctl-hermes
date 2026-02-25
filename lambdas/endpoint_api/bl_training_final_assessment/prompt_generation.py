@@ -1,14 +1,25 @@
-import random
 from string import Formatter
-from typing import Dict, Any, Union
-from common_utils.simulator_template_utils import _get_subseed_description_, get_random_default_name
-from bl_training_final_assessment.config import DEFAULT_NAMES, TEMPLATE, SEED, SUBSEEDS, SUPPORTED_LANGUAGES, PRONOUNS_BY_LANGUAGE
+from typing import Any
+
+from bl_training_final_assessment.config import (
+    DEFAULT_NAMES,
+    PRONOUNS_BY_LANGUAGE,
+    SEED,
+    SUBSEEDS,
+    TEMPLATE,
+)
+from common_utils.simulator_template_utils import (
+    _get_subseed_description_,
+    get_random_default_name,
+)
+
 LANGUAGE_LABEL = {"en": "English", "es": "Spanish"}
 
+
 def get_seed_description(
-    scenario_config: Dict[str, Any],
+    scenario_config: dict[str, Any],
     texter_name: str,
-    SUBSEEDS: Dict[str, Any],
+    SUBSEEDS: dict[str, Any],
     SEED: str,
     language: str = "en",
 ) -> str:
@@ -18,11 +29,9 @@ def get_seed_description(
     """
     seed_text = SEED
 
-    placeholder_names = [
-        fn for _, fn, _, _ in Formatter().parse(seed_text) if fn
-    ]
+    placeholder_names = [fn for _, fn, _, _ in Formatter().parse(seed_text) if fn]
 
-    filled: Dict[str, str] = {}
+    filled: dict[str, str] = {}
     for name in placeholder_names:
         if name == "texter_name":
             filled[name] = texter_name
@@ -45,7 +54,7 @@ def get_seed_description(
 def get_template(
     language: str = "en",
     texter_name: str = None,
-    SEED: Union[str, Dict[str, str]] = SEED,
+    SEED: str | dict[str, str] = SEED,
     **kwargs,
 ) -> str:
     """
@@ -81,7 +90,4 @@ def get_template(
     )
 
     # clean extra whitespace
-    cleaned = "\n".join(
-        line.strip() for line in full_prompt.splitlines() if line.strip()
-    )
-    return cleaned
+    return "\n".join(line.strip() for line in full_prompt.splitlines() if line.strip())
