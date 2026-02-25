@@ -9,7 +9,7 @@ terraform {
   }
 
   backend "s3" {
-    bucket = "hermes-us-staging-terraform-state"
+    bucket = "hermes-shared-infra-terraform-state"
     key    = "spacelift/us-staging/shared-infrastructure/terraform.tfstate"
     region = "us-east-1"
   }
