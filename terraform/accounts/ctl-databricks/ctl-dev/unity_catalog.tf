@@ -289,6 +289,89 @@ module "redpanda_external_location" {
 }
 
 # ==============================================================================
+# CROSS-ACCOUNT S3 ACCESS - PREPROD REDPANDA STORAGE CREDENTIAL
+# ==============================================================================
+# Storage credential for reading hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw
+# bucket from the preprod account (533267194638)
+
+module "redpanda_preprod_storage_credential" {
+  source = "../../../modules/databricks/storage-credential"
+
+  name    = "redpanda-preprod-ctl-dev-read"
+  comment = "Cross-account read access to hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw bucket in preprod (533267194638)"
+
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_preprod_role_arn
+
+  owner = data.databricks_group.data_eng.display_name
+
+  force_destroy = false
+
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["CREATE_EXTERNAL_LOCATION"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
+    }
+  ]
+}
+
+# ==============================================================================
+# CROSS-ACCOUNT S3 ACCESS - PREPROD REDPANDA EXTERNAL LOCATION
+# ==============================================================================
+
+module "redpanda_preprod_external_location" {
+  source = "../../../modules/databricks/external-location"
+
+  name            = "redpanda-ingest-raw-preprod"
+  url             = "s3://hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw/"
+  credential_name = module.redpanda_preprod_storage_credential.name
+  comment         = "Redpanda dev data ingestion from preprod account (533267194638)"
+
+  owner = data.databricks_group.data_eng.display_name
+
+  force_destroy = false
+
+  # Skip validation since role has read-only access (no s3:PutObject)
+  skip_validation = true
+
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
+      privileges = ["READ_FILES", "BROWSE"]
+    }
+  ]
+
+  depends_on = [module.redpanda_preprod_storage_credential]
+}
+
+# ==============================================================================
 # SERVICE CREDENTIAL: AWS Secrets Manager Access
 # ==============================================================================
 # Registers the shared IAM role as a Unity Catalog Service Credential.

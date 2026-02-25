@@ -36,6 +36,17 @@ output "uc_storage_credential_redpanda_role_name" {
   value       = module.uc_storage_credential_redpanda.role
 }
 
+output "uc_storage_credential_redpanda_preprod_role_arn" {
+  description = "ARN of the Unity Catalog storage credential role for preprod redpanda bucket"
+  value       = module.uc_storage_credential_redpanda_preprod.role_arn
+  # This will be: arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda-preprod
+}
+
+output "uc_storage_credential_redpanda_preprod_role_name" {
+  description = "Name of the Unity Catalog storage credential role for preprod redpanda bucket"
+  value       = module.uc_storage_credential_redpanda_preprod.role
+}
+
 # ==============================================================================
 # UNITY CATALOG SERVICE CREDENTIAL OUTPUTS
 # ==============================================================================

@@ -42,10 +42,11 @@ stages = {
 datadog_forwarder_name = "preprod-datadog-logs-forwarder"
 
 # ==============================================================================
-# DATABRICKS INSTANCE PROFILE
+# DATABRICKS UNITY CATALOG
 # ==============================================================================
 # ctl-databricks account: 135624721198
-ctl_dev_instance_profile_arn = "arn:aws:iam::135624721198:instance-profile/hermes-preprod-ctl-dev-ingestion-instance-profile"
+# Role created in: ctl-databricks/shared-infrastructure (uc_storage_credential_redpanda_preprod)
+ctl_dev_uc_storage_credential_role_arn = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda-preprod"
 
 # ==============================================================================
 # COMMON TAGS
