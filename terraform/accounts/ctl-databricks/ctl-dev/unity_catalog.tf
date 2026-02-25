@@ -226,11 +226,11 @@ module "redpanda_storage_credential" {
     },
     {
       principal  = local.run_as_service_principal_application_ids["salesforce"]
-      privileges = ["READ_FILES", "BROWSE"]
+      privileges = ["READ_FILES"]
     },
     {
       principal  = local.run_as_service_principal_application_ids["alchemer"]
-      privileges = ["READ_FILES", "BROWSE"]
+      privileges = ["READ_FILES"]
     }
   ]
 }
@@ -317,11 +317,11 @@ module "redpanda_preprod_storage_credential" {
     },
     {
       principal  = local.run_as_service_principal_application_ids["salesforce"]
-      privileges = ["READ_FILES", "BROWSE"]
+      privileges = ["READ_FILES"]
     },
     {
       principal  = local.run_as_service_principal_application_ids["alchemer"]
-      privileges = ["READ_FILES", "BROWSE"]
+      privileges = ["READ_FILES"]
     }
   ]
 }
