@@ -33,12 +33,24 @@ CORS_HEADERS = {
     "Access-Control-Allow-Headers": "*",
 }
 
-# SSM prefix used by each module that needs LLM endpoint credentials.
-_SSM_PREFIXES = {
-    "texter_simulator": "api/v2/texter_simulator",
-    "training_final_assessment": "api/v2/texter_simulator",
-    "summaries": "api/v1/summary",
-    "message_monitoring": "api/v1/message_monitoring",
+# Full SSM parameter name templates for preprod (workspace is the only runtime variable).
+_SSM_PARAMS = {
+    "texter_simulator": {
+        "endpoint_url": "/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_url",
+        "bearer_token": "/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_bearer_token_arn",
+    },
+    "training_final_assessment": {
+        "endpoint_url": "/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_url",
+        "bearer_token": "/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_bearer_token_arn",
+    },
+    "summaries": {
+        "endpoint_url": "/databricks/{workspace}/serving-endpoint/summary/endpoint_url",
+        "bearer_token": "/databricks/{workspace}/serving-endpoint/summary/endpoint_bearer_token_arn",
+    },
+    "message_monitoring": {
+        "endpoint_url": "/databricks/{workspace}/serving-endpoint/message_monitoring_llm/endpoint_url",
+        "bearer_token": "/databricks/{workspace}/serving-endpoint/message_monitoring_llm/endpoint_bearer_token_arn",
+    },
 }
 
 
@@ -124,8 +136,11 @@ def main(event, context):
 
 def _dispatch_with_credentials(handler, app_request, workspace, aws_region, module_key):
     """Retrieve LLM endpoint credentials and call the BL handler."""
+    params = _SSM_PARAMS[module_key]
+    endpoint_url_ssm_name = params["endpoint_url"].format(workspace=workspace)
+    token_ssm_name = params["bearer_token"].format(workspace=workspace)
     endpoint_url, endpoint_bearer_token = get_endpoint_credentials(
-        workspace, aws_region, _SSM_PREFIXES[module_key]
+        aws_region, endpoint_url_ssm_name, token_ssm_name
     )
     return handler(
         app_request=app_request,
