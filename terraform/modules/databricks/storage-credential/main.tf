@@ -47,16 +47,30 @@ resource "databricks_storage_credential" "this" {
 # GRANTS
 # ==============================================================================
 
+locals {
+  grant_entries = var.grants_list != null ? var.grants_list : [
+    for principal, privileges in var.grants : {
+      principal  = principal
+      privileges = privileges
+    }
+  ]
+}
+
+moved {
+  from = databricks_grants.this[0]
+  to   = databricks_grants.this["default"]
+}
+
 resource "databricks_grants" "this" {
-  count = length(var.grants) > 0 ? 1 : 0
+  for_each = length(local.grant_entries) > 0 ? { "default" = true } : {}
 
   storage_credential = databricks_storage_credential.this.id
 
   dynamic "grant" {
-    for_each = var.grants
+    for_each = local.grant_entries
     content {
-      principal  = grant.key
-      privileges = grant.value
+      principal  = grant.value.principal
+      privileges = grant.value.privileges
     }
   }
 }

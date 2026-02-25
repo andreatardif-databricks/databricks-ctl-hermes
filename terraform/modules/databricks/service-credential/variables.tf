@@ -69,3 +69,17 @@ variable "grants" {
     error_message = "Invalid privilege. The only valid value for service credentials is: ACCESS."
   }
 }
+
+variable "grants_list" {
+  type = list(object({
+    principal  = string
+    privileges = list(string)
+  }))
+  description = <<-EOT
+    Ordered list of grant entries with principal and privileges.
+    Prefer this over `grants` when principal identifiers are apply-time values
+    (for example, service principal application IDs from resources created in
+    the same plan), because list length is known at plan time.
+  EOT
+  default     = null
+}

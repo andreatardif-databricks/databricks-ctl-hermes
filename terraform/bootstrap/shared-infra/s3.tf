@@ -11,8 +11,8 @@
 # - Any future shared-infra terraform
 
 locals {
-  # Cross-account GHA roles that need access to their bootstrap state
-  # Each account's GHA role can only access bootstrap/<environment>/* prefix
+  # Cross-account GHA roles that need access to their bootstrap and spacelift state
+  # Each account's GHA role can only access bootstrap/<environment>/* and spacelift/<environment>/* prefixes
   cross_account_bootstrap_access = [
     {
       account_id  = "092841053073" # us-staging
@@ -65,9 +65,14 @@ locals {
         Resource = "arn:aws:s3:::${local.bucket_name}"
         Condition = {
           StringLike = {
-            "s3:prefix" = [for access in local.cross_account_bootstrap_access :
-              "bootstrap/${access.environment}/*"
-            ]
+            "s3:prefix" = flatten([
+              [for access in local.cross_account_bootstrap_access :
+                "bootstrap/${access.environment}/*"
+              ],
+              [for access in local.cross_account_bootstrap_access :
+                "spacelift/${access.environment}/*"
+              ]
+            ])
           }
         }
       },
@@ -83,9 +88,9 @@ locals {
         Action   = "s3:GetBucketLocation"
         Resource = "arn:aws:s3:::${local.bucket_name}"
       },
-      # Allow each cross-account GHA role to access only their bootstrap prefix
+      # Allow each cross-account GHA role to access their bootstrap and spacelift prefixes
       {
-        Sid    = "AllowCrossAccountBootstrapStateAccess"
+        Sid    = "AllowCrossAccountStateAccess"
         Effect = "Allow"
         Principal = {
           AWS = [for access in local.cross_account_bootstrap_access :
@@ -97,9 +102,14 @@ locals {
           "s3:PutObject",
           "s3:DeleteObject"
         ]
-        Resource = [for access in local.cross_account_bootstrap_access :
-          "arn:aws:s3:::${local.bucket_name}/bootstrap/${access.environment}/*"
-        ]
+        Resource = flatten([
+          [for access in local.cross_account_bootstrap_access :
+            "arn:aws:s3:::${local.bucket_name}/bootstrap/${access.environment}/*"
+          ],
+          [for access in local.cross_account_bootstrap_access :
+            "arn:aws:s3:::${local.bucket_name}/spacelift/${access.environment}/*"
+          ]
+        ])
       }
     ]
   })

@@ -13,6 +13,30 @@ module "redpanda_dev_bucket" {
 
   lifecycle_rules = []
 
+  bucket_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowDatabricksCtlDevListBucket"
+        Effect = "Allow"
+        Principal = {
+          AWS = var.ctl_dev_instance_profile_arn
+        }
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Resource = "arn:aws:s3:::${var.project_name}-${var.environment}-${var.aws_region}-${var.databricks_workspace_ctl_dev}-redpanda-ingest-raw"
+      },
+      {
+        Sid    = "AllowDatabricksCtlDevReadObjects"
+        Effect = "Allow"
+        Principal = {
+          AWS = var.ctl_dev_instance_profile_arn
+        }
+        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+        Resource = "arn:aws:s3:::${var.project_name}-${var.environment}-${var.aws_region}-${var.databricks_workspace_ctl_dev}-redpanda-ingest-raw/*"
+      }
+    ]
+  })
+
   common_tags = var.common_tags
   bucket_tags = {
     Name        = "Redpanda Dev Ingest Bucket"
