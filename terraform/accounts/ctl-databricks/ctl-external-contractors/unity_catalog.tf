@@ -24,10 +24,6 @@ locals {
 
   # Define permission matrix for schemas (schema -> principal -> role)
   external_contractors_schema_permissions = {
-    "ctl_external_contractors_v4c_raw.chimeradb" = {
-      "group:v4c"     = "admin"
-      "sp:hermes-dev" = "admin"
-    }
     "ctl_external_contractors_v4c_silver.salesforcedb" = {
       "sp:hermes-dev" = "admin"
       "sp:salesforce" = "admin"
@@ -67,13 +63,7 @@ module "schemas" {
 
   metastore_id = var.metastore_id
 
-  # Create chimera schema in V4C raw catalog
   schemas = {
-    "raw.chimera" = {
-      catalog_name = "ctl_external_contractors_v4c_raw"
-      schema_name  = "chimeradb"
-      comment      = "Chimera project schema for external contractors"
-    }
     "silver.salesforce" = {
       catalog_name = "ctl_external_contractors_v4c_silver"
       schema_name  = "salesforcedb"

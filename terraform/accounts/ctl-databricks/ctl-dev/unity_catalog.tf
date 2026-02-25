@@ -29,8 +29,6 @@ locals {
   dev_catalog_permissions = {
     "raw" = {
       "sp:github-actions-hermes" = "admin"
-      "sp:salesforce"            = "admin"
-      "sp:alchemer"              = "admin"
       "group:data_eng"           = "admin"
     }
     "bronze" = {
