@@ -129,18 +129,48 @@ Think of `pyproject.toml` as your **shopping list** and `uv.lock` as the **recei
 
 **Golden rule**: Always commit `uv.lock` when it changes. It's not a generated artifact you can ignore — it's the file that keeps every environment in sync.
 
+## Separation of Concerns
+
+The codebase follows a clear layered architecture:
+
+| Layer | Responsibility | Examples |
+|-------|---------------|----------|
+| **Routers** | HTTP handling, body parsing, credential retrieval, dispatch | `router.py`, `router_v2.py` |
+| **Business Logic (BL)** | Domain logic only — guardrails, transformations, model calls | `bl_texter_simulator/`, `bl_summaries/`, etc. |
+| **Common Utilities** | Shared infrastructure helpers | `common_utils/aws_config.py` |
+
+**Routers** are responsible for:
+- Parsing and validating the request body (JSON decoding, missing-body checks)
+- Resolving SSM parameter names and retrieving endpoint credentials via `get_endpoint_credentials()`
+- Dispatching to the correct BL handler with a clean `(app_request, endpoint_url, endpoint_bearer_token)` interface
+
+**BL modules** receive pre-parsed inputs and ready-to-use credentials. They have no `boto3` imports and no knowledge of SSM paths, HTTP semantics, or body parsing. This makes them easy to test in isolation.
+
+### SSM Parameter Management
+
+Each router defines an `_SSM_PARAMS` dict with full SSM parameter name templates. `{workspace}` is the only runtime variable, resolved from the `WORKSPACE` env var at dispatch time:
+
+- `router.py` (dev/prod): paths like `/{workspace}/api/v2/texter_simulator/endpoint_url`
+- `router_v2.py` (preprod): paths like `/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_url`
+
+This eliminates the need for build-time sed transformations — preprod parameter names are baked directly into `router_v2.py`.
+
 ## Business Logic Modules
 
-Each business logic module follows a standard pattern with a `function_handler` entry point:
+Each business logic module follows a standard pattern with a `function_handler` entry point. Modules that call Databricks endpoints receive credentials from the router:
 
 ```python
-def function_handler(*, event, workspace, aws_region) -> dict:
-    # 1. Retrieve endpoint URL and token from SSM/Secrets Manager
-    # 2. Parse and validate incoming request
-    # 3. Apply pre-processing (guardrails, transformations)
-    # 4. Call Databricks serving endpoint
-    # 5. Apply post-processing
-    # 6. Return formatted response
+def function_handler(*, app_request, endpoint_url, endpoint_bearer_token) -> dict:
+    # 1. Apply pre-processing (guardrails, transformations)
+    # 2. Call Databricks serving endpoint
+    # 3. Apply post-processing
+    # 4. Return formatted response
+```
+
+Modules that don't need endpoint credentials (e.g., `bl_conversation_monitoring`) use a simpler signature:
+
+```python
+def function_handler(*, app_request) -> dict:
 ```
 
 ### Available Modules
@@ -156,10 +186,11 @@ def function_handler(*, event, workspace, aws_region) -> dict:
 ### Adding a New Business Logic Module
 
 1. Create new folder: `bl_your_module_name/`
-2. Implement `function_handler(*, event, workspace, aws_region) -> dict`
-3. Add route mapping in both `router.py` and `router_v2.py`
-4. Add SSM parameters and secrets in `convosim_lambda.tf`
-5. Create PR and merge to main
+2. Implement `function_handler(*, app_request, endpoint_url, endpoint_bearer_token) -> dict`
+3. Add SSM parameter entries to `_SSM_PARAMS` in both `router.py` and `router_v2.py`
+4. Add route mapping in both routers' dispatch logic
+5. Add SSM parameters and secrets in `convosim_lambda.tf`
+6. Create PR and merge to main
 
 ## Testing
 
@@ -189,12 +220,15 @@ The Lambda is deployed with:
 
 ```
 Client -> Function URL -> router(_v2).py -> Business Logic Module -> Databricks Endpoint
-                                |                                         ^
-                         Secrets Manager                                  |
-                         SSM Parameters <---------------------------------+
+                              |                     ^
+                              |  (app_request,      |
+                              |   endpoint_url,     |
+                              |   bearer_token)     |
+                              v                     |
+                         SSM Parameters -------> Secrets Manager
 ```
 
-> **Note:** There are two router entry points: `router.py` (used by ctl-dev and ctl-prod) and `router_v2.py` (used by preprod). `router_v2.py` is the newer version with REST API proxy integration support. Both are kept for backward compatibility until all environments are migrated to v2.
+> **Note:** There are two router entry points: `router.py` (used by ctl-dev and ctl-prod) and `router_v2.py` (used by preprod). `router_v2.py` is the newer version with REST API proxy integration support. Both are kept for backward compatibility until all environments are migrated to v2. Each router defines its own `_SSM_PARAMS` with environment-appropriate SSM paths.
 
 ## CI/CD Pipeline
 
@@ -213,12 +247,10 @@ Lint and unit tests run **in parallel**; deploy waits for both. You can run `mak
 ### On push to a non-main branch
 
 The **preprod** deployment workflow triggers:
-1. Copies source to a temp build directory
-2. Applies SSM parameter path transformations for preprod
-3. Exports pinned production deps from `uv.lock` via `uv export --no-dev --no-hashes`
-4. Installs dependencies via `uv pip install --target ./package`
-5. Packages and deploys to the preprod Lambda
-6. Runs smoke tests against the live endpoint
+1. Exports pinned production deps from `uv.lock` via `uv export --no-dev --no-hashes`
+2. Installs dependencies via `uv pip install --target ./package`
+3. Packages and deploys to the preprod Lambda
+4. Runs smoke tests against the live endpoint
 
 ### On merge to main
 
