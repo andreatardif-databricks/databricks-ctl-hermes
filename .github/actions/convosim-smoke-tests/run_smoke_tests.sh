@@ -106,7 +106,7 @@ for ENDPOINT_NAME in $ENDPOINTS; do
   EP_TIMEOUT=$(yq -r ".endpoints.${ENDPOINT_NAME}.timeout_seconds" "$CONFIG_PATH")
   EP_EXPECTED_STATUS=$(yq -r ".endpoints.${ENDPOINT_NAME}.validation.status_code" "$CONFIG_PATH")
   EP_BODY_TYPE=$(yq -r ".endpoints.${ENDPOINT_NAME}.validation.body_type" "$CONFIG_PATH")
-  EP_JQ_CHECK=$(yq -r ".endpoints.${ENDPOINT_NAME}.validation.body_jq_check // empty" "$CONFIG_PATH")
+  EP_JQ_CHECK=$(yq -r ".endpoints.${ENDPOINT_NAME}.validation.body_jq_check // \"\"" "$CONFIG_PATH")
 
   echo "Path:    ${EP_PATH}"
   echo "Payload: ${EP_PAYLOAD_FILE}"
