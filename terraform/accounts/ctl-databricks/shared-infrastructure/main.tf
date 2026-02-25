@@ -185,6 +185,67 @@ module "uc_storage_credential_redpanda" {
   })
 }
 
+# Storage Credential Role: Preprod Redpanda S3 Access (hermes-preprod-us-east-1-ctl-dev)
+module "uc_storage_credential_redpanda_preprod" {
+  source = "../../../modules/iam/role"
+
+  name = "databricks-uc-storage-credential-redpanda-preprod"
+
+  # Trust policy: UC Master Role + self-assuming (required by Unity Catalog for validation)
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+        }
+        Action = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            "sts:ExternalId" = var.databricks_account_id
+          }
+        }
+      },
+      {
+        # Allow the role to assume itself (required by Unity Catalog for validation)
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda-preprod"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+
+  # Inline policy: Direct S3 read access to preprod redpanda bucket (cross-account)
+  inline_policies = {
+    redpanda-preprod-s3-read = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid    = "ListRedpandaPreprodBucket"
+          Effect = "Allow"
+          Action = ["s3:ListBucket", "s3:GetBucketLocation"]
+          Resource = "arn:aws:s3:::${var.redpanda_preprod_dev_bucket_name}"
+        },
+        {
+          Sid    = "ReadRedpandaPreprodObjects"
+          Effect = "Allow"
+          Action = ["s3:GetObject", "s3:GetObjectVersion"]
+          Resource = "arn:aws:s3:::${var.redpanda_preprod_dev_bucket_name}/*"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "databricks-uc-storage-credential-redpanda-preprod"
+    Purpose = "unity-catalog-storage-credential"
+    Project = "redpanda-preprod"
+  })
+}
+
 # ==============================================================================
 # UNITY CATALOG SERVICE CREDENTIAL IAM ROLE
 # ==============================================================================

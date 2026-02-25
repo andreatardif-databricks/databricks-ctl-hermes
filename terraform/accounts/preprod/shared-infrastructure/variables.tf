@@ -71,11 +71,11 @@ variable "datadog_forwarder_name" {
 }
 
 # ==============================================================================
-# DATABRICKS INSTANCE PROFILE
+# DATABRICKS UNITY CATALOG
 # ==============================================================================
 
-variable "ctl_dev_instance_profile_arn" {
-  description = "ARN of the Databricks ctl-dev ingestion instance profile (ctl-databricks account) for cross-account S3 read access"
+variable "ctl_dev_uc_storage_credential_role_arn" {
+  description = "ARN of the Unity Catalog storage credential IAM role (ctl-databricks account, 135624721198) for cross-account S3 read access to the preprod redpanda bucket"
   type        = string
 }
 
