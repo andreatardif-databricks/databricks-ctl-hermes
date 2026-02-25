@@ -9,8 +9,8 @@ terraform {
   }
 
   backend "s3" {
-    bucket = "hermes-ctl-databricks-terraform-state"
-    key    = "spacelift/wakanda/terraform.tfstate"
+    bucket = "hermes-shared-infra-terraform-state"
+    key    = "spacelift/ctl-databricks/wakanda/ctl-external-contractors/terraform.tfstate"
     region = "us-east-1"
   }
 }
