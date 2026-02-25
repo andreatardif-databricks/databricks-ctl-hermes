@@ -224,15 +224,15 @@ module "uc_storage_credential_redpanda_preprod" {
       Version = "2012-10-17"
       Statement = [
         {
-          Sid    = "ListRedpandaPreprodBucket"
-          Effect = "Allow"
-          Action = ["s3:ListBucket", "s3:GetBucketLocation"]
+          Sid      = "ListRedpandaPreprodBucket"
+          Effect   = "Allow"
+          Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
           Resource = "arn:aws:s3:::${var.redpanda_preprod_dev_bucket_name}"
         },
         {
-          Sid    = "ReadRedpandaPreprodObjects"
-          Effect = "Allow"
-          Action = ["s3:GetObject", "s3:GetObjectVersion"]
+          Sid      = "ReadRedpandaPreprodObjects"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject", "s3:GetObjectVersion"]
           Resource = "arn:aws:s3:::${var.redpanda_preprod_dev_bucket_name}/*"
         }
       ]
