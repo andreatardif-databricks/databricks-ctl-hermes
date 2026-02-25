@@ -15,6 +15,9 @@ databricks_instance_profile_arn = "arn:aws:iam::135624721198:role/ctl-external-c
 # Get this from: databricks account list --profile accounts
 databricks_account_id = "2d75495c-f726-4a26-92a0-4d969b1874be"
 
+# Preprod redpanda dev S3 bucket name (preprod account: 533267194638)
+redpanda_preprod_dev_bucket_name = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
+
 # Common tags
 common_tags = {
   Project     = "hermes"
