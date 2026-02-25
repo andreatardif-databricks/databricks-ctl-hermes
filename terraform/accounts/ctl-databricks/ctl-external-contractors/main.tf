@@ -66,7 +66,8 @@ module "run_as_service_principals" {
   service_display_name = each.value
   workspace_name       = var.workspace_name
   region               = var.region
-  add_to_pat_group     = false
-  create_obo_token     = false
-  allow_cluster_create = false
+  add_to_pat_group            = false
+  create_obo_token            = false
+  allow_cluster_create        = false
+  grant_current_user_user_role = false
 }
