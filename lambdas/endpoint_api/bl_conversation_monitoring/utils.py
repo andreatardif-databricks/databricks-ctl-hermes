@@ -1,9 +1,9 @@
 import re
-import logging
+
 import pandas as pd
-from typing import Dict, Tuple, List
 
 from bl_conversation_monitoring.config import CHAR_VARIANTS
+
 
 def canonical_to_regex(phrase: str) -> str:
     """
@@ -28,8 +28,9 @@ def canonical_to_regex(phrase: str) -> str:
         if char != "...":
             phrase = phrase.replace(char, regex_class)
     return phrase
-    
-def has_phrases_general(message: str, list_phrases: List[str]) -> bool:
+
+
+def has_phrases_general(message: str, list_phrases: list[str]) -> bool:
     """
     Check if any phrases from a list match in a message (case-insensitive).
 
@@ -57,8 +58,9 @@ def has_phrases_general(message: str, list_phrases: List[str]) -> bool:
     findings = pattern.findall(message)
     return len(findings) > 0
 
+
 def search_all_tags(
-    messages: pd.DataFrame, tags2filter: List[str] = ["IRA_Thoughts"]
+    messages: pd.DataFrame, tags2filter: list[str] = None
 ) -> pd.DataFrame:
     """
     Find all messages that contain any of the specified tags.
@@ -73,12 +75,13 @@ def search_all_tags(
     Example:
         >>> risk_messages = search_all_tags(messages, ["IRA_Thoughts", "IRA_SelfHarm"])
     """
-    filtered = messages[messages.tags.apply(lambda x: bool(set(tags2filter) & set(x)))]
-    return filtered
+    if tags2filter is None:
+        tags2filter = ["IRA_Thoughts"]
+    return messages[messages.tags.apply(lambda x: bool(set(tags2filter) & set(x)))]
 
 
 def search_n_tag(
-    messages: pd.DataFrame, tags2filter: List[str] = ["IRA_Thoughts"], n: int = 0
+    messages: pd.DataFrame, tags2filter: list[str] = None, n: int = 0
 ) -> int:
     """
     Get the message number of the nth occurrence of specified tags.
@@ -96,12 +99,14 @@ def search_n_tag(
         >>> first_thought_msg = search_n_tag(messages, ["IRA_Thoughts"], n=0)
         >>> last_safety_msg = search_n_tag(messages, ["SA_Desire"], n=-1)
     """
+    if tags2filter is None:
+        tags2filter = ["IRA_Thoughts"]
     filtered = search_all_tags(messages, tags2filter)
     if len(filtered) == 0:
         return -1
-    else:
-        return filtered.iloc[n].name #index of row account for 0 indexing
-    
+    return filtered.iloc[n].name  # index of row account for 0 indexing
+
+
 def clean_text(
     text,
     remove_underscore=True,
@@ -110,14 +115,14 @@ def clean_text(
     remove_punctuation=True,
     lowercase=True,
     remove_doblespace=True,
-    filler = " ",
-    replacement = "",
+    filler=" ",
+    replacement="",
     **kwargs,
 ):
     if remove_underscore:
         double_underscore_re = r"(__)"
         text = re.sub(double_underscore_re, "_", text)
-        text =  text.replace("_", filler)
+        text = text.replace("_", filler)
     if remove_new_lines:
         text = text.replace("\n", filler)
     if remove_scrubbed:

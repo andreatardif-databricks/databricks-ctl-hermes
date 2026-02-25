@@ -1,109 +1,133 @@
 # Endpoint API Router - Business Logic Lambda
 
-> **Migration Status**: ✅ Migrated from [wakanda](https://github.com/crisistextline/wakanda) to hermes  
-> **Migration Date**: January 14, 2026  
+> **Migration Status**: Migrated from [wakanda](https://github.com/crisistextline/wakanda) to hermes
+> **Migration Date**: January 14, 2026
 > **Related Docs**: [Business Logic Lambda Architecture](../../docs/mlops/business-logic-lambda-architecture.md) | [Migration Strategy](../../docs/mlops/convosim-lambda-migration-strategy.md)
 
 ## Overview
 
 This Lambda function serves as a **reverse proxy router** for Databricks serving endpoints, providing:
-- 🔐 **API Key Authentication** - Validates requests using API keys from AWS Secrets Manager
-- 🛡️ **Guardrails** - Pre/post-processing logic (jailbreak detection, content filtering)
-- 🔄 **Request Transformation** - Formats requests for Databricks ML models
-- 📊 **Response Processing** - Formats and validates model responses
+- **API Key Authentication** - Validates requests using API keys from AWS Secrets Manager
+- **Guardrails** - Pre/post-processing logic (jailbreak detection, content filtering)
+- **Request Transformation** - Formats requests for Databricks ML models
+- **Response Processing** - Formats and validates model responses
 
 **Current Endpoints:**
 - `/api/v2/texter_simulator` - ConvoSim conversation generation
+- `/api/v1/message_monitoring` - Message-level monitoring
+- `/api/v1/conversation_monitoring` - Conversation-level monitoring
 - `/api/v1/summary/invocation` - Conversation summarization
 - `/api/v1/texter_simulator_training` - Training assessment
 
-## Architecture
-
-The Lambda is deployed with:
-- **Function URL**: Public HTTPS endpoint (`https://<id>.lambda-url.us-east-1.on.aws`)
-- **IAM Role**: Access to SSM Parameter Store and Secrets Manager
-- **Python 3.8 Runtime**: With embedded dependencies (requests library)
-
-```
-Client → Function URL → router.py → Business Logic Module → Databricks Endpoint
-                           ↓                                        ↑
-                    Secrets Manager                                 |
-                    SSM Parameters ←───────────────────────────────┘
-```
-
-## Deployment (Spacelift)
-
-### ✅ New Approach (Hermes + Spacelift)
-
-**Data Scientists**: Update business logic in this directory, create PR → merge to main → Spacelift auto-deploys!
+## Quick Start
 
 ```bash
-# 1. Create feature branch
-git checkout -b feature/my-business-logic-update
-
-# 2. Update business logic
-vim bl_texter_simulator/business_logic.py
-
-# 3. Test locally (optional but recommended)
-python -c "import router; print('Syntax OK')"
-
-# 4. Commit and push
-git add .
-git commit -m "feat: update texter_simulator business logic"
-git push origin feature/my-business-logic-update
-
-# 5. Create PR → Review → Merge to main
-# Spacelift will automatically deploy to ctl-dev!
+cd lambdas/endpoint_api
+make setup    # installs dependencies + pre-commit hooks
+make check    # runs lint, format check, and tests (mirrors CI)
 ```
 
-**Infrastructure managed in**: `terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf`
+Run `make` with no arguments to see all available targets.
 
-### ⚠️ Legacy Approach (Wakanda - Deprecated)
+## Developer Setup
+
+### Prerequisites
+
+| Tool | Version | Install |
+|------|---------|---------|
+| Python | 3.12.x | `brew install python@3.12` or [python.org](https://www.python.org/) |
+| UV | latest | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| pre-commit | latest | Installed automatically as a dev dependency |
+
+### First-time setup
+
+```bash
+cd lambdas/endpoint_api
+
+# Quick setup (recommended)
+make setup
+
+# Or manually:
+uv sync --group dev
+cd ../.. && uv run --project lambdas/endpoint_api pre-commit install
+```
+
+This creates a `.venv/` inside `lambdas/endpoint_api/` with everything you need.
+
+### Daily workflow
+
+All commands assume you're in `lambdas/endpoint_api/`.
+
+| Task | Command | What it does |
+|------|---------|-------------|
+| Auto-fix lint + formatting | `make lint && make format` | Fixes code in place |
+| Run tests | `make test` | Runs the full test suite |
+| Validate before pushing | `make check` | Lint + format check + tests, no auto-fix (mirrors CI) |
+| Re-sync after pulling | `make sync` | Re-installs deps from the lock file |
+| Clean slate | `make clean` | Removes `.venv`, caches, `__pycache__` |
+
+**Pre-commit hooks** run `ruff check --fix` and `ruff format` automatically on every commit for files under `lambdas/`. If a commit is rejected, the hooks will have already fixed the files — just `git add` the changes and commit again.
 
 <details>
-<summary>Click to view legacy deployment instructions (no longer recommended)</summary>
-
-## Prerequisites (Legacy)
-- Access to `sso-databricks-workspace-admin` role
-- Local feature branch with your changes
-- Python > 3.10.0 installed
-- OpenTofu 1.10.6+ installed via Homebrew
-
-## Environment Setup
-```bash
-# Verify AWS credentials and profile (should point to ctl-databricks account with databricks-dev-rw role)
-export AWS_PROFILE=<your-databricks-developer-profile>
-export TF_AWS_DATABRICKS_WORKSPACE_PROFILE=<your-databricks-developer-profile>
-aws sts get-caller-identity
-
-# Verify you're on your feature branch
-git status
-
-# Ensure you're in the correct directory
-cd ~/provisioning/workspaces/ctl-dev/ai-api-middleware/lambda-endpoint-api/
-```
-
-## Installation Steps
-
-- This step is critical since in the current setup, all the required modules are installed in your local. When you run `terragrunt apply` it will deploy these module to the lambda function
+<summary>Manual commands (without Make)</summary>
 
 ```bash
-# Install Python dependencies
-cd ~/utils/aws_utils/python/src/endpoint_api
-pip install --target . requests==2.25.1
+cd lambdas/endpoint_api
 
-# Run deployment
-cd <deployment-directory>
-terragrunt apply
+# Lint
+uv run ruff check .          # check only
+uv run ruff check --fix .    # auto-fix
+
+# Format
+uv run ruff format --check . # check only
+uv run ruff format .         # apply
+
+# Tests
+uv run pytest                # all tests
+uv run pytest --cov          # with coverage
+uv run pytest tests/test_bl_texter_simulator.py           # single file
+uv run pytest tests/test_bl_texter_simulator.py -k "test_valid_request"  # single test
 ```
-
-# Deployment
-
-- AI Apps will raise a PR after testing locally. The PR first needs to be merged into `main` branch. Once the changes are merged to main, then deploy the changes to dev and prod lambda using terraform/opentofu
-- Deployment is done via terraform, instructions & code are located here:
-- for ctl-prod: `~/provisioning/workspaces/ctl-prod/serving-endpoint/endpoint-api`
 
 </details>
+
+### Package management
+
+Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`. The lock file is the **single source of truth** for exact versions — both CI tests (`uv sync`) and deploys (`uv export`) read from it.
+
+```bash
+cd lambdas/endpoint_api
+
+# Add a production dependency
+uv add requests
+
+# Add a dev-only dependency
+uv add --group dev pytest-xdist
+
+# Update the lockfile after manual edits to pyproject.toml
+uv lock
+```
+
+> **Important**: Always commit `uv.lock` alongside `pyproject.toml` changes. Ruff is pinned to an exact version (`ruff==0.15.2`) in `pyproject.toml` and `.pre-commit-config.yaml` to prevent formatting drift between local, pre-commit, and CI. When upgrading ruff, update both files together.
+
+### Understanding `uv.lock`
+
+Think of `pyproject.toml` as your **shopping list** and `uv.lock` as the **receipt**. The shopping list says "I need pandas" — the receipt says "I got pandas 2.2.3, which also pulled in numpy 1.26.4 and pytz 2024.1." Everyone who uses the receipt gets the exact same items.
+
+**Why does this matter?** Without a lock file, two developers running `pip install pandas` a week apart could get different versions of pandas (or its sub-dependencies), leading to subtle bugs that only happen on one person's machine — or worse, only in production.
+
+**A real example from this project:** We use `ruff>=0.14.2` in `pyproject.toml`. When we first set up the project, UV resolved that to ruff 0.14.2 locally. But when CI ran `uv sync` a few days later, it resolved to ruff 0.15.2 (a new release). Ruff 0.15.2 changed some import sorting rules, so code that passed locally failed the CI lint check. The fix was simple: run `uv sync --group dev` locally to match what CI uses, re-apply the formatting, and pin ruff to an exact version. But the lock file is what prevents this from happening silently — it ensures everyone resolves to the same version.
+
+**Day-to-day, you rarely need to think about it.** Here's when you do:
+
+| Situation | What to do |
+|-----------|------------|
+| You cloned the repo or pulled new changes | `make sync` — installs exactly what the lock file says |
+| You added or changed a dependency in `pyproject.toml` | `uv lock` then `make sync` — regenerates the lock and installs |
+| You used `uv add <package>` | Nothing extra — `uv add` updates both `pyproject.toml` and `uv.lock` automatically |
+| CI is failing but your code works locally | Run `make sync` — your local `.venv` might be out of sync with the lock file |
+
+**Golden rule**: Always commit `uv.lock` when it changes. It's not a generated artifact you can ignore — it's the file that keeps every environment in sync.
 
 ## Business Logic Modules
 
@@ -124,6 +148,8 @@ def function_handler(*, event, workspace, aws_region) -> dict:
 | Module | Path | Description |
 |--------|------|-------------|
 | `bl_texter_simulator` | `/api/v2/texter_simulator` | ConvoSim conversation generation with guardrails |
+| `bl_message_monitoring` | `/api/v1/message_monitoring` | Per-message quality monitoring |
+| `bl_conversation_monitoring` | `/api/v1/conversation_monitoring` | Conversation-level quality indicators |
 | `bl_summaries` | `/api/v1/summary/invocation` | Conversation summarization |
 | `bl_training_final_assessment` | `/api/v1/texter_simulator_training` | Training assessment logic |
 
@@ -131,14 +157,82 @@ def function_handler(*, event, workspace, aws_region) -> dict:
 
 1. Create new folder: `bl_your_module_name/`
 2. Implement `function_handler(*, event, workspace, aws_region) -> dict`
-3. Add route mapping in `router.py`
+3. Add route mapping in both `router.py` and `router_v2.py`
 4. Add SSM parameters and secrets in `convosim_lambda.tf`
 5. Create PR and merge to main
 
-## Dependencies
+## Testing
 
-All Python dependencies are **embedded** in this directory (requests library).  
-No external layers or requirements.txt installation needed at deployment time.
+Run `make test` before pushing. If a test fails, the output tells you what was expected vs. what actually happened — fix your code and re-run.
+
+```bash
+# Run all tests
+make test
+
+# Run a specific test file
+uv run pytest tests/test_bl_texter_simulator.py
+
+# Run a single test by name
+uv run pytest tests/test_bl_texter_simulator.py -k "test_valid_request"
+```
+
+Each test file maps 1-to-1 with a business logic module. If you add or change a module, update (or create) its matching test file.
+
+**`conftest.py`** contains shared fixtures — reusable helpers that set up common test data. For example, `make_apigw_event` builds a fake API Gateway event so you don't have to construct one manually in every test, and `mock_aws_env` sets fake AWS credentials to ensure tests never touch real AWS resources.
+
+## Architecture
+
+The Lambda is deployed with:
+- **Function URL**: Public HTTPS endpoint (`https://<id>.lambda-url.us-east-1.on.aws`)
+- **IAM Role**: Access to SSM Parameter Store and Secrets Manager
+- **Python 3.12 Runtime**: Dependencies packaged via [UV](https://docs.astral.sh/uv/)
+
+```
+Client -> Function URL -> router(_v2).py -> Business Logic Module -> Databricks Endpoint
+                                |                                         ^
+                         Secrets Manager                                  |
+                         SSM Parameters <---------------------------------+
+```
+
+> **Note:** There are two router entry points: `router.py` (used by ctl-dev and ctl-prod) and `router_v2.py` (used by preprod). `router_v2.py` is the newer version with REST API proxy integration support. Both are kept for backward compatibility until all environments are migrated to v2.
+
+## CI/CD Pipeline
+
+### Jobs
+
+Each deploy workflow runs three jobs in order:
+
+| Job | What it does |
+|-----|--------------|
+| **Lint** | `ruff check .` and `ruff format --check .` — blocks deploy if code has lint violations or formatting issues. Acts as a safety net for developers without pre-commit hooks. |
+| **Unit tests** | `uv run pytest` — runs the full test suite via UV. |
+| **Deploy** | Exports pinned deps from `uv.lock`, packages the Lambda, and deploys. Only runs if both lint and tests pass. |
+
+Lint and unit tests run **in parallel**; deploy waits for both. You can run `make check` locally to mirror this exact CI validation before pushing.
+
+### On push to a non-main branch
+
+The **preprod** deployment workflow triggers:
+1. Copies source to a temp build directory
+2. Applies SSM parameter path transformations for preprod
+3. Exports pinned production deps from `uv.lock` via `uv export --no-dev --no-hashes`
+4. Installs dependencies via `uv pip install --target ./package`
+5. Packages and deploys to the preprod Lambda
+6. Runs smoke tests against the live endpoint
+
+### On merge to main
+
+Two deployment workflows trigger in sequence:
+1. **ctl-dev**: Deploys immediately, runs smoke tests
+2. **ctl-prod**: Requires manual approval via GitHub Environment protection rules, then deploys and runs smoke tests
+
+### Workflow files
+
+| Workflow | Trigger | File |
+|----------|---------|------|
+| Preprod deploy | Push to non-main branch | `.github/workflows/convosim-lambda-deploy-preprod.yml` |
+| Dev deploy | Push to main | `.github/workflows/convosim-lambda-deploy-ctl-dev.yml` |
+| Prod deploy | Push to main (with approval) | `.github/workflows/convosim-lambda-deploy-ctl-prod.yml` |
 
 ## Configuration
 
@@ -148,79 +242,6 @@ Configuration is managed via Terraform in hermes:
 - **Lambda Config**: Function URL, IAM role, timeout, memory
 
 **Config file**: `terraform/accounts/ctl-databricks/ctl-dev/convosim_lambda.tf`
-
-## Unit Tests
-
-Unit tests verify that each business logic module and the router behave correctly **without** making real AWS or Databricks calls. They run automatically in CI before every deploy, so a failing test will block deployment. This protects production from accidental regressions when you update business logic code.
-
-### Quick Start
-
-From the `lambdas/endpoint_api/` directory:
-
-```bash
-# Install test dependencies (only needed once, or after requirements-test.txt changes)
-pip install -r requirements-test.txt
-
-# Run the full test suite
-python -m pytest
-
-# Run tests for a single module (e.g., texter_simulator)
-python -m pytest tests/test_bl_texter_simulator.py
-
-# Run a single test by name
-python -m pytest tests/test_bl_texter_simulator.py -k "test_valid_request"
-```
-
-A successful run looks like:
-
-```
-tests/test_bl_texter_simulator.py::TestTexterSimulator::test_valid_request PASSED
-tests/test_bl_texter_simulator.py::TestTexterSimulator::test_missing_messages PASSED
-...
-============================== 30 passed in 2.50s ==============================
-```
-
-If any test shows `FAILED`, the output will tell you what was expected vs. what actually happened. Fix your code until all tests pass before pushing.
-
-### How Tests Are Structured
-
-```
-tests/
-  conftest.py                              # Shared setup used by all test files
-  test_router_v2.py                        # Tests for the request router
-  test_bl_texter_simulator.py              # Tests for bl_texter_simulator
-  test_bl_message_monitoring.py            # Tests for bl_message_monitoring
-  test_bl_conversation_monitoring.py       # Tests for bl_conversation_monitoring
-  test_bl_summaries.py                     # Tests for bl_summaries
-  test_bl_training_final_assessment.py     # Tests for bl_training_final_assessment
-```
-
-Each test file maps 1-to-1 with a business logic module. If you add or change a module, update (or create) its matching test file.
-
-**`conftest.py`** contains shared fixtures — reusable helpers that set up common test data. For example, `make_apigw_event` builds a fake API Gateway event so you don't have to construct one manually in every test, and `mock_aws_env` sets fake AWS credentials to ensure tests never touch real AWS resources.
-
-### Tools We Use
-
-| Tool | What It Does |
-|------|-------------|
-| [pytest](https://docs.pytest.org/) | Runs the tests and reports pass/fail. It discovers any function starting with `test_` automatically. |
-| [moto](https://docs.getmoto.org/) | Fakes AWS services (SSM Parameter Store, Secrets Manager) in memory. This means tests can call `boto3` as usual but nothing real happens. |
-| [unittest.mock](https://docs.python.org/3/library/unittest.mock.html) | Replaces real function calls with fake ones. Used to prevent HTTP calls to Databricks endpoints and to control what responses those calls return. |
-| [pytest-cov](https://pytest-cov.readthedocs.io/) | Measures code coverage (optional, included in dependencies). |
-
-### What the Tests Cover
-
-- **Input validation** — missing or malformed fields return the correct error response
-- **Request routing** — the router dispatches each URL path to the right business logic module
-- **Happy path** — valid requests produce correctly shaped responses
-- **Error handling** — AWS errors and Databricks failures are handled gracefully
-
-### How CI Uses Tests
-
-The three deploy workflows (`ctl-dev`, `preprod`, `ctl-prod`) each run a `unit-tests` job **before** the deploy job. If any test fails, the deploy is skipped entirely. This means:
-
-1. You can push test-only changes (files in `tests/`, `pytest.ini`, `requirements-test.txt`) without triggering a deploy.
-2. Any push that changes business logic code will run tests first — deploy only happens if tests pass.
 
 ## Security
 
@@ -232,96 +253,8 @@ The three deploy workflows (`ctl-dev`, `preprod`, `ctl-prod`) each run a `unit-t
 ## Migration Notes
 
 This Lambda was migrated from [wakanda](https://github.com/crisistextline/wakanda) as part of DATA-1646:
-- ✅ Terraform modules now in hermes
-- ✅ Business logic code copied to `hermes/lambdas/endpoint_api/`  
-- ✅ Spacelift deployment enabled for ctl-dev
-- ⏳ ctl-prod migration pending
+- Terraform modules now in hermes
+- Business logic code in `hermes/lambdas/endpoint_api/`
+- GitHub Actions deployment for ctl-dev, preprod, and ctl-prod
 
 See [Migration Strategy Doc](../../docs/mlops/convosim-lambda-migration-strategy.md) for details.
-
----
-
-<details>
-<summary>🗂️ Legacy Wakanda Documentation (Archived)</summary>
-```bash
-# Install Lambda dependencies (if code changes were made)
-cd ~/utils/aws_utils/python/src/endpoint_api
-pip install --target . requests==2.25.1
-
-# Return to deployment directory
-cd ~/provisioning/workspaces/ctl-dev/ai-api-middleware/lambda-endpoint-api/
-
-# Initialize Terragrunt (if needed)
-terragrunt init
-
-# Plan the deployment
-terragrunt plan
-
-# Apply the changes
-terragrunt apply
-```
-
-## Troubleshooting
-
-### Provider Schema Errors
-```bash
-terragrunt init -upgrade
-```
-
-### Plugin Timeout Issues
-If you encounter "timeout while waiting for plugin to start" errors:
-
-1. **Check for stuck processes:**
-   ```bash
-   ps aux | grep "terraform-provider-aws" | grep -v grep
-   ps aux | grep -E "(terraform|tofu|terragrunt)" | grep -v grep
-   ```
-
-2. **Kill stuck processes:**
-   ```bash
-   kill -9 <process_id>
-   ```
-
-3. **Clear cache and retry:**
-   ```bash
-   rm -rf .terragrunt-cache
-   terragrunt plan
-   ```
-
-4. **Use extended timeout if needed:**
-   ```bash
-   TF_PLUGIN_TIMEOUT=300 terragrunt plan
-   ```
-
-### State Lock Issues
-If you encounter state lock errors:
-
-1. **Check lock details** (shown in error message)
-2. **Force unlock** (only if you're sure the lock is stale):
-   ```bash
-   terragrunt force-unlock <lock-id>
-   ```
-
-### Common Issues & Solutions
-- **Multiple suspended processes**: Clean up with `pkill terragrunt` and `pkill tofu`
-- **AWS provider hangs**: Usually caused by stuck provider processes consuming 100%+ CPU
-- **Cache corruption**: Clear with `rm -rf .terragrunt-cache` and reinitialize
-
-## Expected Deployment Behavior
-
-### First-time Deployment
-- New Lambda URL will be generated if the naming pattern of lambda function changes in variables.tf
-
-### Code Updates
-- In-place updates for code changes only
-- Preserves existing Lambda URL
-- Typical update time: ~7 seconds
-
-# Development
-
-To add a new business logic function, you need to:
-1. Add a new folder in `src/endpoint_api` with the name of the business logic.
-2. the business logic function should be named as `function_handler` and should be located in the `main.py` file and should have the following signature: `function_handler(*, event, workspace, aws_region)`.
-3. Add a new route in the router file (`src/endpoint_api/router.py`).
-
-</details>

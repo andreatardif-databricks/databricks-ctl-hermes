@@ -1,8 +1,9 @@
 """Shared fixtures for endpoint_api tests."""
 
-import sys
-import os
 import base64
+import os
+import sys
+
 import pytest
 
 # Make Lambda source importable

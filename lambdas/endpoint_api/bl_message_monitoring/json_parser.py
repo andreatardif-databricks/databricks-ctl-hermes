@@ -1,5 +1,5 @@
 import json
-from typing import Any, List, Optional
+from typing import Any
 
 from langchain.schema import OutputParserException
 from langchain_core.output_parsers import JsonOutputParser
@@ -22,7 +22,7 @@ class CustomJsonOutputParser(JsonOutputParser):
         parse_items (List[str]): A list of specific keys to parse from the JSON output.
     """
 
-    parse_items: List[str] = ["SA_Buffers", "SA_Capability", "SA_Desire", "SA_Intent"]
+    parse_items: list[str] = ["SA_Buffers", "SA_Capability", "SA_Desire", "SA_Intent"]
 
     def get_format_instructions(self) -> str:
         """
@@ -38,26 +38,25 @@ class CustomJsonOutputParser(JsonOutputParser):
         """
         if self.pydantic_object is None:
             return "Return a JSON object."
-        else:
-            # Copy schema to avoid altering original Pydantic schema.
-            schema = dict(self._get_schema(self.pydantic_object).items())
+        # Copy schema to avoid altering original Pydantic schema.
+        schema = dict(self._get_schema(self.pydantic_object).items())
 
-            # Remove extraneous fields.
-            reduced_schema = schema
-            if "title" in reduced_schema:
-                del reduced_schema["title"]
-            if "type" in reduced_schema:
-                del reduced_schema["type"]
+        # Remove extraneous fields.
+        reduced_schema = schema
+        if "title" in reduced_schema:
+            del reduced_schema["title"]
+        if "type" in reduced_schema:
+            del reduced_schema["type"]
 
-            reduced_schema["properties"] = {
-                k: v
-                for k, v in reduced_schema["properties"].items()
-                if k in self.parse_items
-            }
-            reduced_schema["required"] = self.parse_items
-            # Ensure json in context is well-formed with double quotes.
-            schema_str = json.dumps(reduced_schema, ensure_ascii=False)
-            return JSON_FORMAT_INSTRUCTIONS.format(schema=schema_str)
+        reduced_schema["properties"] = {
+            k: v
+            for k, v in reduced_schema["properties"].items()
+            if k in self.parse_items
+        }
+        reduced_schema["required"] = self.parse_items
+        # Ensure json in context is well-formed with double quotes.
+        schema_str = json.dumps(reduced_schema, ensure_ascii=False)
+        return JSON_FORMAT_INSTRUCTIONS.format(schema=schema_str)
 
     def parse(self, text: str) -> Any:
         """Parse the output of an LLM call to a JSON object.
@@ -71,7 +70,7 @@ class CustomJsonOutputParser(JsonOutputParser):
         try:
             return self.parse_result([Generation(text=text)])
         except OutputParserException:
-            return {k: False for k in self.parse_items}
+            return dict.fromkeys(self.parse_items, False)
 
 
 class SupPhaseOutput(BaseModel):
@@ -94,11 +93,11 @@ class SupPhaseOutput(BaseModel):
         SP_socialSupport (Optional[bool]): Presence of social support discussion.
     """
 
-    IRA_SelfHarm: Optional[bool] = Field(
+    IRA_SelfHarm: bool | None = Field(
         description="""Refers to assessing immediate safety discussion, specifically about self-harm. Including but not limited to the following question:
     - Have you taken any action to harm yourself today?"""
     )
-    IRA_Thoughts: Optional[bool] = Field(
+    IRA_Thoughts: bool | None = Field(
         description="""Refers to assessing immediate safety discussion, specifically about suicide thoughts. Including but not limited to the following question:
     - Have you had any thoughts of suicide in the last few days, including today?"""
     )
@@ -146,13 +145,13 @@ class SupPhaseOutput(BaseModel):
     - ongoing self-harm
     - suicide preparatory behaviors."""
     )
-    SP_copingSkills: Optional[bool] = Field(
+    SP_copingSkills: bool | None = Field(
         description="Refers to discussion of coping skills which are internal and refer to anything that the texter can do on their own to help empower them and instill hope."
     )
-    SP_resources: Optional[bool] = Field(
+    SP_resources: bool | None = Field(
         description="Refers to discussion of sharing online resources."
     )
-    SP_socialSupport: Optional[bool] = Field(
+    SP_socialSupport: bool | None = Field(
         description="Refers to discussion of social support which are often external as they often involve people, places, or activities that can help provide comfort from heightened emotions."
     )
 

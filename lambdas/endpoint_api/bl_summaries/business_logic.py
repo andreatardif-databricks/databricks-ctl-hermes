@@ -3,7 +3,10 @@ from bl_summaries.prompt_generation import consolidate_messages2generation
 from bl_summaries.response_generation import generate_sim
 from bl_summaries.response_processing import parse_model_response
 
-def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_token: str) -> dict:
+
+def process_app_request(
+    app_request: dict, endpoint_url: str, endpoint_bearer_token: str
+) -> dict:
     """Process the app request and return the response in the required format."""
 
     ############################# Input Processing ###################################
@@ -11,7 +14,9 @@ def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_to
     # Parse the app request into model_input and extract the prompt
     model_input, transcript, conversation_id = parse_app_request(app_request)
 
-    model_input = consolidate_messages2generation(model_input, transcript, conversation_id)
+    model_input = consolidate_messages2generation(
+        model_input, transcript, conversation_id
+    )
 
     ####################################################################################
 
@@ -24,8 +29,6 @@ def process_app_request(app_request: dict, endpoint_url: str, endpoint_bearer_to
     final_response = parse_model_response(completion, model_input)
 
     # Format the response for the APP
-    response = [{"0": final_response}]
+    return [{"0": final_response}]
 
     ####################################################################################
-
-    return response

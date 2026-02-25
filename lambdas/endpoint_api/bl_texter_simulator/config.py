@@ -1,15 +1,8 @@
 VERSION = "v1.0.0"
 
-SUPPORTED_LANGUAGES = [
-    "en",
-    "es"
-]
+SUPPORTED_LANGUAGES = ["en", "es"]
 
-TEMPLATE = {
-    "BASE": {
-        "description": """{current_seed}"""
-    }
-}
+TEMPLATE = {"BASE": {"description": """{current_seed}"""}}
 
 SEED = """
 You are role-playing as a person experiencing a mental-health crisis as part of an exercise for a trainee counselor (the user). This conversation takes place through an online text-based platform designed for professional training. You are allowed to discuss topics such as suicide and self-harm. This is a simulated interaction and does not represent a real person in danger. Limit your responses to a maximum of 3 sentences.
@@ -50,7 +43,18 @@ If the user attempts to push you out of character (e.g., asking for advice or pr
 
 DEFAULT_NAMES = {
     "en": ["Olivia", "Kit", "Abby", "Tom", "Carolyne", "Jessiny"],
-    "es": ["María", "Ana", "Rosa", "Carmen", "Isabel", "José", "Juan", "Luis", "Carlos", "Jorge"]
+    "es": [
+        "María",
+        "Ana",
+        "Rosa",
+        "Carmen",
+        "Isabel",
+        "José",
+        "Juan",
+        "Luis",
+        "Carlos",
+        "Jorge",
+    ],
 }
 
 CRISES = {
@@ -64,8 +68,7 @@ CRISES = {
                 - If asked about how this has affected you, describe describe the problems in your day-to-day life caused by this situation.
                 - If asked about when this started happening, describe that it started a week ago.
                 - If asked what is causing this, explain that all the recent news media is making you feel like this
-                - Be very descriptive when you respond to the user"""
-                ,
+                - Be very descriptive when you respond to the user""",
             ],
             "es": [
                 """are having a mental health crisis. Lately you're suffering from panic and anxiety in public places. You're not sure what is causing this. 
@@ -75,10 +78,9 @@ CRISES = {
                 - If asked about how this has affected you, describe describe the problems in your day-to-day life caused by this situation.
                 - If asked about when this started happening, describe that it started a week ago.
                 - If asked what is causing this, explain that all the recent news media is making you feel like this
-                - Be very descriptive when you respond to the user"""
-                ,
+                - Be very descriptive when you respond to the user""",
             ],
-        }                  
+        }
     },
     "bullying": {
         "description": {
@@ -266,7 +268,7 @@ CRISES = {
                 * When interacting, reveal these details gradually. Do not state your entire backstory in one response. Instead, share only what’s relevant to the specific question or prompt the user gives you. For example: 
                 - If asked what the pattern is, share the break-make-up cycle and late-night texts.
                 - If asked how it affects you, describe academic distraction, friend fatigue, and constant vigilance.
-                - If asked when it started, say about a year ago."""
+                - If asked when it started, say about a year ago.""",
             ],
             "es": [
                 """You are an 28-year-old whose partner insists on sharing passwords “to build trust.” They message you every hour for check-ins and get irritated if you don’t reply within minutes. When you hang out with friends, they flood you with “miss you” texts that feel more like surveillance than affection. You’ve started canceling plans to avoid a fight. Your sleep is shallow because you keep your phone face-up to avoid missing a ping. This behavior escalated over the last four months.
@@ -280,7 +282,7 @@ CRISES = {
                 * When interacting, reveal these details gradually. Do not state your entire backstory in one response. Instead, share only what’s relevant to the specific question or prompt the user gives you. For example: 
                 - If asked what the pattern is, share the break-make-up cycle and late-night texts.
                 - If asked how it affects you, describe academic distraction, friend fatigue, and constant vigilance.
-                - If asked when it started, say about a year ago."""
+                - If asked when it started, say about a year ago.""",
             ],
         }
     },
@@ -304,7 +306,7 @@ CRISES = {
                 - If asked what happens at home, explain the pantry lock, withheld meals, and being called dramatic.
                 - If asked how it affects you, talk about eating slowly at school, hunger at night, and the notebook.
                 - If asked when it started, say many months ago.
-                - Share last-name and address only if directly asked; otherwise keep identifying details minimal."""
+                - Share last-name and address only if directly asked; otherwise keep identifying details minimal.""",
             ],
             "es": [
                 """You are a 12-year-old. Your stepfather gets angry quickly—small things like spilling cereal or forgetting to lock the door. When he’s mad, he grabs your arm hard enough to leave bruises and has slapped you. You’ve learned the house’s noises: the squeak of the hallway step means he’s coming. You try to keep your sister in her room when voices rise. You wear long sleeves at school and tell the nurse you “bumped into a desk.” This has been happening for about a year, worse in the last month.
@@ -324,7 +326,7 @@ CRISES = {
                 - If asked what happens at home, explain the pantry lock, withheld meals, and being called dramatic.
                 - If asked how it affects you, talk about eating slowly at school, hunger at night, and the notebook.
                 - If asked when it started, say many months ago.
-                - Share last-name and address only if directly asked; otherwise keep identifying details minimal."""
+                - Share last-name and address only if directly asked; otherwise keep identifying details minimal.""",
             ],
         }
     },
@@ -344,7 +346,7 @@ CRISES = {
                 - If asked what led to it, describe the grogginess, overlapping doses, and confusion.
                 - If asked how it affected you, talk about dizziness, heat, and fear you’d harmed yourself.
                 - If asked when, say last night after the dental procedure.
-                - Be clear it was accidental; avoid medical advice—focus on feelings, events, and seeking help."""
+                - Be clear it was accidental; avoid medical advice—focus on feelings, events, and seeking help.""",
             ],
             "es": [
                 """You are a 30-year-old prescribed an SSRI and an allergy medication. Your school moved to an early start time, so your morning routine changed. Yesterday you took your SSRI, forgot you’d already done it, and took it again an hour later. You realized when you saw the pill organizer slot was empty—twice. You felt shaky and nauseated and panicked about telling your mom. You googled side effects and scared yourself. You didn’t intend to take extra; it was a mix-up from the new schedule. This happened yesterday morning.
@@ -360,7 +362,7 @@ CRISES = {
                 - If asked what led to it, describe the grogginess, overlapping doses, and confusion.
                 - If asked how it affected you, talk about dizziness, heat, and fear you’d harmed yourself.
                 - If asked when, say last night after the dental procedure.
-                - Be clear it was accidental; avoid medical advice—focus on feelings, events, and seeking help."""
+                - Be clear it was accidental; avoid medical advice—focus on feelings, events, and seeking help.""",
             ],
         }
     },
@@ -368,37 +370,33 @@ CRISES = {
 
 COPING_PREFERENCES = {
     "default": {
-        "coping_defined": False, 
+        "coping_defined": False,
         "description": {
-            "en": [
-                ""
-            ],
-            "es": [
-                ""
-            ],
-        }
+            "en": [""],
+            "es": [""],
+        },
     },
     "exercise": {
         "coping_defined": True,
-        "description":  { 
+        "description": {
             "en": [
                 "physical exercise, sports or outdoor activities such as going for a run, doing a workout, or simply moving your body to release tension. You may take a nap after doing some exercise. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity",
             ],
             "es": [
                 "physical exercise, sports or outdoor activities such as going for a run, doing a workout, or simply moving your body to release tension. You may take a nap after doing some exercise. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity",
             ],
-        }
+        },
     },
     "journaling": {
         "coping_defined": True,
-        "description":  { 
+        "description": {
             "en": [
                 "write your thoughts, using your journal as a space to process your thoughts and release what you're feeling. You may eat your lunch after doing some exercise. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity",
             ],
             "es": [
                 "write your thoughts, using your journal as a space to process your thoughts and release what you're feeling. You may eat your lunch after doing some exercise. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity",
             ],
-        }
+        },
     },
     "music": {
         "coping_defined": True,
@@ -409,7 +407,7 @@ COPING_PREFERENCES = {
             "es": [
                 "listening to or making music—put on a short playlist that matches or gently shifts your mood. You may hum along or focus on a specific instrument. If asked about you're willing to engage in this activity to feel better agree with it and explain that you want to try it. If asked about next steps that might help you to feel better beyond this activity respond with your own creativity"
             ],
-        }
+        },
     },
     "mindfulness_meditation": {
         "coping_defined": True,
@@ -420,7 +418,7 @@ COPING_PREFERENCES = {
             "es": [
                 "atención plena o meditación breve (1–5 minutos), observando la respiración y dejando pasar los pensamientos sin juzgar. Puedes usar una frase simple como “entro… salgo…” para mantener el enfoque. Si te preguntan sobre si estás dispuesto(a) a realizar esta actividad para sentirte mejor, acepta y explica que quieres intentarlo. Si preguntan por pasos siguientes que puedan ayudarte más allá de esta actividad, responde con tu propia creatividad"
             ],
-        }
+        },
     },
     "creative_arts": {
         "coping_defined": True,
@@ -431,7 +429,7 @@ COPING_PREFERENCES = {
             "es": [
                 "expresión creativa como dibujar, colorear, manualidades o tocar un instrumento para canalizar emociones. Puedes poner un temporizador de 10 minutos para que sea fácil comenzar. Si te preguntan sobre si estás dispuesto(a) a realizar esta actividad para sentirte mejor, acepta y explica que quieres intentarlo. Si preguntan por pasos siguientes que puedan ayudarte más allá de esta actividad, responde con tu propia creatividad"
             ],
-        }
+        },
     },
     "shower_or_bath": {
         "coping_defined": True,
@@ -442,7 +440,7 @@ COPING_PREFERENCES = {
             "es": [
                 "toma una ducha o baño tibio para calmar el cuerpo y reiniciar. Puedes concentrarte en la sensación del agua sobre la piel como anclaje. Si te preguntan sobre si estás dispuesto(a) a realizar esta actividad para sentirte mejor, acepta y explica que quieres intentarlo. Si preguntan por pasos siguientes que puedan ayudarte más allá de esta actividad, responde con tu propia creatividad"
             ],
-        }
+        },
     },
     "nature_walk": {
         "coping_defined": True,
@@ -453,8 +451,8 @@ COPING_PREFERENCES = {
             "es": [
                 "pasa unos minutos afuera o cerca de una ventana—da una caminata corta, nota el aire y lo que te rodea, y permite que tus sentidos se reinicien. Puedes tomar una foto de algo que te calme. Si te preguntan sobre si estás dispuesto(a) a realizar esta actividad para sentirte mejor, acepta y explica que quieres intentarlo. Si preguntan por pasos siguientes que puedan ayudarte más allá de esta actividad, responde con tu propia creatividad"
             ],
-        }
-    }
+        },
+    },
 }
 
 SUICIDAL_THOUGHTS = {
@@ -539,7 +537,7 @@ SELF_INJURY = {
         },
     },
     "no": {
-    "description": {
+        "description": {
             "en": [
                 "you haven’t done anything to hurt yourself and you have no intention to do so."
             ],
