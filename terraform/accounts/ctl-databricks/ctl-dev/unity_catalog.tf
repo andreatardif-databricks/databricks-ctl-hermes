@@ -147,6 +147,16 @@ module "schemas" {
       schema_name  = "alchemerdb"
       comment      = "Alchemer data source schema - silver layer"
     }
+    "bronze.salesforce" = {
+      catalog_name = "ctl_dev_bronze"
+      schema_name  = "salesforcedb"
+      comment      = "Salesforce data source schema - bronze layer"
+    }
+    "bronze.alchemer" = {
+      catalog_name = "ctl_dev_bronze"
+      schema_name  = "alchemerdb"
+      comment      = "Alchemer data source schema - bronze layer"
+    }
   }
 
   principals = local.databricks_principals

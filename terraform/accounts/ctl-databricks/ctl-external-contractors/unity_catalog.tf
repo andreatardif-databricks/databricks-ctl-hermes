@@ -40,6 +40,18 @@ locals {
       "sp:alchemer"   = "admin"
       "group:v4c"     = "admin"
     }
+    "ctl_external_contractors_v4c_bronze.salesforcedb" = {
+      "sp:hermes-dev" = "admin"
+      "sp:salesforce" = "admin"
+      "sp:alchemer"   = "admin"
+      "group:v4c"     = "admin"
+    }
+    "ctl_external_contractors_v4c_bronze.alchemerdb" = {
+      "sp:hermes-dev" = "admin"
+      "sp:salesforce" = "admin"
+      "sp:alchemer"   = "admin"
+      "group:v4c"     = "admin"
+    }
     # NOTE: Permissions for ctl_dev_transformation.alchemerdb_privateai are granted
     # from ctl-dev workspace (where catalog is owned) using account-level group name.
   }
@@ -71,6 +83,16 @@ module "schemas" {
       catalog_name = "ctl_external_contractors_v4c_silver"
       schema_name  = "alchemerdb"
       comment      = "Alchemer data source schema for external contractors - silver layer"
+    }
+    "bronze.salesforce" = {
+      catalog_name = "ctl_external_contractors_v4c_bronze"
+      schema_name  = "salesforcedb"
+      comment      = "Salesforce data source schema for external contractors - bronze layer"
+    }
+    "bronze.alchemer" = {
+      catalog_name = "ctl_external_contractors_v4c_bronze"
+      schema_name  = "alchemerdb"
+      comment      = "Alchemer data source schema for external contractors - bronze layer"
     }
   }
 
