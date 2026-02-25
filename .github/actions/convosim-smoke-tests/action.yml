@@ -1,0 +1,60 @@
+name: ConvoSim Smoke Tests
+description: Run smoke tests against ConvoSim Lambda endpoints
+
+inputs:
+  invocation-method:
+    # DEPRECATED(curl): "curl" mode relies on Lambda Function URL + SSM/Secrets Manager
+    # for API key auth. Target architecture is "lambda-invoke" (direct invocation, as
+    # used by preprod) which skips Function URL and auth overhead. Once ctl-dev and
+    # ctl-prod migrate to API Gateway + direct invocation, remove "curl" mode and the
+    # corresponding auth-setup block in run_smoke_tests.sh.
+    description: 'How to invoke the Lambda: "curl" (via Function URL) or "lambda-invoke" (direct invocation)'
+    required: true
+  function-name:
+    description: 'Lambda function name (e.g. ctl-dev-us-east-1-serving_endpoint-api_router)'
+    required: true
+  environment:
+    description: 'Deployment environment (e.g. ctl-dev, ctl-prod)'
+    required: true
+  aws-region:
+    description: 'AWS region (e.g. us-east-1)'
+    required: true
+  run-id:
+    description: 'GitHub Actions run ID for traceability'
+    required: true
+  config-file:
+    description: 'Path to smoke test config YAML'
+    required: false
+    default: 'lambdas/endpoint_api/smoke_tests/smoke_test_config.yml'
+
+outputs:
+  results:
+    description: 'JSON object with pass/fail per endpoint'
+    value: ${{ steps.run.outputs.results }}
+  summary:
+    description: 'Markdown summary for GITHUB_STEP_SUMMARY'
+    value: ${{ steps.run.outputs.summary }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install yq
+      shell: bash
+      run: |
+        if ! command -v yq &> /dev/null; then
+          echo "Installing yq..."
+          sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
+          sudo chmod +x /usr/local/bin/yq
+        fi
+
+    - name: Run smoke tests
+      id: run
+      shell: bash
+      env:
+        INVOCATION_METHOD: ${{ inputs.invocation-method }}
+        FUNCTION_NAME: ${{ inputs.function-name }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        AWS_REGION: ${{ inputs.aws-region }}
+        RUN_ID: ${{ inputs.run-id }}
+        CONFIG_FILE: ${{ inputs.config-file }}
+      run: bash ${{ github.action_path }}/run_smoke_tests.sh

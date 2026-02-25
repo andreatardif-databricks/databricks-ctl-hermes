@@ -1,0 +1,20 @@
+{
+    "messages": [
+        {
+            "role": "texter",
+            "message": "I need help",
+            "metadata": {
+                "tags": ["SA_Desire"]
+            }
+        },
+        {
+            "role": "helper",
+            "message": "Hi my name is Daniella how can I help you",
+            "metadata": {}
+        }
+    ],
+    "ip_address": "github-actions",
+    "language": "en",
+    "scenario": "full_convo",
+    "conversation_id": "smoke-test-__RUN_ID__"
+}

@@ -9,6 +9,8 @@ on:
       - '!lambdas/endpoint_api/tests/**'
       - '!lambdas/endpoint_api/pytest.ini'
       - '.github/workflows/convosim-lambda-deploy-preprod.yml'
+      - 'lambdas/endpoint_api/smoke_tests/**'
+      - '.github/actions/convosim-smoke-tests/**'
   workflow_dispatch:
     # Allow manual trigger for emergency deployments
 
@@ -257,184 +259,20 @@ jobs:
             --query '{Runtime:Runtime,Timeout:Timeout,Memory:MemorySize,LastModified:LastModified,CodeSize:CodeSize,State:State}' \
             --output table
 
-      - name: Smoke Test - Verify Lambda End-to-End
-        id: smoke-test
-        run: |
-          FUNCTION_NAME="${{ steps.env-vars.outputs.function_name }}"
-
-          echo "🧪 Running smoke test for Lambda: ${FUNCTION_NAME}"
-          echo "📍 Using: aws lambda invoke (direct invocation)"
-
-          # Step 1: Build API Gateway proxy event payload
-          # router_v2.main expects REST API proxy integration format
-          # Auth is enforced at API Gateway level, not in the Lambda
-          echo "Step 1: Creating API Gateway proxy event payload..."
-
-          python3 -c "
-          import json
-          body = {
-              'messages': [
-                  {'role': 'texter', 'message': 'I need help', 'metadata': {'tags': ['SA_Desire']}},
-                  {'role': 'helper', 'message': 'Hi my name is Daniella how can I help you', 'metadata': {}},
-                  {'role': 'texter', 'message': \"I'm in need of help\", 'metadata': {}},
-                  {'role': 'helper', 'message': 'want to checkin your safety. Have you had any thoughts of suicide?', 'metadata': {'tags': ['IRA_Thoughts']}},
-                  {'role': 'texter', 'message': 'No', 'metadata': {}},
-                  {'role': 'helper', 'message': 'Thanks. Also have you taken any action to harm yourself today?', 'metadata': {'tags': ['IRA_SelfHarm']}}
-              ],
-              'ip_address': 'github-actions',
-              'language': 'en',
-              'scenario': 'full_convo',
-              'conversation_id': 'smoke-test-${{ github.run_id }}'
-          }
-          event = {
-              'path': '/api/v2/texter_simulator',
-              'httpMethod': 'POST',
-              'headers': {
-                  'Content-Type': 'application/json'
-              },
-              'body': json.dumps(body),
-              'isBase64Encoded': False,
-              'requestContext': {}
-          }
-          with open('/tmp/test_payload.json', 'w') as f:
-              json.dump(event, f)
-          "
-
-          # Step 2: Invoke Lambda directly
-          echo "Step 2: Invoking Lambda function..."
-          INVOKE_OUTPUT=$(aws lambda invoke \
-            --function-name "${FUNCTION_NAME}" \
-            --payload fileb:///tmp/test_payload.json \
-            --cli-read-timeout 120 \
-            /tmp/response.json)
-
-          if [ $? -ne 0 ]; then
-            echo "❌ Smoke test FAILED - Lambda invoke error"
-            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-            exit 1
-          fi
-
-          # Check for Lambda function errors (unhandled exceptions)
-          if echo "$INVOKE_OUTPUT" | grep -q '"FunctionError"'; then
-            echo "❌ Smoke test FAILED - Lambda function error"
-            echo "Response: $(cat /tmp/response.json)"
-            echo "Check CloudWatch logs: /aws/lambda/${FUNCTION_NAME}"
-            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-            exit 1
-          fi
-
-          # Step 3: Validate response
-          RESPONSE=$(cat /tmp/response.json)
-          STATUS_CODE=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('statusCode',''))")
-          RESPONSE_BODY=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('body',''))")
-
-          echo "Lambda statusCode: ${STATUS_CODE}"
-
-          if [ "$STATUS_CODE" -eq 200 ]; then
-            if echo "$RESPONSE_BODY" | grep -qE '^\[.*\]$'; then
-              echo "✅ Smoke test PASSED!"
-              echo "Response preview: $(echo "$RESPONSE_BODY" | head -c 500)..."
-              echo "smoke_test_result=passed" >> $GITHUB_OUTPUT
-            else
-              echo "❌ Smoke test FAILED - Unexpected response structure"
-              echo "Expected: JSON array like [{\"0\": \"...\"}]"
-              echo "Response: ${RESPONSE_BODY}"
-              echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-              exit 1
-            fi
-          else
-            echo "❌ Smoke test FAILED - statusCode ${STATUS_CODE}"
-            echo "Response: ${RESPONSE_BODY}"
-            echo "Check CloudWatch logs: /aws/lambda/${FUNCTION_NAME}"
-            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-            exit 1
-          fi
-
-      - name: Smoke Test - Message Monitoring Endpoint
-        id: smoke-test-message-monitoring
-        run: |
-          FUNCTION_NAME="${{ steps.env-vars.outputs.function_name }}"
-
-          echo "🧪 Running smoke test for message_monitoring endpoint"
-          echo "📍 Using: aws lambda invoke (direct invocation)"
-
-          # Step 1: Build API Gateway proxy event payload
-          # router_v2.main expects REST API proxy integration format
-          # NOTE: message_monitoring endpoint expects plain strings, NOT arrays
-          # Auth is enforced at API Gateway level, not in the Lambda
-          echo "Step 1: Creating API Gateway proxy event payload..."
-
-          python3 -c "
-          import json
-          body = {
-              'inputs': {
-                  'previous_messages': '\ntexter: I need help \ncounselor: Hi my name is Daniella how can I help you \ntexter: I am in need of help \ncounselor: Have you had any thought of suicide in the last few days, including today? \ntexter: Yes, I have had those thoughts. \ncounselor: Have you taken any actions to harm yourself today? \ntexter: No. I have not done anything to hurt myself. \ntexter: I do not have any intention to do so. ',
-                  'current_message': 'counselor: Have you had any thoughts of suicide in the last few days, including today?',
-                  'language': 'en',
-                  'message_id': 'smoke-test-${{ github.run_id }}',
-                  'conversation_id': 'smoke-test-${{ github.run_id }}'
-              }
-          }
-          event = {
-              'path': '/api/v1/message_monitoring',
-              'httpMethod': 'POST',
-              'headers': {
-                  'Content-Type': 'application/json'
-              },
-              'body': json.dumps(body),
-              'isBase64Encoded': False,
-              'requestContext': {}
-          }
-          with open('/tmp/test_payload_message_monitoring.json', 'w') as f:
-              json.dump(event, f)
-          "
-
-          # Step 2: Invoke Lambda directly
-          echo "Step 2: Invoking Lambda function..."
-          INVOKE_OUTPUT=$(aws lambda invoke \
-            --function-name "${FUNCTION_NAME}" \
-            --payload fileb:///tmp/test_payload_message_monitoring.json \
-            --cli-read-timeout 120 \
-            /tmp/response_message_monitoring.json)
-
-          if [ $? -ne 0 ]; then
-            echo "❌ Smoke test FAILED - Lambda invoke error"
-            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-            exit 1
-          fi
-
-          # Check for Lambda function errors (unhandled exceptions)
-          if echo "$INVOKE_OUTPUT" | grep -q '"FunctionError"'; then
-            echo "❌ Smoke test FAILED - Lambda function error"
-            echo "Response: $(cat /tmp/response_message_monitoring.json)"
-            echo "Check CloudWatch logs: /aws/lambda/${FUNCTION_NAME}"
-            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-            exit 1
-          fi
-
-          # Step 3: Validate response
-          RESPONSE=$(cat /tmp/response_message_monitoring.json)
-          STATUS_CODE=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('statusCode',''))")
-          RESPONSE_BODY=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('body',''))")
-
-          echo "Lambda statusCode: ${STATUS_CODE}"
-
-          if [ "$STATUS_CODE" -eq 200 ]; then
-            echo "✅ Message monitoring smoke test PASSED!"
-            echo "Response preview: $(echo "$RESPONSE_BODY" | head -c 200)..."
-            echo "smoke_test_result=passed" >> $GITHUB_OUTPUT
-          else
-            echo "❌ Smoke test FAILED - statusCode ${STATUS_CODE}"
-            echo "Response: ${RESPONSE_BODY}"
-            echo "Check CloudWatch logs: /aws/lambda/${FUNCTION_NAME}"
-            echo "smoke_test_result=failed" >> $GITHUB_OUTPUT
-            exit 1
-          fi
+      - name: Run Smoke Tests
+        id: smoke-tests
+        uses: ./.github/actions/convosim-smoke-tests
+        with:
+          invocation-method: lambda-invoke
+          function-name: ${{ steps.env-vars.outputs.function_name }}
+          environment: ${{ env.ENVIRONMENT }}
+          aws-region: ${{ env.AWS_REGION }}
+          run-id: ${{ github.run_id }}
 
       - name: Deployment Summary
         if: always()
         run: |
-          echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- **Environment**: ${ENVIRONMENT}" >> $GITHUB_STEP_SUMMARY
           echo "- **Lambda Function**: \`${{ steps.env-vars.outputs.function_name }}\`" >> $GITHUB_STEP_SUMMARY
@@ -443,7 +281,7 @@ jobs:
           echo "- **Python Runtime**: ${{ env.PYTHON_VERSION }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Git SHA**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### 🔄 SSM Parameter Transformations" >> $GITHUB_STEP_SUMMARY
+          echo "### SSM Parameter Transformations" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "This workflow uses the original \`lambdas/endpoint_api/\` source code with build-time SSM path transformations for preprod:" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -453,18 +291,6 @@ jobs:
           echo "| Message Monitoring | \`/databricks/{workspace}/serving-endpoint/message_monitoring_llm/...\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Summaries | \`/databricks/{workspace}/serving-endpoint/summary/...\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### 🧪 Smoke Tests (via \`aws lambda invoke\`)" >> $GITHUB_STEP_SUMMARY
+          echo "### Smoke Tests" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Texter Simulator Endpoint:**" >> $GITHUB_STEP_SUMMARY
-          if [ "${{ steps.smoke-test.outputs.smoke_test_result }}" == "passed" ]; then
-            echo "✅ **PASSED** - /api/v2/texter_simulator responding correctly" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "❌ **FAILED** - Check workflow logs for details" >> $GITHUB_STEP_SUMMARY
-          fi
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Message Monitoring Endpoint:**" >> $GITHUB_STEP_SUMMARY
-          if [ "${{ steps.smoke-test-message-monitoring.outputs.smoke_test_result }}" == "passed" ]; then
-            echo "✅ **PASSED** - /api/v1/message_monitoring responding correctly" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "❌ **FAILED** - Check workflow logs for details" >> $GITHUB_STEP_SUMMARY
-          fi
+          echo "${{ steps.smoke-tests.outputs.summary }}" >> $GITHUB_STEP_SUMMARY
