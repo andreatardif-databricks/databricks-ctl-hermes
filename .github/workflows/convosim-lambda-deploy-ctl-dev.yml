@@ -85,6 +85,9 @@ jobs:
     needs: [lint, unit-tests]
     runs-on: ubuntu-latest
     environment: ctl-dev
+    outputs:
+      function_name: ${{ steps.env-vars.outputs.function_name }}
+      zip_size: ${{ steps.package.outputs.zip_size }}
     permissions:
       id-token: write  # Required for AWS OIDC
       contents: read
@@ -218,16 +221,6 @@ jobs:
             --query '{Runtime:Runtime,Timeout:Timeout,Memory:MemorySize,LastModified:LastModified,CodeSize:CodeSize,State:State}' \
             --output table
 
-      - name: Run Smoke Tests
-        id: smoke-tests
-        uses: ./.github/actions/convosim-smoke-tests
-        with:
-          invocation-method: curl
-          function-name: ${{ steps.env-vars.outputs.function_name }}
-          environment: ${{ env.ENVIRONMENT }}
-          aws-region: ${{ env.AWS_REGION }}
-          run-id: ${{ github.run_id }}
-
       - name: Deployment Summary
         if: always()
         run: |
@@ -239,7 +232,40 @@ jobs:
           echo "- **Package Size**: ${{ steps.package.outputs.zip_size }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Python Runtime**: ${{ env.PYTHON_VERSION }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Git SHA**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+
+  smoke-tests:
+    name: Smoke Tests
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    environment: ctl-dev
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.GH_AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-ConvoSimSmokeTests
+
+      - name: Run Smoke Tests
+        id: smoke-tests
+        uses: ./.github/actions/convosim-smoke-tests
+        with:
+          invocation-method: curl
+          function-name: ${{ needs.deploy.outputs.function_name }}
+          environment: ${{ env.ENVIRONMENT }}
+          aws-region: ${{ env.AWS_REGION }}
+          run-id: ${{ github.run_id }}
+
+      - name: Smoke Test Summary
+        if: always()
+        run: |
           echo "### Smoke Tests" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "${{ steps.smoke-tests.outputs.summary }}" >> $GITHUB_STEP_SUMMARY
