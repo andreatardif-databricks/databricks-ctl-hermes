@@ -175,7 +175,7 @@ jobs:
           # Copy all Python packages (directories) and modules (.py files)
           # Excludes: README, requirements.txt, and build artifacts
           for item in *; do
-            if [ -d "$item" ] && [ "$item" != "package" ] && [ "$item" != "tests" ] && [ "$item" != ".venv" ]; then
+            if [ -d "$item" ] && [ "$item" != "package" ] && [ "$item" != "tests" ] && [ "$item" != "smoke_tests" ] && [ "$item" != ".venv" ]; then
               cp -r "$item" package/
             elif [ -f "$item" ] && [[ "$item" == *.py ]]; then
               cp "$item" package/
