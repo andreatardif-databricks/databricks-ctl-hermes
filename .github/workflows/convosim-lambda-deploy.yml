@@ -98,6 +98,7 @@ jobs:
     environment: ${{ inputs.environment }}
     outputs:
       function_name: ${{ steps.env-vars.outputs.function_name }}
+      aws_role: ${{ vars.GH_AWS_ROLE }}
     permissions:
       id-token: write  # Required for AWS OIDC
       contents: read
@@ -243,7 +244,6 @@ jobs:
     name: Smoke Tests
     needs: [deploy]
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
     permissions:
       id-token: write
       contents: read
@@ -255,7 +255,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.GH_AWS_ROLE }}
+          role-to-assume: ${{ needs.deploy.outputs.aws_role }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: GitHubActions-ConvoSimSmokeTests
 
