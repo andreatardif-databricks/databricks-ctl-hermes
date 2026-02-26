@@ -1,7 +1,6 @@
 endpoints:
   texter_simulator:
     path: /api/v2/texter_simulator
-    method: POST
     payload_file: texter_simulator.json
     timeout_seconds: 120
     validation:
@@ -11,7 +10,6 @@ endpoints:
 
   summary:
     path: /api/v1/summary/invocation
-    method: POST
     payload_file: summary.json
     timeout_seconds: 120
     validation:
@@ -21,7 +19,6 @@ endpoints:
 
   message_monitoring:
     path: /api/v1/message_monitoring
-    method: POST
     payload_file: message_monitoring.json
     timeout_seconds: 120
     validation:
@@ -30,7 +27,6 @@ endpoints:
 
   conversation_monitoring:
     path: /api/v1/conversation_monitoring
-    method: POST
     payload_file: conversation_monitoring.json
     timeout_seconds: 30
     validation:

@@ -138,13 +138,15 @@ for ENDPOINT_NAME in $ENDPOINTS; do
 
     echo "HTTP Status: ${HTTP_STATUS}"
 
-    if [ "$HTTP_STATUS" -eq "$EP_EXPECTED_STATUS" ] 2>/dev/null; then
+    if [ -z "$HTTP_STATUS" ] || ! [[ "$HTTP_STATUS" =~ ^[0-9]+$ ]]; then
+      FAIL_REASON="Request failed (timeout or connection error)"
+    elif [ "$HTTP_STATUS" -eq "$EP_EXPECTED_STATUS" ]; then
       TEST_PASSED=true
     else
       FAIL_REASON="Expected HTTP ${EP_EXPECTED_STATUS}, got ${HTTP_STATUS}"
-      if [ "$HTTP_STATUS" -eq 401 ] 2>/dev/null; then
+      if [ "$HTTP_STATUS" -eq 401 ]; then
         FAIL_REASON="Authentication error (401) - check router_api_key secret permissions"
-      elif [ "$HTTP_STATUS" -eq 500 ] 2>/dev/null; then
+      elif [ "$HTTP_STATUS" -eq 500 ]; then
         FAIL_REASON="Internal Server Error (500) - check CloudWatch logs: /aws/lambda/${FUNCTION_NAME}"
       fi
     fi
@@ -154,28 +156,32 @@ for ENDPOINT_NAME in $ENDPOINTS; do
     APIGW_EVENT_TMP="/tmp/smoke_test_event_${ENDPOINT_NAME}.json"
     python3 -c "
 import json, sys
-with open('${PAYLOAD_TMP}') as f:
+payload_file, ep_path, output_file = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(payload_file) as f:
     body = json.load(f)
 event = {
-    'path': '${EP_PATH}',
+    'path': ep_path,
     'httpMethod': 'POST',
     'headers': {'Content-Type': 'application/json'},
     'body': json.dumps(body),
     'isBase64Encoded': False,
     'requestContext': {}
 }
-with open('${APIGW_EVENT_TMP}', 'w') as f:
+with open(output_file, 'w') as f:
     json.dump(event, f)
-"
+" "$PAYLOAD_TMP" "$EP_PATH" "$APIGW_EVENT_TMP"
 
     RESPONSE_FILE="/tmp/smoke_test_response_${ENDPOINT_NAME}.json"
+    INVOKE_EXIT=0
     INVOKE_OUTPUT=$(aws lambda invoke \
       --function-name "${FUNCTION_NAME}" \
       --payload "fileb://${APIGW_EVENT_TMP}" \
       --cli-read-timeout "$EP_TIMEOUT" \
-      "$RESPONSE_FILE" 2>&1) || true
+      "$RESPONSE_FILE" 2>&1) || INVOKE_EXIT=$?
 
-    if echo "$INVOKE_OUTPUT" | grep -q '"FunctionError"'; then
+    if [ "$INVOKE_EXIT" -ne 0 ]; then
+      FAIL_REASON="aws lambda invoke failed (exit ${INVOKE_EXIT}): ${INVOKE_OUTPUT}"
+    elif echo "$INVOKE_OUTPUT" | grep -q '"FunctionError"'; then
       FAIL_REASON="Lambda function error - check CloudWatch logs: /aws/lambda/${FUNCTION_NAME}"
       RESPONSE_BODY=$(cat "$RESPONSE_FILE" 2>/dev/null || echo "No response")
     else
@@ -185,7 +191,9 @@ with open('${APIGW_EVENT_TMP}', 'w') as f:
 
       echo "Lambda statusCode: ${HTTP_STATUS}"
 
-      if [ "$HTTP_STATUS" -eq "$EP_EXPECTED_STATUS" ] 2>/dev/null; then
+      if [ -z "$HTTP_STATUS" ] || ! [[ "$HTTP_STATUS" =~ ^[0-9]+$ ]]; then
+        FAIL_REASON="Lambda returned no statusCode - unexpected response format"
+      elif [ "$HTTP_STATUS" -eq "$EP_EXPECTED_STATUS" ]; then
         TEST_PASSED=true
       else
         FAIL_REASON="Expected statusCode ${EP_EXPECTED_STATUS}, got ${HTTP_STATUS}"
@@ -200,12 +208,12 @@ with open('${APIGW_EVENT_TMP}', 'w') as f:
   if [ "$TEST_PASSED" == "true" ]; then
     # Check body type
     if [ "$EP_BODY_TYPE" == "json_array" ]; then
-      if ! python3 -c "import json,sys; data=json.loads(sys.argv[1]); assert isinstance(data, list)" "$RESPONSE_BODY" 2>/dev/null; then
+      if ! echo "$RESPONSE_BODY" | python3 -c "import json,sys; data=json.load(sys.stdin); assert isinstance(data, list)" 2>/dev/null; then
         TEST_PASSED=false
         FAIL_REASON="Expected JSON array response, got something else"
       fi
     elif [ "$EP_BODY_TYPE" == "json_object" ]; then
-      if ! python3 -c "import json,sys; data=json.loads(sys.argv[1]); assert isinstance(data, dict)" "$RESPONSE_BODY" 2>/dev/null; then
+      if ! echo "$RESPONSE_BODY" | python3 -c "import json,sys; data=json.load(sys.stdin); assert isinstance(data, dict)" 2>/dev/null; then
         TEST_PASSED=false
         FAIL_REASON="Expected JSON object response, got something else"
       fi
