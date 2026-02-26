@@ -8,7 +8,6 @@
 
 resource "databricks_mws_credentials" "this" {
   provider         = databricks.mws
-  account_id       = var.databricks_account_id
   role_arn         = aws_iam_role.databricks_cross_account.arn
   credentials_name = "${local.resource_prefix}-credentials"
 
@@ -22,7 +21,6 @@ resource "databricks_mws_credentials" "this" {
 
 resource "databricks_mws_storage_configurations" "this" {
   provider                   = databricks.mws
-  account_id                 = var.databricks_account_id
   bucket_name                = aws_s3_bucket.workspace_root.id
   storage_configuration_name = "${local.resource_prefix}-storage"
 
@@ -36,7 +34,6 @@ resource "databricks_mws_storage_configurations" "this" {
 
 resource "databricks_mws_networks" "this" {
   provider           = databricks.mws
-  account_id         = var.databricks_account_id
   network_name       = "${local.resource_prefix}-network"
   vpc_id             = local.vpc_id
   subnet_ids         = local.private_subnet_ids
@@ -50,7 +47,6 @@ resource "databricks_mws_networks" "this" {
 
 resource "databricks_mws_workspaces" "this" {
   provider       = databricks.mws
-  account_id     = var.databricks_account_id
   aws_region     = var.aws_region
   workspace_name = var.workspace_name
 

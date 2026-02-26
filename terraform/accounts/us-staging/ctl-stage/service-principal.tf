@@ -48,7 +48,7 @@ module "github_actions_service_principal" {
   source = "../../../modules/databricks/service-principal"
 
   # display_name = "ctl-stage-github-actions"
-  workspace_name       = var.workspace_name
+  workspace_name       = replace(var.workspace_name, "-${var.aws_region}", "")
   service_display_name = "github-actions"
   region               = var.aws_region
 
