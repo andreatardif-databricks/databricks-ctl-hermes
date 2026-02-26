@@ -18,11 +18,26 @@
 #
 # The run_as_service_principal_ids variable grants this permission automatically.
 
-# Lookup the run_as service principal used in alchemy's databricks.yml
-# NOTE: This SP was created outside of Terraform (manually or via UI).
-# Consider importing it to Terraform for proper lifecycle management.
+# Rename state key from old list-based key (UUID) to new stable map key.
+moved {
+  from = module.github_actions_service_principal.databricks_access_control_rule_set.run_as_sp_permissions["492e838a-370b-475f-938a-a177eb6cdd9f"]
+  to   = module.github_actions_service_principal.databricks_access_control_rule_set.run_as_sp_permissions["hermes"]
+}
+
+# Lookup run_as service principals used in alchemy's databricks.yml.
+# These SPs are managed by the accounts layer (Spacelift); bootstrap only
+# needs their application IDs to grant this github-actions SP permission
+# to use them for "run_as" in DAB deployments.
 data "databricks_service_principal" "hermes_development" {
   display_name = "ctl-external-contractors-us-east-1-hermes-development"
+}
+
+data "databricks_service_principal" "salesforce" {
+  display_name = "ctl-external-contractors-us-east-1-salesforce"
+}
+
+data "databricks_service_principal" "alchemer" {
+  display_name = "ctl-external-contractors-us-east-1-alchemer"
 }
 
 module "github_actions_service_principal" {
@@ -36,10 +51,11 @@ module "github_actions_service_principal" {
   obo_token_comment    = var.obo_token_comment
   allow_cluster_create = false # DAB-only SP, no direct cluster access needed
 
-  # Grant permission to use hermes-development SP for "run_as" in DAB deployments.
-  # This creates an access control rule ON the hermes-development SP, granting
-  # this github-actions SP the servicePrincipal.user role.
-  run_as_service_principal_ids = [
-    data.databricks_service_principal.hermes_development.application_id
-  ]
+  # Grant this github-actions SP permission to use each run_as SP for DAB
+  # deployments. Map keys are stable names so state addresses don't shift.
+  run_as_service_principal_ids = {
+    hermes     = data.databricks_service_principal.hermes_development.application_id
+    salesforce = data.databricks_service_principal.salesforce.application_id
+    alchemer   = data.databricks_service_principal.alchemer.application_id
+  }
 }
