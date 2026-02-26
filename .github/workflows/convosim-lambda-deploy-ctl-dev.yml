@@ -2,7 +2,7 @@ name: Deploy ConvoSim Lambda to ctl-dev
 
 on:
   push:
-    branches:
+    branches-ignore:
       - main
     paths:
       - 'lambdas/endpoint_api/**'
