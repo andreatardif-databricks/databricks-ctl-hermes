@@ -211,6 +211,60 @@ Each test file maps 1-to-1 with a business logic module. If you add or change a 
 
 **`conftest.py`** contains shared fixtures — reusable helpers that set up common test data. For example, `make_apigw_event` builds a fake API Gateway event so you don't have to construct one manually in every test, and `mock_aws_env` sets fake AWS credentials to ensure tests never touch real AWS resources.
 
+## Smoke Tests
+
+Smoke tests run **after every deployment** in CI to verify the Lambda is responding correctly in the live environment. Unlike unit tests (which mock AWS and Databricks), smoke tests send real HTTP requests to the deployed Lambda and validate the response status code, body type, and structure.
+
+They are defined as a reusable [composite action](../../.github/actions/convosim-smoke-tests/) shared by all three deployment workflows (ctl-dev, preprod, ctl-prod).
+
+### File structure
+
+```
+smoke_tests/
+  smoke_test_config.yml          # Endpoint definitions, timeouts, and validation rules
+  payloads/
+    texter_simulator.json        # /api/v2/texter_simulator
+    message_monitoring.json      # /api/v1/message_monitoring
+    summary.json                 # /api/v1/summary/invocation
+    conversation_monitoring.json # /api/v1/conversation_monitoring
+
+.github/actions/convosim-smoke-tests/
+  action.yml                     # Composite action inputs/outputs
+  run_smoke_tests.sh             # Test runner (loops endpoints from config)
+```
+
+### How it works
+
+1. The config file (`smoke_test_config.yml`) defines each endpoint's path, payload file, timeout, and validation rules
+2. Payloads use `__RUN_ID__` as a placeholder in `conversation_id` and `message_id` fields — this gets replaced with the GitHub Actions run ID at runtime for traceability
+3. The test runner loops over all endpoints, invokes each one, and validates the response against the rules in the config
+4. Results are output as a markdown summary table in the GitHub Actions run
+
+### Adding a new endpoint to smoke tests
+
+1. **Create a payload file** in `smoke_tests/payloads/your_endpoint.json` with a representative request body. Use `"smoke-test-__RUN_ID__"` in any ID fields so each run is traceable
+2. **Add an entry** in `smoke_test_config.yml`:
+   ```yaml
+   your_endpoint:
+     path: /api/v1/your_endpoint
+     method: POST
+     payload_file: your_endpoint.json
+     timeout_seconds: 120
+     validation:
+       status_code: 200
+       body_type: json_object          # json_object or json_array
+       body_jq_check: '.some_field'    # optional jq assertion on the response body
+   ```
+3. **Commit and push** — the smoke tests will run automatically on the next deployment. No workflow changes needed.
+
+### Modifying an existing payload
+
+Edit the JSON file directly in `smoke_tests/payloads/`. The payload is used as-is (after `__RUN_ID__` substitution), so make sure it matches what the endpoint expects. Pre-commit hooks validate JSON syntax automatically.
+
+To change validation rules (expected status code, body type, or jq assertion), edit the endpoint's entry in `smoke_test_config.yml`.
+
+> **Tip**: Changes to `smoke_tests/**` trigger all three deployment workflows, so your updated payloads will be tested against every environment.
+
 ## Architecture
 
 The Lambda is deployed with:
