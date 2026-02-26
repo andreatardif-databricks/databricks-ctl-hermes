@@ -110,3 +110,37 @@ output "databricks_cross_account_role_name" {
   description = "Name of the Databricks cross-account IAM role"
   value       = aws_iam_role.databricks_cross_account.name
 }
+
+# ==============================================================================
+# SERVICE PRINCIPAL OUTPUTS
+# ==============================================================================
+
+output "github_actions_sp_application_id" {
+  description = "Application ID of the GitHub Actions Databricks service principal"
+  value       = module.github_actions_service_principal.application_id
+}
+
+output "github_actions_sp_display_name" {
+  description = "Display name of the GitHub Actions Databricks service principal"
+  value       = module.github_actions_service_principal.display_name
+}
+
+output "chimera_sp_application_id" {
+  description = "Application ID of the chimera run-as Databricks service principal"
+  value       = module.chimera_service_principal.application_id
+}
+
+output "chimera_sp_display_name" {
+  description = "Display name of the chimera run-as Databricks service principal"
+  value       = module.chimera_service_principal.display_name
+}
+
+output "databricks_credentials_secret_name" {
+  description = "Name of the Secrets Manager secret containing GitHub Actions Databricks credentials"
+  value       = module.databricks_credentials_secret.secret_name
+}
+
+output "databricks_credentials_secret_arn" {
+  description = "ARN of the Secrets Manager secret containing GitHub Actions Databricks credentials"
+  value       = module.databricks_credentials_secret.secret_arn
+}
