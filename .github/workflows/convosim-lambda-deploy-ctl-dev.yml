@@ -87,7 +87,6 @@ jobs:
     environment: ctl-dev
     outputs:
       function_name: ${{ steps.env-vars.outputs.function_name }}
-      zip_size: ${{ steps.package.outputs.zip_size }}
     permissions:
       id-token: write  # Required for AWS OIDC
       contents: read
