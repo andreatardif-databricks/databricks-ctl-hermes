@@ -9,7 +9,6 @@ on:
       - '!lambdas/endpoint_api/tests/**'
       - '!lambdas/endpoint_api/pytest.ini'
       - '.github/workflows/convosim-lambda-deploy-preprod.yml'
-      - 'lambdas/endpoint_api/smoke_tests/**'
       - '.github/actions/convosim-smoke-tests/**'
   workflow_dispatch:
     # Allow manual trigger for emergency deployments

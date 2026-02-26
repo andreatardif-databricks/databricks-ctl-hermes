@@ -11,7 +11,6 @@ on:
       - '!lambdas/endpoint_api/tests/**'
       - '!lambdas/endpoint_api/pytest.ini'
       - '.github/workflows/convosim-lambda-deploy-ctl-prod.yml'
-      - 'lambdas/endpoint_api/smoke_tests/**'
       - '.github/actions/convosim-smoke-tests/**'
 
   # Also allow manual triggering for emergency deployments or re-runs
