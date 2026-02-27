@@ -9,6 +9,77 @@
 # - NAT Gateway for outbound internet access
 # - VPC Endpoints for S3, STS, Secrets Manager access
 
+# ==============================================================================
+# UNITY CATALOG STORAGE CREDENTIAL IAM ROLE
+# ==============================================================================
+# IAM role assumed by Unity Catalog Master Role for cross-account S3 read access
+# to hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw (preprod account, 533267194638)
+#
+# Two-step apply required (first_run pattern):
+#   Step 1: Apply with first_run = true  → creates role without self-assume
+#   Step 2: Apply with first_run = false → adds self-assume (required by UC for validation)
+
+module "uc_storage_credential_redpanda_preprod_stage" {
+  source = "../../../modules/iam/role"
+
+  name = "databricks-uc-storage-credential-redpanda-preprod-stage"
+
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+          }
+          Action = "sts:AssumeRole"
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.databricks_account_id
+            }
+          }
+        }
+      ],
+      var.first_run ? [] : [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::092841053073:role/databricks-uc-storage-credential-redpanda-preprod-stage"
+          }
+          Action = "sts:AssumeRole"
+        }
+      ]
+    )
+  })
+
+  inline_policies = {
+    redpanda-preprod-stage-s3-read = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid      = "ListRedpandaPreprodStageBucket"
+          Effect   = "Allow"
+          Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+          Resource = "arn:aws:s3:::hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw"
+        },
+        {
+          Sid      = "ReadRedpandaPreprodStageObjects"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+          Resource = "arn:aws:s3:::hermes-preprod-us-east-1-ctl-stage-redpanda-ingest-raw/*"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "databricks-uc-storage-credential-redpanda-preprod-stage"
+    Purpose = "unity-catalog-storage-credential"
+    Project = "redpanda-preprod-stage"
+  })
+}
+
 module "vpc" {
   source = "../../../modules/vpc"
 

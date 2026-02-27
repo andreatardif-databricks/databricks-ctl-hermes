@@ -40,3 +40,18 @@ output "vpc_endpoints_security_group_id" {
   description = "ID of the security group for VPC endpoints"
   value       = module.vpc.estuary_security_group_id
 }
+
+# ==============================================================================
+# UNITY CATALOG STORAGE CREDENTIAL OUTPUTS
+# ==============================================================================
+
+output "uc_storage_credential_redpanda_preprod_stage_role_arn" {
+  description = "ARN of the Unity Catalog storage credential role for preprod ctl-stage redpanda bucket"
+  value       = module.uc_storage_credential_redpanda_preprod_stage.role_arn
+  # arn:aws:iam::092841053073:role/databricks-uc-storage-credential-redpanda-preprod-stage
+}
+
+output "uc_storage_credential_redpanda_preprod_stage_role_name" {
+  description = "Name of the Unity Catalog storage credential role for preprod ctl-stage redpanda bucket"
+  value       = module.uc_storage_credential_redpanda_preprod_stage.role
+}
