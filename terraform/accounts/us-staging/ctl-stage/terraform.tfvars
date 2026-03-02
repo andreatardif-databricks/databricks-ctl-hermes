@@ -7,7 +7,7 @@ us_staging_account_id = "092841053073"
 
 # Databricks Configuration
 databricks_account_id                 = "2d75495c-f726-4a26-92a0-4d969b1874be"
-workspace_name                        = "ctl-stage-us-east-1"
+workspace_name                        = "ctl-stage"
 databricks_account_credentials_secret = "DATABRICKS_TERRAFORM_CONFIGURATION" # Existing secret from wakanda-data-pipeline
 
 # Unity Catalog metastore (same as ctl-dev and ctl-external-contractors)
