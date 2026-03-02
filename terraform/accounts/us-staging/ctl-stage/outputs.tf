@@ -144,3 +144,47 @@ output "databricks_credentials_secret_arn" {
   description = "ARN of the Secrets Manager secret containing GitHub Actions Databricks credentials"
   value       = module.databricks_credentials_secret.secret_arn
 }
+
+# ==============================================================================
+# UNITY CATALOG OUTPUTS
+# ==============================================================================
+
+output "catalogs_created" {
+  description = "Map of catalogs created (ctl_stage_bronze, ctl_stage_silver)"
+  value       = module.catalog_creation_and_permissions.catalogs_created
+}
+
+output "catalog_grants_applied" {
+  description = "List of catalogs that have grants applied"
+  value       = module.catalog_creation_and_permissions.catalog_grants_applied
+}
+
+output "catalog_names" {
+  description = "Map of catalog keys to full catalog names"
+  value       = module.catalog_creation_and_permissions.catalog_names
+}
+
+output "storage_credential_name" {
+  description = "Name of the storage credential for preprod redpanda cross-account access"
+  value       = module.redpanda_stage_storage_credential.name
+}
+
+output "storage_credential_id" {
+  description = "ID of the storage credential for preprod redpanda cross-account access"
+  value       = module.redpanda_stage_storage_credential.id
+}
+
+output "external_location_name" {
+  description = "Name of the external location for preprod ctl-stage redpanda bucket"
+  value       = module.redpanda_stage_external_location.name
+}
+
+output "external_location_url" {
+  description = "URL of the external location"
+  value       = module.redpanda_stage_external_location.url
+}
+
+output "external_location_id" {
+  description = "ID of the external location"
+  value       = module.redpanda_stage_external_location.id
+}
