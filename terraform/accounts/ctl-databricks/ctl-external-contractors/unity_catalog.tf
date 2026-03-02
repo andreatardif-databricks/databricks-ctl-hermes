@@ -16,7 +16,7 @@
 
 locals {
   databricks_principals = {
-    "group:v4c"     = data.databricks_group.data_eng.display_name
+    "group:v4c"     = data.databricks_group.v4c.display_name
     "sp:hermes-dev" = local.run_as_service_principal_application_ids["hermes"]
     "sp:salesforce" = local.run_as_service_principal_application_ids["salesforce"]
     "sp:alchemer"   = local.run_as_service_principal_application_ids["alchemer"]
@@ -91,7 +91,7 @@ module "schemas" {
   schema_permissions = local.external_contractors_schema_permissions
 
   depends_on = [
-    data.databricks_group.data_eng,
+    data.databricks_group.v4c,
     data.databricks_service_principal.run_as_sp
   ]
 }
@@ -171,8 +171,8 @@ module "secrets_service_credential" {
   # Reference the IAM role from shared infrastructure
   role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_secrets_role_arn
 
-  # Set ownership to v4c group (data.databricks_group.data_eng references the v4c group)
-  owner = data.databricks_group.data_eng.display_name
+  # Set ownership to v4c group
+  owner = data.databricks_group.v4c.display_name
 
   # Prevent accidental deletion
   force_destroy = false
@@ -180,7 +180,7 @@ module "secrets_service_credential" {
   # Grant permissions
   grants_list = [
     {
-      principal  = data.databricks_group.data_eng.display_name
+      principal  = data.databricks_group.v4c.display_name
       privileges = ["ACCESS"]
     },
     {

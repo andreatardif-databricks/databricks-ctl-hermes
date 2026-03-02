@@ -44,7 +44,7 @@ module "github_actions_service_principal" {
     {
       permission = "roles/servicePrincipal.user"
       principals = [
-        data.databricks_group.data_eng.acl_principal_id,
+        data.databricks_group.v4c.acl_principal_id,
         data.databricks_service_principal.run_as_sp.acl_principal_id
       ]
     }
@@ -61,8 +61,8 @@ module "github_actions_service_principal" {
   # the GitHub Actions SP. Consolidated here to avoid a second rule-set resource
   # overwriting this one.
   run_as_sp_additional_principals = [
-    data.databricks_group.data_eng.acl_principal_id,          # v4c group
-    data.databricks_group.data_eng_internal.acl_principal_id, # data-eng group
+    data.databricks_group.v4c.acl_principal_id,
+    data.databricks_group.data_eng.acl_principal_id,
   ]
 }
 
