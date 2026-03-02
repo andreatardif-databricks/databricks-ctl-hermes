@@ -79,7 +79,6 @@ module "run_as_service_principals" {
       permission = "roles/servicePrincipal.user"
       principals = [
         data.databricks_group.data_eng.acl_principal_id,
-        data.databricks_group.v4c.acl_principal_id,
       ]
     }
   ]
