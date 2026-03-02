@@ -31,8 +31,8 @@ module "workspace_secrets_key" {
 module "workspace_automation_token" {
   source = "../../../modules/aws-secret-manager"
 
-  secret_name        = "databricks/workspace-tf-tokens/${var.workspace_name}-${var.aws_region}"
-  secret_description = "Databricks workspace automation token for ${var.workspace_name}-${var.aws_region}"
+  secret_name        = "databricks/workspace-tf-tokens/${var.workspace_name}"
+  secret_description = "Databricks workspace automation token for ${var.workspace_name}"
 
   secret_value = jsonencode({
     workspace_token = databricks_mws_workspaces.this.token[0].token_value
