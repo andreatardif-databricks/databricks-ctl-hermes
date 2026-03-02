@@ -45,7 +45,7 @@ module "uc_storage_credential_redpanda_preprod_stage" {
         {
           Effect = "Allow"
           Principal = {
-            AWS = module.uc_storage_credential_redpanda_preprod_stage.role_arn
+            AWS = "arn:aws:iam::092841053073:role/databricks-uc-storage-credential-redpanda-preprod-stage"
           }
           Action = "sts:AssumeRole"
         }
