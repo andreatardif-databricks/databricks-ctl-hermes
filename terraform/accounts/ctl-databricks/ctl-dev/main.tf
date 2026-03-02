@@ -70,4 +70,17 @@ module "run_as_service_principals" {
   create_obo_token             = false
   allow_cluster_create         = false
   grant_current_user_user_role = false
+
+  # Grant servicePrincipal.user to data-eng and v4c groups so members can deploy
+  # locally using _local targets (e.g. dev_local) without requiring the GitHub
+  # Actions SP.
+  databricks_access_control_rule_set = [
+    {
+      permission = "roles/servicePrincipal.user"
+      principals = [
+        data.databricks_group.data_eng.acl_principal_id,
+        data.databricks_group.v4c.acl_principal_id,
+      ]
+    }
+  ]
 }
