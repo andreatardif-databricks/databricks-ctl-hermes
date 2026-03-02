@@ -97,6 +97,48 @@ module "schemas" {
 }
 
 # ==============================================================================
+# CATALOG PERMISSIONS
+# ==============================================================================
+# Grant catalog-level access on Wakanda-managed v4c bronze/silver catalogs.
+# Databricks requires USE CATALOG on a catalog before any schema or table
+# operations are possible, regardless of schema-level grants.
+
+module "catalog_permissions" {
+  source = "../../../modules/databricks/catalog"
+
+  metastore_id   = var.metastore_id
+  workspace_id   = var.workspace_id
+  workspace_name = var.workspace_name
+
+  # No catalogs to create here — v4c catalogs are owned by Wakanda.
+  catalogs = {}
+
+  principals = local.databricks_principals
+
+  # Grant catalog-level permissions on the Wakanda-managed v4c catalogs.
+  # All four run-as SPs and the v4c group need admin so they can operate on
+  # the schemas and tables hermes manages within these catalogs.
+  external_catalog_permissions = {
+    "ctl_external_contractors_v4c_bronze" = {
+      "group:v4c"     = "admin"
+      "sp:hermes-dev" = "admin"
+      "sp:salesforce" = "admin"
+      "sp:alchemer"   = "admin"
+    }
+    "ctl_external_contractors_v4c_silver" = {
+      "group:v4c"     = "admin"
+      "sp:hermes-dev" = "admin"
+      "sp:salesforce" = "admin"
+      "sp:alchemer"   = "admin"
+    }
+  }
+
+  depends_on = [
+    module.run_as_service_principals,
+  ]
+}
+
+# ==============================================================================
 # CROSS-ACCOUNT S3 ACCESS - STORAGE CREDENTIAL
 # ==============================================================================
 # Storage credential for reading redpanda-ingest-raw bucket from data-sandbox
