@@ -47,8 +47,8 @@ module "chimera_service_principal" {
 module "github_actions_service_principal" {
   source = "../../../modules/databricks/service-principal"
 
-  # display_name = "ctl-stage-github-actions"
-  workspace_name       = replace(var.workspace_name, "-${var.aws_region}", "")
+  # display_name = "ctl-stage-us-east-1-github-actions"
+  workspace_name       = var.workspace_name
   service_display_name = "github-actions"
   region               = var.aws_region
 
