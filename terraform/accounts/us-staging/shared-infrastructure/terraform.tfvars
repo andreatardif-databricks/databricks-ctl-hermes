@@ -27,7 +27,7 @@ public_subnet_cidrs = [
 # Two-run requirement for IAM role self-assuming
 # Set to true for FIRST apply (creates role without self-reference)
 # Set to false for SECOND apply (adds self-assuming trust policy)
-first_run = true
+first_run = false
 
 # Databricks account ID for Unity Catalog External ID
 databricks_account_id = "2d75495c-f726-4a26-92a0-4d969b1874be"
