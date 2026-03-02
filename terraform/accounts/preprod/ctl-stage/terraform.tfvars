@@ -26,7 +26,8 @@ common_tags = {
 postgres_aws_endpoint = "shared-chimera-stg-backend.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:5432"
 postgres_iam_role_arn = "arn:aws:iam::533267194638:role/hermes-preprod-us-east-1-chimera-stg-db-redpanda-cdc-iam"
 postgres_tables = [
-  "follow_ups_api"
+  "follow_up_attempts_ctl",
+  "follow_up_prompts_ctl"
 ]
 postgres_slot_name = "redpanda_stage_slot"
 
