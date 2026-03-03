@@ -100,8 +100,14 @@ resource "databricks_access_control_rule_set" "run_as_sp_permissions" {
 
   name = "accounts/${var.databricks_account_id}/servicePrincipals/${each.value}/ruleSets/default"
 
+  # All principals that need servicePrincipal.user on this run-as SP are
+  # combined here in a single resource. Using separate resources for the
+  # same rule set path causes them to overwrite each other (Databricks PUT).
   grant_rules {
-    principals = [databricks_service_principal.this.acl_principal_id]
-    role       = "roles/servicePrincipal.user"
+    principals = concat(
+      [databricks_service_principal.this.acl_principal_id],
+      var.run_as_sp_additional_principals
+    )
+    role = "roles/servicePrincipal.user"
   }
 }

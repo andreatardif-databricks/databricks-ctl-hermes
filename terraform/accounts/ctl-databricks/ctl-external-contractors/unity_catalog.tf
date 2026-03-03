@@ -16,7 +16,7 @@
 
 locals {
   databricks_principals = {
-    "group:v4c"     = data.databricks_group.data_eng.display_name
+    "group:v4c"     = data.databricks_group.v4c.display_name
     "sp:hermes-dev" = local.run_as_service_principal_application_ids["hermes"]
     "sp:salesforce" = local.run_as_service_principal_application_ids["salesforce"]
     "sp:alchemer"   = local.run_as_service_principal_application_ids["alchemer"]
@@ -91,8 +91,50 @@ module "schemas" {
   schema_permissions = local.external_contractors_schema_permissions
 
   depends_on = [
-    data.databricks_group.data_eng,
+    data.databricks_group.v4c,
     data.databricks_service_principal.run_as_sp
+  ]
+}
+
+# ==============================================================================
+# CATALOG PERMISSIONS
+# ==============================================================================
+# Grant catalog-level access on Wakanda-managed v4c bronze/silver catalogs.
+# Databricks requires USE CATALOG on a catalog before any schema or table
+# operations are possible, regardless of schema-level grants.
+
+module "catalog_permissions" {
+  source = "../../../modules/databricks/catalog"
+
+  metastore_id   = var.metastore_id
+  workspace_id   = var.workspace_id
+  workspace_name = var.workspace_name
+
+  # No catalogs to create here — v4c catalogs are owned by Wakanda.
+  catalogs = {}
+
+  principals = local.databricks_principals
+
+  # Grant catalog-level permissions on the Wakanda-managed v4c catalogs.
+  # All four run-as SPs and the v4c group need admin so they can operate on
+  # the schemas and tables hermes manages within these catalogs.
+  external_catalog_permissions = {
+    "ctl_external_contractors_v4c_bronze" = {
+      "group:v4c"     = "admin"
+      "sp:hermes-dev" = "admin"
+      "sp:salesforce" = "admin"
+      "sp:alchemer"   = "admin"
+    }
+    "ctl_external_contractors_v4c_silver" = {
+      "group:v4c"     = "admin"
+      "sp:hermes-dev" = "admin"
+      "sp:salesforce" = "admin"
+      "sp:alchemer"   = "admin"
+    }
+  }
+
+  depends_on = [
+    module.run_as_service_principals,
   ]
 }
 
@@ -129,8 +171,8 @@ module "secrets_service_credential" {
   # Reference the IAM role from shared infrastructure
   role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_secrets_role_arn
 
-  # Set ownership to v4c group (data.databricks_group.data_eng references the v4c group)
-  owner = data.databricks_group.data_eng.display_name
+  # Set ownership to v4c group
+  owner = data.databricks_group.v4c.display_name
 
   # Prevent accidental deletion
   force_destroy = false
@@ -138,7 +180,7 @@ module "secrets_service_credential" {
   # Grant permissions
   grants_list = [
     {
-      principal  = data.databricks_group.data_eng.display_name
+      principal  = data.databricks_group.v4c.display_name
       privileges = ["ACCESS"]
     },
     {

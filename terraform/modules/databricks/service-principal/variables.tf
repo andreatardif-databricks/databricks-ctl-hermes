@@ -85,6 +85,19 @@ variable "grant_current_user_user_role" {
   default     = true
 }
 
+variable "run_as_sp_additional_principals" {
+  description = <<-EOT
+    Additional ACL principal IDs (e.g. groups) that should also receive the
+    servicePrincipal.user role on each run-as SP, alongside the deploy SP itself.
+
+    Use this to allow human groups (data-eng, v4c) to bind run_as SPs when
+    deploying locally via _local bundle targets, without duplicating a separate
+    databricks_access_control_rule_set resource that would overwrite this one.
+  EOT
+  type        = list(string)
+  default     = []
+}
+
 variable "run_as_service_principal_ids" {
   description = <<-EOT
     Map of name => application_id for service principals that this SP should be
