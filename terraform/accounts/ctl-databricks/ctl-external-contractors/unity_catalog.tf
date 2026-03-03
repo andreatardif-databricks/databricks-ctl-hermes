@@ -16,10 +16,11 @@
 
 locals {
   databricks_principals = {
-    "group:v4c"     = data.databricks_group.v4c.display_name
-    "sp:hermes-dev" = local.run_as_service_principal_application_ids["hermes"]
-    "sp:salesforce" = local.run_as_service_principal_application_ids["salesforce"]
-    "sp:alchemer"   = local.run_as_service_principal_application_ids["alchemer"]
+    "group:v4c"         = data.databricks_group.v4c.display_name
+    "sp:github-actions" = data.databricks_service_principal.github_actions.application_id
+    "sp:hermes-dev"     = local.run_as_service_principal_application_ids["hermes"]
+    "sp:salesforce"     = local.run_as_service_principal_application_ids["salesforce"]
+    "sp:alchemer"       = local.run_as_service_principal_application_ids["alchemer"]
   }
 
   # Define permission matrix for schemas (schema -> principal -> role)
@@ -120,20 +121,23 @@ module "catalog_permissions" {
   # the schemas and tables hermes manages within these catalogs.
   external_catalog_permissions = {
     "ctl_external_contractors_v4c_bronze" = {
-      "group:v4c"     = "admin"
-      "sp:hermes-dev" = "admin"
-      "sp:salesforce" = "admin"
-      "sp:alchemer"   = "admin"
+      "group:v4c"         = "admin"
+      "sp:github-actions" = "use_catalog_only"
+      "sp:hermes-dev"     = "admin"
+      "sp:salesforce"     = "admin"
+      "sp:alchemer"       = "admin"
     }
     "ctl_external_contractors_v4c_silver" = {
-      "group:v4c"     = "admin"
-      "sp:hermes-dev" = "admin"
-      "sp:salesforce" = "admin"
-      "sp:alchemer"   = "admin"
+      "group:v4c"         = "admin"
+      "sp:github-actions" = "use_catalog_only"
+      "sp:hermes-dev"     = "admin"
+      "sp:salesforce"     = "admin"
+      "sp:alchemer"       = "admin"
     }
   }
 
   depends_on = [
+    module.github_actions_service_principal,
     module.run_as_service_principals,
   ]
 }
