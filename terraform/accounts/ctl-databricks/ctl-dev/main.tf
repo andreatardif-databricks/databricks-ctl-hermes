@@ -60,6 +60,7 @@ module "github_actions_service_principal" {
   # deploy locally via dev_local without needing the GitHub Actions SP.
   # Consolidated here to avoid a second rule-set resource overwriting this one.
   run_as_sp_additional_principals = [
+    data.databricks_service_principal.github_actions.acl_principal_id,
     data.databricks_group.data_eng.acl_principal_id,
   ]
 }
