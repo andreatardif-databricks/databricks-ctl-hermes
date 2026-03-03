@@ -149,6 +149,9 @@ module "schemas" {
     "ctl_dev_silver.alchemerdb" = {
       "sp:github-actions" = "use_schema_only"
     }
+    "ctl_dev_silver.salesforcedb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
   }
 
   depends_on = [
@@ -186,6 +189,13 @@ module "volumes" {
       volume_type  = "MANAGED"
       comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
     }
+    "external_libraries_salesforce" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "salesforcedb"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+    }
   }
 
   # Principal mapping for permission grants
@@ -201,6 +211,13 @@ module "volumes" {
       "group:data_eng"           = "admin"
     }
     "ctl_dev_silver.alchemerdb.external_libraries" = {
+      "sp:github-actions"        = "read_write"
+      "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_write"
+      "sp:alchemer"              = "read_write"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_silver.salesforcedb.external_libraries" = {
       "sp:github-actions"        = "read_write"
       "sp:github-actions-hermes" = "read_write"
       "sp:salesforce"            = "read_write"
