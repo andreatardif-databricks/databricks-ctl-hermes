@@ -25,17 +25,26 @@ locals {
 
   # Define permission matrix for schemas (schema -> principal -> role)
   external_contractors_schema_permissions = {
+    "ctl_external_contractors_v4c_silver.chimeradb" = {
+      "sp:github-actions" = "use_schema_only"
+      "sp:hermes-dev"     = "admin"
+      "sp:salesforce"     = "admin"
+      "sp:alchemer"       = "admin"
+      "group:v4c"         = "admin"
+    }
     "ctl_external_contractors_v4c_silver.salesforcedb" = {
-      "sp:hermes-dev" = "admin"
-      "sp:salesforce" = "admin"
-      "sp:alchemer"   = "admin"
-      "group:v4c"     = "admin"
+      "sp:github-actions" = "use_schema_only"
+      "sp:hermes-dev"     = "admin"
+      "sp:salesforce"     = "admin"
+      "sp:alchemer"       = "admin"
+      "group:v4c"         = "admin"
     }
     "ctl_external_contractors_v4c_silver.alchemerdb" = {
-      "sp:hermes-dev" = "admin"
-      "sp:salesforce" = "admin"
-      "sp:alchemer"   = "admin"
-      "group:v4c"     = "admin"
+      "sp:github-actions" = "use_schema_only"
+      "sp:hermes-dev"     = "admin"
+      "sp:salesforce"     = "admin"
+      "sp:alchemer"       = "admin"
+      "group:v4c"         = "admin"
     }
     "ctl_external_contractors_v4c_bronze.salesforcedb" = {
       "sp:hermes-dev" = "admin"
@@ -139,6 +148,34 @@ module "catalog_permissions" {
   depends_on = [
     module.github_actions_service_principal,
     module.run_as_service_principals,
+  ]
+}
+
+# ==============================================================================
+# VOLUME PERMISSIONS
+# ==============================================================================
+# Grant wheel upload access on existing Wakanda-managed volumes.
+
+module "volume_permissions" {
+  source = "../../../modules/databricks/volume"
+
+  # No volumes are created here; only grant permissions on existing volumes.
+  volumes = {}
+
+  principals = local.databricks_principals
+
+  volume_permissions = {
+    "ctl_external_contractors_v4c_silver.chimeradb.external_libraries" = {
+      "sp:github-actions" = "read_write"
+    }
+    "ctl_external_contractors_v4c_silver.alchemerdb.external_libraries" = {
+      "sp:github-actions" = "read_write"
+    }
+  }
+
+  depends_on = [
+    module.schemas,
+    module.catalog_permissions,
   ]
 }
 
