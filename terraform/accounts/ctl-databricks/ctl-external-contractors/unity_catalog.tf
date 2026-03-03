@@ -171,6 +171,9 @@ module "volume_permissions" {
     "ctl_external_contractors_v4c_silver.alchemerdb.external_libraries" = {
       "sp:github-actions" = "read_write"
     }
+    "ctl_external_contractors_v4c_silver.salesforcedb.external_libraries" = {
+      "sp:github-actions" = "read_write"
+    }
   }
 
   depends_on = [
