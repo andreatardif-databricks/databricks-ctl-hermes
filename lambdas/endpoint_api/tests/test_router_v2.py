@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+import core_router
 import router_v2
 
 # ---------------------------------------------------------------------------
@@ -32,32 +33,32 @@ def test_each_registered_route_dispatches_to_its_handler_and_returns_200(
 
     with (
         patch.object(
-            router_v2,
+            core_router,
             "bl_texter_simulator",
             MagicMock(function_handler=MagicMock(return_value=canned)),
         ),
         patch.object(
-            router_v2,
+            core_router,
             "bl_summaries",
             MagicMock(function_handler=MagicMock(return_value=canned)),
         ),
         patch.object(
-            router_v2,
+            core_router,
             "bl_training_final_assessment",
             MagicMock(function_handler=MagicMock(return_value=canned)),
         ),
         patch.object(
-            router_v2,
+            core_router,
             "bl_message_monitoring",
             MagicMock(function_handler=MagicMock(return_value=canned)),
         ),
         patch.object(
-            router_v2,
+            core_router,
             "bl_conversation_monitoring",
             MagicMock(function_handler=MagicMock(return_value=canned)),
         ),
         patch(
-            "router_v2.get_endpoint_credentials",
+            "core_router.get_endpoint_credentials",
             return_value=("https://mock-endpoint", "fake-token"),
         ),
     ):
@@ -135,12 +136,12 @@ def test_base64_encoded_body_is_decoded_and_parsed_before_dispatching_to_handler
 
     with (
         patch.object(
-            router_v2,
+            core_router,
             "bl_texter_simulator",
             MagicMock(function_handler=capture_handler),
         ),
         patch(
-            "router_v2.get_endpoint_credentials",
+            "core_router.get_endpoint_credentials",
             return_value=("https://mock-endpoint", "fake-token"),
         ),
     ):
@@ -170,12 +171,12 @@ def test_non_base64_body_is_parsed_and_forwarded_to_handler(
 
     with (
         patch.object(
-            router_v2,
+            core_router,
             "bl_texter_simulator",
             MagicMock(function_handler=capture_handler),
         ),
         patch(
-            "router_v2.get_endpoint_credentials",
+            "core_router.get_endpoint_credentials",
             return_value=("https://mock-endpoint", "fake-token"),
         ),
     ):
@@ -247,12 +248,12 @@ def test_downstream_handler_error_response_still_includes_cors_headers(
 
     with (
         patch.object(
-            router_v2,
+            core_router,
             "bl_texter_simulator",
             MagicMock(function_handler=exploding_handler),
         ),
         patch(
-            "router_v2.get_endpoint_credentials",
+            "core_router.get_endpoint_credentials",
             return_value=("https://mock-endpoint", "fake-token"),
         ),
     ):
