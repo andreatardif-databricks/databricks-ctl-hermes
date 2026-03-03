@@ -28,6 +28,7 @@ locals {
   # Define permission matrix for catalogs (catalog -> principal -> role)
   dev_catalog_permissions = {
     "bronze" = {
+      "sp:github-actions"        = "use_catalog_only"
       "sp:github-actions-hermes" = "admin"
       "sp:salesforce"            = "admin"
       "sp:alchemer"              = "admin"
