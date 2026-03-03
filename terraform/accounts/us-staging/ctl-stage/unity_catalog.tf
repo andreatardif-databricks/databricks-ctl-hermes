@@ -161,10 +161,10 @@ module "schemas" {
 
   principals = local.databricks_principals
   schema_permissions = {
-    "silver.chimera" = {
+    "ctl_stage_silver.chimeradb" = {
       "sp:github-actions" = "use_schema_only"
     }
-    "bronze.chimera" = {
+    "ctl_stage_bronze.chimeradb" = {
       "sp:github-actions" = "use_schema_only"
     }
   }
