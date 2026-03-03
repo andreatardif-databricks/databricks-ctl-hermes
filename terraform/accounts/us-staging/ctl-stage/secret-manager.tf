@@ -18,7 +18,6 @@ module "databricks_credentials_secret" {
     token                = module.github_actions_service_principal.obo_token
     service_principal_id = module.github_actions_service_principal.service_principal_id
     application_id       = module.github_actions_service_principal.application_id
-    display_name         = module.github_actions_service_principal.display_name
   })
 
   recovery_window_days  = 30
