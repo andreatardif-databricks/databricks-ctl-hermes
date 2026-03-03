@@ -36,7 +36,7 @@ module "datadog_secret_scope" {
   # "users" is needed for serverless workloads (DLT pipelines) which run
   # under Databricks-managed service principals
   acls = {
-    (data.databricks_group.data_eng.display_name) = "READ"
-    "users"                                       = "READ"
+    (data.databricks_group.v4c.display_name) = "READ"
+    "users"                                  = "READ"
   }
 }
