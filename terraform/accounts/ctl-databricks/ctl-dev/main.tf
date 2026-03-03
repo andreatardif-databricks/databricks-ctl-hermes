@@ -55,6 +55,13 @@ module "github_actions_service_principal" {
   # The run_as SP owns the deployed resources while this SP orchestrates the deployment
   # Passed as a map so each entry gets a stable state key (name, not index).
   run_as_service_principal_ids = local.run_as_service_principal_application_ids
+
+  # Grant servicePrincipal.user on every run-as SP to data-eng so members can
+  # deploy locally via dev_local without needing the GitHub Actions SP.
+  # Consolidated here to avoid a second rule-set resource overwriting this one.
+  run_as_sp_additional_principals = [
+    data.databricks_group.data_eng.acl_principal_id,
+  ]
 }
 
 # Run-as SPs for Salesforce/Alchemer pipelines (accounts layer ownership, no OBO token)
