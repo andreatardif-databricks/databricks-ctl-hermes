@@ -17,7 +17,7 @@
 locals {
   databricks_principals = {
     "group:v4c"         = data.databricks_group.v4c.display_name
-    "sp:github-actions" = module.github_actions_service_principal.application_id
+    "sp:github-actions" = data.databricks_service_principal.github_actions.application_id
     "sp:hermes-dev"     = local.run_as_service_principal_application_ids["hermes"]
     "sp:salesforce"     = local.run_as_service_principal_application_ids["salesforce"]
     "sp:alchemer"       = local.run_as_service_principal_application_ids["alchemer"]

@@ -22,6 +22,12 @@ data "databricks_service_principal" "run_as_sp" {
   display_name = "ctl-external-contractors-us-east-1-hermes-development"
 }
 
+# GitHub Actions deploy SP — used for catalog-level USE_CATALOG grants so
+# CI/CD can upload external library wheels to Volumes.
+data "databricks_service_principal" "github_actions" {
+  display_name = "ctl-external-contractors-us-east-1-github-actions"
+}
+
 # Reference the shared IAM role created in shared-infrastructure
 data "terraform_remote_state" "shared_infrastructure" {
   backend = "s3"
