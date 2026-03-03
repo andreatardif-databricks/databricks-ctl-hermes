@@ -19,18 +19,21 @@ data "databricks_group" "data_eng" {
 
 locals {
   databricks_principals = {
-    "sp:chimera"     = module.chimera_service_principal.application_id
-    "group:data_eng" = data.databricks_group.data_eng.display_name
+    "sp:chimera"        = module.chimera_service_principal.application_id
+    "sp:github-actions" = module.github_actions_service_principal.application_id
+    "group:data_eng"    = data.databricks_group.data_eng.display_name
   }
 
   stage_catalog_permissions = {
     "bronze" = {
-      "sp:chimera"     = "admin"
-      "group:data_eng" = "admin"
+      "sp:chimera"        = "admin"
+      "sp:github-actions" = "admin"
+      "group:data_eng"    = "admin"
     }
     "silver" = {
-      "sp:chimera"     = "admin"
-      "group:data_eng" = "admin"
+      "sp:chimera"        = "admin"
+      "sp:github-actions" = "admin"
+      "group:data_eng"    = "admin"
     }
   }
 }
@@ -127,7 +130,7 @@ module "catalog_creation_and_permissions" {
   principals          = local.databricks_principals
   catalog_permissions = local.stage_catalog_permissions
 
-  depends_on = [module.chimera_service_principal]
+  depends_on = [module.github_actions_service_principal, module.chimera_service_principal]
 }
 
 # ==============================================================================
@@ -156,8 +159,15 @@ module "schemas" {
     }
   }
 
-  principals         = local.databricks_principals
-  schema_permissions = {}
+  principals = local.databricks_principals
+  schema_permissions = {
+    "silver.chimera" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "bronze.chimera" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+  }
 
   depends_on = [module.catalog_creation_and_permissions]
 }
@@ -186,8 +196,9 @@ module "volumes" {
   principals = local.databricks_principals
   volume_permissions = {
     "ctl_stage_silver.chimeradb.external_libraries" = {
-      "sp:chimera"     = "read_write"
-      "group:data_eng" = "admin"
+      "sp:chimera"        = "read_write"
+      "sp:github-actions" = "read_write"
+      "group:data_eng"    = "admin"
     }
   }
 
