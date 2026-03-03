@@ -1,0 +1,156 @@
+openapi: 3.0.3
+info:
+  title: Texter Simulator — Databricks Serving Endpoint
+  description: |
+    Direct access to the Databricks model serving endpoint that backs
+    the Texter Simulator. Used in the dev environment for testing.
+
+    This endpoint shares the same Databricks serving endpoint
+    (`texter_simulator_llm_v2`) as the Summary service, but expects a
+    different request schema.
+  version: 2.0.0
+
+servers:
+  - url: https://dbc-e9387fef-8cf9.cloud.databricks.com
+    description: Dev (Databricks direct)
+
+paths:
+  /serving-endpoints/texter_simulator_llm_v2/invocations:
+    post:
+      operationId: invokeTexterSimulatorModel
+      summary: Invoke the texter simulator model directly
+      description: |
+        Sends a request to the Databricks model serving endpoint for
+        texter simulation. The request body follows the Databricks
+        model serving input format.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatabricksTexterSimulatorRequest"
+            example:
+              issue: "full_convo"
+              language: "en"
+              texter_name: "Alex"
+              messages:
+                - role: "user"
+                  content: "I've been feeling really down lately."
+              max_tokens: 128
+              temperature: 0.7
+      responses:
+        "200":
+          description: Model prediction response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatabricksResponse"
+              example:
+                predictions:
+                  - generated_text: "It just feels like nothing is going right."
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Databricks personal access token or service principal token.
+
+  schemas:
+    DatabricksTexterSimulatorRequest:
+      type: object
+      required:
+        - messages
+      properties:
+        issue:
+          type: string
+          description: The simulation scenario to use.
+          default: "full_convo"
+        language:
+          type: string
+          description: "Language code (ISO 639-1)."
+          default: "en"
+        texter_name:
+          type: string
+          nullable: true
+          description: Optional name for the simulated texter.
+        messages:
+          type: array
+          description: Conversation history in user/assistant format.
+          items:
+            $ref: "#/components/schemas/Message"
+        max_tokens:
+          type: integer
+          description: Maximum number of tokens to generate.
+          default: 128
+        temperature:
+          type: number
+          format: float
+          description: Sampling temperature for generation.
+          default: 0.7
+
+    Message:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+          enum:
+            - user
+            - assistant
+          description: Role of the message sender.
+        content:
+          type: string
+          description: Content of the message.
+
+    DatabricksResponse:
+      type: object
+      properties:
+        predictions:
+          type: array
+          items:
+            type: object
+            properties:
+              generated_text:
+                type: string
+                description: Generated text from the model.
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error detail message.
+        message:
+          type: string
+          description: Human-readable error message.
+
+  responses:
+    BadRequest:
+      description: Invalid request body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalServerError:
+      description: Internal server error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

@@ -1,0 +1,145 @@
+openapi: 3.0.3
+info:
+  title: Summary — Databricks Serving Endpoint
+  description: |
+    Direct access to the Databricks model serving endpoint that backs
+    the Summary service. Used in the dev environment for testing.
+
+    This endpoint shares the same Databricks serving endpoint
+    (`texter_simulator_llm_v2`) as the Texter Simulator, but expects a
+    different request schema.
+  version: 1.0.0
+
+servers:
+  - url: https://dbc-e9387fef-8cf9.cloud.databricks.com
+    description: Dev (Databricks direct)
+
+paths:
+  /serving-endpoints/texter_simulator_llm_v2/invocations:
+    post:
+      operationId: invokeSummaryModel
+      summary: Invoke the summary model directly
+      description: |
+        Sends a request to the Databricks model serving endpoint for
+        conversation summary generation.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatabricksSummaryRequest"
+            example:
+              summary_type: "transfer_basic"
+              language: "en"
+              texter_name: "Alex"
+              messages: []
+              max_tokens: 512
+              temperature: 0
+              summary_params:
+                current_convo_phase: null
+      responses:
+        "200":
+          description: Model prediction response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatabricksResponse"
+              example:
+                predictions:
+                  - generated_text: "Texter expressed feelings of sadness."
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Databricks personal access token or service principal token.
+
+  schemas:
+    DatabricksSummaryRequest:
+      type: object
+      properties:
+        summary_type:
+          type: string
+          description: Type of summary to generate.
+          default: "transfer_basic"
+        language:
+          type: string
+          description: "Language code (ISO 639-1)."
+          default: "en"
+        texter_name:
+          type: string
+          nullable: true
+          description: Optional name of the texter.
+        messages:
+          type: array
+          description: Processed message array (typically empty after prompt consolidation).
+          items:
+            type: object
+        max_tokens:
+          type: integer
+          description: Maximum number of tokens to generate.
+          default: 512
+        temperature:
+          type: number
+          format: float
+          description: Sampling temperature for generation.
+          default: 0
+        summary_params:
+          type: object
+          description: Additional parameters for summary generation.
+          properties:
+            current_convo_phase:
+              type: string
+              nullable: true
+              description: Current phase of the conversation.
+
+    DatabricksResponse:
+      type: object
+      properties:
+        predictions:
+          type: array
+          items:
+            type: object
+            properties:
+              generated_text:
+                type: string
+                description: Generated text from the model.
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error detail message.
+        message:
+          type: string
+          description: Human-readable error message.
+
+  responses:
+    BadRequest:
+      description: Invalid request body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalServerError:
+      description: Internal server error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

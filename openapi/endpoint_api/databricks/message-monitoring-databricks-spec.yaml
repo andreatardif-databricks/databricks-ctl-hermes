@@ -1,0 +1,148 @@
+openapi: 3.0.3
+info:
+  title: Message Monitoring — Databricks Serving Endpoint
+  description: |
+    Direct access to the Databricks model serving endpoint that backs
+    the Message Monitoring service. Used in the dev environment for testing.
+  version: 1.0.0
+
+servers:
+  - url: https://dbc-6dca8e8f-4084.cloud.databricks.com
+    description: Dev (Databricks direct)
+
+paths:
+  /serving-endpoints/message_monitoring_llm/invocations:
+    post:
+      operationId: invokeMessageMonitoringModel
+      summary: Invoke the message monitoring model directly
+      description: |
+        Sends a request to the Databricks model serving endpoint for
+        message-level quality and safety monitoring.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatabricksMessageMonitoringRequest"
+            example:
+              conversation_id: "conv-abc-123"
+              message_id: "msg-456"
+              previous_messages: "texter: I feel hopeless\nhelper: I hear you."
+              current_message: "Can you tell me more about what's going on?"
+              language: "en"
+              messages: []
+              max_tokens: 100
+              max_input_tokens: 1500
+              temperature: 0
+      responses:
+        "200":
+          description: Model prediction response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatabricksResponse"
+              example:
+                predictions:
+                  - "0":
+                      monitoring_result: "safe"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Databricks personal access token or service principal token.
+
+  schemas:
+    DatabricksMessageMonitoringRequest:
+      type: object
+      required:
+        - current_message
+      properties:
+        conversation_id:
+          type: string
+          description: Unique identifier for the conversation.
+          default: ""
+        message_id:
+          type: string
+          description: Unique identifier for the message being monitored.
+          default: ""
+        previous_messages:
+          type: string
+          description: Prior conversation context as a newline-delimited transcript.
+          default: ""
+        current_message:
+          type: string
+          description: The message to analyze.
+        language:
+          type: string
+          description: "Language code (ISO 639-1)."
+          default: "en"
+        messages:
+          type: array
+          description: Processed message array (typically empty after prompt consolidation).
+          items:
+            type: object
+        max_tokens:
+          type: integer
+          description: Maximum number of tokens to generate.
+          default: 100
+        max_input_tokens:
+          type: integer
+          description: Maximum number of input tokens to consider.
+          default: 1500
+        temperature:
+          type: number
+          format: float
+          description: Sampling temperature for generation.
+          default: 0
+
+    DatabricksResponse:
+      type: object
+      properties:
+        predictions:
+          type: array
+          items:
+            type: object
+            properties:
+              "0":
+                type: object
+                description: Response payload keyed by index.
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error detail message.
+        message:
+          type: string
+          description: Human-readable error message.
+
+  responses:
+    BadRequest:
+      description: Invalid request body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalServerError:
+      description: Internal server error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
