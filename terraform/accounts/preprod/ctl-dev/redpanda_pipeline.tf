@@ -91,9 +91,6 @@ module "redpanda_postgres_to_s3_pipeline" {
     s3_batching_count            = var.redpanda_s3_batching_count
     s3_batching_period           = var.redpanda_s3_batching_period
     max_parallel_snapshot_tables = var.max_parallel_snapshot_tables
-    parquet_schema_yaml = join("\n", [for col in var.parquet_schema :
-      "          - name: ${col.name}\n            type: ${col.type}"
-    ])
   })
 
   resources = {

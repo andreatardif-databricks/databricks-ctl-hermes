@@ -123,10 +123,3 @@ variable "max_parallel_snapshot_tables" {
   default     = 1
 }
 
-variable "parquet_schema" {
-  description = "Parquet column schema for CDC output. Superset of all table columns - missing fields are written as null."
-  type = list(object({
-    name = string
-    type = string
-  }))
-}

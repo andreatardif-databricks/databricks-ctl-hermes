@@ -55,28 +55,3 @@ redpanda_allow_deletion  = true # Dev environment - safe to delete
 # CDC Pipeline Tuning
 # ------------------------------------------------------------------------------
 max_parallel_snapshot_tables = 1
-
-# Superset parquet schema covering all CDC tables (attempts, prompts, follow_ups).
-# Columns not present in a given table are written as null.
-parquet_schema = [
-  { name = "_table",                 type = "UTF8" },
-  { name = "operation",              type = "UTF8" },
-  { name = "id",                     type = "UTF8" },
-  { name = "affiliate_id",           type = "UTF8" },
-  { name = "conversation_id",        type = "UTF8" },
-  { name = "followup_id",            type = "UTF8" },
-  { name = "followup_prompt_id",     type = "UTF8" },
-  { name = "texter_id",              type = "UTF8" },
-  { name = "source_conversation_id", type = "UTF8" },
-  { name = "status",                 type = "UTF8" },
-  { name = "notes",                  type = "UTF8" },
-  { name = "context",                type = "UTF8" },
-  { name = "name",                   type = "UTF8" },
-  { name = "offered",                type = "UTF8" },
-  { name = "consented",              type = "UTF8" },
-  { name = "availability",           type = "UTF8" },
-  { name = "language",               type = "UTF8" },
-  { name = "scheduled_for",          type = "UTF8" },
-  { name = "created_at",             type = "UTF8" },
-  { name = "updated_at",             type = "UTF8" },
-]
