@@ -44,10 +44,13 @@ paths:
               max_tokens: 128
               texter_name: "Alex"
               messages:
-                - role: "user"
-                  content: "I've been feeling really down lately."
-                - role: "assistant"
-                  content: "I'm sorry to hear that. Can you tell me more about what's been going on?"
+                - role: "texter"
+                  message: "I've been feeling really down lately."
+                  metadata:
+                    tags: ["SA_Desire"]
+                - role: "helper"
+                  message: "I'm sorry to hear that. Can you tell me more about what's been going on?"
+                  metadata: {}
       responses:
         "200":
           description: |
@@ -117,7 +120,7 @@ components:
           description: Optional name for the simulated texter.
         messages:
           type: array
-          description: Conversation history in user/assistant format.
+          description: Conversation history using APP-level texter/helper roles.
           items:
             $ref: "#/components/schemas/Message"
 
@@ -125,17 +128,26 @@ components:
       type: object
       required:
         - role
-        - content
+        - message
       properties:
         role:
           type: string
           enum:
-            - user
-            - assistant
+            - texter
+            - helper
           description: Role of the message sender.
-        content:
+        message:
           type: string
           description: Content of the message.
+        metadata:
+          type: object
+          description: Optional metadata associated with the message.
+          properties:
+            tags:
+              type: array
+              description: Tags associated with the message.
+              items:
+                type: string
 
     TexterSimulatorResponse:
       type: array
