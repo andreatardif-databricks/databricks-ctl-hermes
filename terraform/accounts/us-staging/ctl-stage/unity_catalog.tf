@@ -19,7 +19,7 @@ data "databricks_group" "data_eng" {
 
 locals {
   databricks_principals = {
-    "sp:chimera"        = module.chimera_service_principal.application_id
+    "sp:chimera"        = module.run_as_service_principals["chimera"].application_id
     "sp:github-actions" = module.github_actions_service_principal.application_id
     "group:data_eng"    = data.databricks_group.data_eng.display_name
   }
@@ -64,7 +64,7 @@ module "redpanda_stage_storage_credential" {
       privileges = ["CREATE_EXTERNAL_LOCATION"]
     },
     {
-      principal  = module.chimera_service_principal.application_id
+      principal  = module.run_as_service_principals["chimera"].application_id
       privileges = ["READ_FILES"]
     }
   ]
@@ -95,7 +95,7 @@ module "redpanda_stage_external_location" {
       privileges = ["READ_FILES", "BROWSE"]
     },
     {
-      principal  = module.chimera_service_principal.application_id
+      principal  = module.run_as_service_principals["chimera"].application_id
       privileges = ["READ_FILES", "BROWSE"]
     }
   ]
@@ -130,7 +130,7 @@ module "catalog_creation_and_permissions" {
   principals          = local.databricks_principals
   catalog_permissions = local.stage_catalog_permissions
 
-  depends_on = [module.github_actions_service_principal, module.chimera_service_principal]
+  depends_on = [module.github_actions_service_principal, module.run_as_service_principals]
 }
 
 # ==============================================================================
