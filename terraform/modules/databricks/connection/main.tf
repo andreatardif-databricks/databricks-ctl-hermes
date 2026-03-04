@@ -86,7 +86,7 @@ locals {
 resource "databricks_grants" "this" {
   for_each = var.grants_list != null && length(var.grants_list) > 0 ? { "default" = true } : {}
 
-  connection = local.connection_name
+  foreign_connection = local.connection_name
 
   dynamic "grant" {
     for_each = var.grants_list
