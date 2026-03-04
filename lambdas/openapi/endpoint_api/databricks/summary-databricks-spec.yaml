@@ -31,7 +31,6 @@ paths:
             schema:
               $ref: "#/components/schemas/ChatCompletionsRequest"
             example:
-              model: texter_simulator_llm_v2
               messages:
                 - role: system
                   content: "You are a summarization assistant. Generate a concise summary of the conversation transcript."
@@ -70,13 +69,8 @@ components:
     ChatCompletionsRequest:
       type: object
       required:
-        - model
         - messages
       properties:
-        model:
-          type: string
-          description: Databricks serving endpoint name.
-          example: texter_simulator_llm_v2
         messages:
           type: array
           description: Chat messages in OpenAI Chat Completions format. Includes a system prompt with summary instructions, few-shot examples as user/assistant pairs, and the final user message with the conversation transcript.
