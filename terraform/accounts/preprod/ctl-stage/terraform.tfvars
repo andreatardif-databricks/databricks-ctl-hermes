@@ -45,6 +45,11 @@ redpanda_s3_batching_period = "60s"
 # ------------------------------------------------------------------------------
 redpanda_pipeline_name   = "hermes-preprod-us-east-1-ctl-stage-chimera-cdc-pipeline"
 redpanda_pipeline_state  = "stopped" # Start as stopped for safety
-redpanda_pipeline_memory = "2Gi"
-redpanda_pipeline_cpu    = "1000m"
+redpanda_pipeline_memory = "4G"
+redpanda_pipeline_cpu    = "1"
 redpanda_allow_deletion  = false # Stage environment - be careful
+
+# ------------------------------------------------------------------------------
+# CDC Pipeline Tuning
+# ------------------------------------------------------------------------------
+max_parallel_snapshot_tables = 1
