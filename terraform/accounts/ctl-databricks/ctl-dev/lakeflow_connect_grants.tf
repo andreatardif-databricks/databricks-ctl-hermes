@@ -2,20 +2,12 @@
 # LAKEFLOW CONNECT CONNECTION GRANTS
 # ==============================================================================
 # Manage Unity Catalog grants for shared Salesforce connection used by Alchemy
-# Salesforce pipelines across ctl-dev and external-contractors workspaces.
+# Salesforce pipelines in ctl-dev workspace.
 #
 # IMPORTANT:
 # databricks_grants uses a replace (PUT) API. All required grants for this
 # connection must be declared in this resource to avoid unintentionally dropping
 # access for other principals.
-
-locals {
-  # External contractors principal IDs currently used by Alchemy bundle targets.
-  # These are account-level application IDs.
-  external_contractors_deploy_sp_app_id         = "407850fe-3c66-4a50-9cee-eb87842d4cc1"
-  external_contractors_run_as_chimera_app_id    = "492e838a-370b-475f-938a-a177eb6cdd9f"
-  external_contractors_run_as_salesforce_app_id = "dece6799-66a3-48af-8051-af2e79434875"
-}
 
 resource "databricks_grants" "salesforce_connection" {
   connection = "ctl-dbx-lfc-poc"
@@ -23,11 +15,6 @@ resource "databricks_grants" "salesforce_connection" {
   # Workspace admin groups that operate pipelines.
   grant {
     principal  = data.databricks_group.data_eng.display_name
-    privileges = ["MANAGE", "USE_CONNECTION"]
-  }
-
-  grant {
-    principal  = "databricks-ctl-external-contractors-us-east-1-v4c"
     privileges = ["MANAGE", "USE_CONNECTION"]
   }
 
@@ -42,19 +29,4 @@ resource "databricks_grants" "salesforce_connection" {
     privileges = ["MANAGE", "USE_CONNECTION"]
   }
 
-  # external-contractors deploy and run-as service principals.
-  grant {
-    principal  = local.external_contractors_deploy_sp_app_id
-    privileges = ["MANAGE", "USE_CONNECTION"]
-  }
-
-  grant {
-    principal  = local.external_contractors_run_as_chimera_app_id
-    privileges = ["MANAGE", "USE_CONNECTION"]
-  }
-
-  grant {
-    principal  = local.external_contractors_run_as_salesforce_app_id
-    privileges = ["MANAGE", "USE_CONNECTION"]
-  }
 }
