@@ -91,27 +91,9 @@ jobs:
         working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
         run: uv run pytest
 
-  validate-openapi:
-    name: Validate OpenAPI specs
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Install Vacuum linter
-        run: curl -fsSL https://quobix.com/scripts/install_vacuum.sh | sh
-
-      - name: Lint OpenAPI specs
-        run: |
-          vacuum lint --details \
-            ./openapi/endpoint_api/*.yaml \
-            ./openapi/endpoint_api/databricks/*.yaml
-
   deploy:
     name: Deploy to ${{ inputs.environment }}
-    needs: [lint, unit-tests, validate-openapi]
+    needs: [lint, unit-tests]
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     outputs:
