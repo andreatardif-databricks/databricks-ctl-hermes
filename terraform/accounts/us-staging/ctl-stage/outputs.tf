@@ -127,12 +127,12 @@ output "github_actions_sp_display_name" {
 
 output "chimera_sp_application_id" {
   description = "Application ID of the chimera run-as Databricks service principal"
-  value       = module.chimera_service_principal.application_id
+  value       = module.run_as_service_principals["chimera"].application_id
 }
 
 output "chimera_sp_display_name" {
   description = "Display name of the chimera run-as Databricks service principal"
-  value       = module.chimera_service_principal.display_name
+  value       = module.run_as_service_principals["chimera"].display_name
 }
 
 output "databricks_credentials_secret_name" {
