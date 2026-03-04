@@ -29,7 +29,7 @@ module "chimera_service_principal" {
 
   add_to_pat_group      = false
   create_obo_token      = false
-  allow_cluster_create  = false
+  allow_cluster_create  = true
   databricks_account_id = var.databricks_account_id
 
   grant_current_user_user_role = false
