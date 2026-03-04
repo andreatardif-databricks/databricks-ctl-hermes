@@ -55,8 +55,10 @@ paths:
                     quality_indicators: {}
         "400":
           $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -128,32 +130,52 @@ components:
                 type: object
                 description: Computed quality indicator values.
 
-    ErrorResponse:
+    GatewayErrorResponse:
       type: object
+      description: Error returned by API Gateway or the Lambda router.
       properties:
-        error:
-          type: string
-          description: Error detail message.
         message:
           type: string
           description: Human-readable error message.
 
+    LambdaErrorResponse:
+      type: object
+      description: Error returned by the Lambda handler on unhandled exceptions.
+      properties:
+        error:
+          type: string
+          description: Exception detail message.
+
   responses:
     BadRequest:
-      description: Invalid request body.
+      description: Missing or invalid JSON request body (returned by Lambda router).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Unauthorized:
-      description: Missing or invalid API key.
+            $ref: "#/components/schemas/GatewayErrorResponse"
+          example:
+            message: "Request body is missing"
+    Forbidden:
+      description: Invalid or missing API key (returned by API Gateway).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: "#/components/schemas/GatewayErrorResponse"
+          example:
+            message: "Forbidden"
+    NotFound:
+      description: Unknown route (returned by Lambda core router).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/GatewayErrorResponse"
+          example:
+            message: "Resource(endpoint: \"/api/v1/unknown\") Not Found"
     InternalServerError:
-      description: Internal server error.
+      description: Unhandled exception in the Lambda handler.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: "#/components/schemas/LambdaErrorResponse"
+          example:
+            error: "An unexpected error occurred"
