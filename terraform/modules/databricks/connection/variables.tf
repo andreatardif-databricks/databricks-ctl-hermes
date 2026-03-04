@@ -76,3 +76,25 @@ variable "properties" {
   EOT
   default     = {}
 }
+
+variable "grants_list" {
+  type = list(object({
+    principal  = string
+    privileges = list(string)
+  }))
+  description = <<-EOT
+    Ordered list of grant entries with principal and privileges.
+    Prefer this over a map when principal identifiers are apply-time values
+    (for example, service principal application IDs from resources created in
+    the same plan), because list length is known at plan time.
+
+    Valid privileges: USE_CONNECTION, MANAGE, ALL_PRIVILEGES.
+
+    Example:
+    grants_list = [
+      { principal = "data-eng-group",       privileges = ["USE_CONNECTION"] },
+      { principal = "some-sp-app-id",       privileges = ["USE_CONNECTION"] },
+    ]
+  EOT
+  default     = null
+}

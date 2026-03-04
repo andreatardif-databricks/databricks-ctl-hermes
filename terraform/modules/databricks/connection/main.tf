@@ -69,3 +69,21 @@ resource "databricks_connection" "this" {
 
   properties = var.properties
 }
+
+# ==============================================================================
+# GRANTS
+# ==============================================================================
+
+resource "databricks_grants" "this" {
+  for_each = var.grants_list != null && length(var.grants_list) > 0 ? { "default" = true } : {}
+
+  connection = databricks_connection.this.name
+
+  dynamic "grant" {
+    for_each = var.grants_list
+    content {
+      principal  = grant.value.principal
+      privileges = grant.value.privileges
+    }
+  }
+}
