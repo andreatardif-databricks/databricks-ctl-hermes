@@ -22,10 +22,7 @@ jobs:
 
       - name: Lint OpenAPI specs
         run: |
-          shopt -s nullglob
-          files=(./lambdas/openapi/endpoint_api/*.yaml ./lambdas/openapi/endpoint_api/databricks/*.yaml)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No YAML files found to lint, skipping."
-            exit 0
-          fi
-          vacuum lint --details "${files[@]}"
+          vacuum lint --details \
+            ./lambdas/openapi/endpoint_api/gateway-spec.yaml \
+            ./lambdas/openapi/endpoint_api/lambda-spec.yaml \
+            ./lambdas/openapi/endpoint_api/databricks-spec.yaml
