@@ -30,14 +30,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/DatabricksTexterSimulatorRequest"
+              $ref: "#/components/schemas/ChatCompletionsRequest"
             example:
-              issue: "full_convo"
-              language: "en"
-              texter_name: "Alex"
               messages:
-                - role: "user"
-                  content: "I've been feeling really down lately."
+                - role: system
+                  content: "You are a texter named Alex reaching out to a crisis counselor. You are experiencing a full conversation scenario..."
+                - role: user
+                  content: "Hi, welcome to the Crisis Text Line. What's going on?"
               max_tokens: 128
               temperature: 0.7
       responses:
@@ -46,10 +45,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabricksResponse"
+                $ref: "#/components/schemas/ChatCompletionsResponse"
               example:
-                predictions:
-                  - generated_text: "It just feels like nothing is going right."
+                choices:
+                  - message:
+                      role: assistant
+                      content: "It just feels like nothing is going right."
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -65,28 +66,16 @@ components:
       description: Databricks personal access token or service principal token.
 
   schemas:
-    DatabricksTexterSimulatorRequest:
+    ChatCompletionsRequest:
       type: object
       required:
         - messages
       properties:
-        issue:
-          type: string
-          description: The simulation scenario to use.
-          default: "full_convo"
-        language:
-          type: string
-          description: "Language code (ISO 639-1)."
-          default: "en"
-        texter_name:
-          type: string
-          nullable: true
-          description: Optional name for the simulated texter.
         messages:
           type: array
-          description: Conversation history in user/assistant format.
+          description: Chat messages in OpenAI Chat Completions format. The system message contains the scenario prompt; subsequent messages alternate user (counselor) and assistant (texter) roles.
           items:
-            $ref: "#/components/schemas/Message"
+            $ref: "#/components/schemas/ChatMessage"
         max_tokens:
           type: integer
           description: Maximum number of tokens to generate.
@@ -97,7 +86,7 @@ components:
           description: Sampling temperature for generation.
           default: 0.7
 
-    Message:
+    ChatMessage:
       type: object
       required:
         - role
@@ -105,25 +94,26 @@ components:
       properties:
         role:
           type: string
-          enum:
-            - user
-            - assistant
-          description: Role of the message sender.
+          enum: [system, user, assistant]
+          description: Role of the message author. System carries the scenario prompt, user is the counselor, assistant is the simulated texter.
         content:
           type: string
           description: Content of the message.
 
-    DatabricksResponse:
+    ChatCompletionsResponse:
       type: object
       properties:
-        predictions:
+        choices:
           type: array
           items:
             type: object
             properties:
-              generated_text:
+              message:
+                $ref: "#/components/schemas/ChatMessage"
+              finish_reason:
                 type: string
-                description: Generated text from the model.
+                description: Reason the model stopped generating.
+                enum: [stop, length]
 
     ErrorResponse:
       type: object

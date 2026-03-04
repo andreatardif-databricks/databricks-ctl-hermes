@@ -29,26 +29,29 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/DatabricksSummaryRequest"
+              $ref: "#/components/schemas/ChatCompletionsRequest"
             example:
-              summary_type: "transfer_basic"
-              language: "en"
-              texter_name: "Alex"
-              messages: []
-              max_tokens: 512
+              model: texter_simulator_llm_v2
+              messages:
+                - role: system
+                  content: "You are a summarization assistant. Generate a concise summary of the conversation transcript."
+                - role: user
+                  content: "Summarize the following conversation:\n\n### Conversation Transcript ###:\n\ntexter: I feel hopeless\n\nresponder: I hear you. Can you tell me more?"
               temperature: 0
-              summary_params:
-                current_convo_phase: null
+              max_tokens: 512
       responses:
         "200":
           description: Model prediction response
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabricksResponse"
+                $ref: "#/components/schemas/ChatCompletionsResponse"
               example:
-                predictions:
-                  - generated_text: "Texter expressed feelings of sadness."
+                choices:
+                  - message:
+                      role: assistant
+                      content: "Texter expressed feelings of sadness."
+                    finish_reason: stop
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -64,55 +67,59 @@ components:
       description: Databricks personal access token or service principal token.
 
   schemas:
-    DatabricksSummaryRequest:
+    ChatCompletionsRequest:
       type: object
+      required:
+        - model
+        - messages
       properties:
-        summary_type:
+        model:
           type: string
-          description: Type of summary to generate.
-          default: "transfer_basic"
-        language:
-          type: string
-          description: "Language code (ISO 639-1)."
-          default: "en"
-        texter_name:
-          type: string
-          nullable: true
-          description: Optional name of the texter.
+          description: Databricks serving endpoint name.
+          example: texter_simulator_llm_v2
         messages:
           type: array
-          description: Processed message array (typically empty after prompt consolidation).
+          description: Chat messages in OpenAI Chat Completions format. Includes a system prompt with summary instructions, few-shot examples as user/assistant pairs, and the final user message with the conversation transcript.
           items:
-            type: object
-        max_tokens:
-          type: integer
-          description: Maximum number of tokens to generate.
-          default: 512
+            $ref: "#/components/schemas/ChatMessage"
         temperature:
           type: number
           format: float
           description: Sampling temperature for generation.
           default: 0
-        summary_params:
-          type: object
-          description: Additional parameters for summary generation.
-          properties:
-            current_convo_phase:
-              type: string
-              nullable: true
-              description: Current phase of the conversation.
+        max_tokens:
+          type: integer
+          description: Maximum number of tokens to generate.
+          default: 512
 
-    DatabricksResponse:
+    ChatMessage:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+          enum: [system, user, assistant]
+          description: Role of the message author.
+        content:
+          type: string
+          description: Content of the message.
+
+    ChatCompletionsResponse:
       type: object
       properties:
-        predictions:
+        choices:
           type: array
           items:
             type: object
             properties:
-              generated_text:
+              message:
+                $ref: "#/components/schemas/ChatMessage"
+              finish_reason:
                 type: string
-                description: Generated text from the model.
+                description: Reason the model stopped generating.
+                enum: [stop, length]
 
     ErrorResponse:
       type: object
