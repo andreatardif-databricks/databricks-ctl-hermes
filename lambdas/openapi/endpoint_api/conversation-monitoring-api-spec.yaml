@@ -96,6 +96,9 @@ components:
       properties:
         role:
           type: string
+          enum:
+            - texter
+            - helper
           description: Role of the message sender.
         message:
           type: string
