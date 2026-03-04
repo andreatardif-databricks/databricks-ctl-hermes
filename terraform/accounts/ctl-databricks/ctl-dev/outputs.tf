@@ -142,3 +142,16 @@ output "datadog_secret_keys" {
   description = "List of secret keys in the Datadog secret scope"
   value       = module.datadog_secret_scope.secret_keys
 }
+
+# ==============================================================================
+# RUN-AS SERVICE PRINCIPAL OUTPUTS
+# ==============================================================================
+
+output "run_as_sp_application_ids" {
+  description = "Map of run-as SP name to application ID (UUID). Use these values in alchemy/environments/dev.yml for run_as_*_sp variables."
+  value = {
+    hermes     = data.databricks_service_principal.run_as_sp.application_id
+    salesforce = module.run_as_service_principals["salesforce"].application_id
+    alchemer   = module.run_as_service_principals["alchemer"].application_id
+  }
+}
