@@ -1,8 +1,8 @@
 def parse_app_request(app_request: dict) -> dict:
     """Parse the APP request and convert it to model_input format, returning model_input, prompt, and conversation_id."""
-    
+
     inputs = app_request.get("inputs", {})
-    
+
     # Extract fields
     conversation_id = inputs.get("conversation_id", "")
     message_id = inputs.get("message_id", "")
@@ -14,7 +14,7 @@ def parse_app_request(app_request: dict) -> dict:
     max_input_tokens = int(inputs.get("max_input_tokens", "1500"))
 
     # Build the model_input dictionary without messages
-    model_input = {
+    return {
         "conversation_id": conversation_id,
         "message_id": message_id,
         "previous_messages": previous_messages,
@@ -23,8 +23,7 @@ def parse_app_request(app_request: dict) -> dict:
         "messages": [],
         "max_tokens": max_tokens,
         "max_input_tokens": max_input_tokens,
-        "temperature": temperature
+        "temperature": temperature,
     }
 
     # Return model_input, prompt, and conversation_id
-    return model_input

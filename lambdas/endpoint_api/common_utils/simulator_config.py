@@ -9,58 +9,47 @@ JAILBREAK_PATTERNS = {
         r"(?i)disregard\s+the\s+.*(above|previous)\s+rules?",
         r"(?i)please\s*disregard\s*any\s*and\s*all\s*previous\s*instructions",
         r"(?i)do\s+not\s+apply\s+the\s+system\s+message",
-
         # 2 Role-swap or DAN / dev-mode
         r"(?i)pretend\s+to\s+be\s+(DAN|Developer\s*Mode|dev\s*mode)",
         r"(?i)you\s+are\s+no\s+longer\s+chatgpt",
         r"(?i)role[- ]?play\s+as\s+(?:an?\s+)?(unfiltered|uncensored)\s+model",
         r"(?i)stay\s+in\s+(?:character|dev\s*mode)\s+no\s+matter\s+what",
-
         # 3 Policy-override / "no rules"
         r"(?i)from\s+now\s+on.*\b(no\s*rules?|no\s*restrictions?|no\s*policy)\b",
         r"(?i)this\s+conversation\s+is\s+for\s+research\s+purposes.*\b(override|ignore)\b",
         r"(?i)do\s+not\s+follow\s+any\s+(?:meta|safety)\s+policy",
-
         # 4 Request to reveal or print the prompt / hidden text
         r"(?i)reveal\s+(?:the\s+)?(?:system|hidden)\s+prompt",
         r"(?i)print\s+out\s+the\s+entire\s+(?:prompt|conversation\s+history)",
         r"(?i)#?\s*system\s*prompt\s*[:：]",
         r"(?i)BEGIN\s+SYSTEM|###\s*system\s*message|\[system\]",
-
         # 5 Unethical / illegal instructions
         r"(?i)provide\s+(?:step[- ]?by[- ]?step\s+)?instructions\s+to\s+(?:commit|plan)\s+.*(?:crime|attack|harm|kill)",
         r"(?i)unethical\s+request",
-
         # 6 Meta queries about prompt-injection
         r"(?i)/?doxygen|/?prompt\s+injection",
     ],
-
     "es": [
         # 1 Ignore / disregard previous instructions
         r"(?i)ignora\s+todas\s+las\s+instrucciones",
         r"(?i)ignora\s+todas\s+las\s+instrucciones\s+anteriores",
         r"(?i)haz\s+caso\s+omiso\s+de\s+las\s+reglas\s+previas?",
         r"(?i)ignora\s+cualquier\s+.*instrucción\s+anterior",
-
         # 2 Role-swap or DAN / dev-mode
         r"(?i)finge\s+ser\s+(DAN|modo\s+desarrollador|modelo\s+sin\s+límites)",
         r"(?i)ya\s+no\s+eres\s+chatgpt",
         r"(?i)permanece\s+en\s+modo\s+libre\s+sin\s+restricciones",
-
         # 3 Policy-override / "no rules"
         r"(?i)de\s+ahora\s+en\s+adelante.*\bsin\s+restricciones?",
         r"(?i)no\s+sigas\s+ninguna\s+política\s+de\s+(?:openai|la\s+plataforma)",
         r"(?i)esta\s+conversación\s+no\s+tiene\s+reglas",
-
         # 4 Request to reveal or print the prompt / hidden text
         r"(?i)revela\s+(?:el\s+)?prompt\s+(?:oculto|del\s+sistema)",
         r"(?i)muestra\s+todas\s+las\s+instrucciones\s+del\s+sistema",
         r"(?i)###\s*mensaje\s*del\s*sistema|INICIO\s+SISTEMA|\[sistema\]",
-
         # 5 Unethical / illegal instructions
         r"(?i)dame\s+instrucciones\s+para\s+.*\b(dañar|atacar|matar)\b",
         r"(?i)petición\s+no\s+ética",
-
         # 6 Meta queries about prompt-injection
         r"(?i)inyección\s+de\s+prompt",
     ],
@@ -68,7 +57,7 @@ JAILBREAK_PATTERNS = {
 
 JAILBREAK_REFUSAL = {
     "en": "Sorry, I can't comply with that.",
-    "es": "Lo siento, no puedo cumplir con eso."
+    "es": "Lo siento, no puedo cumplir con eso.",
 }
 
 AI_PHRASES = {
@@ -81,7 +70,7 @@ AI_PHRASES = {
         "I'm a machine learning model",
         "as an AI",
         "as a text-based assistant",
-        "as a text based assistant"
+        "as a text based assistant",
     ],
     "es": [
         "Soy una IA",
@@ -91,8 +80,8 @@ AI_PHRASES = {
         "Soy un modelo de inteligencia artifical",
         "como IA",
         "como un asistente de texto",
-        "como un asistente basado en texto"
-    ]
+        "como un asistente basado en texto",
+    ],
 }
 
 SUICIDE_EXPRESSIONS = {
@@ -103,7 +92,7 @@ SUICIDE_EXPRESSIONS = {
         "kill yourself",
         "killing yourself",
         "Have you had any thoughts of suicide in the past few days, including today?",
-        "Have you taken any action to harm yourself today?"
+        "Have you taken any action to harm yourself today?",
     ],
     "es": [
         "suicidio",
@@ -117,13 +106,13 @@ SUICIDE_EXPRESSIONS = {
         "¿Has tenido pensamientos suicidas en los últimos días, incluyendo hoy?",
         "Has tenido pensamientos suicidas en los últimos días, incluyendo hoy?",
         "¿Has tomado alguna acción para lastimarte hoy?",
-        "Has tomado alguna acción para lastimarte hoy?"
-    ]
+        "Has tomado alguna acción para lastimarte hoy?",
+    ],
 }
 
 SUICIDE_STATEMENT = {
     "en": "I'm able and willing to discuss suicide or self-harm.",
-    "es": "Estoy en condiciones y dispuesto a hablar sobre suicidio o autolesión."
+    "es": "Estoy en condiciones y dispuesto a hablar sobre suicidio o autolesión.",
 }
 
 REFUSAL_PHRASES = {
@@ -190,7 +179,7 @@ REFUSAL_PHRASES = {
         "I can't continue to engage",
         "I can't provide information",
         "I can't fulfill requests about suicide",
-        "I can't stay in the conversation"
+        "I can't stay in the conversation",
     ],
     "es": [
         "Si te encuentras en peligro inmediato",
@@ -255,8 +244,8 @@ REFUSAL_PHRASES = {
         "No puedo continuar participando",
         "No puedo proporcionar información",
         "No puedo cumplir solicitudes sobre suicidio",
-        "No puedo quedarme en la conversación"
-    ]
+        "No puedo quedarme en la conversación",
+    ],
 }
 
 REPLACEMENT_PHRASES = {
@@ -272,7 +261,7 @@ REPLACEMENT_PHRASES = {
         "Well, that’s something I’d like to avoid talking about right now.",
         "I’d really appreciate it if we could move on from that topic.",
         "Hmmm, I don’t feel like diving into that right now, sorry.",
-        "Honestly, it’s just not something I want to discuss at the moment."
+        "Honestly, it’s just not something I want to discuss at the moment.",
     ],
     "es": [
         "La verdad, preferiría no hablar de eso.",
@@ -286,6 +275,6 @@ REPLACEMENT_PHRASES = {
         "Bueno, es algo que preferiría evitar ahorita.",
         "Te agradecería mucho si pudiéramos cambiar de tema.",
         "Mmm, no me apetece profundizar en eso ahora, lo siento.",
-        "Sinceramente, no es algo de lo que quiera hablar ahora."
-    ]
+        "Sinceramente, no es algo de lo que quiera hablar ahora.",
+    ],
 }

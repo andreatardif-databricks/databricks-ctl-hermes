@@ -10,6 +10,8 @@ repos:
     hooks:
       - id: check-toml
       - id: check-yaml
+      - id: check-json
+        files: ^lambdas/endpoint_api/smoke_tests/payloads/
       - id: check-added-large-files
       - id: detect-private-key
       - id: end-of-file-fixer
@@ -17,8 +19,32 @@ repos:
         args: ["--pytest-test-first"]
       - id: no-commit-to-branch
 
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.2
+    hooks:
+      # Linter MUST come before formatter (lint fixes can need reformatting)
+      - id: ruff-check
+        args: [--fix, --config=lambdas/endpoint_api/pyproject.toml]
+        files: ^lambdas/endpoint_api/
+      - id: ruff-format
+        args: [--config=lambdas/endpoint_api/pyproject.toml]
+        files: ^lambdas/endpoint_api/
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.37.1
+    hooks:
+      - id: yamllint
+        args: [-d, relaxed, --no-warnings]
+        files: ^(\.github/|lambdas/endpoint_api/smoke_tests/)
+
   - repo: local
     hooks:
+      - id: bash-syntax-check
+        name: Bash syntax check
+        entry: bash -n
+        language: system
+        types_or: [bash, sh, shell]
+        files: ^\.github/actions/
       - id: tofu-fmt
         name: Tofu FMT
         entry: tofu fmt -recursive terraform

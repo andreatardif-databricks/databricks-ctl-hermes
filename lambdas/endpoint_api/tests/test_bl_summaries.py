@@ -1,77 +1,16 @@
-"""Tests for bl_summaries — input validation & output shape."""
+"""Tests for bl_summaries — output shape."""
 
 import json
 from unittest.mock import patch
 
-from moto import mock_aws
-import boto3
-
 import bl_summaries.main as bl_sum_main
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-def _seed_aws(region="us-east-1", workspace="ctl-dev"):
-    ssm = boto3.client("ssm", region_name=region)
-    ssm.put_parameter(
-        Name=f"/{workspace}/api/v1/summary/endpoint_url",
-        Value="https://mock-endpoint.example.com/invocations",
-        Type="String",
-    )
-    ssm.put_parameter(
-        Name=f"/{workspace}/api/v1/summary/endpoint_bearer_token_link",
-        Value="arn:aws:secretsmanager:us-east-1:123456789:secret:mock-token",
-        Type="String",
-    )
-    sm = boto3.client("secretsmanager", region_name=region)
-    sm.create_secret(
-        Name="arn:aws:secretsmanager:us-east-1:123456789:secret:mock-token",
-        SecretString="fake-bearer-token",
-    )
-
-
-def _make_event(body):
-    return {"body": body if isinstance(body, str) else json.dumps(body)}
-
-
-# ---------------------------------------------------------------------------
-# Input edge cases
-# ---------------------------------------------------------------------------
-
-@mock_aws
-def test_event_without_body_key_returns_400_with_missing_message(mock_aws_env):
-    _seed_aws()
-    result = bl_sum_main.function_handler(event={}, workspace="ctl-dev", aws_region="us-east-1")
-    assert result["statusCode"] == 400
-    assert "missing" in result["body"].lower()
-
-
-@mock_aws
-def test_malformed_json_string_in_body_returns_400_with_invalid_message(mock_aws_env):
-    _seed_aws()
-    event = _make_event("not json!!!")
-    result = bl_sum_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
-    assert result["statusCode"] == 400
-    assert "invalid" in result["body"].lower()
-
-
-@mock_aws
-def test_empty_string_body_returns_400_because_it_cannot_be_parsed_as_json(mock_aws_env):
-    _seed_aws()
-    event = _make_event("")
-    result = bl_sum_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
-    assert result["statusCode"] == 400
-
 
 # ---------------------------------------------------------------------------
 # Output edge cases
 # ---------------------------------------------------------------------------
 
-@mock_aws
-def test_successful_request_returns_200_with_list_containing_dict_with_key_0(mock_aws_env):
-    _seed_aws()
+
+def test_successful_request_returns_200_with_list_containing_dict_with_key_0():
     app_request = {
         "messages": [{"role": "user", "content": "conversation text"}],
         "summary_type": "transfer_basic",
@@ -80,8 +19,11 @@ def test_successful_request_returns_200_with_list_containing_dict_with_key_0(moc
     fake_response = [{"0": "Summary of conversation."}]
 
     with patch("bl_summaries.main.process_app_request", return_value=fake_response):
-        event = _make_event(app_request)
-        result = bl_sum_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+        result = bl_sum_main.function_handler(
+            app_request=app_request,
+            endpoint_url="https://mock-endpoint",
+            endpoint_bearer_token="fake-token",  # noqa: S106
+        )
 
     assert result["statusCode"] == 200
     body = json.loads(result["body"])
@@ -89,17 +31,18 @@ def test_successful_request_returns_200_with_list_containing_dict_with_key_0(moc
     assert "0" in body[0]
 
 
-@mock_aws
-def test_unhandled_exception_in_business_logic_is_caught_and_returns_500_with_error_key(mock_aws_env):
-    _seed_aws()
+def test_unhandled_exception_in_business_logic_is_caught_and_returns_500_with_error_key():
     app_request = {"messages": []}
 
     with patch(
         "bl_summaries.main.process_app_request",
         side_effect=RuntimeError("model error"),
     ):
-        event = _make_event(app_request)
-        result = bl_sum_main.function_handler(event=event, workspace="ctl-dev", aws_region="us-east-1")
+        result = bl_sum_main.function_handler(
+            app_request=app_request,
+            endpoint_url="https://mock-endpoint",
+            endpoint_bearer_token="fake-token",  # noqa: S106
+        )
 
     assert result["statusCode"] == 500
     body = json.loads(result["body"])

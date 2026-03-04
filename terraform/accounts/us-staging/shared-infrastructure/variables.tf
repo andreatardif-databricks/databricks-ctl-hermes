@@ -36,6 +36,16 @@ variable "public_subnet_cidrs" {
   default     = ["10.190.128.0/24", "10.190.129.0/24", "10.190.130.0/24"]
 }
 
+variable "databricks_account_id" {
+  description = "Databricks account ID for External ID in Unity Catalog trust policies"
+  type        = string
+}
+
+variable "first_run" {
+  type        = bool
+  description = "Set to true for initial creation (excludes self-assuming trust). Set to false after first apply to enable self-assuming trust policy (required by Unity Catalog)."
+}
+
 variable "common_tags" {
   description = "Common tags to apply to all resources"
   type        = map(string)

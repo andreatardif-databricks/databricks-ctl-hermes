@@ -13,6 +13,30 @@ module "redpanda_dev_bucket" {
 
   lifecycle_rules = []
 
+  bucket_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowUnityCatalogListBucket"
+        Effect = "Allow"
+        Principal = {
+          AWS = var.ctl_dev_uc_storage_credential_role_arn
+        }
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Resource = "arn:aws:s3:::${var.project_name}-${var.environment}-${var.aws_region}-${var.databricks_workspace_ctl_dev}-redpanda-ingest-raw"
+      },
+      {
+        Sid    = "AllowUnityCatalogReadObjects"
+        Effect = "Allow"
+        Principal = {
+          AWS = var.ctl_dev_uc_storage_credential_role_arn
+        }
+        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+        Resource = "arn:aws:s3:::${var.project_name}-${var.environment}-${var.aws_region}-${var.databricks_workspace_ctl_dev}-redpanda-ingest-raw/*"
+      }
+    ]
+  })
+
   common_tags = var.common_tags
   bucket_tags = {
     Name        = "Redpanda Dev Ingest Bucket"
@@ -32,6 +56,30 @@ module "redpanda_stage_bucket" {
   sse_algorithm     = "AES256"
 
   lifecycle_rules = []
+
+  bucket_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowUnityCatalogListBucket"
+        Effect = "Allow"
+        Principal = {
+          AWS = var.ctl_stage_uc_storage_credential_role_arn
+        }
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Resource = "arn:aws:s3:::${var.project_name}-${var.environment}-${var.aws_region}-${var.databricks_workspace_ctl_stage}-redpanda-ingest-raw"
+      },
+      {
+        Sid    = "AllowUnityCatalogReadObjects"
+        Effect = "Allow"
+        Principal = {
+          AWS = var.ctl_stage_uc_storage_credential_role_arn
+        }
+        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+        Resource = "arn:aws:s3:::${var.project_name}-${var.environment}-${var.aws_region}-${var.databricks_workspace_ctl_stage}-redpanda-ingest-raw/*"
+      }
+    ]
+  })
 
   common_tags = var.common_tags
   bucket_tags = {

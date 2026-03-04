@@ -18,24 +18,27 @@ locals {
   databricks_principals = {
     # Stable app ID for account-level github-actions SP; display_name lookup is not workspace-consistent.
     "sp:github-actions"              = "b65862f3-146a-4247-80ba-ba2d4f14d5ee"
-    "sp:github-actions-hermes"       = data.databricks_service_principal.run_as_sp.application_id
+    "sp:github-actions-hermes"       = local.run_as_service_principal_application_ids["hermes"]
+    "sp:salesforce"                  = local.run_as_service_principal_application_ids["salesforce"]
+    "sp:alchemer"                    = local.run_as_service_principal_application_ids["alchemer"]
     "group:data_eng"                 = data.databricks_group.data_eng.display_name
     "group:external-contractors-v4c" = "databricks-ctl-external-contractors-us-east-1-v4c"
   }
 
   # Define permission matrix for catalogs (catalog -> principal -> role)
   dev_catalog_permissions = {
-    "raw" = {
-      "sp:github-actions-hermes" = "admin"
-      "group:data_eng"           = "admin"
-    }
     "bronze" = {
+      "sp:github-actions"        = "use_catalog_only"
       "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
       "group:data_eng"           = "admin"
     }
     "silver" = {
       "sp:github-actions"        = "use_catalog_only"
       "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
       "group:data_eng"           = "admin"
     }
   }
@@ -72,9 +75,6 @@ module "catalog_creation_and_permissions" {
 
   # Create catalogs for ctl-dev workspace
   catalogs = {
-    "raw" = {
-      comment = "Raw data catalog for ctl-dev workspace"
-    }
     "bronze" = {
       comment = "Bronze layer catalog for ctl-dev workspace"
     }
@@ -107,33 +107,49 @@ import {
   id = "ctl_dev_silver.chimeradb"
 }
 
-import {
-  to = module.schemas.databricks_schema.main["raw.chimera"]
-  id = "ctl_dev_raw.chimeradb"
-}
-
 module "schemas" {
   source = "../../../modules/databricks/schema"
 
   metastore_id = var.metastore_id
 
-  # Create chimera schemas in raw and silver catalogs
+  # Create chimera schema in silver catalog
   schemas = {
-    "raw.chimera" = {
-      catalog_name = "ctl_dev_raw"
-      schema_name  = "chimeradb"
-      comment      = "Chimera project schema"
-    }
     "silver.chimera" = {
       catalog_name = "ctl_dev_silver"
       schema_name  = "chimeradb"
       comment      = "Chimera project schema - silver layer"
+    }
+    "silver.salesforce" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "salesforcedb"
+      comment      = "Salesforce data source schema - silver layer"
+    }
+    "silver.alchemer" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "alchemerdb"
+      comment      = "Alchemer data source schema - silver layer"
+    }
+    "bronze.salesforce" = {
+      catalog_name = "ctl_dev_bronze"
+      schema_name  = "salesforcedb"
+      comment      = "Salesforce data source schema - bronze layer"
+    }
+    "bronze.alchemer" = {
+      catalog_name = "ctl_dev_bronze"
+      schema_name  = "alchemerdb"
+      comment      = "Alchemer data source schema - bronze layer"
     }
   }
 
   principals = local.databricks_principals
   schema_permissions = {
     "ctl_dev_silver.chimeradb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_dev_silver.alchemerdb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_dev_silver.salesforcedb" = {
       "sp:github-actions" = "use_schema_only"
     }
   }
@@ -166,6 +182,20 @@ module "volumes" {
       volume_type  = "MANAGED"
       comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
     }
+    "external_libraries_alchemer" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "alchemerdb"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+    }
+    "external_libraries_salesforce" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "salesforcedb"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+    }
   }
 
   # Principal mapping for permission grants
@@ -176,6 +206,22 @@ module "volumes" {
     "ctl_dev_silver.chimeradb.external_libraries" = {
       "sp:github-actions"        = "read_write"
       "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_write"
+      "sp:alchemer"              = "read_write"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_silver.alchemerdb.external_libraries" = {
+      "sp:github-actions"        = "read_write"
+      "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_write"
+      "sp:alchemer"              = "read_write"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_silver.salesforcedb.external_libraries" = {
+      "sp:github-actions"        = "read_write"
+      "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_write"
+      "sp:alchemer"              = "read_write"
       "group:data_eng"           = "admin"
     }
   }
@@ -204,10 +250,24 @@ module "redpanda_storage_credential" {
   force_destroy = false
 
   # Grant permissions
-  grants = {
-    (data.databricks_group.data_eng.display_name)                = ["CREATE_EXTERNAL_LOCATION"]
-    (data.databricks_service_principal.run_as_sp.application_id) = ["READ_FILES"]
-  }
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["CREATE_EXTERNAL_LOCATION"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES"]
+    }
+  ]
 }
 
 # ==============================================================================
@@ -237,13 +297,113 @@ module "redpanda_external_location" {
   # Terraform state conflicts. The databricks_grants resource uses PUT API (replaces
   # all grants), not PATCH. Multiple Terraform states managing the same resource
   # will overwrite each other's grants on every apply.
-  grants = {
-    (data.databricks_group.data_eng.display_name)                                 = ["READ_FILES", "BROWSE"]
-    (data.databricks_service_principal.run_as_sp.application_id)                  = ["READ_FILES", "BROWSE"]
-    (data.terraform_remote_state.ctl_external_contractors.outputs.application_id) = ["READ_FILES", "BROWSE"]
-  }
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
+      privileges = ["READ_FILES", "BROWSE"]
+    }
+  ]
 
   depends_on = [module.redpanda_storage_credential]
+}
+
+# ==============================================================================
+# CROSS-ACCOUNT S3 ACCESS - PREPROD REDPANDA STORAGE CREDENTIAL
+# ==============================================================================
+# Storage credential for reading hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw
+# bucket from the preprod account (533267194638)
+
+module "redpanda_preprod_storage_credential" {
+  source = "../../../modules/databricks/storage-credential"
+
+  name    = "redpanda-preprod-ctl-dev-read"
+  comment = "Cross-account read access to hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw bucket in preprod (533267194638)"
+
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_redpanda_preprod_role_arn
+
+  owner = data.databricks_group.data_eng.display_name
+
+  force_destroy = false
+
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["CREATE_EXTERNAL_LOCATION"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES"]
+    }
+  ]
+}
+
+# ==============================================================================
+# CROSS-ACCOUNT S3 ACCESS - PREPROD REDPANDA EXTERNAL LOCATION
+# ==============================================================================
+
+module "redpanda_preprod_external_location" {
+  source = "../../../modules/databricks/external-location"
+
+  name            = "redpanda-ingest-raw-preprod"
+  url             = "s3://hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw/"
+  credential_name = module.redpanda_preprod_storage_credential.name
+  comment         = "Redpanda dev data ingestion from preprod account (533267194638)"
+
+  owner = data.databricks_group.data_eng.display_name
+
+  force_destroy = false
+
+  # Skip validation since role has read-only access (no s3:PutObject)
+  skip_validation = true
+
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
+      privileges = ["READ_FILES", "BROWSE"]
+    }
+  ]
+
+  depends_on = [module.redpanda_preprod_storage_credential]
 }
 
 # ==============================================================================
@@ -268,10 +428,24 @@ module "secrets_service_credential" {
   force_destroy = false
 
   # Grant permissions
-  grants = {
-    (data.databricks_group.data_eng.display_name)                = ["ACCESS"]
-    (data.databricks_service_principal.run_as_sp.application_id) = ["ACCESS"]
-  }
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["ACCESS"]
+    }
+  ]
 }
 
 # ==============================================================================

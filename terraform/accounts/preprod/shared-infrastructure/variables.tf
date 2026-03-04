@@ -71,6 +71,20 @@ variable "datadog_forwarder_name" {
 }
 
 # ==============================================================================
+# DATABRICKS UNITY CATALOG
+# ==============================================================================
+
+variable "ctl_dev_uc_storage_credential_role_arn" {
+  description = "ARN of the Unity Catalog storage credential IAM role (ctl-databricks account, 135624721198) for cross-account S3 read access to the preprod redpanda bucket"
+  type        = string
+}
+
+variable "ctl_stage_uc_storage_credential_role_arn" {
+  description = "ARN of the Unity Catalog storage credential IAM role (us-staging account, 092841053073) for cross-account S3 read access to the preprod ctl-stage redpanda bucket"
+  type        = string
+}
+
+# ==============================================================================
 # COMMON TAGS
 # ==============================================================================
 

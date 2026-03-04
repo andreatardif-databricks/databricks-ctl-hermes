@@ -93,13 +93,21 @@ resource "databricks_access_control_rule_set" "service_principal_rule_set" {
 
 # Grant this SP permission to use run_as service principals for DAB deployments
 # This creates access control rules ON the run_as SPs (not on this SP)
+# Keys are stable SP names (e.g. "hermes", "salesforce") so state addresses
+# never shift when entries are added or removed.
 resource "databricks_access_control_rule_set" "run_as_sp_permissions" {
-  for_each = toset(var.run_as_service_principal_ids)
+  for_each = var.run_as_service_principal_ids
 
   name = "accounts/${var.databricks_account_id}/servicePrincipals/${each.value}/ruleSets/default"
 
+  # All principals that need servicePrincipal.user on this run-as SP are
+  # combined here in a single resource. Using separate resources for the
+  # same rule set path causes them to overwrite each other (Databricks PUT).
   grant_rules {
-    principals = [databricks_service_principal.this.acl_principal_id]
-    role       = "roles/servicePrincipal.user"
+    principals = concat(
+      [databricks_service_principal.this.acl_principal_id],
+      var.run_as_sp_additional_principals
+    )
+    role = "roles/servicePrincipal.user"
   }
 }

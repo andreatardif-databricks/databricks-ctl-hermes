@@ -43,6 +43,11 @@ variable "first_run" {
   default     = false
 }
 
+variable "redpanda_preprod_dev_bucket_name" {
+  type        = string
+  description = "Name of the S3 bucket for Redpanda dev data ingestion in the preprod account (533267194638)"
+}
+
 variable "common_tags" {
   type        = map(string)
   description = "Common tags to apply to all resources"
