@@ -3,7 +3,7 @@ name: Validate OpenAPI Specs
 on:
   pull_request:
     paths:
-      - "lambdas/openapi/**"
+      - "openapi/**"
 
 jobs:
   validate-openapi:
@@ -21,7 +21,7 @@ jobs:
           echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
       - name: Lint OpenAPI specs
-        working-directory: lambdas/openapi/endpoint_api
+        working-directory: openapi/endpoint_api
         run: |
           vacuum lint --details \
             gateway-spec.yaml \
