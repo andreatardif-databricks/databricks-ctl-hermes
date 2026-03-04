@@ -15,21 +15,39 @@
 #   - Granted servicePrincipal.user role on each run-as SP
 #     so it can deploy DABs with "run_as: <sp_name>"
 
+locals {
+  # Run-as SPs managed by this workspace (future additions are map entries only).
+  # Each entry can carry per-SP config while retaining stable state keys.
+  run_as_service_principals_to_create = {
+    chimera = {
+      service_display_name = "chimera"
+      allow_cluster_create = true
+    }
+  }
+
+  # Unified run-as SP application IDs.
+  run_as_service_principal_application_ids = {
+    for key, module_ref in module.run_as_service_principals : key => module_ref.application_id
+  }
+}
+
 # ==============================================================================
 # CHIMERA RUN-AS SERVICE PRINCIPAL
 # ==============================================================================
 
-module "chimera_service_principal" {
+module "run_as_service_principals" {
+  for_each = local.run_as_service_principals_to_create
+
   source = "../../../modules/databricks/service-principal"
 
   # display_name = "ctl-stage-us-east-1-chimera"
   workspace_name       = var.workspace_name
-  service_display_name = "chimera"
+  service_display_name = each.value.service_display_name
   region               = var.aws_region
 
   add_to_pat_group      = false
   create_obo_token      = false
-  allow_cluster_create  = true
+  allow_cluster_create  = each.value.allow_cluster_create
   databricks_account_id = var.databricks_account_id
 
   grant_current_user_user_role = false
@@ -60,14 +78,12 @@ module "github_actions_service_principal" {
   databricks_account_id      = var.databricks_account_id
 
   # Grant this SP permission to deploy DABs that run_as each service SP
-  run_as_service_principal_ids = {
-    chimera = module.chimera_service_principal.application_id
-  }
+  run_as_service_principal_ids = local.run_as_service_principal_application_ids
 
   providers = {
     databricks = databricks.workspace
     aws        = aws
   }
 
-  depends_on = [module.chimera_service_principal]
+  depends_on = [module.run_as_service_principals]
 }
