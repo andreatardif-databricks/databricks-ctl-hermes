@@ -59,8 +59,12 @@ module "github_actions_service_principal" {
   # Grant servicePrincipal.user on every run-as SP to data-eng so members can
   # deploy locally via dev_local without needing the GitHub Actions SP.
   # Consolidated here to avoid a second rule-set resource overwriting this one.
+  # The ctl-stage GHA SP (ctl-stage-us-east-1-github-actions) lives in a
+  # different workspace so we can't look it up via data source. Hard-coded
+  # because cross-account S3 access to us-staging state isn't available.
   run_as_sp_additional_principals = [
     data.databricks_service_principal.github_actions.acl_principal_id,
+    "servicePrincipals/85ffe24b-e9b5-46b2-aaab-3731881deba5", # ctl-stage-us-east-1-github-actions
     data.databricks_group.data_eng.acl_principal_id,
   ]
 }

@@ -18,7 +18,7 @@ data "databricks_service_principal" "run_as_sp" {
   display_name = "ctl-dev-us-east-1-hermes"
 }
 
-# GitHub Actions deploy SP — used for servicePrincipal.user grants so
+# GitHub Actions deploy SPs — used for servicePrincipal.user grants so
 # CI/CD can bind run_as service principals during DAB deployments.
 data "databricks_service_principal" "github_actions" {
   display_name = "ctl-dev-us-east-1-github-actions"
