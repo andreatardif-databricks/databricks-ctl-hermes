@@ -20,7 +20,7 @@ input:
     slot_name: "${postgres_slot_name}"
     pg_standby_timeout: 10s
     pg_wal_monitor_interval: 3s
-    max_parallel_snapshot_tables: 2
+    max_parallel_snapshot_tables: ${max_parallel_snapshot_tables}
     heartbeat_interval: 15m
     auto_replay_nacks: true
     batching:
@@ -33,6 +33,9 @@ pipeline:
         meta schema = "public"
         root = this
         root.operation = meta("operation")
+        root._table = meta("table")
+    - group_by_value:
+        value: $${! meta("table") }
 
 output:
   aws_s3:

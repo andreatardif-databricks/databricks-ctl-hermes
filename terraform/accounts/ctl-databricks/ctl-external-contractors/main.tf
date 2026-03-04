@@ -14,9 +14,16 @@ moved {
 
 locals {
   # Run-as SPs managed by this workspace (future additions are map entries only).
+  # Each entry can carry per-SP config while retaining stable state keys.
   run_as_service_principals_to_create = {
-    salesforce = "us-east-1-salesforce"
-    alchemer   = "us-east-1-alchemer"
+    salesforce = {
+      service_display_name = "us-east-1-salesforce"
+      allow_cluster_create = true
+    }
+    alchemer = {
+      service_display_name = "us-east-1-alchemer"
+      allow_cluster_create = true
+    }
   }
 
   # Unified run-as SP application IDs (existing + Terraform-managed).
@@ -73,11 +80,11 @@ module "run_as_service_principals" {
 
   source = "../../../modules/databricks/service-principal"
 
-  service_display_name         = each.value
+  service_display_name         = each.value.service_display_name
   workspace_name               = var.workspace_name
   region                       = var.region
   add_to_pat_group             = false
   create_obo_token             = false
-  allow_cluster_create         = false
+  allow_cluster_create         = each.value.allow_cluster_create
   grant_current_user_user_role = false
 }

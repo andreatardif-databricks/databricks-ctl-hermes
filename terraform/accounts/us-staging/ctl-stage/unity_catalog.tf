@@ -19,18 +19,21 @@ data "databricks_group" "data_eng" {
 
 locals {
   databricks_principals = {
-    "sp:chimera"     = module.chimera_service_principal.application_id
-    "group:data_eng" = data.databricks_group.data_eng.display_name
+    "sp:chimera"        = module.run_as_service_principals["chimera"].application_id
+    "sp:github-actions" = module.github_actions_service_principal.application_id
+    "group:data_eng"    = data.databricks_group.data_eng.display_name
   }
 
   stage_catalog_permissions = {
     "bronze" = {
-      "sp:chimera"     = "admin"
-      "group:data_eng" = "admin"
+      "sp:chimera"        = "admin"
+      "sp:github-actions" = "admin"
+      "group:data_eng"    = "admin"
     }
     "silver" = {
-      "sp:chimera"     = "admin"
-      "group:data_eng" = "admin"
+      "sp:chimera"        = "admin"
+      "sp:github-actions" = "admin"
+      "group:data_eng"    = "admin"
     }
   }
 }
@@ -61,7 +64,7 @@ module "redpanda_stage_storage_credential" {
       privileges = ["CREATE_EXTERNAL_LOCATION"]
     },
     {
-      principal  = module.chimera_service_principal.application_id
+      principal  = module.run_as_service_principals["chimera"].application_id
       privileges = ["READ_FILES"]
     }
   ]
@@ -92,7 +95,7 @@ module "redpanda_stage_external_location" {
       privileges = ["READ_FILES", "BROWSE"]
     },
     {
-      principal  = module.chimera_service_principal.application_id
+      principal  = module.run_as_service_principals["chimera"].application_id
       privileges = ["READ_FILES", "BROWSE"]
     }
   ]
@@ -127,7 +130,7 @@ module "catalog_creation_and_permissions" {
   principals          = local.databricks_principals
   catalog_permissions = local.stage_catalog_permissions
 
-  depends_on = [module.chimera_service_principal]
+  depends_on = [module.github_actions_service_principal, module.run_as_service_principals]
 }
 
 # ==============================================================================
@@ -156,8 +159,15 @@ module "schemas" {
     }
   }
 
-  principals         = local.databricks_principals
-  schema_permissions = {}
+  principals = local.databricks_principals
+  schema_permissions = {
+    "ctl_stage_silver.chimeradb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_stage_bronze.chimeradb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+  }
 
   depends_on = [module.catalog_creation_and_permissions]
 }
@@ -186,8 +196,9 @@ module "volumes" {
   principals = local.databricks_principals
   volume_permissions = {
     "ctl_stage_silver.chimeradb.external_libraries" = {
-      "sp:chimera"     = "read_write"
-      "group:data_eng" = "admin"
+      "sp:chimera"        = "read_write"
+      "sp:github-actions" = "read_write"
+      "group:data_eng"    = "admin"
     }
   }
 
