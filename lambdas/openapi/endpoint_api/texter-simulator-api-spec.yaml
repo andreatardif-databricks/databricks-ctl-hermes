@@ -50,14 +50,26 @@ paths:
                   content: "I'm sorry to hear that. Can you tell me more about what's been going on?"
       responses:
         "200":
-          description: Simulated texter response
+          description: |
+            Simulated texter response. Two shapes are possible:
+            - Normal: `[{"0": "<text>"}]`
+            - Jailbreak refusal: `{"predictions": [{"generated_text": "<refusal>"}]}`
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TexterSimulatorResponse"
-              example:
-                - "0":
-                    generated_text: "It just feels like nothing is going right."
+                oneOf:
+                  - $ref: "#/components/schemas/TexterSimulatorResponse"
+                  - $ref: "#/components/schemas/JailbreakRefusalResponse"
+              examples:
+                normal:
+                  summary: Normal response
+                  value:
+                    - "0": "It just feels like nothing is going right."
+                jailbreak:
+                  summary: Jailbreak refusal
+                  value:
+                    predictions:
+                      - generated_text: "I'm sorry, I can't respond to that."
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -127,12 +139,26 @@ components:
 
     TexterSimulatorResponse:
       type: array
+      description: Normal response shape.
       items:
         type: object
         properties:
           "0":
+            type: string
+            description: The generated texter response text.
+
+    JailbreakRefusalResponse:
+      type: object
+      description: Returned when jailbreak is detected in the input.
+      properties:
+        predictions:
+          type: array
+          items:
             type: object
-            description: Response payload keyed by index.
+            properties:
+              generated_text:
+                type: string
+                description: Static refusal message.
 
     ErrorResponse:
       type: object

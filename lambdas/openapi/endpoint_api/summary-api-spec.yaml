@@ -50,8 +50,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SummaryResponse"
               example:
-                - "0":
-                    summary_text: "Texter expressed feelings of sadness and low mood."
+                - "0": "Texter expressed feelings of sadness and low mood."
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -126,8 +125,8 @@ components:
         type: object
         properties:
           "0":
-            type: object
-            description: Response payload keyed by index.
+            type: string
+            description: The generated summary text.
 
     ErrorResponse:
       type: object

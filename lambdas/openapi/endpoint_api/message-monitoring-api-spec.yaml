@@ -48,7 +48,11 @@ paths:
               example:
                 predictions:
                   - "0":
-                      monitoring_result: "safe"
+                      message_id: "msg-456"
+                      metadata:
+                        tags:
+                          - "SA_Buffers"
+                          - "SP_SocialSupport"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -118,6 +122,28 @@ components:
               "0":
                 type: object
                 description: Response payload keyed by index.
+                properties:
+                  message_id:
+                    type: string
+                    description: The message ID echoed back from the request.
+                  metadata:
+                    type: object
+                    properties:
+                      tags:
+                        type: array
+                        description: List of monitoring labels detected as true by the model.
+                        items:
+                          type: string
+                          enum:
+                            - IRA_SelfHarm
+                            - IRA_Thoughts
+                            - SA_Buffers
+                            - SA_Capability
+                            - SA_Desire
+                            - SA_Intent
+                            - SP_CopingSkills
+                            - SP_Resources
+                            - SP_SocialSupport
 
     ErrorResponse:
       type: object
