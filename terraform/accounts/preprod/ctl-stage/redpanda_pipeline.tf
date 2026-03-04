@@ -78,18 +78,22 @@ module "redpanda_postgres_to_s3_pipeline" {
   allow_deletion  = var.redpanda_allow_deletion
 
   config_yaml = templatefile("${path.module}/../../../modules/orchestration/redpanda/templates/postgres_cdc_to_s3.yaml", {
-    postgres_dsn_secret_ref   = "$${secrets.POSTGRES_DSN_CTL_STAGE}"
-    aws_key_id_secret_ref     = "$${secrets.AWS_ACCESS_KEY_ID_CTL_STAGE}"
-    aws_secret_key_secret_ref = "$${secrets.AWS_SECRET_ACCESS_KEY_CTL_STAGE}"
-    postgres_aws_endpoint     = var.postgres_aws_endpoint
-    postgres_iam_role_arn     = var.postgres_iam_role_arn
-    postgres_tables           = jsonencode(var.postgres_tables)
-    postgres_slot_name        = var.postgres_slot_name
-    s3_bucket                 = var.redpanda_s3_bucket
-    s3_path_prefix            = var.redpanda_s3_path_prefix
-    s3_region                 = var.aws_region
-    s3_batching_count         = var.redpanda_s3_batching_count
-    s3_batching_period        = var.redpanda_s3_batching_period
+    postgres_dsn_secret_ref      = "$${secrets.POSTGRES_DSN_CTL_STAGE}"
+    aws_key_id_secret_ref        = "$${secrets.AWS_ACCESS_KEY_ID_CTL_STAGE}"
+    aws_secret_key_secret_ref    = "$${secrets.AWS_SECRET_ACCESS_KEY_CTL_STAGE}"
+    postgres_aws_endpoint        = var.postgres_aws_endpoint
+    postgres_iam_role_arn        = var.postgres_iam_role_arn
+    postgres_tables              = jsonencode(var.postgres_tables)
+    postgres_slot_name           = var.postgres_slot_name
+    s3_bucket                    = var.redpanda_s3_bucket
+    s3_path_prefix               = var.redpanda_s3_path_prefix
+    s3_region                    = var.aws_region
+    s3_batching_count            = var.redpanda_s3_batching_count
+    s3_batching_period           = var.redpanda_s3_batching_period
+    max_parallel_snapshot_tables = var.max_parallel_snapshot_tables
+    parquet_schema_yaml = join("\n", [for col in var.parquet_schema :
+      "          - name: ${col.name}\n            type: ${col.type}"
+    ])
   })
 
   resources = {

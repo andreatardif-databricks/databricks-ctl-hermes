@@ -112,3 +112,21 @@ variable "redpanda_allow_deletion" {
   type        = bool
   default     = true
 }
+
+# ------------------------------------------------------------------------------
+# CDC Pipeline Tuning
+# ------------------------------------------------------------------------------
+
+variable "max_parallel_snapshot_tables" {
+  description = "Number of tables to snapshot in parallel. Set to 1 to avoid a known hang with IAM auth on Aurora Serverless."
+  type        = number
+  default     = 1
+}
+
+variable "parquet_schema" {
+  description = "Parquet column schema for CDC output. Superset of all table columns - missing fields are written as null."
+  type = list(object({
+    name = string
+    type = string
+  }))
+}

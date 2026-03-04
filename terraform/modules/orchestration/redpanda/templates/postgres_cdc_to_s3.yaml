@@ -20,7 +20,7 @@ input:
     slot_name: "${postgres_slot_name}"
     pg_standby_timeout: 10s
     pg_wal_monitor_interval: 3s
-    max_parallel_snapshot_tables: 2
+    max_parallel_snapshot_tables: ${max_parallel_snapshot_tables}
     heartbeat_interval: 15m
     auto_replay_nacks: true
     batching:
@@ -33,19 +33,20 @@ pipeline:
         meta schema = "public"
         root = this
         root.operation = meta("operation")
+        root._table = meta("table")
+    - group_by_value:
+        value: $${! meta("table") }
+    - parquet_encode:
+        schema:
+${parquet_schema_yaml}
+        default_compression: zstd
 
 output:
   aws_s3:
     bucket: "${s3_bucket}"
-    path: "${s3_path_prefix}$${!meta(\"schema\")}/$${!meta(\"table\")}/$${!timestamp_unix_nano()}.json"
+    path: "${s3_path_prefix}$${!meta(\"schema\")}/$${!meta(\"table\")}/$${!timestamp_unix_nano()}.parquet"
     region: "${s3_region}"
     credentials:
       id: ${aws_key_id_secret_ref}
       secret: ${aws_secret_key_secret_ref}
-    content_type: "application/json"
-    batching:
-      count: ${s3_batching_count}
-      period: "${s3_batching_period}"
-      processors:
-        - archive:
-            format: json_array
+    content_type: "application/octet-stream"
