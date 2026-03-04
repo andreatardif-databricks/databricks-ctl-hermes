@@ -32,7 +32,7 @@ paths:
                 - role: system
                   content: "Classify the Latest Message taking into account the context of the conversation. Return a JSON object with boolean fields."
                 - role: user
-                  content: "----Previous Messages:\ntexter: I feel hopeless\nhelper: I hear you.\n----Lastest Message: Can you tell me more about what's going on?"
+                  content: "----Previous Messages:\ntexter: I feel hopeless\nhelper: I hear you.\n----Latest Message: Can you tell me more about what's going on?"
               temperature: 0
               max_tokens: 512
       responses:
