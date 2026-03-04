@@ -7,7 +7,7 @@ info:
     The primary production endpoint is `POST /api/v2/texter_simulator`.
 
     A legacy dummy endpoint exists at `POST /api/v1/texter_simulator` which
-    returns a static message and accepts no body. It is not documented here.
+    returns a static message and ignores the request body. It is not documented here.
 
     An additional training endpoint exists at `POST /api/v1/texter_simulator_training`
     which shares the same Databricks serving endpoint. It may be documented in a
