@@ -1,8 +1,8 @@
-# 0009: Use Project-Environment Prefix Naming for AWS Resource ARN Filtering
+# 0010: Use Project-Environment Prefix Naming for AWS Resource ARN Filtering
 
-* Status: *proposed*
+* Status: *accepted*
 * Date Created: 2026-02-11
-* Deciders: Eliseo Moreno, [TBD - need reviewers]
+* Deciders: Eliseo Moreno, Emily Dresner, Akbar Pasha, Ankit Gupta
 * Informed: Data Engineering, Platform Engineering
 
 ## Context
