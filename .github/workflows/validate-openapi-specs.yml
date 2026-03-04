@@ -21,8 +21,9 @@ jobs:
           echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
       - name: Lint OpenAPI specs
+        working-directory: lambdas/openapi/endpoint_api
         run: |
           vacuum lint --details \
-            ./lambdas/openapi/endpoint_api/gateway-spec.yaml \
-            ./lambdas/openapi/endpoint_api/lambda-spec.yaml \
-            ./lambdas/openapi/endpoint_api/databricks-spec.yaml
+            gateway-spec.yaml \
+            lambda-spec.yaml \
+            databricks-spec.yaml
