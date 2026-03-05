@@ -22,9 +22,7 @@ SYS_TEMPLATE = {
     "en": """Classify the Latest Message taking into account the context of the conversation. {parser_instructions}"""
 }
 
-USER_TEMPLATE = {
-    "en": "----Previous Messages:{context}\n----Lastest Message: {message}"
-}
+USER_TEMPLATE = {"en": "----Previous Messages:{context}\n----Latest Message: {message}"}
 
 MAINPH2SUBPH = {
     "Phase I: Connect": ["SA_Buffers", "SA_Capability", "SA_Desire", "SA_Intent"],

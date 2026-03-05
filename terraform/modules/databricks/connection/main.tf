@@ -45,8 +45,9 @@
 # ==============================================================================
 # UNITY CATALOG CONNECTION (databricks_connection)
 # ==============================================================================
-# This resource creates a connection object in Unity Catalog that stores
-# credentials and connection details for external databases.
+# When var.host is set, this resource creates a new connection in Unity Catalog.
+# When var.host is null, no connection is created and the module manages grants
+# only (useful for connections created outside of Terraform, e.g. OAUTH_U2M).
 #
 # The connection is registered at the metastore level and can be used by:
 # - Lakeflow Connect CDC pipelines
@@ -55,6 +56,8 @@
 # ==============================================================================
 
 resource "databricks_connection" "this" {
+  count = var.host != null ? 1 : 0
+
   name            = var.name
   connection_type = var.connection_type
   comment         = var.comment
@@ -68,4 +71,28 @@ resource "databricks_connection" "this" {
   }
 
   properties = var.properties
+}
+
+locals {
+  # Use the created connection name when host is provided; otherwise reference
+  # the existing connection by name for grants management.
+  connection_name = var.host != null ? databricks_connection.this[0].name : var.name
+}
+
+# ==============================================================================
+# GRANTS
+# ==============================================================================
+
+resource "databricks_grants" "this" {
+  for_each = var.grants_list != null && length(var.grants_list) > 0 ? { "default" = true } : {}
+
+  foreign_connection = local.connection_name
+
+  dynamic "grant" {
+    for_each = var.grants_list
+    content {
+      principal  = grant.value.principal
+      privileges = grant.value.privileges
+    }
+  }
 }

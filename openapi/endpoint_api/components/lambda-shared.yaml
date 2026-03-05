@@ -1,0 +1,57 @@
+securitySchemes:
+  BearerAuth:
+    type: http
+    scheme: bearer
+    description: >
+      Lambda Function URL authentication. Accepts Bearer token or Basic
+      credentials — auth is handled by the Lambda itself (not API Gateway).
+
+schemas:
+  LambdaRouterErrorResponse:
+    type: object
+    description: Error returned by the Lambda core router (e.g. missing body, unknown route).
+    properties:
+      message:
+        type: string
+        description: Human-readable error message.
+
+  LambdaHandlerErrorResponse:
+    type: object
+    description: Error returned by the Lambda handler on unhandled exceptions.
+    properties:
+      error:
+        type: string
+        description: Exception detail message.
+
+responses:
+  Unauthorized:
+    description: Invalid or missing credentials (returned by Lambda auth handler).
+    content:
+      text/plain:
+        schema:
+          type: string
+        example: "Unauthorized"
+  BadRequest:
+    description: Missing or invalid JSON request body (returned by Lambda router).
+    content:
+      application/json:
+        schema:
+          $ref: "#/schemas/LambdaRouterErrorResponse"
+        example:
+          message: "Request body is missing"
+  NotFound:
+    description: Unknown route (returned by Lambda core router).
+    content:
+      application/json:
+        schema:
+          $ref: "#/schemas/LambdaRouterErrorResponse"
+        example:
+          message: "Resource(endpoint: \"/api/v1/unknown\") Not Found"
+  InternalServerError:
+    description: Unhandled exception in the Lambda handler.
+    content:
+      application/json:
+        schema:
+          $ref: "#/schemas/LambdaHandlerErrorResponse"
+        example:
+          error: "An unexpected error occurred"
