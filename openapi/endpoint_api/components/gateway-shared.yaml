@@ -1,0 +1,56 @@
+securitySchemes:
+  ApiKeyAuth:
+    type: apiKey
+    in: header
+    name: x-api-key
+
+schemas:
+  GatewayErrorResponse:
+    type: object
+    description: Error returned by API Gateway or the Lambda router.
+    properties:
+      message:
+        type: string
+        description: Human-readable error message.
+
+  LambdaErrorResponse:
+    type: object
+    description: Error returned by the Lambda handler on unhandled exceptions.
+    properties:
+      error:
+        type: string
+        description: Exception detail message.
+
+responses:
+  BadRequest:
+    description: Missing or invalid JSON request body (returned by Lambda router).
+    content:
+      application/json:
+        schema:
+          $ref: "#/schemas/GatewayErrorResponse"
+        example:
+          message: "Request body is missing"
+  Forbidden:
+    description: Invalid or missing API key (returned by API Gateway).
+    content:
+      application/json:
+        schema:
+          $ref: "#/schemas/GatewayErrorResponse"
+        example:
+          message: "Forbidden"
+  NotFound:
+    description: Unknown route (returned by Lambda core router).
+    content:
+      application/json:
+        schema:
+          $ref: "#/schemas/GatewayErrorResponse"
+        example:
+          message: "Resource(endpoint: \"/api/v1/unknown\") Not Found"
+  InternalServerError:
+    description: Unhandled exception in the Lambda handler.
+    content:
+      application/json:
+        schema:
+          $ref: "#/schemas/LambdaErrorResponse"
+        example:
+          error: "An unexpected error occurred"
