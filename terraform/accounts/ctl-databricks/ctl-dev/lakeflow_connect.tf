@@ -55,3 +55,45 @@ module "chimera_dev_connection" {
     workspace   = var.workspace_name
   }
 }
+# ==============================================================================
+# CTL-DBX-LFC-POC SALESFORCE CONNECTION GRANTS
+# ==============================================================================
+# ctl-dbx-lfc-poc is a SALESFORCE/OAUTH_U2M connection created outside of
+# Terraform. The connection module is called with no host/user/password so it
+# manages grants only (no databricks_connection resource is created).
+#
+# databricks_grants uses a replace (PUT) API — all principals requiring access
+# must appear in grants_list to avoid unintentionally dropping grants.
+#
+# TODO: Once ctl-external-contractors Terraform manages its own grants for this
+# connection, remove the external-contractor principals below and keep only
+# ctl-dev principals here.
+
+# Migrate existing grants state from the standalone resource to the module.
+moved {
+  from = databricks_grants.salesforce_connection
+  to   = module.ctl_dbx_lfc_poc.databricks_grants.this["default"]
+}
+
+module "ctl_dbx_lfc_poc" {
+  source = "../../../modules/databricks/connection"
+
+  # Existing Salesforce OAUTH_U2M connection — no host/user/password means the
+  # module manages grants only without creating a databricks_connection resource.
+  name = "ctl-dbx-lfc-poc"
+
+  grants_list = [
+    # Workspace admin group that operates pipelines.
+    { principal = data.databricks_group.data_eng.display_name, privileges = ["MANAGE", "USE_CONNECTION"] },
+
+    # ctl-dev deploy and run-as service principals.
+    { principal = data.databricks_service_principal.github_actions.application_id, privileges = ["MANAGE", "USE_CONNECTION"] },
+    { principal = local.run_as_service_principal_application_ids["salesforce"], privileges = ["MANAGE", "USE_CONNECTION"] },
+
+    # external-contractors deploy and run-as service principals (interim — see TODO above).
+    { principal = "databricks-ctl-external-contractors-us-east-1-v4c", privileges = ["MANAGE", "USE_CONNECTION"] },
+    { principal = "407850fe-3c66-4a50-9cee-eb87842d4cc1", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c deploy SP
+    { principal = "492e838a-370b-475f-938a-a177eb6cdd9f", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c chimera run-as SP
+    { principal = "dece6799-66a3-48af-8051-af2e79434875", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c salesforce run-as SP
+  ]
+}
