@@ -10,8 +10,8 @@
 # - CORS: OPTIONS preflight via MOCK integration, Lambda injects headers on responses (DATA-1675)
 #
 # CloudWatch Logging:
-# - Account-level IAM role defined in api_gateway_account.tf
-# - Role is shared by all API Gateways in this account (AWS limitation)
+# - Account-level IAM role managed by TRM essential stack (api-gateway-cloudwatch-logs-writer)
+# - See: terraform-root-modules/terraform/logicalgroups/essential/main.tf
 
 module "convosim_api_gateway" {
   source = "../../../modules/api-gateway"
@@ -50,5 +50,4 @@ module "convosim_api_gateway" {
     { path = "api/v1/texter_simulator_training", method = "POST" },
   ]
 
-  depends_on = [aws_api_gateway_account.this]
 }

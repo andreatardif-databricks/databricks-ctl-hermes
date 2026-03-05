@@ -17,11 +17,6 @@ output "api_gateway_stage_names" {
   value       = module.convosim_api_gateway.stage_names
 }
 
-output "api_gateway_cloudwatch_role_arn" {
-  description = "ARN of the IAM role for API Gateway CloudWatch logging (account-wide)"
-  value       = module.api_gateway_cloudwatch_role.role_arn
-}
-
 # ==============================================================================
 # CONVOSIM LAMBDA OUTPUTS
 # ==============================================================================
