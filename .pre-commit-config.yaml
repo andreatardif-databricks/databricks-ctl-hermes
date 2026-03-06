@@ -26,9 +26,11 @@ repos:
       - id: ruff-check
         args: [--fix, --config=lambdas/endpoint_api/pyproject.toml]
         files: ^lambdas/endpoint_api/
+        exclude: ^lambdas/endpoint_api/databricks_notebooks/
       - id: ruff-format
         args: [--config=lambdas/endpoint_api/pyproject.toml]
         files: ^lambdas/endpoint_api/
+        exclude: ^lambdas/endpoint_api/databricks_notebooks/
 
   - repo: https://github.com/adrienverge/yamllint
     rev: v1.37.1

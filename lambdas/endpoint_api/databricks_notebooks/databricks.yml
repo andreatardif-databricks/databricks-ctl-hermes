@@ -1,0 +1,11 @@
+bundle:
+  name: databricks_notebooks
+
+targets:
+  ctl-datascience:
+    default: true
+    workspace:
+      host: https://dbc-6dca8e8f-4084.cloud.databricks.com
+  ctl-dev:
+    workspace:
+      host: https://dbc-e9387fef-8cf9.cloud.databricks.com

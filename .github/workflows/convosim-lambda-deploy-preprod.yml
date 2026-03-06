@@ -7,6 +7,7 @@ on:
     paths:
       - 'lambdas/endpoint_api/**'
       - '!lambdas/endpoint_api/tests/**'
+      - '!lambdas/endpoint_api/databricks_notebooks/**'
       - '!lambdas/endpoint_api/pytest.ini'
       - '.github/workflows/convosim-lambda-deploy-preprod.yml'
       - '.github/workflows/convosim-lambda-deploy.yml'
