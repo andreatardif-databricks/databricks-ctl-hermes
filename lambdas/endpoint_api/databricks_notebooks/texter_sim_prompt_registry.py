@@ -3,7 +3,7 @@
 import os
 
 if "DATABRICKS_RUNTIME_VERSION" in os.environ:
-    os.system("pip install --upgrade 'mlflow[databricks]>=3.1.0'")
+    os.system("pip install '.[databricks-runtime]'")
     dbutils.library.restartPython()
 
 # COMMAND ----------
@@ -17,7 +17,7 @@ from pathlib import Path
 _ON_DATABRICKS = "DATABRICKS_RUNTIME_VERSION" in os.environ
 
 if _ON_DATABRICKS:
-    sys.path.append("../../")
+    sys.path.append("../")
 else:
     _endpoint_api_root = str(Path(__file__).resolve().parent.parent)
     if _endpoint_api_root not in sys.path:
