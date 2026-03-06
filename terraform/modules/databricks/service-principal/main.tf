@@ -30,6 +30,10 @@ resource "databricks_group_member" "pat_group" {
 
   group_id  = data.databricks_group.pat[0].id
   member_id = databricks_service_principal.this.id
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Get the can-use-pat group (workspace-specific with region)
