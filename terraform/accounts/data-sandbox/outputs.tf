@@ -229,17 +229,3 @@ output "redpanda_s3_secret_access_key_secret_name" {
   description = "Name of the Secrets Manager secret containing the secret access key"
   value       = module.redpanda_s3_ingest_user.secret_access_key_secret_name
 }
-
-# ==============================================================================
-# REDPANDA CDC TRANSIT GATEWAY OUTPUTS
-# ==============================================================================
-
-output "redpanda_cdc_tgw_attachment_id" {
-  description = "Transit Gateway attachment ID for Redpanda CDC cluster VPC"
-  value       = module.redpanda_cdc_transit_gateway.transit_gateway_attachment_id
-}
-
-output "redpanda_cdc_tgw_attachment_info" {
-  description = "Information about the Redpanda CDC TGW attachment"
-  value       = module.redpanda_cdc_transit_gateway.attachment_info
-}
