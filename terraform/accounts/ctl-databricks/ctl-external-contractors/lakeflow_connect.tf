@@ -14,9 +14,9 @@ module "ctl_dbx_lfc_poc" {
   name = "ctl-dbx-lfc-poc"
 
   grants_list = [
-    { principal = data.databricks_group.v4c.display_name,                             privileges = ["MANAGE", "USE_CONNECTION"] },
-    { principal = data.databricks_service_principal.github_actions.application_id,    privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c deploy SP
-    { principal = local.run_as_service_principal_application_ids["hermes"],            privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c chimera run-as SP
-    { principal = local.run_as_service_principal_application_ids["salesforce"],        privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c salesforce run-as SP
+    { principal = data.databricks_group.v4c.display_name, privileges = ["MANAGE", "USE_CONNECTION"] },
+    { principal = data.databricks_service_principal.github_actions.application_id, privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c deploy SP
+    { principal = local.run_as_service_principal_application_ids["hermes"], privileges = ["MANAGE", "USE_CONNECTION"] },        # v4c chimera run-as SP
+    { principal = local.run_as_service_principal_application_ids["salesforce"], privileges = ["MANAGE", "USE_CONNECTION"] },    # v4c salesforce run-as SP
   ]
 }
