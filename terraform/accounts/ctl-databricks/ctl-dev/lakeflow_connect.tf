@@ -65,9 +65,7 @@ module "chimera_dev_connection" {
 # databricks_grants uses a replace (PUT) API — all principals requiring access
 # must appear in grants_list to avoid unintentionally dropping grants.
 #
-# TODO: Once ctl-external-contractors Terraform manages its own grants for this
-# connection, remove the external-contractor principals below and keep only
-# ctl-dev principals here.
+# v4c principals are managed in ctl-external-contractors/lakeflow_connect.tf.
 
 # Migrate existing grants state from the standalone resource to the module.
 moved {
@@ -90,10 +88,6 @@ module "ctl_dbx_lfc_poc" {
     { principal = data.databricks_service_principal.github_actions.application_id, privileges = ["MANAGE", "USE_CONNECTION"] },
     { principal = local.run_as_service_principal_application_ids["salesforce"], privileges = ["MANAGE", "USE_CONNECTION"] },
 
-    # external-contractors deploy and run-as service principals (interim — see TODO above).
-    { principal = "databricks-ctl-external-contractors-us-east-1-v4c", privileges = ["MANAGE", "USE_CONNECTION"] },
-    { principal = "407850fe-3c66-4a50-9cee-eb87842d4cc1", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c deploy SP
-    { principal = "492e838a-370b-475f-938a-a177eb6cdd9f", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c chimera run-as SP
-    { principal = "dece6799-66a3-48af-8051-af2e79434875", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c salesforce run-as SP
+    # v4c principals are managed in ctl-external-contractors/lakeflow_connect.tf.
   ]
 }
