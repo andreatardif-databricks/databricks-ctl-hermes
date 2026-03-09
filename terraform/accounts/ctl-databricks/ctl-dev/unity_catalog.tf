@@ -266,6 +266,12 @@ module "redpanda_storage_credential" {
     {
       principal  = local.run_as_service_principal_application_ids["alchemer"]
       privileges = ["READ_FILES"]
+    },
+    {
+      # ctl-external-contractors run-as/chimera SP needs READ_FILES on the storage
+      # credential to support pipelines that run as this SP in the v4c workspace.
+      principal  = var.external_contractors_run_as_sp_application_id
+      privileges = ["READ_FILES"]
     }
   ]
 }
@@ -317,6 +323,12 @@ module "redpanda_external_location" {
     {
       principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
       privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      # ctl-external-contractors run-as/chimera SP (492e838a) needs READ_FILES so
+      # pipelines running as this SP in the v4c workspace can read Chimera source data.
+      principal  = var.external_contractors_run_as_sp_application_id
+      privileges = ["READ_FILES", "BROWSE"]
     }
   ]
 
@@ -356,6 +368,12 @@ module "redpanda_preprod_storage_credential" {
     },
     {
       principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      # ctl-external-contractors run-as/chimera SP needs READ_FILES on this
+      # storage credential to support v4c workspace pipelines.
+      principal  = var.external_contractors_run_as_sp_application_id
       privileges = ["READ_FILES"]
     }
   ]
@@ -399,6 +417,12 @@ module "redpanda_preprod_external_location" {
     },
     {
       principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      # ctl-external-contractors run-as/chimera SP needs READ_FILES so pipelines
+      # running as this SP in the v4c workspace can read Chimera source data.
+      principal  = var.external_contractors_run_as_sp_application_id
       privileges = ["READ_FILES", "BROWSE"]
     }
   ]

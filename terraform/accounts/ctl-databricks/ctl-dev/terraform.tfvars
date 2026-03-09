@@ -14,9 +14,10 @@ common_tags = {
 }
 
 # Catalog configuration - from Wakanda workspace-vars.yaml
-workspace_id                      = "1009395516204818"
-metastore_id                      = "898aaadd-cf61-4abd-94f5-d7174d6851d0"
-external_contractors_workspace_id = "3962263658962859"
+workspace_id                                  = "1009395516204818"
+metastore_id                                  = "898aaadd-cf61-4abd-94f5-d7174d6851d0"
+external_contractors_workspace_id             = "3962263658962859"
+external_contractors_run_as_sp_application_id = "492e838a-370b-475f-938a-a177eb6cdd9f"
 
 redpanda_s3_environment = "preprod"
 

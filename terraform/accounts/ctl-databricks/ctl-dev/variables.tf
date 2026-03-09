@@ -83,6 +83,15 @@ variable "chimera_dev_secret_arn" {
 }
 
 # ==============================================================================
+# CROSS-WORKSPACE IDENTITY VARIABLES
+# ==============================================================================
+
+variable "external_contractors_run_as_sp_application_id" {
+  description = "Application ID (UUID) of the ctl-external-contractors-us-east-1-hermes-development service principal. This is the run-as SP used by Chimera DLT pipelines in the v4c workspace and requires READ_FILES on the Redpanda external locations."
+  type        = string
+}
+
+# ==============================================================================
 # DATADOG VARIABLES
 # ==============================================================================
 

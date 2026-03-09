@@ -23,3 +23,8 @@ output "obo_token_id" {
   description = "The ID of the OBO token"
   value       = module.github_actions_service_principal.obo_token_id
 }
+
+output "run_as_application_id" {
+  description = "The application ID (UUID) of the hermes run-as service principal (used as run_as_chimera_sp in Databricks Asset Bundles)"
+  value       = data.databricks_service_principal.run_as_sp.application_id
+}
