@@ -65,7 +65,8 @@ module "chimera_dev_connection" {
 # databricks_grants uses a replace (PUT) API — all principals requiring access
 # must appear in grants_list to avoid unintentionally dropping grants.
 #
-# v4c principals are managed in ctl-external-contractors/lakeflow_connect.tf.
+# This stack manages the full principal set for this metastore-scoped
+# connection to avoid cross-workspace last-write-wins grant drift.
 
 # Migrate existing grants state from the standalone resource to the module.
 moved {
@@ -88,6 +89,10 @@ module "ctl_dbx_lfc_poc" {
     { principal = data.databricks_service_principal.github_actions.application_id, privileges = ["MANAGE", "USE_CONNECTION"] },
     { principal = local.run_as_service_principal_application_ids["salesforce"], privileges = ["MANAGE", "USE_CONNECTION"] },
 
-    # v4c principals are managed in ctl-external-contractors/lakeflow_connect.tf.
+    # v4c principals that also require access to this shared connection.
+    { principal = "databricks-ctl-external-contractors-us-east-1-v4c", privileges = ["MANAGE", "USE_CONNECTION"] },
+    { principal = "407850fe-3c66-4a50-9cee-eb87842d4cc1", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c deploy SP
+    { principal = "492e838a-370b-475f-938a-a177eb6cdd9f", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c hermes run-as SP
+    { principal = "dece6799-66a3-48af-8051-af2e79434875", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c salesforce run-as SP
   ]
 }
