@@ -15,7 +15,7 @@
 # metastore-scoped connection.
 
 removed {
-  from = module.ctl_dbx_lfc_poc.databricks_grants.this["default"]
+  from = module.ctl_dbx_lfc_poc.databricks_grants.this
 
   lifecycle {
     destroy = false
