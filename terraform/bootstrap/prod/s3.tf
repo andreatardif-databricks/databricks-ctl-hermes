@@ -6,7 +6,7 @@
 module "terraform_state_bucket" {
   source = "../../modules/storage"
 
-  bucket_name       = var.s3_bucket_name != null ? var.s3_bucket_name : "${var.project_name}-${var.environment}-terraform-state-${local.region}-${local.account_id}"
+  bucket_name       = var.s3_bucket_name != null ? var.s3_bucket_name : "${var.project_name}-${var.environment}-${local.region}-terraform-state"
   enable_versioning = var.enable_s3_versioning
   sse_algorithm     = "AES256"
 
