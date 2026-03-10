@@ -19,7 +19,7 @@ module "terraform_state_bucket" {
       }
       expiration = null
       transition = null
-      filter     = {
+      filter = {
         prefix = ""
         tags   = null
       }
