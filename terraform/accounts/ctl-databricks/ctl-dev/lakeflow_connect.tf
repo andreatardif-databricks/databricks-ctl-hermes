@@ -91,8 +91,8 @@ module "ctl_dbx_lfc_poc" {
 
     # v4c principals that also require access to this shared connection.
     { principal = "databricks-ctl-external-contractors-us-east-1-v4c", privileges = ["MANAGE", "USE_CONNECTION"] },
-    { principal = data.databricks_service_principal.v4c_github_actions.application_id, privileges = ["MANAGE", "USE_CONNECTION"] },
-    { principal = data.databricks_service_principal.v4c_hermes_run_as.application_id, privileges = ["MANAGE", "USE_CONNECTION"] },
-    { principal = data.databricks_service_principal.v4c_salesforce_run_as.application_id, privileges = ["MANAGE", "USE_CONNECTION"] },
+    { principal = data.terraform_remote_state.ctl_external_contractors.outputs.application_id, privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c deploy SP
+    { principal = "492e838a-370b-475f-938a-a177eb6cdd9f", privileges = ["MANAGE", "USE_CONNECTION"] },                                      # v4c hermes run-as SP
+    { principal = "dece6799-66a3-48af-8051-af2e79434875", privileges = ["MANAGE", "USE_CONNECTION"] },                                      # v4c salesforce run-as SP
   ]
 }
