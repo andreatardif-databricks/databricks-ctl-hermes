@@ -32,7 +32,7 @@ use_admin_policy = false # Use custom policy for better security
 
 # GitHub Actions Configuration
 github_repos         = ["hermes"]
-create_oidc_provider = true # GitHub OIDC provider does not yet exist in prod
+create_oidc_provider = false # GitHub OIDC provider already exists in prod (created by another service)
 
 # Common Tags
 common_tags = {
