@@ -1,22 +1,23 @@
 # ==============================================================================
-# CTL-DBX-LFC-POC SALESFORCE CONNECTION GRANTS (v4c principals)
+# CTL-DBX-LFC-POC SALESFORCE CONNECTION GRANTS
 # ==============================================================================
-# Manages v4c principal grants on the shared ctl-dbx-lfc-poc Salesforce
-# OAUTH_U2M connection (created outside of Terraform).
+# Ownership for ctl-dbx-lfc-poc grants is centralized in
+# terraform/accounts/ctl-databricks/ctl-dev/lakeflow_connect.tf.
 #
-# NOTE: databricks_grants uses a replace (PUT) API. ctl-dev manages its own
-# principals on this same connection. Both workspaces must be applied together
-# to avoid dropping each other's grants.
+# This workspace no longer manages databricks_grants for ctl-dbx-lfc-poc.
+#
+# SAFE CUTOFF PROCEDURE:
+# 1) Ensure ctl-dev has the full principal set for ctl-dbx-lfc-poc grants.
+# 2) Apply this stack with the removed block below.
+#
+# The removed block performs a state-only handoff (`destroy = false`) for the
+# old grants resource, avoiding permission revocation on the shared
+# metastore-scoped connection.
 
-module "ctl_dbx_lfc_poc" {
-  source = "../../../modules/databricks/connection"
+removed {
+  from = module.ctl_dbx_lfc_poc.databricks_grants.this
 
-  name = "ctl-dbx-lfc-poc"
-
-  grants_list = [
-    { principal = data.databricks_group.v4c.display_name, privileges = ["MANAGE", "USE_CONNECTION"] },
-    { principal = data.databricks_service_principal.github_actions.application_id, privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c deploy SP
-    { principal = local.run_as_service_principal_application_ids["hermes"], privileges = ["MANAGE", "USE_CONNECTION"] },        # v4c chimera run-as SP
-    { principal = local.run_as_service_principal_application_ids["salesforce"], privileges = ["MANAGE", "USE_CONNECTION"] },    # v4c salesforce run-as SP
-  ]
+  lifecycle {
+    destroy = false
+  }
 }
