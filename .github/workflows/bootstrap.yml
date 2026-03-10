@@ -105,13 +105,15 @@ jobs:
               BASE_SHA="${{ github.event.before }}"
             fi
 
-            # Get unique bootstrap folders with changes
+            # Get unique bootstrap folders with changes (filter out top-level files like README.md)
             CHANGED_FOLDERS=$(git diff --name-only $BASE_SHA ${{ github.sha }} | \
               grep '^terraform/bootstrap/' | \
+              grep '/' | \
               sed 's|terraform/bootstrap/||' | \
               cut -d'/' -f1 | \
               sort -u | \
-              jq -R -s -c 'split("\n") | map(select(length > 0))')
+              jq -R -s -c --argjson config "$BOOTSTRAP_CONFIG" \
+                'split("\n") | map(select(length > 0 and . as $f | $config | has($f)))')
 
             FOLDERS="$CHANGED_FOLDERS"
             echo "Detected changed folders: $FOLDERS"
