@@ -1,13 +1,13 @@
 variable "stack_name" {
   description = "Name of the Spacelift stack"
   type        = string
-  default     = "hermes-prod-ctl-prod"
+  default     = "hermes-prod-rp-pipeline"
 }
 
 variable "stack_description" {
   description = "Description of the Spacelift stack"
   type        = string
-  default     = "Hermes ctl-prod CDC pipeline for prod account"
+  default     = "Hermes rp-pipeline CDC pipeline for prod account"
 }
 
 variable "repository" {
@@ -25,7 +25,7 @@ variable "branch" {
 variable "project_root" {
   description = "Path to the Terraform root module in the repository"
   type        = string
-  default     = "terraform/accounts/prod/ctl-prod"
+  default     = "terraform/accounts/prod/rp-pipeline"
 }
 
 variable "autodeploy" {
@@ -49,7 +49,7 @@ variable "worker_pool_id" {
 variable "labels" {
   description = "Labels to apply to the stack"
   type        = set(string)
-  default     = ["hermes", "prod", "ctl-prod", "terraform"]
+  default     = ["hermes", "prod", "rp-pipeline", "terraform"]
 }
 
 variable "create_aws_integration" {

@@ -1,17 +1,17 @@
-# Spacelift Stack Configuration for prod/ctl-prod
-# This stack tracks the terraform/accounts/prod/ctl-prod directory
+# Spacelift Stack Configuration for prod/rp-pipeline
+# This stack tracks the terraform/accounts/prod/rp-pipeline directory
 
-stack_name        = "hermes-prod-ctl-prod"
-stack_description = "Hermes ctl-prod CDC pipeline for prod account (Terraform-managed stack)"
+stack_name        = "hermes-prod-rp-pipeline"
+stack_description = "Hermes rp-pipeline CDC pipeline for prod account (Terraform-managed stack)"
 
 repository   = "hermes"
 branch       = "main"
-project_root = "terraform/accounts/prod/ctl-prod"
+project_root = "terraform/accounts/prod/rp-pipeline"
 
 autodeploy        = false # Set to true to enable auto-deployment
 terraform_version = "1.10.6"
 
-labels = ["hermes", "prod", "ctl-prod", "github"]
+labels = ["hermes", "prod", "rp-pipeline", "github"]
 
 create_aws_integration = true
 # IAM role created by terraform/bootstrap/prod/spacelift.tf
