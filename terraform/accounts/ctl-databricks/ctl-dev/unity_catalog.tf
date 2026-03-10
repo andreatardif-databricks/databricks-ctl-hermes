@@ -408,6 +408,10 @@ module "redpanda_preprod_external_location" {
     {
       principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
       privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = "databricks-ctl-external-contractors-us-east-1-v4c"
+      privileges = ["READ_FILES", "BROWSE"]
     }
   ]
 
