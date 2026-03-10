@@ -43,6 +43,11 @@ locals {
       account_id  = "115258851062" # uk-primary
       environment = "uk-primary"
       role_name   = "hermes-eu-west-2-github-actions"
+    },
+    {
+      account_id  = "471112657116" # prod
+      environment = "prod"
+      role_name   = "hermes-us-east-1-github-actions"
     }
   ]
 

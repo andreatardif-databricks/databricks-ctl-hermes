@@ -12,6 +12,7 @@ All bootstrap state is centralized in the `hermes-shared-infra-terraform-state` 
 | ctl-databricks | `bootstrap/ctl-databricks/terraform.tfstate` |
 | data-sandbox | `bootstrap/data-sandbox/terraform.tfstate` |
 | preprod | `bootstrap/preprod/terraform.tfstate` |
+| prod | `bootstrap/prod/terraform.tfstate` |
 | shared-infra | `bootstrap/shared-infra/terraform.tfstate` |
 | us-staging | `bootstrap/us-staging/terraform.tfstate` |
 
