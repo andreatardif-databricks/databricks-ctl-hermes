@@ -157,6 +157,11 @@ module "schemas" {
       schema_name  = "chimeradb"
       comment      = "Chimera project schema - bronze layer"
     }
+    "silver.commons" = {
+      catalog_name = "ctl_stage_silver"
+      schema_name  = "commons"
+      comment      = "Shared schema for platform libraries and utilities"
+    }
   }
 
   principals = local.databricks_principals
@@ -165,6 +170,9 @@ module "schemas" {
       "sp:github-actions" = "use_schema_only"
     }
     "ctl_stage_bronze.chimeradb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_stage_silver.commons" = {
       "sp:github-actions" = "use_schema_only"
     }
   }
@@ -191,12 +199,24 @@ module "volumes" {
       volume_type  = "MANAGED"
       comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
     }
+    "commons_external_libraries" = {
+      catalog_name = "ctl_stage_silver"
+      schema_name  = "commons"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Centralized storage for Python wheels shared across all pipeline schemas"
+    }
   }
 
   principals = local.databricks_principals
   volume_permissions = {
     "ctl_stage_silver.chimeradb.external_libraries" = {
       "sp:chimera"        = "read_write"
+      "sp:github-actions" = "read_write"
+      "group:data_eng"    = "admin"
+    }
+    "ctl_stage_silver.commons.external_libraries" = {
+      "sp:chimera"        = "read_only"
       "sp:github-actions" = "read_write"
       "group:data_eng"    = "admin"
     }
