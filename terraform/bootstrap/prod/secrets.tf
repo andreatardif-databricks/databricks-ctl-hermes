@@ -8,7 +8,7 @@
 module "redpanda_cloud_api_credentials" {
   source = "../../modules/aws-secret-manager"
 
-  secret_name        = "redpanda/cloud/api-credentials"
+  secret_name        = "${var.project_name}-${var.environment}-redpanda-terraform-application-id"
   secret_description = "Redpanda Cloud API credentials for CDC pipeline provisioning"
 
   # Placeholder value - MUST be manually updated in AWS Console with actual credentials
