@@ -46,6 +46,13 @@ locals {
       "sp:alchemer"       = "admin"
       "group:v4c"         = "admin"
     }
+    "ctl_external_contractors_v4c_silver.commons" = {
+      "sp:github-actions" = "use_schema_only"
+      "sp:hermes-dev"     = "admin"
+      "sp:salesforce"     = "admin"
+      "sp:alchemer"       = "admin"
+      "group:v4c"         = "admin"
+    }
     "ctl_external_contractors_v4c_bronze.salesforcedb" = {
       "sp:hermes-dev" = "admin"
       "sp:salesforce" = "admin"
@@ -93,6 +100,11 @@ module "schemas" {
       catalog_name = "ctl_external_contractors_v4c_bronze"
       schema_name  = "alchemerdb"
       comment      = "Alchemer data source schema for external contractors - bronze layer"
+    }
+    "silver.commons" = {
+      catalog_name = "ctl_external_contractors_v4c_silver"
+      schema_name  = "commons"
+      comment      = "Shared schema for platform libraries and utilities"
     }
   }
 
@@ -180,6 +192,41 @@ module "volume_permissions" {
     module.schemas,
     module.catalog_permissions,
   ]
+}
+
+# ==============================================================================
+# COMMONS VOLUME
+# ==============================================================================
+# Creates the centralized external_libraries volume in the commons schema.
+# Kept separate from module "volume_permissions" above to avoid a PUT-replace
+# conflict on the Wakanda-managed per-schema volumes.
+
+module "commons_volumes" {
+  source = "../../../modules/databricks/volume"
+
+  volumes = {
+    "commons_external_libraries" = {
+      catalog_name = "ctl_external_contractors_v4c_silver"
+      schema_name  = "commons"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Centralized storage for Python wheels shared across all pipeline schemas"
+    }
+  }
+
+  principals = local.databricks_principals
+
+  volume_permissions = {
+    "ctl_external_contractors_v4c_silver.commons.external_libraries" = {
+      "sp:github-actions" = "read_write"
+      "sp:hermes-dev"     = "read_only"
+      "sp:salesforce"     = "read_only"
+      "sp:alchemer"       = "read_only"
+      "group:v4c"         = "admin"
+    }
+  }
+
+  depends_on = [module.schemas]
 }
 
 # ==============================================================================
