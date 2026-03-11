@@ -44,6 +44,6 @@ module "stack" {
   aws_integration = {
     enabled          = var.create_aws_integration
     role_arn         = var.aws_role_arn
-    duration_seconds = 72000 # ~20 hours - BYOC ops take ~50 min
+    duration_seconds = 3600 # 1 hour (Spacelift max) - BYOC ops take ~50 min
   }
 }
