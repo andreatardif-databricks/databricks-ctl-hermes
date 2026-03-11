@@ -139,6 +139,11 @@ module "schemas" {
       schema_name  = "alchemerdb"
       comment      = "Alchemer data source schema - bronze layer"
     }
+    "silver.commons" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "commons"
+      comment      = "Shared schema for platform libraries and utilities"
+    }
   }
 
   principals = local.databricks_principals
@@ -150,6 +155,9 @@ module "schemas" {
       "sp:github-actions" = "use_schema_only"
     }
     "ctl_dev_silver.salesforcedb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_dev_silver.commons" = {
       "sp:github-actions" = "use_schema_only"
     }
   }
@@ -196,6 +204,13 @@ module "volumes" {
       volume_type  = "MANAGED"
       comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
     }
+    "commons_external_libraries" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "commons"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Centralized storage for Python wheels shared across all pipeline schemas"
+    }
   }
 
   # Principal mapping for permission grants
@@ -222,6 +237,13 @@ module "volumes" {
       "sp:github-actions-hermes" = "read_write"
       "sp:salesforce"            = "read_write"
       "sp:alchemer"              = "read_write"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_silver.commons.external_libraries" = {
+      "sp:github-actions"        = "read_write"
+      "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_only"
+      "sp:alchemer"              = "read_only"
       "group:data_eng"           = "admin"
     }
   }
