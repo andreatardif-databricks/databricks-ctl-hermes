@@ -2,7 +2,7 @@
 # REDPANDA SECRETS MANAGEMENT
 # ==============================================================================
 # Read Redpanda Cloud API credentials from AWS Secrets Manager
-# Secret name: redpanda/cloud/api-credentials
+# Secret name: ${var.project_name}-${var.environment}-redpanda-terraform-application-id
 # Secret format: {"REDPANDA_CLIENT_ID": "rpk_xxx", "REDPANDA_CLIENT_SECRET": "secret_xxx"}
 
 locals {

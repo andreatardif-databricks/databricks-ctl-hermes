@@ -6,7 +6,7 @@ data "aws_caller_identity" "current" {}
 # ==============================================================================
 
 data "aws_secretsmanager_secret" "redpanda_api_credentials" {
-  name = "redpanda/cloud/api-credentials"
+  name = "${var.project_name}-${var.environment}-redpanda-terraform-application-id"
 }
 
 data "aws_secretsmanager_secret_version" "redpanda_api_credentials" {
