@@ -36,6 +36,8 @@ module "redpanda_network" {
   cluster_type      = "byoc"
   cidr_block        = var.redpanda_cidr_block
 
+  common_tags = var.common_tags
+
   timeouts = {
     create = "30m"
     delete = "30m"

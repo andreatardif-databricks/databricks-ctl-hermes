@@ -13,6 +13,7 @@ aws_region   = "us-east-1"
 common_tags = {
   Project     = "hermes"
   Environment = "prod"
+  Region      = "us-east-1"
   ManagedBy   = "terraform"
   Component   = "redpanda-cdc"
   Purpose     = "chimera-cdc-to-s3"
