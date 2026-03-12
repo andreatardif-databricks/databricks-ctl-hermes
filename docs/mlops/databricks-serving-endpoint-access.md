@@ -51,27 +51,27 @@ aws --profile <your-profile> secretsmanager get-secret-value \
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                    DATABRICKS WORKSPACE                              │
-│                   (ctl-datascience)                                  │
-│                                                                      │
-│  ┌────────────────────────────────────────────────────────────┐    │
-│  │ Service Principal: guided_simulations                       │    │
-│  │                                                             │    │
-│  │ Properties:                                                 │    │
-│  │ • application_id: <uuid>                                   │    │
-│  │ • Member of: databricks-ctl-datascience-us-east-1-can-use-pat │ │
-│  │ • OBO Token Generated: dapi[...]                           │    │
-│  └────────────────────────────────────────────────────────────┘    │
+│                    DATABRICKS WORKSPACE                             │
+│                   (ctl-datascience)                                 │
+│                                                                     │
+│  ┌───────────────────────────────────────────────────────────────┐  │
+│  │ Service Principal: guided_simulations                         │  │
+│  │                                                               │  │
+│  │ Properties:                                                   │  │
+│  │ • application_id: <uuid>                                      │  │
+│  │ • Member of: databricks-ctl-datascience-us-east-1-can-use-pat │  │
+│  │ • OBO Token Generated: dapi[...]                              │  │
+│  └───────────────────────────────────────────────────────────────┘  │
 │                           │                                         │
 │                           │ has permissions                         │
 │                           ▼                                         │
-│  ┌────────────────────────────────────────────────────────────┐    │
-│  │ Serving Endpoints (6 endpoints)                            │    │
-│  │                                                             │    │
-│  │ Each endpoint has permission:                              │    │
-│  │ • service_principal_name: <application_id>                 │    │
-│  │ • permission_level: CAN_QUERY                              │    │
-│  └────────────────────────────────────────────────────────────┘    │
+│  ┌────────────────────────────────────────────────────────────┐     │
+│  │ Serving Endpoints (6 endpoints)                            │     │
+│  │                                                            │     │
+│  │ Each endpoint has permission:                              │     │
+│  │ • service_principal_name: <application_id>                 │     │
+│  │ • permission_level: CAN_QUERY                              │     │
+│  └────────────────────────────────────────────────────────────┘     │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -131,18 +131,18 @@ The OBO token provides scoped access through multiple layers:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                         HERMES REPOSITORY                            │
-│                    (Infrastructure as Code)                          │
-│                                                                      │
-│  terraform/accounts/ctl-databricks/ctl-datascience/                │
+│                         HERMES REPOSITORY                           │
+│                    (Infrastructure as Code)                         │
+│                                                                     │
+│  terraform/accounts/ctl-databricks/ctl-datascience/                 │
 │  ├── main.tf              (Service Principals + Permissions)        │
 │  ├── data.tf              (Databricks data sources)                 │
 │  ├── providers.tf         (Databricks & AWS providers)              │
 │  ├── variables.tf         (serving_endpoint_access map)             │
 │  ├── outputs.tf           (Service principal details)               │
 │  └── terraform.tfvars     (Configuration values)                    │
-│                                                                      │
-│  Modules Used:                                                       │
+│                                                                     │
+│  Modules Used:                                                      │
 │  • terraform/modules/databricks/service-principal                   │
 │  • terraform/modules/databricks/serving-endpoint                    │
 │  • terraform/modules/aws-secret-manager                             │
@@ -151,52 +151,52 @@ The OBO token provides scoped access through multiple layers:
                               │ terraform apply
                               │
                               ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                    DATABRICKS WORKSPACE                              │
-│                   ctl-datascience (1318538007099837)                │
-│                   dbc-6dca8e8f-4084.cloud.databricks.com            │
-│                                                                      │
-│  Resources Created:                                                  │
-│  • Service Principal: guided_simulations                            │
+┌───────────────────────────────────────────────────────────────────────┐
+│                    DATABRICKS WORKSPACE                               │
+│                   ctl-datascience (1318538007099837)                  │
+│                   dbc-6dca8e8f-4084.cloud.databricks.com              │
+│                                                                       │
+│  Resources Created:                                                   │
+│  • Service Principal: guided_simulations                              │
 │  • Group Membership: databricks-ctl-datascience-us-east-1-can-use-pat │
-│  • OBO Token: dapi[32chars]                                        │
-│  • Permissions: CAN_QUERY on 6 serving endpoints                   │
-└─────────────────────────────────────────────────────────────────────┘
+│  • OBO Token: dapi[32chars]                                           │
+│  • Permissions: CAN_QUERY on 6 serving endpoints                      │
+└───────────────────────────────────────────────────────────────────────┘
                               │
                               │ token stored
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│                    AWS SECRETS MANAGER                               │
+│                    AWS SECRETS MANAGER                              │
 │                    (shared-infra account: 135624721198)             │
-│                                                                      │
-│  Secret: /databricks/ctl-datascience/guided_simulations/token      │
-│  Value: dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                       │
-│  Type: SecureString                                                  │
+│                                                                     │
+│  Secret: /databricks/ctl-datascience/guided_simulations/token       │
+│  Value: dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                        │
+│  Type: SecureString                                                 │
 │  Tags: { Purpose: "serving-endpoint-api-access" }                   │
 └─────────────────────────────────────────────────────────────────────┘
                               │
                               │ Applications retrieve
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│                    CLIENT APPLICATIONS                               │
-│                                                                      │
-│  Runtime Flow:                                                       │
-│  1. Retrieve token from AWS Secrets Manager (via IAM role)         │
+│                    CLIENT APPLICATIONS                              │
+│                                                                     │
+│  Runtime Flow:                                                      │
+│  1. Retrieve token from AWS Secrets Manager (via IAM role)          │
 │  2. Make HTTPS POST request to serving endpoint                     │
 │  3. Include token in Authorization header                           │
-│                                                                      │
-│  Example API Call:                                                   │
-│  POST https://dbc-6dca8e8f-4084.cloud.databricks.com/              │
+│                                                                     │
+│  Example API Call:                                                  │
+│  POST https://dbc-6dca8e8f-4084.cloud.databricks.com/               │
 │       serving-endpoints/conversation_monitoring/invocations         │
-│                                                                      │
-│  Headers:                                                            │
-│    Authorization: Bearer dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX      │
+│                                                                     │
+│  Headers:                                                           │
+│    Authorization: Bearer dapiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX       │
 │    Content-Type: application/json                                   │
-│                                                                      │
-│  Body:                                                               │
-│    {                                                                 │
+│                                                                     │
+│  Body:                                                              │
+│    {                                                                │
 │      "inputs": ["input data for model inference"]                   │
-│    }                                                                 │
+│    }                                                                │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
