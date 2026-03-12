@@ -46,11 +46,6 @@ variable "first_run" {
   description = "Set to true for initial creation (excludes self-assuming trust). Set to false after first apply to enable self-assuming trust policy (required by Unity Catalog)."
 }
 
-variable "service_credential_role_name" {
-  description = "Name of the Unity Catalog service credential IAM role for ctl-stage Secrets Manager access"
-  type        = string
-}
-
 variable "common_tags" {
   description = "Common tags to apply to all resources"
   type        = map(string)

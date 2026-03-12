@@ -9,6 +9,10 @@
 # - NAT Gateway for outbound internet access
 # - VPC Endpoints for S3, STS, Secrets Manager access
 
+locals {
+  service_credential_role_name = "${var.project_name}-ctl-stage-${var.aws_region}-service-credentials-secrets"
+}
+
 # ==============================================================================
 # UNITY CATALOG STORAGE CREDENTIAL IAM ROLE
 # ==============================================================================
@@ -93,7 +97,7 @@ module "uc_storage_credential_redpanda_preprod_stage" {
 module "uc_service_credential_secrets" {
   source = "../../../modules/iam/role"
 
-  name = var.service_credential_role_name
+  name = local.service_credential_role_name
 
   assume_role_policy_json = jsonencode({
     Version = "2012-10-17"
@@ -116,7 +120,7 @@ module "uc_service_credential_secrets" {
         {
           Effect = "Allow"
           Principal = {
-            AWS = "arn:aws:iam::092841053073:role/${var.service_credential_role_name}"
+            AWS = "arn:aws:iam::092841053073:role/${local.service_credential_role_name}"
           }
           Action = "sts:AssumeRole"
         }
@@ -141,7 +145,7 @@ module "uc_service_credential_secrets" {
   }
 
   tags = merge(var.common_tags, {
-    Name    = var.service_credential_role_name
+    Name    = local.service_credential_role_name
     Purpose = "unity-catalog-service-credential"
     Project = "secrets-access"
   })
