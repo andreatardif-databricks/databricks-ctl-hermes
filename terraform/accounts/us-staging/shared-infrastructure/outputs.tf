@@ -55,3 +55,12 @@ output "uc_storage_credential_redpanda_preprod_stage_role_name" {
   description = "Name of the Unity Catalog storage credential role for preprod ctl-stage redpanda bucket"
   value       = module.uc_storage_credential_redpanda_preprod_stage.role
 }
+
+# ==============================================================================
+# UNITY CATALOG SERVICE CREDENTIAL OUTPUTS
+# ==============================================================================
+
+output "uc_service_credential_secrets_role_arn" {
+  description = "ARN of the Unity Catalog service credential role for ctl-stage Secrets Manager access"
+  value       = module.uc_service_credential_secrets.role_arn
+}
