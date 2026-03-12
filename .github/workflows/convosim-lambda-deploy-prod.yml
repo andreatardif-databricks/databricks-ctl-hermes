@@ -1,0 +1,31 @@
+name: Deploy ConvoSim Lambda to prod
+
+on:
+  # Auto-trigger on merge to main (when Lambda code changes)
+  # Deployment will PAUSE waiting for approval via GitHub Environment protection
+  push:
+    branches:
+      - main
+    paths:
+      - 'lambdas/endpoint_api/**'
+      - '!lambdas/endpoint_api/tests/**'
+      - '!lambdas/endpoint_api/pytest.ini'
+      - '.github/workflows/convosim-lambda-deploy-prod.yml'
+      - '.github/workflows/convosim-lambda-deploy.yml'
+      - '.github/actions/convosim-smoke-tests/**'
+
+  # Also allow manual triggering for emergency deployments or re-runs
+  workflow_dispatch:
+
+# IMPORTANT: GitHub Environment "prod" must have protection rules configured:
+# 1. Go to Settings > Environments > prod
+# 2. Enable "Required reviewers" and add approvers
+# 3. Optionally restrict to "main" branch only
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/convosim-lambda-deploy.yml
+    with:
+      environment: prod
+      lambda_prefix: ctl-prod
+      smoke_test_method: lambda-invoke
