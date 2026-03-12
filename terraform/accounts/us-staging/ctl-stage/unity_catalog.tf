@@ -224,3 +224,47 @@ module "volumes" {
 
   depends_on = [module.schemas]
 }
+
+# ==============================================================================
+# SERVICE CREDENTIAL: AWS Secrets Manager Access
+# ==============================================================================
+# Registers the shared IAM role (provisioned in us-staging/shared-infrastructure)
+# as a Unity Catalog Service Credential for the ctl-stage workspace.
+#
+# Developers use:
+#   dbutils.credentials.getServiceCredentialsProvider('ctl-stage-us-east-1-aws-secrets-manager')
+
+module "secrets_service_credential" {
+  source = "../../../modules/databricks/service-credential"
+
+  providers = {
+    databricks = databricks.workspace
+  }
+
+  name    = "${var.workspace_name}-aws-secrets-manager"
+  comment = "Service credential for accessing AWS Secrets Manager in us-staging account (092841053073)"
+
+  role_arn      = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_secrets_role_arn
+  owner         = data.databricks_group.data_eng.display_name
+  force_destroy = false
+
+  # Use grants_list (not grants) because SP application IDs are apply-time values
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = module.run_as_service_principals["chimera"].application_id
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = module.run_as_service_principals["salesforce"].application_id
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = module.run_as_service_principals["alchemer"].application_id
+      privileges = ["ACCESS"]
+    }
+  ]
+}
