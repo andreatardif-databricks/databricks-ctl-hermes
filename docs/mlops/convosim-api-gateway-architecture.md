@@ -1,4 +1,4 @@
-# Conversation Simulator API Gateway Architecture
+# ConvoSim API Gateway Architecture
 
 ## Context and Problem Statement
 
@@ -18,16 +18,16 @@ The Conversation Simulator Lambda Function URL changes every time there's a new 
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │                         AWS Account: preprod (dev/staging only)                         │
 │  ┌─────────────────────────────────────────────────────────────────────────────────┐    │
-│  │  API Gateway (REST API) — Explicit Route Definitions                           │    │
+│  │  API Gateway (REST API) — Explicit Route Definitions                            │    │
 │  │  Custom Domain: https://api.ai-services-dev.crisistextline.org                  │    │
 │  │  Stage: dev │ Integration: AWS_PROXY → Lambda (invoke ARN)                      │    │
-│  │  Routes: POST /api/v1/*, POST /api/v2/* (no {proxy+} catch-all)                │    │
+│  │  Routes: POST /api/v1/*, POST /api/v2/* (no {proxy+} catch-all)                 │    │
 │  └──────────────────────────────────┬──────────────────────────────────────────────┘    │
 │                                     │ AWS_PROXY (direct invocation, no public URL)      │
 │                                     ▼                                                   │
 │  ┌─────────────────────────────────────────────────────────────────────────────────┐    │
 │  │  Conversation Simulator Lambda (no Function URL, no public endpoint)            │    │
-│  │  - Handler: router_v2.main (dispatch table, API Gateway validates routes)       │    │
+│  │  - Handler: router_v2.main → core_router.dispatch()                             │    │
 │  │  - Auth handled by API Gateway (API Keys + Usage Plans)                         │    │
 │  │  - Only defined routes reach Lambda; undefined paths get 403 at gateway         │    │
 │  └──────────────────────────────────┬──────────────────────────────────────────────┘    │
@@ -49,64 +49,6 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 | **preprod** | dev, staging | Dev/Staging Lambdas only | ctl-dev |
 | **prod** | prod | Prod Lambda only | ctl-prod |
 
-### Implementation Status
-
-> **Preprod Lambda Deployed** ✅
->
-> The preprod Lambda has been deployed to the preprod AWS account as part of [DATA-1674](https://crisistextline.atlassian.net/browse/DATA-1674).
-> - Lambda function: `preprod-convosim-api-router`
-> - Handler: `router_v2.main`
-> - Terraform: `terraform/accounts/preprod/shared-infrastructure/convosim_lambda.tf`
->
-> **AWS_PROXY Integration** ✅
->
-> API Gateway now invokes the Lambda directly via `AWS_PROXY` integration as part of [DATA-1675](https://crisistextline.atlassian.net/browse/DATA-1675).
-> - Lambda Function URL disabled (no public endpoint)
-> - API Gateway has `aws_lambda_permission` to invoke the Lambda
-> - No stage variables needed (Lambda ARN passed directly)
->
-> **CORS Setup** ✅
->
-> CORS is handled at API Gateway and Lambda response level as part of [DATA-1675](https://crisistextline.atlassian.net/browse/DATA-1675).
-> - OPTIONS preflight handled by MOCK integration at API Gateway (avoids Lambda invocation)
-> - Lambda injects CORS headers into all responses via `_with_cors()` helper
-> - Gateway Responses (4xx/5xx) include `Access-Control-Allow-Origin: *`
-> - `Access-Control-Allow-Credentials` removed (not needed with `Allow-Origin: *`)
->
-> **API Gateway API Keys** ✅
->
-> Authentication moved from Lambda to API Gateway level as part of [DATA-1675](https://crisistextline.atlassian.net/browse/DATA-1675).
-> - API Keys + Usage Plans enforce auth at the gateway (Lambda no longer handles auth)
-> - `api_key_required = true` on the `ANY` method; `OPTIONS` remains unauthenticated for CORS preflight
-> - Usage plan provides built-in throttling (default: 100 rps, 200 burst)
-> - Unauthorized requests (missing/invalid `x-api-key`) get 403 before Lambda is invoked
-> - Lambda IAM permissions for `router_api_key` SSM param and Secrets Manager secret removed
-> - Terraform: `terraform/modules/api-gateway/main.tf` (API key resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (key wiring)
->
-> **Explicit Route Definitions** ✅
->
-> Routing moved from Lambda to API Gateway as part of [DATA-1675](https://crisistextline.atlassian.net/browse/DATA-1675).
-> - `{proxy+}` catch-all replaced with explicit route resources per path/method
-> - API Gateway validates routes and methods before invoking Lambda; undefined paths get 403
-> - CORS OPTIONS handled per leaf route via MOCK integration
-> - `api_key_required = true` enforced on each explicit method (not just a single `ANY`)
-> - Router v2 simplified to dispatch dict with exact path matching (no `path.startswith()` or method checks)
-> - Module backward compatible: omitting `routes` variable keeps the `{proxy+}` catch-all
-> - Terraform: `terraform/modules/api-gateway/main.tf` (route resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (route list)
-> **API Key Secrets Manager Persistence** ✅
->
-> API Gateway API key values are persisted to Secrets Manager so CI workflows and consumers can retrieve them without Terraform output access.
-> - Opt-in via `api_key_secret_name_prefix` variable on the `api-gateway` module
-> - Secret naming convention: `{prefix}/{key-name}` → e.g., `convosim/api-gateway/keys/dataeng-dev-key`
-> - One `aws_secretsmanager_secret` + `aws_secretsmanager_secret_version` per API key
-> - Old Lambda-level auth resources removed: `router_api_key_secret` (Secrets Manager) and `router_api_key_arn` (SSM Parameter)
-> - Terraform: `terraform/modules/api-gateway/main.tf` (Secrets Manager resources), `terraform/accounts/preprod/shared-infrastructure/main.tf` (`api_key_secret_name_prefix = "convosim/api-gateway/keys"`)
->
-> **Prod Lambda Migration Pending**
->
-> Prod account Lambda deployment is still pending.
-> Once deployed, prod account will have its own Lambda connecting to ctl-prod Databricks workspace.
-
 ---
 
 ## Custom Domain with Cloudflare DNS
@@ -116,7 +58,6 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 | Environment | Domain |
 |-------------|--------|
 | Dev | `api.ai-services-dev.crisistextline.org` |
-| Staging | `api.ai-services-stg.crisistextline.org` (future) |
 | Prod | `api.ai-services-prod.crisistextline.org` (future) |
 
 ### DNS Configuration
@@ -130,26 +71,13 @@ Each AWS account's API Gateway should **only have access to Lambdas within the s
 - ACM validation requires direct DNS resolution (no Cloudflare proxy)
 - Can enable `proxied = true` later to add Cloudflare CDN/WAF protection
 
-### Terraform Resources
+### Terraform Configuration
 
-| Resource | Purpose |
-|----------|---------|
-| `acm-certificate` module | Creates ACM certificate with DNS validation |
-| `cloudflare_dns_record` resource | Creates DNS records in Cloudflare (inline) |
-| `api-gateway-custom-domain` module | Creates API Gateway custom domain with base path mapping |
-| `aws_lambda_permission` resource | Allows API Gateway to invoke the Lambda (inside `api-gateway` module) |
-| `aws_api_gateway_resource.route` | One resource per path segment in the route tree (explicit routing) |
-| `aws_api_gateway_method.route` | POST method per explicit route |
-| `aws_api_gateway_integration.route` | AWS_PROXY integration per explicit route |
-| `aws_api_gateway_method.route_options` | OPTIONS method per leaf route (CORS preflight) |
-| `aws_api_gateway_integration.route_options` | MOCK integration for OPTIONS per leaf route |
-| `aws_api_gateway_api_key` resource | API keys for consumer authentication |
-| `aws_api_gateway_usage_plan` resource | Usage plan with throttle/quota settings |
-| `aws_api_gateway_usage_plan_key` resource | Links API keys to the usage plan |
-| `aws_secretsmanager_secret` resource | Stores API key values in Secrets Manager (opt-in via `api_key_secret_name_prefix`) |
-| `aws_secretsmanager_secret_version` resource | Writes the API key value into the secret |
-
-**Configuration:** `terraform/accounts/preprod/shared-infrastructure/cloudflare_dns.tf`
+| Component | Path |
+|-----------|------|
+| API Gateway module | `terraform/modules/api-gateway/` |
+| Custom domain + DNS | `terraform/accounts/preprod/shared-infrastructure/cloudflare_dns.tf` |
+| API Gateway instance | `terraform/accounts/preprod/shared-infrastructure/main.tf` |
 
 ---
 
@@ -196,19 +124,24 @@ REST API chosen for API keys and rate limiting per consumer (now implemented).
 
 This change required a new router (`router_v2.py`) to handle the REST API proxy event format.
 
-### 3. Lambda Router v2
+### 3. Lambda Router v2 + Core Router
 
-**Decision:** New `router_v2.py` handler for AWS_PROXY event format
+**Decision:** `router_v2.py` handles the API Gateway event format, `core_router.py` handles shared routing logic
 
-The original `router.py` was designed for HTTP API payload format 2.0 (using `rawPath` and `requestContext.http.method`). Router v2 targets the REST API proxy integration format:
-
+`router_v2.py` (entry point for API Gateway REST API):
 - Reads `path` and `httpMethod` from the event (REST API format)
 - Handles base64 body decoding (`isBase64Encoded`)
 - Strips the stage prefix (e.g., `/dev`) that API Gateway prepends to paths
-- Uses a dispatch dictionary with exact path matching (API Gateway validates routes and methods upstream)
 - Injects CORS headers into all responses (`_with_cors()` helper and `_response()` builder)
-- Authentication is handled at the API Gateway level (API Keys + Usage Plans); the Lambda assumes all requests are pre-authorized
-- Includes a safety-net 404 with warning log for unexpected paths (should never be hit)
+- Delegates to `core_router.dispatch()` for routing and credential resolution
+
+`core_router.py` (shared dispatch):
+- Maintains the `ROUTES` dispatch table mapping paths to business logic modules
+- Resolves SSM parameter paths based on style (`v1` or `v2`)
+- Retrieves endpoint credentials (URL + OBO token) from SSM + Secrets Manager
+- Dispatches to the appropriate `function_handler` with injected credentials
+
+Authentication is handled at the API Gateway level (API Keys + Usage Plans); the Lambda assumes all requests are pre-authorized.
 
 **Routes:**
 
@@ -222,7 +155,7 @@ The original `router.py` was designed for HTTP API payload format 2.0 (using `ra
 | `/api/v1/conversation_monitoring` | POST | `bl_conversation_monitoring` |
 
 **Handler:** `router_v2.main`
-**Source:** `lambdas/endpoint_api/router_v2.py`
+**Source:** `lambdas/endpoint_api/router_v2.py`, `lambdas/endpoint_api/core_router.py`
 
 ### 4. CORS Configuration
 
@@ -269,10 +202,13 @@ The Lambda Function URL CORS configuration is no longer used (Function URL is di
 
 ### 7. CloudWatch Logging
 
-**Decision:** Enable access logs for all stages, 30-day retention
+**Decision:** Access and execution logs with 3-day retention, forwarded to Datadog
 
-- Log Group: `/aws/apigateway/convosim-api/{stage}`
-- IAM Role: Account-wide CloudWatch role (see [API Gateway CloudWatch IAM Role](./api-gateway-cloudwatch-iam-role.md))
+- **Access logs:** `/aws/apigateway/convosim-api/{stage}` — one per stage, always created
+- **Execution logs:** `API-Gateway-Execution-Logs_{rest-api-id}/{stage}` — only for stages with `logging_level != "OFF"`
+- **Retention:** 3 days (both access and execution logs)
+- **IAM Role:** Account-wide CloudWatch role managed by TRM essential stack (`api-gateway-cloudwatch-logs-writer`)
+- **Datadog forwarding:** When `datadog_forwarder_name` is set, subscription filters forward both access and execution logs to the Datadog Forwarder Lambda
 
 ### 8. Deployment Lifecycle
 
@@ -314,7 +250,19 @@ When a new API endpoint is needed, follow these steps:
 
 ### Step 1: Create the business logic handler
 
-Create a new handler module under `lambdas/endpoint_api/` following the existing pattern (e.g., `bl_message_monitoring`). The handler should expose a `function_handler(event, workspace, aws_region)` function.
+Create a new handler module under `lambdas/endpoint_api/` following the existing pattern (e.g., `bl_message_monitoring`). The handler should expose a `function_handler` function:
+
+```python
+def function_handler(*, app_request, endpoint_url, endpoint_bearer_token) -> dict:
+    # Process request and return response dict with statusCode, headers, body
+```
+
+For handlers that don't need Databricks credentials (like `bl_conversation_monitoring`):
+
+```python
+def function_handler(*, app_request) -> dict:
+    # Process request using only the app_request data
+```
 
 ### Step 2: Add the route to API Gateway (Terraform)
 
@@ -335,20 +283,25 @@ The path should **not** have a leading slash. The `api-gateway` module automatic
 
 ### Step 3: Add the route to the Lambda dispatch table
 
-In `lambdas/endpoint_api/router_v2.py`:
+In `lambdas/endpoint_api/core_router.py`:
 
 1. Import the new handler:
    ```python
    import bl_your_new_endpoint.main as bl_your_new_endpoint
    ```
 
-2. Add an entry to the `dispatch` dictionary in `main()`:
+2. Add an entry to the `ROUTES` dictionary:
    ```python
-   dispatch = {
+   ROUTES = {
        # ... existing routes ...
-       f"/{BASE_URI_PREFIX}/v1/your_new_endpoint": lambda: bl_your_new_endpoint.function_handler(event=event, workspace=workspace, aws_region=aws_region),
+       f"/{BASE_URI_PREFIX}/v1/your_new_endpoint": {
+           "module": "bl_your_new_endpoint",
+           "module_key": "your_endpoint",  # key into _SSM_TEMPLATES (None if no credentials)
+       },
    }
    ```
+
+3. If the endpoint needs Databricks credentials, add SSM template entries to `_SSM_TEMPLATES` for the appropriate style(s).
 
 ### Step 4: Deploy
 
@@ -371,5 +324,5 @@ Both steps can run in any order. If API Gateway is deployed first, requests to t
 | Private API Gateway | Public (REGIONAL) | Make PRIVATE (requires VPC) |
 | AWS WAF | None | DDoS protection, IP filtering |
 | CORS Origins | `Access-Control-Allow-Origin: *` | Restrict to known frontends |
-| Router v1 cleanup | `router.py` still exists alongside `router_v2.py` | Remove `router.py` once migration is confirmed |
+| Router v1 cleanup | `router.py` still exists alongside `router_v2.py` | Remove `router.py` once ctl-databricks Lambda is decommissioned |
 | Per-consumer rate limits | Shared usage plan for all keys | Separate usage plans per consumer if needed |

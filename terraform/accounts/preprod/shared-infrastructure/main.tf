@@ -33,6 +33,10 @@ module "convosim_api_gateway" {
     {
       name        = "dataeng-dev-key"
       description = "API key for Data Engineering team (preprod/dev)"
+    },
+    {
+      name        = "vlm-dev-key"
+      description = "API key for VLM team (preprod testing)"
     }
   ]
 
