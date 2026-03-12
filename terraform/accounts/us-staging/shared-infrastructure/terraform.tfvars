@@ -32,6 +32,8 @@ first_run = false
 # Databricks account ID for Unity Catalog External ID
 databricks_account_id = "2d75495c-f726-4a26-92a0-4d969b1874be"
 
+service_credential_role_name = "hermes-ctl-stage-us-east-1-service-credentials-secrets"
+
 common_tags = {
   Project     = "hermes"
   Environment = "us-staging"

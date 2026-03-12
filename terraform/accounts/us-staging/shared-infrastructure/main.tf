@@ -93,7 +93,7 @@ module "uc_storage_credential_redpanda_preprod_stage" {
 module "uc_service_credential_secrets" {
   source = "../../../modules/iam/role"
 
-  name = "hermes-ctl-stage-us-east-1-service-credentials-secrets"
+  name = var.service_credential_role_name
 
   assume_role_policy_json = jsonencode({
     Version = "2012-10-17"
@@ -116,7 +116,7 @@ module "uc_service_credential_secrets" {
         {
           Effect = "Allow"
           Principal = {
-            AWS = "arn:aws:iam::092841053073:role/hermes-ctl-stage-us-east-1-service-credentials-secrets"
+            AWS = "arn:aws:iam::092841053073:role/${var.service_credential_role_name}"
           }
           Action = "sts:AssumeRole"
         }
@@ -141,7 +141,7 @@ module "uc_service_credential_secrets" {
   }
 
   tags = merge(var.common_tags, {
-    Name    = "hermes-ctl-stage-us-east-1-service-credentials-secrets"
+    Name    = var.service_credential_role_name
     Purpose = "unity-catalog-service-credential"
     Project = "secrets-access"
   })
