@@ -107,6 +107,7 @@ locals {
           "kms:PutKeyPolicy",
           "kms:ListAliases",
           "kms:EnableKeyRotation",
+          "kms:GetKeyRotationStatus",
           "kms:DisableKey",
           "kms:ScheduleKeyDeletion",
           "kms:TagResource",
