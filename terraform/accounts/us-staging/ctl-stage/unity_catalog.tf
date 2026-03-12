@@ -157,6 +157,11 @@ module "schemas" {
       schema_name  = "chimeradb"
       comment      = "Chimera project schema - bronze layer"
     }
+    "silver.commons" = {
+      catalog_name = "ctl_stage_silver"
+      schema_name  = "commons"
+      comment      = "Shared schema for platform libraries and utilities"
+    }
   }
 
   principals = local.databricks_principals
@@ -165,6 +170,9 @@ module "schemas" {
       "sp:github-actions" = "use_schema_only"
     }
     "ctl_stage_bronze.chimeradb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_stage_silver.commons" = {
       "sp:github-actions" = "use_schema_only"
     }
   }
@@ -191,6 +199,13 @@ module "volumes" {
       volume_type  = "MANAGED"
       comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
     }
+    "commons_external_libraries" = {
+      catalog_name = "ctl_stage_silver"
+      schema_name  = "commons"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Centralized storage for Python wheels shared across all pipeline schemas"
+    }
   }
 
   principals = local.databricks_principals
@@ -200,7 +215,56 @@ module "volumes" {
       "sp:github-actions" = "read_write"
       "group:data_eng"    = "admin"
     }
+    "ctl_stage_silver.commons.external_libraries" = {
+      "sp:chimera"        = "read_only"
+      "sp:github-actions" = "read_write"
+      "group:data_eng"    = "admin"
+    }
   }
 
   depends_on = [module.schemas]
+}
+
+# ==============================================================================
+# SERVICE CREDENTIAL: AWS Secrets Manager Access
+# ==============================================================================
+# Registers the shared IAM role (provisioned in us-staging/shared-infrastructure)
+# as a Unity Catalog Service Credential for the ctl-stage workspace.
+#
+# Developers use:
+#   dbutils.credentials.getServiceCredentialsProvider('ctl-stage-us-east-1-aws-secrets-manager')
+
+module "secrets_service_credential" {
+  source = "../../../modules/databricks/service-credential"
+
+  providers = {
+    databricks = databricks.workspace
+  }
+
+  name    = "${var.workspace_name}-aws-secrets-manager"
+  comment = "Service credential for accessing AWS Secrets Manager in us-staging account (092841053073)"
+
+  role_arn      = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_secrets_role_arn
+  owner         = data.databricks_group.data_eng.display_name
+  force_destroy = false
+
+  # Use grants_list (not grants) because SP application IDs are apply-time values
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = module.run_as_service_principals["chimera"].application_id
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = module.run_as_service_principals["salesforce"].application_id
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = module.run_as_service_principals["alchemer"].application_id
+      privileges = ["ACCESS"]
+    }
+  ]
 }

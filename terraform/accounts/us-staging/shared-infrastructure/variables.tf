@@ -41,6 +41,11 @@ variable "databricks_account_id" {
   type        = string
 }
 
+variable "workspace_name" {
+  description = "Name of the Databricks workspace (e.g. ctl-stage)"
+  type        = string
+}
+
 variable "first_run" {
   type        = bool
   description = "Set to true for initial creation (excludes self-assuming trust). Set to false after first apply to enable self-assuming trust policy (required by Unity Catalog)."

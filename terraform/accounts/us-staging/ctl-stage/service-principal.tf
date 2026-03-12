@@ -23,6 +23,14 @@ locals {
       service_display_name = "chimera"
       allow_cluster_create = true
     }
+    salesforce = {
+      service_display_name = "salesforce"
+      allow_cluster_create = true
+    }
+    alchemer = {
+      service_display_name = "alchemer"
+      allow_cluster_create = true
+    }
   }
 
   # Unified run-as SP application IDs.

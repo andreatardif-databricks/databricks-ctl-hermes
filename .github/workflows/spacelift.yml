@@ -31,11 +31,16 @@ on:
           - preprod/ctl-dev
           - preprod/ctl-stage
           - preprod/shared-infrastructure
+          - preprod/platformdb-test
           - preprod/shared-infrastructure/redpanda
+          - prod/rp-pipeline
+          - prod/shared-infrastructure
+          - prod/shared-infrastructure/redpanda
           - shared-infra/datadog
           - uk-primary/shared-infrastructure
           - us-staging/multi-account/ctl-stage
           - us-staging/shared-infrastructure
+          - innovation-sandbox/shared-infrastructure
 
 # Spacelift module configuration
 # Each module maps to a specific AWS account, region, and IAM role
@@ -103,6 +108,12 @@ env:
         "region": "us-east-1",
         "role_arn": "arn:aws:iam::533267194638:role/hermes-us-east-1-github-actions"
       },
+      "preprod/platformdb-test": {
+        "account": "preprod",
+        "account_id": "533267194638",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::533267194638:role/hermes-us-east-1-github-actions"
+      },
       "preprod/shared-infrastructure": {
         "account": "preprod",
         "account_id": "533267194638",
@@ -114,6 +125,24 @@ env:
         "account_id": "533267194638",
         "region": "us-east-1",
         "role_arn": "arn:aws:iam::533267194638:role/hermes-us-east-1-github-actions"
+      },
+      "prod/rp-pipeline": {
+        "account": "prod",
+        "account_id": "471112657116",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::471112657116:role/hermes-us-east-1-github-actions"
+      },
+      "prod/shared-infrastructure": {
+        "account": "prod",
+        "account_id": "471112657116",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::471112657116:role/hermes-us-east-1-github-actions"
+      },
+      "prod/shared-infrastructure/redpanda": {
+        "account": "prod",
+        "account_id": "471112657116",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::471112657116:role/hermes-us-east-1-github-actions"
       },
       "shared-infra/datadog": {
         "account": "shared-infra",
@@ -138,6 +167,12 @@ env:
         "account_id": "092841053073",
         "region": "us-east-1",
         "role_arn": "arn:aws:iam::092841053073:role/hermes-us-east-1-github-actions"
+      },
+      "innovation-sandbox/shared-infrastructure": {
+        "account": "innovation-sandbox",
+        "account_id": "195029114625",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::195029114625:role/hermes-us-east-1-github-actions"
       }
     }
 
