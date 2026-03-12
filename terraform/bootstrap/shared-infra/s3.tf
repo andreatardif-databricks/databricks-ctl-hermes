@@ -53,6 +53,11 @@ locals {
       account_id  = "703136292488" # us-primary
       environment = "us-primary"
       role_name   = "hermes-us-east-1-github-actions"
+    },
+    {
+      account_id  = "195029114625" # innovation-sandbox
+      environment = "innovation-sandbox"
+      role_name   = "hermes-us-east-1-github-actions"
     }
   ]
 

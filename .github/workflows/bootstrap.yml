@@ -30,6 +30,7 @@ on:
           - uk-primary
           - prod
           - us-primary
+          - innovation-sandbox
 
 # Bootstrap folder configuration
 # Each folder maps to a specific AWS account, region, and IAM role
@@ -80,6 +81,11 @@ env:
         "account_id": "703136292488",
         "region": "us-east-1",
         "role_arn": "arn:aws:iam::703136292488:role/hermes-us-east-1-github-actions"
+      },
+      "innovation-sandbox": {
+        "account_id": "195029114625",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::195029114625:role/hermes-us-east-1-github-actions"
       }
     }
 
