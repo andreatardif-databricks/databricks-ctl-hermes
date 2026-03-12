@@ -80,6 +80,73 @@ module "uc_storage_credential_redpanda_preprod_stage" {
   })
 }
 
+# ==============================================================================
+# UNITY CATALOG SERVICE CREDENTIAL IAM ROLE
+# ==============================================================================
+# IAM role assumed by Unity Catalog Master Role for AWS Secrets Manager access
+# in the us-staging account for the ctl-stage workspace.
+#
+# Two-step apply required (first_run pattern):
+#   Step 1: Apply with first_run = true  → creates role without self-assume
+#   Step 2: Apply with first_run = false → adds self-assume (required by UC for validation)
+
+module "uc_service_credential_secrets" {
+  source = "../../../modules/iam/role"
+
+  name = "hermes-ctl-stage-us-east-1-service-credentials-secrets"
+
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+          }
+          Action = "sts:AssumeRole"
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.databricks_account_id
+            }
+          }
+        }
+      ],
+      var.first_run ? [] : [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::092841053073:role/hermes-ctl-stage-us-east-1-service-credentials-secrets"
+          }
+          Action = "sts:AssumeRole"
+        }
+      ]
+    )
+  })
+
+  inline_policies = {
+    secrets-manager-read = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid    = "GetCtlStageDatadogApiKey"
+          Effect = "Allow"
+          Action = [
+            "secretsmanager:GetSecretValue"
+          ]
+          Resource = "arn:aws:secretsmanager:us-east-1:092841053073:secret:datadog/ctl-stage-us-east-1-datadog-api-key-IvVTp7"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "hermes-ctl-stage-us-east-1-service-credentials-secrets"
+    Purpose = "unity-catalog-service-credential"
+    Project = "secrets-access"
+  })
+}
+
 module "vpc" {
   source = "../../../modules/vpc"
 
