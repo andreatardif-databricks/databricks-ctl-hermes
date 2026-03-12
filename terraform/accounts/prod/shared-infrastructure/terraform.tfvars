@@ -20,6 +20,32 @@ databricks_workspace_ctl_prod = "ctl-prod"
 # ctl_prod_uc_storage_credential_role_arn = "PLACEHOLDER_UPDATE_WITH_ACTUAL_ARN"
 
 # ==============================================================================
+# CONVERSATION SIMULATOR API GATEWAY CONFIGURATION
+# ==============================================================================
+
+workspace_name = "ctl-prod"
+
+# ==============================================================================
+# API GATEWAY STAGES
+# ==============================================================================
+
+stages = {
+  prod = {
+    description        = "Production stage for Conversation Simulator API"
+    logging_level      = "ERROR"
+    data_trace_enabled = false
+    metrics_enabled    = true
+  }
+}
+
+# ==============================================================================
+# DATADOG LOG FORWARDING
+# ==============================================================================
+# Forwarder Lambda deployed via terraform-root-modules (essential module)
+# Naming convention: ${account_name}-datadog-logs-forwarder
+datadog_forwarder_name = "prod-datadog-logs-forwarder"
+
+# ==============================================================================
 # COMMON TAGS
 # ==============================================================================
 
