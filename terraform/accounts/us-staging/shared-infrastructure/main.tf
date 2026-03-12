@@ -10,7 +10,7 @@
 # - VPC Endpoints for S3, STS, Secrets Manager access
 
 locals {
-  service_credential_role_name = "${var.project_name}-ctl-stage-${var.aws_region}-service-credentials-secrets"
+  service_credential_role_name = "${var.project_name}-${var.workspace_name}-${var.aws_region}-service-credentials-secrets"
 }
 
 # ==============================================================================
