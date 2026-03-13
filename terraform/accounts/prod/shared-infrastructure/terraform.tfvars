@@ -17,7 +17,7 @@ databricks_workspace_ctl_prod = "ctl-prod"
 # ==============================================================================
 # ctl-databricks account: 135624721198
 # Role created in: ctl-databricks/shared-infrastructure
-# ctl_prod_uc_storage_credential_role_arn = "PLACEHOLDER_UPDATE_WITH_ACTUAL_ARN"
+ctl_prod_uc_storage_credential_role_arn = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda-prod"
 
 # ==============================================================================
 # COMMON TAGS
