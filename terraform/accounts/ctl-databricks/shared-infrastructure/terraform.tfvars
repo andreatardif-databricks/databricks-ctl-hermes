@@ -23,7 +23,7 @@ redpanda_prod_bucket_name = "hermes-prod-us-east-1-ctl-prod-redpanda-ingest-raw"
 
 # Two-run requirement for prod storage credential role
 # Set to true for FIRST apply, then false for SECOND apply
-first_run_prod = true
+first_run_prod = false
 
 # Common tags
 common_tags = {
