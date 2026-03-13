@@ -65,6 +65,20 @@ locals {
       "sp:alchemer"   = "admin"
       "group:v4c"     = "admin"
     }
+    "ctl_external_contractors_v4c_silver.platformdb" = {
+      "sp:github-actions" = "use_schema_only"
+      "sp:hermes-dev"     = "admin"
+      "sp:salesforce"     = "admin"
+      "sp:alchemer"       = "admin"
+      "group:v4c"         = "admin"
+    }
+    "ctl_external_contractors_v4c_bronze.platformdb" = {
+      "sp:github-actions" = "use_schema_only"
+      "sp:hermes-dev"     = "admin"
+      "sp:salesforce"     = "admin"
+      "sp:alchemer"       = "admin"
+      "group:v4c"         = "admin"
+    }
     # NOTE: Permissions for ctl_dev_transformation.alchemerdb_privateai are granted
     # from ctl-dev workspace (where catalog is owned) using account-level group name.
   }
@@ -105,6 +119,16 @@ module "schemas" {
       catalog_name = "ctl_external_contractors_v4c_silver"
       schema_name  = "commons"
       comment      = "Shared schema for platform libraries and utilities"
+    }
+    "silver.platform" = {
+      catalog_name = "ctl_external_contractors_v4c_silver"
+      schema_name  = "platformdb"
+      comment      = "Platform data source schema for external contractors - silver layer"
+    }
+    "bronze.platform" = {
+      catalog_name = "ctl_external_contractors_v4c_bronze"
+      schema_name  = "platformdb"
+      comment      = "Platform data source schema for external contractors - bronze layer"
     }
   }
 
