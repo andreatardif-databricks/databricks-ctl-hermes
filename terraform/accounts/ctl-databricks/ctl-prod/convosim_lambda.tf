@@ -19,7 +19,7 @@
 locals {
   # Lambda configuration - derived from workspace vars
   convosim_workspace_name = "${var.workspace}-${var.region}" # "ctl-prod-us-east-1"
-  convosim_workspace      = var.workspace                                     # "ctl-prod"
+  convosim_workspace      = var.workspace                    # "ctl-prod"
 }
 
 # ==============================================================================

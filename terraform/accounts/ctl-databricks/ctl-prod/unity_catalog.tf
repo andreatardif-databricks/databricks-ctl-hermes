@@ -106,7 +106,7 @@ module "catalog_creation_and_permissions" {
   }
 
   principals          = local.databricks_principals
-  catalog_permissions  = local.prod_catalog_permissions
+  catalog_permissions = local.prod_catalog_permissions
 
   depends_on = [module.github_actions_service_principal, module.run_as_service_principals]
 }
