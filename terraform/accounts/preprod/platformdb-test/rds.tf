@@ -1,33 +1,13 @@
 # ==============================================================================
-# AURORA MYSQL PREREQUISITES
+# AURORA MYSQL - PLATFORMDB TEST CLUSTER
 # ==============================================================================
 # Phase 1: KMS key, security group, subnet group, parameter group
-# Phase 2 (separate PR): RDS cluster restored from snapshot
+# Phase 2: RDS cluster + instance restored from snapshot
 #
-# BETWEEN PHASE 1 AND PHASE 2 (manual steps):
-#
-# 1. Grant preprod decrypt access to the us-staging KMS key:
-#    AWS_PROFILE=us-staging aws kms create-grant \
-#      --key-id aecb49c8-7b92-469e-9295-cbb4fd6b54ae \
-#      --grantee-principal arn:aws:iam::533267194638:root \
-#      --operations Decrypt DescribeKey CreateGrant
-#
-# 2. Share the snapshot with preprod:
-#    AWS_PROFILE=us-staging aws rds modify-db-cluster-snapshot-attribute \
-#      --db-cluster-snapshot-identifier rds:platform-db-us-east-1-stage-2026-03-11-02-13 \
-#      --attribute-name restore \
-#      --values-to-add 533267194638
-#
-# 3. Copy the snapshot in preprod, re-encrypting with the KMS key from this stack's output:
-#    AWS_PROFILE=preprod aws rds copy-db-cluster-snapshot \
-#      --source-db-cluster-snapshot-identifier arn:aws:rds:us-east-1:092841053073:cluster-snapshot:rds:platform-db-us-east-1-stage-2026-03-11-02-13 \
-#      --target-db-cluster-snapshot-identifier platformdb-staging-copy-20260311 \
-#      --kms-key-id <rds_kms_key_id from terraform output>
-#
-# 4. After the copy completes, revoke the KMS grant:
-#    AWS_PROFILE=us-staging aws kms revoke-grant \
-#      --key-id aecb49c8-7b92-469e-9295-cbb4fd6b54ae \
-#      --grant-id <grant-id-from-step-1>
+# The cross-account snapshot copy was done manually (see DATA-1873):
+#   Source: rds:platform-db-us-east-1-stage-2026-03-12-02-12 (us-staging 092841053073)
+#   Target: platformdb-staging-copy-20260312 (preprod 533267194638)
+#   Re-encrypted with KMS key 5e08f177-1d47-4c8a-b78e-af6073317869
 
 # ------------------------------------------------------------------------------
 # KMS KEY - For encrypting the restored cluster
@@ -47,20 +27,32 @@ module "rds_kms_key" {
 }
 
 # ------------------------------------------------------------------------------
-# AURORA MYSQL PREREQUISITES (security group, subnet group, parameter group)
+# AURORA MYSQL CLUSTER
 # ------------------------------------------------------------------------------
 
 module "aurora_mysql" {
   source = "../../../modules/database/aurora-mysql"
 
-  name_prefix = "${var.project_name}-platformdb-test"
-  vpc_id      = module.vpc.vpc_id
-  subnet_ids  = module.vpc.private_subnet_ids
+  name_prefix    = "${var.project_name}-platformdb-test"
+  vpc_id         = module.vpc.vpc_id
+  subnet_ids     = module.vpc.private_subnet_ids
+  engine_version = "8.0.mysql_aurora.3.08.2"
 
+  # Restore from the cross-account snapshot copy
+  snapshot_identifier = var.snapshot_identifier
+
+  # Encryption - uses the KMS key created above
+  storage_encrypted = true
+  kms_key_arn       = module.rds_kms_key.key_arn
+
+  # Single writer instance, small for testing
+  instance_count = 1
+  instance_class = var.rds_instance_class
+
+  # CDC-optimized parameter group
   parameter_group_family      = "aurora-mysql8.0"
   parameter_group_suffix      = "cdc"
   parameter_group_description = "Aurora MySQL 8.0 parameter group with binlog enabled for CDC"
-  security_group_description  = "Security group for platformdb-test Aurora MySQL"
 
   cluster_parameters = [
     {
@@ -74,6 +66,20 @@ module "aurora_mysql" {
       apply_method = "pending-reboot"
     },
   ]
+
+  # Security group
+  security_group_description = "Security group for platformdb-test Aurora MySQL"
+
+  # Ingress rules are managed by the VPC peering module (redpanda -> 3306)
+  # Additional rules can be added here if needed:
+  # ingress_rules = [
+  #   { description = "MySQL from Redpanda", cidr_blocks = ["10.60.0.0/20"] },
+  # ]
+
+  # Temporary test cluster settings
+  deletion_protection     = false
+  skip_final_snapshot     = true
+  backup_retention_period = 1
 
   common_tags = var.common_tags
 }
