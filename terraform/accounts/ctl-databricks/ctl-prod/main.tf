@@ -7,10 +7,10 @@
 module "message_monitoring_service_principal" {
   source = "../../../modules/databricks/service-principal"
 
-  service_display_name  = "${local.workspace_vars.region}-message-monitoring-endpoint"
-  workspace_name        = local.workspace_vars.workspace
-  region                = local.workspace_vars.region
-  databricks_account_id = local.workspace_vars.databricks_account_id
+  service_display_name  = "${var.region}-message-monitoring-endpoint"
+  workspace_name        = var.workspace
+  region                = var.region
+  databricks_account_id = var.databricks_account_id
 
   add_to_pat_group           = true
   create_obo_token           = true
@@ -33,14 +33,14 @@ module "message_monitoring_service_principal" {
 
 # Create Secrets Manager secret for the OBO token
 resource "aws_secretsmanager_secret" "message_monitoring_obo_token" {
-  name        = "${local.workspace_vars.workspace}/api/v1/message_monitoring/service-principal-token"
-  description = "OBO token for message_monitoring_llm serving endpoint in ${local.workspace_vars.workspace}"
+  name        = "${var.workspace}/api/v1/message_monitoring/service-principal-token"
+  description = "OBO token for message_monitoring_llm serving endpoint in ${var.workspace}"
 
   tags = merge(
     var.common_tags,
     {
       Name      = "message-monitoring-obo-token"
-      Workspace = local.workspace_vars.workspace
+      Workspace = var.workspace
       Purpose   = "serving-endpoint-auth"
     }
   )

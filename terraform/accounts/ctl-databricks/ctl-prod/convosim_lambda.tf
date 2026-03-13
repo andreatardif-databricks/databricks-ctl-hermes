@@ -18,8 +18,8 @@
 
 locals {
   # Lambda configuration - derived from workspace vars
-  convosim_workspace_name = "${local.workspace_vars.workspace}-${local.workspace_vars.region}" # "ctl-prod-us-east-1"
-  convosim_workspace      = local.workspace_vars.workspace                                     # "ctl-prod"
+  convosim_workspace_name = "${var.workspace}-${var.region}" # "ctl-prod-us-east-1"
+  convosim_workspace      = var.workspace                                     # "ctl-prod"
 }
 
 # ==============================================================================
@@ -32,8 +32,8 @@ locals {
 module "texter_simulator_obo_token_secret" {
   source = "../../../modules/aws-secret-manager"
 
-  secret_name        = "${local.workspace_vars.workspace}/api/v2/texter_simulator/service-principal-token"
-  secret_description = "OBO token for texter_simulator_llm_v2 serving endpoint in ${local.workspace_vars.workspace}"
+  secret_name        = "${var.workspace}/api/v2/texter_simulator/service-principal-token"
+  secret_description = "OBO token for texter_simulator_llm_v2 serving endpoint in ${var.workspace}"
   secret_value       = "placeholder" # Will be updated by service principal module
 
   recovery_window_days  = 30
@@ -46,10 +46,10 @@ module "texter_simulator_obo_token_secret" {
 module "texter_simulator_service_principal" {
   source = "../../../modules/databricks/service-principal"
 
-  service_display_name  = "${local.workspace_vars.region}-texter_simulator_api_router"
-  workspace_name        = local.workspace_vars.workspace
-  region                = local.workspace_vars.region
-  databricks_account_id = local.workspace_vars.databricks_account_id
+  service_display_name  = "${var.region}-texter_simulator_api_router"
+  workspace_name        = var.workspace
+  region                = var.region
+  databricks_account_id = var.databricks_account_id
 
   add_to_pat_group           = true
   create_obo_token           = true
