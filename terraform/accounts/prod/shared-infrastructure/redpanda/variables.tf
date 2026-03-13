@@ -118,9 +118,7 @@ variable "redpanda_allow_deletion" {
 # ==============================================================================
 # VPC IDs are explicitly required because multiple VPCs share the same CIDR blocks.
 # Route tables are automatically discovered via tags (*private*, service=backend).
-# TODO: Uncomment after Redpanda cluster is created and Chimera Prod VPC IDs are known
 
-/*
 variable "chimera_prod_vpc_id" {
   description = "Chimera Prod VPC ID"
   type        = string
@@ -132,7 +130,6 @@ variable "chimera_prod_vpc_cidr" {
 }
 
 variable "chimera_prod_db_security_group_id" {
-  description = "Security group ID for Chimera Prod RDS instances"
+  description = "Security group ID for Chimera Prod RDS instances (shared-chimera-prod-backend-sg)"
   type        = string
 }
-*/
