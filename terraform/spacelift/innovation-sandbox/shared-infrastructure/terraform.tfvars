@@ -15,7 +15,7 @@ labels = ["hermes", "innovation-sandbox", "shared-infrastructure", "github"]
 
 create_aws_integration = true
 # IAM role created by terraform/bootstrap/innovation-sandbox/spacelift.tf
-aws_role_arn = "arn:aws:iam::092841053073:role/hermes-innovation-sandbox-spacelift-deploy"
+aws_role_arn = "arn:aws:iam::195029114625:role/hermes-innovation-sandbox-spacelift-deploy"
 
 # DataEng Spacelift space
 space_id = "hermes-01K70EXQZMX84E859QSVVS2TFW"
