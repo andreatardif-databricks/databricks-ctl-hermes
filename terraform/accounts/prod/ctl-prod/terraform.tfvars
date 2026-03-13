@@ -30,7 +30,7 @@ postgres_tables = [
   "follow_ups_ctl",
   "follow_up_attempts_ctl"
 ]
-postgres_slot_name = "repanda_replication_slot"
+postgres_slot_name = "redpanda_prod_slot"
 
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
