@@ -48,6 +48,11 @@ variable "redpanda_preprod_dev_bucket_name" {
   description = "Name of the S3 bucket for Redpanda dev data ingestion in the preprod account (533267194638)"
 }
 
+variable "redpanda_prod_bucket_name" {
+  type        = string
+  description = "Name of the S3 bucket for Redpanda prod data ingestion in the prod account (471112657116)"
+}
+
 variable "common_tags" {
   type        = map(string)
   description = "Common tags to apply to all resources"
