@@ -1,12 +1,10 @@
 # ==============================================================================
 # VPC PEERING - Redpanda to Chimera Prod Database
 # ==============================================================================
-# Connect Redpanda BYOC VPC (10.62.0.0/20) to Chimera Prod VPC
+# Connect Redpanda BYOC VPC (10.62.0.0/20) to Chimera Prod VPC (10.25.0.0/16)
 # Both VPCs are in the same prod account, so auto_accept = true
 # Data sources are defined in data.tf
-# TODO: Uncomment after Redpanda cluster is created and Chimera Prod VPC IDs are known
 
-/*
 # ------------------------------------------------------------------------------
 # VPC PEERING: Redpanda → Chimera Prod
 # ------------------------------------------------------------------------------
@@ -45,4 +43,3 @@ module "redpanda_to_chimera_prod_peering" {
     Purpose = "redpanda-chimera-connectivity"
   })
 }
-*/
