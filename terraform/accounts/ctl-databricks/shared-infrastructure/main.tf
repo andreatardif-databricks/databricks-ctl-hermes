@@ -253,6 +253,74 @@ module "uc_storage_credential_redpanda_preprod" {
   })
 }
 
+# Storage Credential Role: Prod Redpanda S3 Access (hermes-prod-us-east-1-ctl-prod)
+module "uc_storage_credential_redpanda_prod" {
+  source = "../../../modules/iam/role"
+
+  name = "databricks-uc-storage-credential-redpanda-prod"
+
+  # Trust policy: UC Master Role + self-assuming (required by Unity Catalog for validation)
+  # Self-assuming is conditionally added after first creation to avoid circular dependency
+  # Set first_run = true for initial apply, then false for second apply
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+          }
+          Action = "sts:AssumeRole"
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.databricks_account_id
+            }
+          }
+        }
+      ],
+      var.first_run ? [] : [
+        {
+          # Self-assuming — REQUIRED by Unity Catalog for credential validation
+          # Only added after first apply to avoid circular dependency
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda-prod"
+          }
+          Action = "sts:AssumeRole"
+        }
+      ]
+    )
+  })
+
+  # Inline policy: Direct S3 read access to prod redpanda bucket (cross-account, prod account 471112657116)
+  inline_policies = {
+    redpanda-prod-s3-read = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid      = "ListRedpandaProdBucket"
+          Effect   = "Allow"
+          Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+          Resource = "arn:aws:s3:::${var.redpanda_prod_bucket_name}"
+        },
+        {
+          Sid      = "ReadRedpandaProdObjects"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+          Resource = "arn:aws:s3:::${var.redpanda_prod_bucket_name}/*"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "databricks-uc-storage-credential-redpanda-prod"
+    Purpose = "unity-catalog-storage-credential"
+    Project = "redpanda-prod"
+  })
+}
+
 # ==============================================================================
 # UNITY CATALOG SERVICE CREDENTIAL IAM ROLE
 # ==============================================================================

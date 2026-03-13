@@ -18,6 +18,9 @@ databricks_account_id = "2d75495c-f726-4a26-92a0-4d969b1874be"
 # Preprod redpanda dev S3 bucket name (preprod account: 533267194638)
 redpanda_preprod_dev_bucket_name = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
 
+# Prod redpanda S3 bucket name (prod account: 471112657116)
+redpanda_prod_bucket_name = "hermes-prod-us-east-1-ctl-prod-redpanda-ingest-raw"
+
 # Common tags
 common_tags = {
   Project     = "hermes"
