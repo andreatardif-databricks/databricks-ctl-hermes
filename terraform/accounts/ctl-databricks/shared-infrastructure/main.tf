@@ -41,36 +41,10 @@ module "redpanda_ingest_bucket" {
   ]
 
   # Cross-account bucket policy
+  # NOTE: Redpanda role statements removed — role was deleted in data-sandbox account
   bucket_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      # Grant Redpanda role access to list bucket and get location
-      {
-        Sid    = "AllowRedpandaListBucket"
-        Effect = "Allow"
-        Principal = {
-          AWS = var.redpanda_role_arn
-        }
-        Action = [
-          "s3:ListBucket",
-          "s3:GetBucketLocation"
-        ]
-        Resource = "arn:aws:s3:::${var.redpanda_bucket_name}"
-      },
-      # Grant Redpanda role write access to objects
-      {
-        Sid    = "AllowRedpandaWriteObjects"
-        Effect = "Allow"
-        Principal = {
-          AWS = var.redpanda_role_arn
-        }
-        Action = [
-          "s3:PutObject",
-          "s3:PutObjectTagging",
-          "s3:DeleteObject"
-        ]
-        Resource = "arn:aws:s3:::${var.redpanda_bucket_name}/*"
-      },
       # Grant Databricks instance profile read access
       {
         Sid    = "AllowDatabricksListBucket"
