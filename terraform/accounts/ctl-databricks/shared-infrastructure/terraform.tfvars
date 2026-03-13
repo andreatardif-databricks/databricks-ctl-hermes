@@ -21,6 +21,10 @@ redpanda_preprod_dev_bucket_name = "hermes-preprod-us-east-1-ctl-dev-redpanda-in
 # Prod redpanda S3 bucket name (prod account: 471112657116)
 redpanda_prod_bucket_name = "hermes-prod-us-east-1-ctl-prod-redpanda-ingest-raw"
 
+# Two-run requirement for prod storage credential role
+# Set to true for FIRST apply, then false for SECOND apply
+first_run_prod = true
+
 # Common tags
 common_tags = {
   Project     = "hermes"

@@ -53,6 +53,12 @@ variable "redpanda_prod_bucket_name" {
   description = "Name of the S3 bucket for Redpanda prod data ingestion in the prod account (471112657116)"
 }
 
+variable "first_run_prod" {
+  type        = bool
+  description = "Set to true for initial creation of the prod storage credential role (excludes self-assuming trust). Set to false after first apply."
+  default     = false
+}
+
 variable "common_tags" {
   type        = map(string)
   description = "Common tags to apply to all resources"
