@@ -139,10 +139,20 @@ module "schemas" {
       schema_name  = "alchemerdb"
       comment      = "Alchemer data source schema - bronze layer"
     }
+    "bronze.platform" = {
+      catalog_name = "ctl_dev_bronze"
+      schema_name  = "platformdb"
+      comment      = "Platform data source schema - bronze layer"
+    }
     "silver.commons" = {
       catalog_name = "ctl_dev_silver"
       schema_name  = "commons"
       comment      = "Shared schema for platform libraries and utilities"
+    }
+    "silver.platform" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "platformdb"
+      comment      = "Platform data source schema - silver layer"
     }
   }
 
@@ -159,6 +169,20 @@ module "schemas" {
     }
     "ctl_dev_silver.commons" = {
       "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_dev_silver.platformdb" = {
+      "sp:github-actions"        = "use_schema_only"
+      "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_bronze.platformdb" = {
+      "sp:github-actions"        = "use_schema_only"
+      "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
+      "group:data_eng"           = "admin"
     }
   }
 
