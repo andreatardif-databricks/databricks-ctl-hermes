@@ -61,8 +61,7 @@ module "redpanda_cluster" {
   throughput_tier   = var.redpanda_throughput_tier
   zones             = var.redpanda_zones
 
-  allow_deletion   = var.redpanda_allow_deletion
-  redpanda_version = var.redpanda_version
+  allow_deletion = var.redpanda_allow_deletion
 
   tags = merge(var.common_tags, {
     Name        = var.redpanda_cluster_name

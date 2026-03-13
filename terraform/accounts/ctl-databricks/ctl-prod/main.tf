@@ -7,8 +7,8 @@
 module "message_monitoring_service_principal" {
   source = "../../../modules/databricks/service-principal"
 
-  service_display_name  = "message-monitoring-endpoint"
-  workspace_name        = local.workspace_vars.workspace_name
+  service_display_name  = "${local.workspace_vars.region}-message-monitoring-endpoint"
+  workspace_name        = local.workspace_vars.workspace
   region                = local.workspace_vars.region
   databricks_account_id = local.workspace_vars.databricks_account_id
 
