@@ -4,8 +4,6 @@ locals {
   region         = data.aws_region.current.name
   workspace_name = var.workspace_name
 
-  name_prefix = "${var.workspace_name}-${local.region}-github-actions"
-
   common_tags = merge(var.common_tags, {
     Environment = var.workspace_name
     Workspace   = var.workspace_name
