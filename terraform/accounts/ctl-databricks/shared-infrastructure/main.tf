@@ -279,7 +279,7 @@ module "uc_storage_credential_redpanda_prod" {
           }
         }
       ],
-      var.first_run ? [] : [
+      var.first_run_prod ? [] : [
         {
           # Self-assuming — REQUIRED by Unity Catalog for credential validation
           # Only added after first apply to avoid circular dependency
