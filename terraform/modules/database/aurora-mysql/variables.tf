@@ -136,9 +136,24 @@ variable "instance_count" {
 }
 
 variable "instance_class" {
-  description = "Instance class for Aurora MySQL instances"
+  description = "Instance class for Aurora MySQL instances. Use 'db.serverless' for serverless v2."
   type        = string
   default     = "db.t4g.medium"
+}
+
+variable "serverlessv2_scaling" {
+  description = "Serverless v2 scaling configuration. Required when instance_class is 'db.serverless'."
+  type = object({
+    min_capacity = number
+    max_capacity = number
+  })
+  default = null
+}
+
+variable "enable_http_endpoint" {
+  description = "Enable the Data API (HTTP endpoint) for the cluster. Requires serverless v2."
+  type        = bool
+  default     = false
 }
 
 variable "publicly_accessible" {

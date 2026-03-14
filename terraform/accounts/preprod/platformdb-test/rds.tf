@@ -45,9 +45,16 @@ module "aurora_mysql" {
   storage_encrypted = true
   kms_key_arn       = module.rds_kms_key.key_arn
 
-  # Single writer instance, small for testing
+  # Single serverless v2 instance with Data API
   instance_count = 1
-  instance_class = var.rds_instance_class
+  instance_class = "db.serverless"
+
+  serverlessv2_scaling = {
+    min_capacity = 0.5
+    max_capacity = 2
+  }
+
+  enable_http_endpoint = true
 
   # CDC-optimized parameter group
   parameter_group_family      = "aurora-mysql8.0"
