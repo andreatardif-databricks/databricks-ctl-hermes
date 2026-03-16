@@ -149,8 +149,9 @@ resource "aws_rds_cluster" "this" {
   skip_final_snapshot       = var.skip_final_snapshot
   final_snapshot_identifier = var.final_snapshot_identifier
 
-  apply_immediately    = var.apply_immediately
-  enable_http_endpoint = var.enable_http_endpoint
+  apply_immediately                   = var.apply_immediately
+  enable_http_endpoint                = var.enable_http_endpoint
+  iam_database_authentication_enabled = var.iam_database_authentication_enabled
 
   dynamic "serverlessv2_scaling_configuration" {
     for_each = var.serverlessv2_scaling != null ? [var.serverlessv2_scaling] : []
