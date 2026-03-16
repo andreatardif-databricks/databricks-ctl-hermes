@@ -54,6 +54,7 @@ module "aurora_mysql" {
     max_capacity = 2
   }
 
+  # Data API (HTTP endpoint) - enables SQL queries via AWS API
   enable_http_endpoint = true
 
   # CDC-optimized parameter group
