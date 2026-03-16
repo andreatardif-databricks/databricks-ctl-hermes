@@ -56,9 +56,3 @@ variable "snapshot_identifier" {
   description = "DB cluster snapshot identifier to restore from"
   type        = string
 }
-
-variable "rds_instance_class" {
-  description = "Instance class for Aurora MySQL instances"
-  type        = string
-  default     = "db.t4g.medium"
-}

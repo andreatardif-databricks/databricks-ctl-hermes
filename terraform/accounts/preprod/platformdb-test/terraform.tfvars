@@ -46,4 +46,3 @@ redpanda_cidr_block = "10.60.0.0/20"
 # Source: rds:platform-db-us-east-1-stage-2026-03-12-02-12
 
 snapshot_identifier = "platformdb-staging-copy-20260312"
-rds_instance_class  = "db.t4g.medium"
