@@ -128,5 +128,5 @@ variable "github_org" {
 variable "github_repos" {
   description = "List of GitHub repository names that can assume this role"
   type        = list(string)
-  default     = ["hermes"]
+  default     = ["hermes", "forge"] # forge hosts application code and GHA CI/CD workflows
 }
