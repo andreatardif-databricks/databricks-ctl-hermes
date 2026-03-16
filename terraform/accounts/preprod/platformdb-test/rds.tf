@@ -54,8 +54,8 @@ module "aurora_mysql" {
     max_capacity = 2
   }
 
-  # Step 1: convert to serverless first, then enable Data API in a follow-up commit
-  # enable_http_endpoint = true
+  # Data API (HTTP endpoint) - enables SQL queries via AWS API
+  enable_http_endpoint = true
 
   # CDC-optimized parameter group
   parameter_group_family      = "aurora-mysql8.0"
