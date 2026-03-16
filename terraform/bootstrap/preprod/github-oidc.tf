@@ -84,6 +84,43 @@ module "github_oidc" {
       Action    = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
       Resource  = local.databricks_secret_arns
       Condition = {}
+    },
+    # RDS Data API - for CDC user setup workflow (execute SQL on Aurora clusters)
+    {
+      Sid    = "RDSDataAPIAccess"
+      Effect = "Allow"
+      Action = [
+        "rds-data:ExecuteStatement",
+        "rds-data:BatchExecuteStatement"
+      ]
+      Resource = [
+        "arn:aws:rds:${local.region}:${local.account_id}:cluster:hermes-*"
+      ]
+      Condition = {}
+    },
+    # RDS Describe - needed to look up cluster ARN and master secret ARN
+    {
+      Sid    = "RDSDescribeClusters"
+      Effect = "Allow"
+      Action = [
+        "rds:DescribeDBClusters"
+      ]
+      Resource = [
+        "arn:aws:rds:${local.region}:${local.account_id}:cluster:hermes-*"
+      ]
+      Condition = {}
+    },
+    # Secrets Manager - read master user secret for RDS Data API authentication
+    {
+      Sid    = "RDSMasterSecretAccess"
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:GetSecretValue"
+      ]
+      Resource = [
+        "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!cluster-*"
+      ]
+      Condition = {}
     }
   ]
 
