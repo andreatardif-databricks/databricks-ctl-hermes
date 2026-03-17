@@ -57,6 +57,9 @@ module "aurora_mysql" {
   # Data API (HTTP endpoint) - enables SQL queries via AWS API
   enable_http_endpoint = true
 
+  # IAM auth for CDC user (AWSAuthenticationPlugin, no stored passwords)
+  iam_database_authentication_enabled = true
+
   # CDC-optimized parameter group
   parameter_group_family      = "aurora-mysql8.0"
   parameter_group_suffix      = "cdc"

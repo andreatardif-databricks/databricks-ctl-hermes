@@ -156,6 +156,12 @@ variable "enable_http_endpoint" {
   default     = false
 }
 
+variable "iam_database_authentication_enabled" {
+  description = "Enable IAM database authentication. Required for CDC users with AWSAuthenticationPlugin."
+  type        = bool
+  default     = false
+}
+
 variable "publicly_accessible" {
   description = "Whether instances are publicly accessible"
   type        = bool
