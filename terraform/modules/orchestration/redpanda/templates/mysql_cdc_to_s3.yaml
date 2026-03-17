@@ -1,0 +1,48 @@
+input:
+  mysql_cdc:
+    dsn: "${mysql_dsn_secret_ref}"
+    aws:
+      enabled: true
+      region: ${s3_region}
+      endpoint: "${mysql_aws_endpoint}"
+      roles:
+        - role: "${mysql_iam_role_arn}"
+    tls:
+      skip_cert_verify: true
+    include_transaction_markers: false
+    stream_snapshot: true
+    snapshot_batch_size: 1000
+    tables: ${mysql_tables}
+    server_id: ${mysql_server_id}
+    checkpoint_limit: 1024
+    max_parallel_snapshot_tables: ${max_parallel_snapshot_tables}
+    auto_replay_nacks: true
+    batching:
+      count: ${s3_batching_count}
+      period: "${s3_batching_period}"
+
+pipeline:
+  processors:
+    - mapping: |
+        meta database = meta("database")
+        root = this
+        root.operation = meta("operation")
+        root._table = meta("table")
+    - group_by_value:
+        value: $${! meta("table") }
+
+output:
+  aws_s3:
+    bucket: "${s3_bucket}"
+    path: "${s3_path_prefix}$${!meta(\"database\")}/$${!meta(\"table\")}/$${!timestamp_unix_nano()}.json"
+    region: "${s3_region}"
+    credentials:
+      id: ${aws_key_id_secret_ref}
+      secret: ${aws_secret_key_secret_ref}
+    content_type: "application/json"
+    batching:
+      count: ${s3_batching_count}
+      period: "${s3_batching_period}"
+      processors:
+        - archive:
+            format: json_array
