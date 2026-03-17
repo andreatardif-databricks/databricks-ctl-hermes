@@ -1,0 +1,29 @@
+name: Validate OpenAPI Specs
+
+on:
+  pull_request:
+    paths:
+      - "openapi/**"
+
+jobs:
+  validate-openapi:
+    name: Validate OpenAPI specs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Vacuum linter
+        run: |
+          go install github.com/daveshanley/vacuum@v0.14.3
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+
+      - name: Lint OpenAPI specs
+        working-directory: openapi/endpoint_api
+        run: |
+          vacuum lint --details \
+            gateway-spec.yaml \
+            lambda-spec.yaml \
+            databricks-spec.yaml

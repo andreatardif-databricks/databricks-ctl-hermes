@@ -48,6 +48,10 @@ datadog_forwarder_name = "preprod-datadog-logs-forwarder"
 # Role created in: ctl-databricks/shared-infrastructure (uc_storage_credential_redpanda_preprod)
 ctl_dev_uc_storage_credential_role_arn = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-redpanda-preprod"
 
+# us-staging account: 092841053073
+# Role created in: us-staging/shared-infrastructure (uc_storage_credential_redpanda_preprod_stage)
+ctl_stage_uc_storage_credential_role_arn = "arn:aws:iam::092841053073:role/databricks-uc-storage-credential-redpanda-preprod-stage"
+
 # ==============================================================================
 # COMMON TAGS
 # ==============================================================================

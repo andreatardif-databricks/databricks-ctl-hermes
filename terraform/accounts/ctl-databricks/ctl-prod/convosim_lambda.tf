@@ -46,8 +46,8 @@ module "texter_simulator_obo_token_secret" {
 module "texter_simulator_service_principal" {
   source = "../../../modules/databricks/service-principal"
 
-  service_display_name  = "texter_simulator_api_router"
-  workspace_name        = local.workspace_vars.workspace_name
+  service_display_name  = "${local.workspace_vars.region}-texter_simulator_api_router"
+  workspace_name        = local.workspace_vars.workspace
   region                = local.workspace_vars.region
   databricks_account_id = local.workspace_vars.databricks_account_id
 

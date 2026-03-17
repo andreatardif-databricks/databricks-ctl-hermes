@@ -1,0 +1,277 @@
+# Reusable workflow for deploying ConvoSim Lambda to any environment.
+# Called by the environment-specific thin callers:
+#   - convosim-lambda-deploy-ctl-dev.yml
+#   - convosim-lambda-deploy-preprod.yml
+#   - convosim-lambda-deploy-ctl-prod.yml
+
+name: Deploy ConvoSim Lambda
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'GitHub Environment name (ctl-dev, preprod, ctl-prod)'
+        required: true
+        type: string
+      lambda_prefix:
+        description: 'Workspace prefix for Lambda function naming. Defaults to environment if not set.'
+        required: false
+        type: string
+        default: ''
+      smoke_test_method:
+        description: 'How to invoke Lambda for smoke tests: "curl" (Function URL) or "lambda-invoke" (direct)'
+        required: true
+        type: string
+
+env:
+  AWS_REGION: us-east-1
+  LAMBDA_SOURCE_DIR: lambdas/endpoint_api
+  PYTHON_VERSION: '3.12.3'
+  ENVIRONMENT: ${{ inputs.lambda_prefix || inputs.environment }}
+  LAMBDA_NAME: serving_endpoint-api_router
+
+# Required GitHub Environment configuration:
+#   - GH_AWS_ROLE variable pointing to the target AWS account role
+#
+# Required IAM permissions:
+#   Lambda:
+#   - lambda:GetFunction
+#   - lambda:UpdateFunctionCode
+#   - lambda:GetFunctionConfiguration
+#
+#   Smoke Test (curl mode - SSM + Secrets Manager):
+#   - ssm:GetParameter (for /{workspace}/api/v1/router/router_api_key_arn)
+#   - secretsmanager:GetSecretValue (for router_api_key secret)
+#
+#   Smoke Test (lambda-invoke mode):
+#   - lambda:InvokeFunction
+
+jobs:
+  lint:
+    name: Lint and format check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@v4
+
+      - name: Install dependencies
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv sync --group dev
+
+      - name: Run ruff linter
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv run ruff check .
+
+      - name: Run ruff formatter check
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv run ruff format --check .
+
+  unit-tests:
+    name: Run unit tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@v4
+
+      - name: Install dependencies
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv sync --group dev
+
+      - name: Run tests
+        working-directory: ${{ env.LAMBDA_SOURCE_DIR }}
+        run: uv run pytest
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    needs: [lint, unit-tests]
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    outputs:
+      function_name: ${{ steps.env-vars.outputs.function_name }}
+      aws_role: ${{ vars.GH_AWS_ROLE }}
+    permissions:
+      id-token: write  # Required for AWS OIDC
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@v4
+
+      - name: Set environment-specific variables
+        id: env-vars
+        run: |
+          # Construct function name to match Terraform naming pattern:
+          # Terraform: {project_name}-{environment}-{function_name}
+          # Where project_name = {workspace}-{region}
+          # Result: {workspace}-{region}-{environment}-{function_name}
+          # Example: ctl-dev-us-east-1-serving_endpoint-api_router
+          #
+          # IMPORTANT: Lambda name must match Terraform module config in:
+          # terraform/accounts/ctl-databricks/${ENVIRONMENT}/convosim_lambda.tf
+          FUNCTION_NAME="${ENVIRONMENT}-${AWS_REGION}-${LAMBDA_NAME}"
+
+          echo "function_name=${FUNCTION_NAME}" >> $GITHUB_OUTPUT
+          echo "🎯 Target Lambda Function: ${FUNCTION_NAME}"
+          echo "📍 Environment: ${ENVIRONMENT}"
+          echo "🌎 Region: ${AWS_REGION}"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.GH_AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-ConvoSimLambdaDeploy
+
+      - name: Verify Lambda exists
+        run: |
+          FUNCTION_NAME="${{ steps.env-vars.outputs.function_name }}"
+
+          if aws lambda get-function --function-name "$FUNCTION_NAME" 2>/dev/null; then
+            echo "✅ Lambda function exists: $FUNCTION_NAME"
+          else
+            echo "❌ Lambda function not found: $FUNCTION_NAME"
+            echo ""
+            echo "Possible causes:"
+            echo "1. Lambda not provisioned via Terraform yet"
+            echo "2. Wrong LAMBDA_NAME constant in workflow"
+            echo "3. Lambda naming mismatch with Terraform"
+            echo ""
+            echo "Expected naming: {workspace}-{region}-{environment}-{function_name}"
+            echo "Terraform location: terraform/accounts/ctl-databricks/${ENVIRONMENT}/convosim_lambda.tf"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: |
+          cd ${{ env.LAMBDA_SOURCE_DIR }}
+
+          # Create clean package directory
+          mkdir -p package
+
+          # Export pinned versions from uv.lock (production deps only)
+          uv export --no-dev --no-hashes -o requirements.txt
+
+          # Install dependencies to package directory using UV
+          # Use --python-platform to get Linux-compatible wheels for Lambda (AL2023, glibc 2.34)
+          uv pip install \
+            --target ./package \
+            --python-platform x86_64-manylinux_2_28 \
+            --python-version 3.12 \
+            --only-binary :all: \
+            -r requirements.txt
+          echo "✅ Dependencies installed via UV (Linux x86_64 wheels)"
+
+      - name: Package Lambda
+        id: package
+        run: |
+          cd ${{ env.LAMBDA_SOURCE_DIR }}
+
+          # Copy all Python packages (directories) and modules (.py files)
+          # Excludes: README, requirements.txt, and build artifacts
+          for item in *; do
+            if [ -d "$item" ] && [ "$item" != "package" ] && [ "$item" != "tests" ] && [ "$item" != "smoke_tests" ] && [ "$item" != ".venv" ]; then
+              cp -r "$item" package/
+            elif [ -f "$item" ] && [[ "$item" == *.py ]]; then
+              cp "$item" package/
+            fi
+          done
+
+          # Create deployment zip
+          cd package
+          zip -r ../deployment.zip . -x "*.pyc" "*__pycache__*" "*.dist-info/*"
+          cd ..
+
+          # Get zip size for summary
+          ZIP_SIZE=$(du -h deployment.zip | cut -f1)
+          echo "zip_size=${ZIP_SIZE}" >> $GITHUB_OUTPUT
+          echo "✅ Lambda packaged: deployment.zip (${ZIP_SIZE})"
+
+      - name: Deploy to Lambda
+        run: |
+          cd ${{ env.LAMBDA_SOURCE_DIR }}
+          FUNCTION_NAME="${{ steps.env-vars.outputs.function_name }}"
+
+          echo "Deploying to Lambda function: ${FUNCTION_NAME}"
+
+          aws lambda update-function-code \
+            --function-name "${FUNCTION_NAME}" \
+            --zip-file fileb://deployment.zip
+
+          echo "✅ Code deployed, waiting for update to complete..."
+
+          # Wait for Lambda to finish updating
+          aws lambda wait function-updated --function-name "${FUNCTION_NAME}"
+
+          echo "✅ Lambda update completed successfully!"
+
+      - name: Get Lambda details
+        run: |
+          FUNCTION_NAME="${{ steps.env-vars.outputs.function_name }}"
+
+          echo "📦 Lambda Configuration:"
+          aws lambda get-function-configuration \
+            --function-name "${FUNCTION_NAME}" \
+            --query '{Runtime:Runtime,Timeout:Timeout,Memory:MemorySize,LastModified:LastModified,CodeSize:CodeSize,State:State}' \
+            --output table
+
+      - name: Deployment Summary
+        if: always()
+        run: |
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Environment**: ${ENVIRONMENT}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Lambda Function**: \`${{ steps.env-vars.outputs.function_name }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Region**: ${{ env.AWS_REGION }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Package Size**: ${{ steps.package.outputs.zip_size }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Python Runtime**: ${{ env.PYTHON_VERSION }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Git SHA**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Deployed By**: ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+
+  smoke-tests:
+    name: Smoke Tests
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ needs.deploy.outputs.aws_role }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-ConvoSimSmokeTests
+
+      - name: Run Smoke Tests
+        id: smoke-tests
+        uses: ./.github/actions/convosim-smoke-tests
+        with:
+          invocation-method: ${{ inputs.smoke_test_method }}
+          function-name: ${{ needs.deploy.outputs.function_name }}
+          environment: ${{ env.ENVIRONMENT }}
+          aws-region: ${{ env.AWS_REGION }}
+          run-id: ${{ github.run_id }}
+
+      - name: Smoke Test Summary
+        if: always()
+        run: |
+          echo "### Smoke Tests" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "${{ steps.smoke-tests.outputs.summary }}" >> $GITHUB_STEP_SUMMARY

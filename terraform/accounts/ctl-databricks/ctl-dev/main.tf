@@ -45,7 +45,8 @@ module "github_actions_service_principal" {
       permission = "roles/servicePrincipal.user"
       principals = [
         data.databricks_group.data_eng.acl_principal_id,
-        data.databricks_service_principal.run_as_sp.acl_principal_id
+        data.databricks_service_principal.run_as_sp.acl_principal_id,
+        data.databricks_service_principal.github_actions.acl_principal_id,
       ]
     }
   ]
@@ -55,6 +56,14 @@ module "github_actions_service_principal" {
   # The run_as SP owns the deployed resources while this SP orchestrates the deployment
   # Passed as a map so each entry gets a stable state key (name, not index).
   run_as_service_principal_ids = local.run_as_service_principal_application_ids
+
+  # Grant servicePrincipal.user on every run-as SP to data-eng so members can
+  # deploy locally via dev_local without needing the GitHub Actions SP.
+  # Consolidated here to avoid a second rule-set resource overwriting this one.
+  run_as_sp_additional_principals = [
+    data.databricks_service_principal.github_actions.acl_principal_id,
+    data.databricks_group.data_eng.acl_principal_id,
+  ]
 }
 
 # Run-as SPs for Salesforce/Alchemer pipelines (accounts layer ownership, no OBO token)
@@ -63,10 +72,11 @@ module "run_as_service_principals" {
 
   source = "../../../modules/databricks/service-principal"
 
-  service_display_name = each.value
-  workspace_name       = var.workspace_name
-  region               = var.region
-  add_to_pat_group     = false
-  create_obo_token     = false
-  allow_cluster_create = false
+  service_display_name         = each.value
+  workspace_name               = var.workspace_name
+  region                       = var.region
+  add_to_pat_group             = false
+  create_obo_token             = false
+  allow_cluster_create         = true
+  grant_current_user_user_role = false
 }

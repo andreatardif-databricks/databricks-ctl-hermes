@@ -9,13 +9,23 @@ data "aws_secretsmanager_secret_version" "databricks_config" {
   secret_id = data.aws_secretsmanager_secret.databricks_config.id
 }
 
-data "databricks_group" "data_eng" {
+data "databricks_group" "v4c" {
   display_name = "databricks-ctl-external-contractors-us-east-1-v4c"
+}
+
+data "databricks_group" "data_eng" {
+  display_name = "databricks-ctl-external-contractors-us-east-1-data-eng"
 }
 
 # Get the run_as service principal used in databricks.yml
 data "databricks_service_principal" "run_as_sp" {
   display_name = "ctl-external-contractors-us-east-1-hermes-development"
+}
+
+# GitHub Actions deploy SP — used for catalog-level USE_CATALOG grants so
+# CI/CD can upload external library wheels to Volumes.
+data "databricks_service_principal" "github_actions" {
+  display_name = "ctl-external-contractors-us-east-1-github-actions"
 }
 
 # Reference the shared IAM role created in shared-infrastructure

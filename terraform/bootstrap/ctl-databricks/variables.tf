@@ -127,5 +127,5 @@ variable "github_repo" {
 variable "github_repos" {
   description = "List of GitHub repository names for OIDC authentication"
   type        = list(string)
-  default     = ["alchemy", "hermes"]
+  default     = ["alchemy", "hermes", "forge"] # forge hosts application code and GHA CI/CD workflows
 }

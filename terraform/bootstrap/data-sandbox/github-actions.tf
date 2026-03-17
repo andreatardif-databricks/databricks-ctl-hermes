@@ -21,7 +21,7 @@ module "github_oidc" {
 
   # GitHub configuration
   github_org   = "CrisisTextLine"
-  github_repos = ["hermes"]
+  github_repos = ["hermes", "forge"] # forge hosts application code and GHA CI/CD workflows
 
   # State bucket configuration - cross-account access to shared-infra bucket
   is_state_bucket_owner = false

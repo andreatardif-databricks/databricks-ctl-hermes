@@ -28,6 +28,7 @@ locals {
   # Define permission matrix for catalogs (catalog -> principal -> role)
   dev_catalog_permissions = {
     "bronze" = {
+      "sp:github-actions"        = "use_catalog_only"
       "sp:github-actions-hermes" = "admin"
       "sp:salesforce"            = "admin"
       "sp:alchemer"              = "admin"
@@ -138,12 +139,50 @@ module "schemas" {
       schema_name  = "alchemerdb"
       comment      = "Alchemer data source schema - bronze layer"
     }
+    "bronze.platform" = {
+      catalog_name = "ctl_dev_bronze"
+      schema_name  = "platformdb"
+      comment      = "Platform data source schema - bronze layer"
+    }
+    "silver.commons" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "commons"
+      comment      = "Shared schema for platform libraries and utilities"
+    }
+    "silver.platform" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "platformdb"
+      comment      = "Platform data source schema - silver layer"
+    }
   }
 
   principals = local.databricks_principals
   schema_permissions = {
     "ctl_dev_silver.chimeradb" = {
       "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_dev_silver.alchemerdb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_dev_silver.salesforcedb" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_dev_silver.commons" = {
+      "sp:github-actions" = "use_schema_only"
+    }
+    "ctl_dev_silver.platformdb" = {
+      "sp:github-actions"        = "use_schema_only"
+      "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_bronze.platformdb" = {
+      "sp:github-actions"        = "use_schema_only"
+      "sp:github-actions-hermes" = "admin"
+      "sp:salesforce"            = "admin"
+      "sp:alchemer"              = "admin"
+      "group:data_eng"           = "admin"
     }
   }
 
@@ -175,6 +214,27 @@ module "volumes" {
       volume_type  = "MANAGED"
       comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
     }
+    "external_libraries_alchemer" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "alchemerdb"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+    }
+    "external_libraries_salesforce" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "salesforcedb"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
+    }
+    "commons_external_libraries" = {
+      catalog_name = "ctl_dev_silver"
+      schema_name  = "commons"
+      volume_name  = "external_libraries"
+      volume_type  = "MANAGED"
+      comment      = "Centralized storage for Python wheels shared across all pipeline schemas"
+    }
   }
 
   # Principal mapping for permission grants
@@ -187,6 +247,27 @@ module "volumes" {
       "sp:github-actions-hermes" = "read_write"
       "sp:salesforce"            = "read_write"
       "sp:alchemer"              = "read_write"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_silver.alchemerdb.external_libraries" = {
+      "sp:github-actions"        = "read_write"
+      "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_write"
+      "sp:alchemer"              = "read_write"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_silver.salesforcedb.external_libraries" = {
+      "sp:github-actions"        = "read_write"
+      "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_write"
+      "sp:alchemer"              = "read_write"
+      "group:data_eng"           = "admin"
+    }
+    "ctl_dev_silver.commons.external_libraries" = {
+      "sp:github-actions"        = "read_write"
+      "sp:github-actions-hermes" = "read_write"
+      "sp:salesforce"            = "read_only"
+      "sp:alchemer"              = "read_only"
       "group:data_eng"           = "admin"
     }
   }
@@ -226,11 +307,15 @@ module "redpanda_storage_credential" {
     },
     {
       principal  = local.run_as_service_principal_application_ids["salesforce"]
-      privileges = ["READ_FILES", "BROWSE"]
+      privileges = ["READ_FILES"]
     },
     {
       principal  = local.run_as_service_principal_application_ids["alchemer"]
-      privileges = ["READ_FILES", "BROWSE"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
+      privileges = ["READ_FILES"]
     }
   ]
 }
@@ -317,11 +402,15 @@ module "redpanda_preprod_storage_credential" {
     },
     {
       principal  = local.run_as_service_principal_application_ids["salesforce"]
-      privileges = ["READ_FILES", "BROWSE"]
+      privileges = ["READ_FILES"]
     },
     {
       principal  = local.run_as_service_principal_application_ids["alchemer"]
-      privileges = ["READ_FILES", "BROWSE"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
+      privileges = ["READ_FILES"]
     }
   ]
 }
@@ -364,6 +453,10 @@ module "redpanda_preprod_external_location" {
     },
     {
       principal  = data.terraform_remote_state.ctl_external_contractors.outputs.application_id
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = "databricks-ctl-external-contractors-us-east-1-v4c"
       privileges = ["READ_FILES", "BROWSE"]
     }
   ]

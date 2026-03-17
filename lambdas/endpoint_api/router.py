@@ -1,3 +1,12 @@
+"""Router v1 – HTTP API (Function URL / payload format 2.0) entry point.
+
+Extracts ``rawPath`` and ``requestContext.http.method`` from the event,
+validates Bearer/Basic auth against Secrets Manager, then delegates to
+:mod:`core_router` for routing and dispatch.
+
+Terraform handler: ``router.main``  (ctl-dev, ctl-prod)
+"""
+
 import base64
 import json
 import logging
@@ -5,22 +14,14 @@ import os
 
 import boto3
 
-import bl_conversation_monitoring.main as bl_conversation_monitoring
-import bl_message_monitoring.main as bl_message_monitoring
-import bl_summaries.main as bl_summaries
-import bl_texter_simulator.main as bl_texter_simulator
-import bl_training_final_assessment.main as bl_training_final_assessment
+import core_router
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
-BASE_URI_PREFIX = "api"
-
 
 def main(event, context):
-    # Extract the path and method from the event object
     path = event.get("rawPath", "")
-    method = event.get("requestContext", {}).get("http", {}).get("method", "")
 
     workspace = os.getenv("WORKSPACE", "ctl-dev")
     aws_region = os.getenv("AWS_REGION")
@@ -47,107 +48,69 @@ def main(event, context):
             "body": "Unauthorized",
         }
 
-    # Define the routing logic
-    # new route(s) should be added here
-    if path == (f"/{BASE_URI_PREFIX}/v1/texter_simulator") and method == "POST":
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator")
-        return texter_simulator_handle_v1(event, session)
-    if path.startswith(f"/{BASE_URI_PREFIX}/v2/texter_simulator") and method == "POST":
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v2/texter_simulator")
-        return bl_texter_simulator.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
-        )
-    if (
-        path.startswith(f"/{BASE_URI_PREFIX}/v1/summary/invocation")
-        and method == "POST"
-    ):
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/summary/invocation")
-        return bl_summaries.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
-        )
-    if (
-        path.startswith(f"/{BASE_URI_PREFIX}/v1/texter_simulator_training")
-        and method == "POST"
-    ):
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/texter_simulator_training")
-        return bl_training_final_assessment.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
-        )
-    if (
-        path.startswith(f"/{BASE_URI_PREFIX}/v1/message_monitoring")
-        and method == "POST"
-    ):
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/message_monitoring")
-        return bl_message_monitoring.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
-        )
-    if (
-        path.startswith(f"/{BASE_URI_PREFIX}/v1/conversation_monitoring")
-        and method == "POST"
-    ):
-        logger.info(f"Calling /{BASE_URI_PREFIX}/v1/conversation_monitoring")
-        return bl_conversation_monitoring.function_handler(
-            event=event, workspace=workspace, aws_region=aws_region
-        )
-    logger.info(f"Called unknown endpoint: /{BASE_URI_PREFIX}/{path}")
-    return {
-        "statusCode": 404,
-        "body": json.dumps({"message": f'Resource(endpoint: "{path}") Not Found'}),
-    }
+    # --- Body parsing ---
+    body = event.get("body", "")
+    if not body:
+        return {
+            "statusCode": 400,
+            "headers": {"Content-Type": "application/json"},
+            "body": json.dumps({"message": "Request body is missing"}),
+        }
+    try:
+        app_request = json.loads(body)
+    except json.JSONDecodeError:
+        return {
+            "statusCode": 400,
+            "headers": {"Content-Type": "application/json"},
+            "body": json.dumps({"message": "Invalid JSON in request body"}),
+        }
+
+    return core_router.dispatch(
+        path=path,
+        app_request=app_request,
+        workspace=workspace,
+        aws_region=aws_region,
+        ssm_style="v1",
+    )
 
 
-def texter_simulator_handle_v1(event, session):
-    """
-    Dummy response for the texter simulator lambda function version 1
-    """
-    return {
-        "statusCode": 200,
-        "body": json.dumps({"message": "Dummy response from v1/texter_simulator!"}),
-    }
+# ---------------------------------------------------------------------------
+# Auth (v1-specific — API Gateway API Keys handle auth for v2)
+# ---------------------------------------------------------------------------
 
 
 def is_authorized(headers, auth_secret_arn, session):
-    """
-    Check if the request is authorized based on api key token
-    """
+    """Check if the request is authorized based on api key token."""
     try:
         username, provided_token = parse_auth_header(headers)
     except ValueError as e:
         logger.error(f"Error parsing credentials: {e}")
         return False
-    # Retrieve the bearer token from Secrets Manager
     asm_client = session.client("secretsmanager")
     token = asm_client.get_secret_value(SecretId=auth_secret_arn)["SecretString"]
     if provided_token != token:
         logger.error("Bearer token mismatch")
         return False
-
     return True
 
 
 def parse_auth_header(headers) -> tuple[str, str]:
-    """
-    Parse the credentials from the headers based on the Auth scheme
-    """
+    """Parse the credentials from the headers based on the Auth scheme."""
     auth_header = headers.get("authorization", headers.get("Authorization", None))
     if not auth_header:
         raise ValueError("No authentication header")
 
     auth_type = auth_header.split(" ")[0].lower()
     if auth_header and auth_type == "basic":
-        # Decode the Basic Auth header
         username, password = parse_basic_auth(auth_header)
         return username, password
     if auth_header and auth_type == "bearer":
-        # Decode the Bearer token
         return parse_bearer_token(auth_header)
     raise ValueError("Authorization header missing or not Basic")
 
 
 def parse_basic_auth(auth_header) -> tuple[str, str]:
-    """
-    Parse the credentials from the headers based on the Basic Auth scheme
-    """
+    """Parse the credentials from the headers based on the Basic Auth scheme."""
     try:
         auth_value = auth_header.split(" ")[1]
         decoded = base64.b64decode(auth_value).decode("utf-8")
@@ -158,9 +121,7 @@ def parse_basic_auth(auth_header) -> tuple[str, str]:
 
 
 def parse_bearer_token(auth_header) -> tuple[str, str]:
-    """
-    Parse the credentials from the headers based on the Bearer Auth scheme
-    """
+    """Parse the credentials from the headers based on the Bearer Auth scheme."""
     try:
         parts = auth_header.split()
         if len(parts) != 2 or parts[0].lower() != "bearer":

@@ -27,120 +27,67 @@ make setup    # installs dependencies + pre-commit hooks
 make check    # runs lint, format check, and tests (mirrors CI)
 ```
 
-Run `make` with no arguments to see all available targets.
+For detailed setup instructions, daily workflow, and tool explanations, see the **[Development Guide](DEVELOPMENT_GUIDE.md)**.
 
-## Developer Setup
+## Architecture
 
-### Prerequisites
-
-| Tool | Version | Install |
-|------|---------|---------|
-| Python | 3.12.x | `brew install python@3.12` or [python.org](https://www.python.org/) |
-| UV | latest | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| pre-commit | latest | Installed automatically as a dev dependency |
-
-### First-time setup
-
-```bash
-cd lambdas/endpoint_api
-
-# Quick setup (recommended)
-make setup
-
-# Or manually:
-uv sync --group dev
-cd ../.. && uv run --project lambdas/endpoint_api pre-commit install
+```
+Client -> Function URL -> router(_v2).py -> Business Logic Module -> Databricks Endpoint
+                              |                     ^
+                              |  (app_request,      |
+                              |   endpoint_url,     |
+                              |   bearer_token)     |
+                              v                     |
+                         SSM Parameters -------> Secrets Manager
 ```
 
-This creates a `.venv/` inside `lambdas/endpoint_api/` with everything you need.
+The Lambda is deployed with:
+- **Function URL**: Public HTTPS endpoint (`https://<id>.lambda-url.us-east-1.on.aws`)
+- **IAM Role**: Access to SSM Parameter Store and Secrets Manager
+- **Python 3.12 Runtime**: Dependencies packaged via [UV](https://docs.astral.sh/uv/)
 
-### Daily workflow
+> **Note:** There are two router entry points: `router.py` (used by ctl-dev and ctl-prod) and `router_v2.py` (used by preprod). `router_v2.py` is the newer version with REST API proxy integration support. Both are kept for backward compatibility until all environments are migrated to v2. Each router defines its own `_SSM_PARAMS` with environment-appropriate SSM paths.
 
-All commands assume you're in `lambdas/endpoint_api/`.
+## Separation of Concerns
 
-| Task | Command | What it does |
-|------|---------|-------------|
-| Auto-fix lint + formatting | `make lint && make format` | Fixes code in place |
-| Run tests | `make test` | Runs the full test suite |
-| Validate before pushing | `make check` | Lint + format check + tests, no auto-fix (mirrors CI) |
-| Re-sync after pulling | `make sync` | Re-installs deps from the lock file |
-| Clean slate | `make clean` | Removes `.venv`, caches, `__pycache__` |
+| Layer | Responsibility | Examples |
+|-------|---------------|----------|
+| **Routers** | HTTP handling, body parsing, credential retrieval, dispatch | `router.py`, `router_v2.py` |
+| **Business Logic (BL)** | Domain logic only — guardrails, transformations, model calls | `bl_texter_simulator/`, `bl_summaries/`, etc. |
+| **Common Utilities** | Shared infrastructure helpers | `common_utils/aws_config.py` |
 
-**Pre-commit hooks** run `ruff check --fix` and `ruff format` automatically on every commit for files under `lambdas/`. If a commit is rejected, the hooks will have already fixed the files — just `git add` the changes and commit again.
+**Routers** are responsible for:
+- Parsing and validating the request body (JSON decoding, missing-body checks)
+- Resolving SSM parameter names and retrieving endpoint credentials via `get_endpoint_credentials()`
+- Dispatching to the correct BL handler with a clean `(app_request, endpoint_url, endpoint_bearer_token)` interface
 
-<details>
-<summary>Manual commands (without Make)</summary>
+**BL modules** receive pre-parsed inputs and ready-to-use credentials. They have no `boto3` imports and no knowledge of SSM paths, HTTP semantics, or body parsing. This makes them easy to test in isolation.
 
-```bash
-cd lambdas/endpoint_api
+### SSM Parameter Management
 
-# Lint
-uv run ruff check .          # check only
-uv run ruff check --fix .    # auto-fix
+Each router defines an `_SSM_PARAMS` dict with full SSM parameter name templates. `{workspace}` is the only runtime variable, resolved from the `WORKSPACE` env var at dispatch time:
 
-# Format
-uv run ruff format --check . # check only
-uv run ruff format .         # apply
+- `router.py` (dev/prod): paths like `/{workspace}/api/v2/texter_simulator/endpoint_url`
+- `router_v2.py` (preprod): paths like `/databricks/{workspace}/serving-endpoint/texter_simulator/endpoint_url`
 
-# Tests
-uv run pytest                # all tests
-uv run pytest --cov          # with coverage
-uv run pytest tests/test_bl_texter_simulator.py           # single file
-uv run pytest tests/test_bl_texter_simulator.py -k "test_valid_request"  # single test
-```
-
-</details>
-
-### Package management
-
-Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`. The lock file is the **single source of truth** for exact versions — both CI tests (`uv sync`) and deploys (`uv export`) read from it.
-
-```bash
-cd lambdas/endpoint_api
-
-# Add a production dependency
-uv add requests
-
-# Add a dev-only dependency
-uv add --group dev pytest-xdist
-
-# Update the lockfile after manual edits to pyproject.toml
-uv lock
-```
-
-> **Important**: Always commit `uv.lock` alongside `pyproject.toml` changes. Ruff is pinned to an exact version (`ruff==0.15.2`) in `pyproject.toml` and `.pre-commit-config.yaml` to prevent formatting drift between local, pre-commit, and CI. When upgrading ruff, update both files together.
-
-### Understanding `uv.lock`
-
-Think of `pyproject.toml` as your **shopping list** and `uv.lock` as the **receipt**. The shopping list says "I need pandas" — the receipt says "I got pandas 2.2.3, which also pulled in numpy 1.26.4 and pytz 2024.1." Everyone who uses the receipt gets the exact same items.
-
-**Why does this matter?** Without a lock file, two developers running `pip install pandas` a week apart could get different versions of pandas (or its sub-dependencies), leading to subtle bugs that only happen on one person's machine — or worse, only in production.
-
-**A real example from this project:** We use `ruff>=0.14.2` in `pyproject.toml`. When we first set up the project, UV resolved that to ruff 0.14.2 locally. But when CI ran `uv sync` a few days later, it resolved to ruff 0.15.2 (a new release). Ruff 0.15.2 changed some import sorting rules, so code that passed locally failed the CI lint check. The fix was simple: run `uv sync --group dev` locally to match what CI uses, re-apply the formatting, and pin ruff to an exact version. But the lock file is what prevents this from happening silently — it ensures everyone resolves to the same version.
-
-**Day-to-day, you rarely need to think about it.** Here's when you do:
-
-| Situation | What to do |
-|-----------|------------|
-| You cloned the repo or pulled new changes | `make sync` — installs exactly what the lock file says |
-| You added or changed a dependency in `pyproject.toml` | `uv lock` then `make sync` — regenerates the lock and installs |
-| You used `uv add <package>` | Nothing extra — `uv add` updates both `pyproject.toml` and `uv.lock` automatically |
-| CI is failing but your code works locally | Run `make sync` — your local `.venv` might be out of sync with the lock file |
-
-**Golden rule**: Always commit `uv.lock` when it changes. It's not a generated artifact you can ignore — it's the file that keeps every environment in sync.
+This eliminates the need for build-time sed transformations — preprod parameter names are baked directly into `router_v2.py`.
 
 ## Business Logic Modules
 
-Each business logic module follows a standard pattern with a `function_handler` entry point:
+Each business logic module follows a standard pattern with a `function_handler` entry point. Modules that call Databricks endpoints receive credentials from the router:
 
 ```python
-def function_handler(*, event, workspace, aws_region) -> dict:
-    # 1. Retrieve endpoint URL and token from SSM/Secrets Manager
-    # 2. Parse and validate incoming request
-    # 3. Apply pre-processing (guardrails, transformations)
-    # 4. Call Databricks serving endpoint
-    # 5. Apply post-processing
-    # 6. Return formatted response
+def function_handler(*, app_request, endpoint_url, endpoint_bearer_token) -> dict:
+    # 1. Apply pre-processing (guardrails, transformations)
+    # 2. Call Databricks serving endpoint
+    # 3. Apply post-processing
+    # 4. Return formatted response
+```
+
+Modules that don't need endpoint credentials (e.g., `bl_conversation_monitoring`) use a simpler signature:
+
+```python
+def function_handler(*, app_request) -> dict:
 ```
 
 ### Available Modules
@@ -156,75 +103,31 @@ def function_handler(*, event, workspace, aws_region) -> dict:
 ### Adding a New Business Logic Module
 
 1. Create new folder: `bl_your_module_name/`
-2. Implement `function_handler(*, event, workspace, aws_region) -> dict`
-3. Add route mapping in both `router.py` and `router_v2.py`
-4. Add SSM parameters and secrets in `convosim_lambda.tf`
-5. Create PR and merge to main
-
-## Testing
-
-Run `make test` before pushing. If a test fails, the output tells you what was expected vs. what actually happened — fix your code and re-run.
-
-```bash
-# Run all tests
-make test
-
-# Run a specific test file
-uv run pytest tests/test_bl_texter_simulator.py
-
-# Run a single test by name
-uv run pytest tests/test_bl_texter_simulator.py -k "test_valid_request"
-```
-
-Each test file maps 1-to-1 with a business logic module. If you add or change a module, update (or create) its matching test file.
-
-**`conftest.py`** contains shared fixtures — reusable helpers that set up common test data. For example, `make_apigw_event` builds a fake API Gateway event so you don't have to construct one manually in every test, and `mock_aws_env` sets fake AWS credentials to ensure tests never touch real AWS resources.
-
-## Architecture
-
-The Lambda is deployed with:
-- **Function URL**: Public HTTPS endpoint (`https://<id>.lambda-url.us-east-1.on.aws`)
-- **IAM Role**: Access to SSM Parameter Store and Secrets Manager
-- **Python 3.12 Runtime**: Dependencies packaged via [UV](https://docs.astral.sh/uv/)
-
-```
-Client -> Function URL -> router(_v2).py -> Business Logic Module -> Databricks Endpoint
-                                |                                         ^
-                         Secrets Manager                                  |
-                         SSM Parameters <---------------------------------+
-```
-
-> **Note:** There are two router entry points: `router.py` (used by ctl-dev and ctl-prod) and `router_v2.py` (used by preprod). `router_v2.py` is the newer version with REST API proxy integration support. Both are kept for backward compatibility until all environments are migrated to v2.
+2. Implement `function_handler(*, app_request, endpoint_url, endpoint_bearer_token) -> dict`
+3. Add SSM parameter entries to `_SSM_PARAMS` in both `router.py` and `router_v2.py`
+4. Add route mapping in both routers' dispatch logic
+5. Add SSM parameters and secrets in `convosim_lambda.tf`
+6. Add a matching test file in `tests/test_bl_your_module_name.py`
+7. Create PR and merge to main
 
 ## CI/CD Pipeline
-
-### Jobs
 
 Each deploy workflow runs three jobs in order:
 
 | Job | What it does |
 |-----|--------------|
-| **Lint** | `ruff check .` and `ruff format --check .` — blocks deploy if code has lint violations or formatting issues. Acts as a safety net for developers without pre-commit hooks. |
-| **Unit tests** | `uv run pytest` — runs the full test suite via UV. |
-| **Deploy** | Exports pinned deps from `uv.lock`, packages the Lambda, and deploys. Only runs if both lint and tests pass. |
+| **Lint** | `ruff check .` and `ruff format --check .` — blocks deploy on violations |
+| **Unit tests** | `uv run pytest` — runs the full test suite |
+| **Deploy** | Exports pinned deps from `uv.lock`, packages the Lambda, and deploys. Only runs if both lint and tests pass |
 
-Lint and unit tests run **in parallel**; deploy waits for both. You can run `make check` locally to mirror this exact CI validation before pushing.
+Lint and unit tests run **in parallel**; deploy waits for both. Run `make check` locally to mirror CI before pushing.
 
-### On push to a non-main branch
+### Deployment flow
 
-The **preprod** deployment workflow triggers:
-1. Copies source to a temp build directory
-2. Applies SSM parameter path transformations for preprod
-3. Exports pinned production deps from `uv.lock` via `uv export --no-dev --no-hashes`
-4. Installs dependencies via `uv pip install --target ./package`
-5. Packages and deploys to the preprod Lambda
-6. Runs smoke tests against the live endpoint
-
-### On merge to main
-
-Two deployment workflows trigger in sequence:
-1. **ctl-dev**: Deploys immediately, runs smoke tests
-2. **ctl-prod**: Requires manual approval via GitHub Environment protection rules, then deploys and runs smoke tests
+| Trigger | What happens |
+|---------|-------------|
+| Push to a non-main branch | Deploys to **preprod**, runs smoke tests |
+| Merge to main | Deploys to **ctl-dev** immediately (+ smoke tests), then **ctl-prod** after manual approval (+ smoke tests) |
 
 ### Workflow files
 

@@ -32,3 +32,5 @@ __pycache__/
 
 # Go binaries
 dataops-cli/dataops-cli
+
+.databricks

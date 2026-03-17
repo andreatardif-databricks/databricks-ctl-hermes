@@ -1,0 +1,51 @@
+/serving-endpoints/texter_simulator_llm_v2/invocations:
+  post:
+    operationId: invokeTexterSimulatorModel
+    summary: Invoke the texter simulator model directly
+    description: |
+      Sends a request to the Databricks model serving endpoint for
+      texter simulation. The request body follows the Databricks
+      model serving input format.
+
+      This endpoint shares the same Databricks serving endpoint
+      (`texter_simulator_llm_v2`) as the Summary service, but expects a
+      different request schema.
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/databricks-shared.yaml#/schemas/ChatCompletionsRequest"
+          example:
+            messages:
+              - role: system
+                content: "You are a texter named Alex reaching out to a crisis counselor. You are experiencing a full conversation scenario..."
+              - role: user
+                content: "Hi, welcome to the Crisis Text Line. What's going on?"
+            max_tokens: 128
+            temperature: 0.7
+    responses:
+      "200":
+        description: Model prediction response
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/databricks-shared.yaml#/schemas/ChatCompletionsResponse"
+            example:
+              choices:
+                - message:
+                    role: assistant
+                    content: "It just feels like nothing is going right."
+      "400":
+        $ref: "../../components/databricks-shared.yaml#/responses/BadRequest"
+      "401":
+        $ref: "../../components/databricks-shared.yaml#/responses/Unauthorized"
+      "500":
+        $ref: "../../components/databricks-shared.yaml#/responses/InternalServerError"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: "../../components/databricks-shared.yaml#/securitySchemes/BearerAuth"
