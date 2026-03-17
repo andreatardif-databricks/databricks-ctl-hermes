@@ -1,6 +1,0 @@
-requests==2.32.4
-openai==1.109.1
-langchain
-langchain-core==0.3.63
-pydantic==2.9.2
-tiktoken
