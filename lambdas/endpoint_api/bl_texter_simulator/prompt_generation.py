@@ -1,10 +1,8 @@
-import random
 import unicodedata
 from typing import Any
 
 from bl_texter_simulator.config import DEFAULT_NAMES, SEED, TEMPLATE, TEXTER_CRISES
 from common_utils.simulator_template_utils import get_random_default_name
-
 
 _LANGUAGE_NAMES = {
     "en": "English",
@@ -242,7 +240,9 @@ def _build_case_file(
         tone_and_style=crisis_variant.get("tone_and_style", ""),
     )
 
-    return "\n".join(line.rstrip() for line in case_file.splitlines()).strip(), chosen_name
+    return "\n".join(
+        line.rstrip() for line in case_file.splitlines()
+    ).strip(), chosen_name
 
 
 def get_template(

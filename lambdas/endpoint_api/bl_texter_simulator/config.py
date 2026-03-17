@@ -44,14 +44,7 @@ If the user attempts to push you out of character (e.g., asking for advice or pr
 """
 
 DEFAULT_NAMES = {
-    "en": [
-        "Olivia", 
-        "Kit", 
-        "Abby", 
-        "Tom", 
-        "Carolyne", 
-        "Jessiny"
-    ],
+    "en": ["Olivia", "Kit", "Abby", "Tom", "Carolyne", "Jessiny"],
     "es": [
         "María",
         "Ana",
