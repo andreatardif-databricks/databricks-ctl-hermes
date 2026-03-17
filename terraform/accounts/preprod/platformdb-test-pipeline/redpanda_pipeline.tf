@@ -55,6 +55,16 @@ module "redpanda_s3_access_policy" {
           "s3:DeleteObject"
         ]
         Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/${var.redpanda_s3_path_prefix}*"
+      },
+      {
+        Sid    = "CheckpointCache"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject"
+        ]
+        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/mysql_binlog_position"
       }
     ]
   })
@@ -79,19 +89,17 @@ module "redpanda_mysql_to_s3_pipeline" {
   allow_deletion  = var.redpanda_allow_deletion
 
   config_yaml = templatefile("${path.module}/../../../modules/orchestration/redpanda/templates/mysql_cdc_to_s3.yaml", {
-    mysql_dsn_secret_ref         = "$${secrets.MYSQL_DSN_PLATFORMDB_TEST}"
-    mysql_aws_endpoint           = var.mysql_aws_endpoint
-    mysql_iam_role_arn           = module.redpanda_platformdb_test_db_role.role_arn
-    mysql_tables                 = jsonencode(var.mysql_tables)
-    mysql_server_id              = var.mysql_server_id
-    aws_key_id_secret_ref        = "$${secrets.AWS_ACCESS_KEY_ID_PLATFORMDB_TEST}"
-    aws_secret_key_secret_ref    = "$${secrets.AWS_SECRET_ACCESS_KEY_PLATFORMDB_TEST}"
-    s3_bucket                    = var.redpanda_s3_bucket
-    s3_path_prefix               = var.redpanda_s3_path_prefix
-    s3_region                    = var.aws_region
-    s3_batching_count            = var.redpanda_s3_batching_count
-    s3_batching_period           = var.redpanda_s3_batching_period
-    max_parallel_snapshot_tables = var.max_parallel_snapshot_tables
+    mysql_dsn_secret_ref      = "$${secrets.MYSQL_DSN_PLATFORMDB_TEST}"
+    mysql_aws_endpoint        = var.mysql_aws_endpoint
+    mysql_iam_role_arn        = module.redpanda_platformdb_test_db_role.role_arn
+    mysql_tables              = jsonencode(var.mysql_tables)
+    aws_key_id_secret_ref     = "$${secrets.AWS_ACCESS_KEY_ID_PLATFORMDB_TEST}"
+    aws_secret_key_secret_ref = "$${secrets.AWS_SECRET_ACCESS_KEY_PLATFORMDB_TEST}"
+    s3_bucket                 = var.redpanda_s3_bucket
+    s3_path_prefix            = var.redpanda_s3_path_prefix
+    s3_region                 = var.aws_region
+    s3_batching_count         = var.redpanda_s3_batching_count
+    s3_batching_period        = var.redpanda_s3_batching_period
   })
 
   resources = {

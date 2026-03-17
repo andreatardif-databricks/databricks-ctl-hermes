@@ -11,15 +11,26 @@ input:
       skip_cert_verify: true
     include_transaction_markers: false
     stream_snapshot: true
-    snapshot_batch_size: 1000
+    snapshot_max_batch_size: 1000
     tables: ${mysql_tables}
-    server_id: ${mysql_server_id}
+    checkpoint_cache: mysql_cdc_cache
+    checkpoint_key: mysql_binlog_position
     checkpoint_limit: 1024
-    max_parallel_snapshot_tables: ${max_parallel_snapshot_tables}
+    max_reconnect_attempts: 3
     auto_replay_nacks: true
     batching:
       count: ${s3_batching_count}
       period: "${s3_batching_period}"
+
+cache_resources:
+  - label: mysql_cdc_cache
+    aws_s3:
+      bucket: "${s3_bucket}"
+      content_type: "application/octet-stream"
+      region: "${s3_region}"
+      credentials:
+        id: ${aws_key_id_secret_ref}
+        secret: ${aws_secret_key_secret_ref}
 
 pipeline:
   processors:
@@ -34,7 +45,7 @@ pipeline:
 output:
   aws_s3:
     bucket: "${s3_bucket}"
-    path: "${s3_path_prefix}$${!meta(\"database\")}/$${!meta(\"table\")}/$${!timestamp_unix_nano()}.json"
+    path: '${s3_path_prefix}$${!meta("database")}/$${!meta("table")}/$${!timestamp_unix_nano()}.json'
     region: "${s3_region}"
     credentials:
       id: ${aws_key_id_secret_ref}
