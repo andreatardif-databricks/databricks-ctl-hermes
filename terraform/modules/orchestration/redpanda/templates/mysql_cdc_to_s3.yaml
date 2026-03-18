@@ -29,18 +29,26 @@ cache_resources:
         secret: ${aws_secret_key_secret_ref}
 
 pipeline:
+  # threads: -1 tells Redpanda Connect to use all available CPUs for the processor
+  # goroutine pool. With a single CPU allocation this has minimal effect, but at
+  # 2+ CPUs it allows parquet_encode (CPU-intensive) to parallelise across cores.
+  # -1 is always correct — it scales automatically with whatever CPU is allocated.
+  threads: -1
   processors:
     - mapping: |
         meta database = meta("database")
-        root = this
+        # mysql_cdc emits each column as {"key":"col_name","value":actual}.
+        # In Bloblang map_each on an object, v is a key-value pair: v.value is
+        # the descriptor object, so v.value.value is the actual column value.
+        # Stringify objects/arrays (e.g. MySQL JSON columns) since parquet has
+        # no "any" type — scalar types pass through unchanged.
+        root = this.map_each(v -> match v.value.value.type() {
+          "object" => v.value.value.format_json()
+          "array" => v.value.value.format_json()
+          _ => v.value.value
+        })
         root.operation = meta("operation")
         root._table = meta("table")
-    - mapping: |
-        root = this.map_each(v -> match v {
-          v.type() == "object" => v.format_json()
-          v.type() == "array" => v.format_json()
-          _ => v
-        })
 
 output:
   aws_s3:
@@ -56,6 +64,13 @@ output:
     batching:
       count: ${s3_batching_count}
       period: "${s3_batching_period}"
+      # byte_size is a memory safety valve. The batch flushes early if its raw
+      # in-memory size reaches this limit, regardless of count or period. This
+      # prevents OOM on tables with wide rows (e.g. encrypted message blobs).
+      # At 50k × ~2 KB/row the message table approaches 100 MB; 128 MB gives
+      # headroom without fragmenting snapshot files on narrow tables.
+      # During CDC the row rate is far too low to ever reach this threshold.
+      byte_size: ${s3_batching_byte_size}
       processors:
         - parquet_encode:
             schema_metadata: schema
