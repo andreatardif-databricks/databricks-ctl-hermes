@@ -39,21 +39,28 @@ pipeline:
         root = this
         root.operation = meta("operation")
         root._table = meta("table")
+    - mapping: |
+        root = this.map_each(v -> match v {
+          v.type() == "object" => v.format_json()
+          v.type() == "array" => v.format_json()
+          _ => v
+        })
     - group_by_value:
         value: $${! meta("table") }
 
 output:
   aws_s3:
     bucket: "${s3_bucket}"
-    path: '${s3_path_prefix}$${!meta("database")}/$${!meta("table")}/$${!timestamp_unix_nano()}.json'
+    path: '${s3_path_prefix}$${!meta("database")}/$${!meta("table")}/$${!timestamp_unix_nano()}.parquet'
     region: "${s3_region}"
     credentials:
       id: ${aws_key_id_secret_ref}
       secret: ${aws_secret_key_secret_ref}
-    content_type: "application/json"
+    content_type: "application/octet-stream"
     batching:
       count: ${s3_batching_count}
       period: "${s3_batching_period}"
       processors:
-        - archive:
-            format: json_array
+        - parquet_encode:
+            schema_metadata: schema
+            default_compression: zstd
