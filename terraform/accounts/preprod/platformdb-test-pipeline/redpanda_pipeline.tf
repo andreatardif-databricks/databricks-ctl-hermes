@@ -114,7 +114,7 @@ module "redpanda_mysql_to_s3_pipeline" {
   }
 
   tags = merge(var.common_tags, {
-    Source      = "mysql-platformdb"
+    Source      = "mysql-platformdb-test"
     Destination = "s3"
     Pipeline    = "cdc"
     Table       = each.key
