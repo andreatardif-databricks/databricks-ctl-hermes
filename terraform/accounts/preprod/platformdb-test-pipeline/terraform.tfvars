@@ -51,10 +51,15 @@ mysql_tables = [
 # Reuse ctl-dev ingest bucket; platformdb-test data lands under its own sub-prefix.
 # The ctl-dev IAM user (AWS_ACCESS_KEY_ID_CTL_DEV) already holds write access to
 # ctl-dev-cdc/* and has a checkpoint-cache statement for ctl_from_prod_* keys.
-redpanda_s3_bucket          = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
-redpanda_s3_path_prefix     = "ctl-dev-cdc/platformdb-test/"
-redpanda_s3_batching_count  = 1000
-redpanda_s3_batching_period = "60s"
+redpanda_s3_bucket      = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
+redpanda_s3_path_prefix = "ctl-dev-cdc/platformdb-test/"
+# Larger count → fewer, denser parquet files during initial snapshot.
+# period still fires every 60s during CDC so ongoing change files are unaffected.
+# checkpoint_limit must be > batching_count or mysql_cdc stalls waiting for acks
+# while the batch is still accumulating.
+redpanda_s3_batching_count  = 50000 # ~50k rows/file during snapshot (was 1000)
+redpanda_s3_batching_period = "60s" # unchanged — CDC flushes every 60s regardless of count
+redpanda_checkpoint_limit   = 75000 # > batching_count; default 4096 would deadlock with count=50000
 
 # ------------------------------------------------------------------------------
 # Pipeline Configuration
