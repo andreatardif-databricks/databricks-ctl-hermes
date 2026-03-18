@@ -3,7 +3,7 @@
 # ==============================================================================
 # Each table gets a dedicated pipeline with its own checkpoint key.
 # Adding a table to var.mysql_tables automatically creates a new pipeline.
-# Updated: fix/redpanda-s3-metadata-too-large — exclude S3 metadata headers to prevent MetadataTooLarge on wide tables.
+# Updated: fix/redpanda-unwrap-mysql-cdc-column-descriptors — unwrap mysql_cdc {key,value} descriptors before parquet_encode.
 
 locals {
   pipeline_name_prefix = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}"
