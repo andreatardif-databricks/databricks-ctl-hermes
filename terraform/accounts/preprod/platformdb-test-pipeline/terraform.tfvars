@@ -23,8 +23,14 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # MySQL Source Configuration
 # ------------------------------------------------------------------------------
-mysql_aws_endpoint = "hermes-platformdb-test.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:3306"
-mysql_database     = "ctl_from_prod"
+mysql_aws_endpoint    = "hermes-platformdb-test.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:3306"
+mysql_database        = "ctl_from_prod"
+mysql_dsn_secret_name = "MYSQL_DSN_PLATFORMDB_TEST"
+
+# Reuse existing preprod S3 credentials already present in Redpanda secret store
+aws_access_key_id_secret_name     = "AWS_ACCESS_KEY_ID_CTL_DEV"
+aws_secret_access_key_secret_name = "AWS_SECRET_ACCESS_KEY_CTL_DEV"
+
 mysql_tables = [
   "conversation",
   "escalation",
