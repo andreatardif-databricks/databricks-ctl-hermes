@@ -48,8 +48,8 @@ mysql_tables = [
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
 # ------------------------------------------------------------------------------
-redpanda_s3_bucket          = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
-redpanda_s3_path_prefix     = "ctl-dev-cdc/platformdb-test/"
+redpanda_s3_bucket          = "hermes-preprod-us-east-1-platformdb-test-redpanda-ingest-raw"
+redpanda_s3_path_prefix     = "cdc/"
 redpanda_s3_batching_count  = 1000
 redpanda_s3_batching_period = "60s"
 
