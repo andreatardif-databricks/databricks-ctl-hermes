@@ -45,7 +45,7 @@ pipeline:
 output:
   aws_s3:
     bucket: "${s3_bucket}"
-    path: '${s3_path_prefix}$${!meta("database")}/$${!meta("table")}/$${!timestamp_unix_nano()}.parquet'
+    path: '${s3_path_prefix}${mysql_database}/$${!meta("table")}/$${!timestamp_unix_nano()}.parquet'
     region: "${s3_region}"
     credentials:
       id: ${aws_key_id_secret_ref}

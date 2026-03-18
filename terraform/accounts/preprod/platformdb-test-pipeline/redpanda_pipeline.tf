@@ -101,6 +101,7 @@ module "redpanda_mysql_to_s3_pipeline" {
     mysql_tables              = jsonencode([each.key])
     aws_key_id_secret_ref     = format("$${secrets.%s}", var.aws_access_key_id_secret_name)
     aws_secret_key_secret_ref = format("$${secrets.%s}", var.aws_secret_access_key_secret_name)
+    mysql_database            = var.mysql_database
     s3_bucket                 = var.redpanda_s3_bucket
     s3_path_prefix            = var.redpanda_s3_path_prefix
     s3_region                 = var.aws_region
