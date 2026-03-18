@@ -1,0 +1,140 @@
+# ==============================================================================
+# VARIABLES
+# ==============================================================================
+
+variable "project_name" {
+  description = "Project name"
+  type        = string
+  default     = "hermes"
+}
+
+variable "environment" {
+  description = "Environment name"
+  type        = string
+  default     = "preprod"
+}
+
+variable "aws_region" {
+  description = "AWS region"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "workspace" {
+  description = "Workspace name"
+  type        = string
+}
+
+variable "common_tags" {
+  description = "Common tags for all resources"
+  type        = map(string)
+}
+
+# ------------------------------------------------------------------------------
+# MySQL Source Configuration
+# ------------------------------------------------------------------------------
+
+variable "mysql_aws_endpoint" {
+  description = "RDS endpoint for AWS IAM auth (host:port)"
+  type        = string
+}
+
+variable "mysql_iam_role_arn" {
+  description = "IAM role ARN for Redpanda to assume for RDS IAM auth"
+  type        = string
+  default     = ""
+}
+
+variable "mysql_database" {
+  description = "MySQL database name"
+  type        = string
+}
+
+variable "mysql_dsn_secret_name" {
+  description = "Redpanda secret name that contains the MySQL DSN"
+  type        = string
+  default     = "MYSQL_DSN_PLATFORMDB_TEST"
+}
+
+variable "mysql_tables" {
+  description = "List of MySQL table names to create CDC pipelines for"
+  type        = list(string)
+}
+
+# ------------------------------------------------------------------------------
+# S3 Destination Configuration
+# ------------------------------------------------------------------------------
+
+variable "redpanda_s3_bucket" {
+  description = "S3 bucket name for CDC data"
+  type        = string
+}
+
+variable "redpanda_s3_path_prefix" {
+  description = "S3 path prefix for CDC data"
+  type        = string
+}
+
+variable "aws_access_key_id_secret_name" {
+  description = "Redpanda secret name that contains AWS access key ID for S3 output"
+  type        = string
+  default     = "AWS_ACCESS_KEY_ID_CTL_DEV"
+}
+
+variable "aws_secret_access_key_secret_name" {
+  description = "Redpanda secret name that contains AWS secret access key for S3 output"
+  type        = string
+  default     = "AWS_SECRET_ACCESS_KEY_CTL_DEV"
+}
+
+variable "redpanda_s3_batching_count" {
+  description = "Number of messages per batch"
+  type        = number
+  default     = 1000
+}
+
+variable "redpanda_s3_batching_period" {
+  description = "Batching period (e.g., '60s')"
+  type        = string
+  default     = "60s"
+}
+
+variable "redpanda_snapshot_max_batch_size" {
+  description = "Max rows per batch during initial snapshot (higher = faster backfill)"
+  type        = number
+  default     = 5000
+}
+
+variable "redpanda_checkpoint_limit" {
+  description = "Max in-flight messages before checkpoint blocks (should be > batching_count)"
+  type        = number
+  default     = 4096
+}
+
+# ------------------------------------------------------------------------------
+# Pipeline Configuration
+# ------------------------------------------------------------------------------
+
+variable "redpanda_pipeline_state" {
+  description = "Pipeline state (running or stopped)"
+  type        = string
+  default     = "stopped"
+}
+
+variable "redpanda_pipeline_memory" {
+  description = "Pipeline memory allocation"
+  type        = string
+  default     = "2G"
+}
+
+variable "redpanda_pipeline_cpu" {
+  description = "Pipeline CPU allocation"
+  type        = string
+  default     = "1"
+}
+
+variable "redpanda_allow_deletion" {
+  description = "Whether to allow deletion of Redpanda resources"
+  type        = bool
+  default     = true
+}

@@ -149,7 +149,17 @@ resource "aws_rds_cluster" "this" {
   skip_final_snapshot       = var.skip_final_snapshot
   final_snapshot_identifier = var.final_snapshot_identifier
 
-  apply_immediately = var.apply_immediately
+  apply_immediately                   = var.apply_immediately
+  enable_http_endpoint                = var.enable_http_endpoint
+  iam_database_authentication_enabled = var.iam_database_authentication_enabled
+
+  dynamic "serverlessv2_scaling_configuration" {
+    for_each = var.serverlessv2_scaling != null ? [var.serverlessv2_scaling] : []
+    content {
+      min_capacity = serverlessv2_scaling_configuration.value.min_capacity
+      max_capacity = serverlessv2_scaling_configuration.value.max_capacity
+    }
+  }
 
   tags = merge(var.common_tags, {
     Name = var.name_prefix

@@ -39,6 +39,22 @@ module "github_oidc" {
 
   # Additional permissions for app deployments (ECR, Lambda, SSM, Secrets Manager)
   additional_policy_statements = [
+    # Local state bucket object access - for ctl-databricks subfolders (ctl-dev, ctl-prod, etc.)
+    {
+      Sid    = "LocalTerraformStateAccess"
+      Effect = "Allow"
+      Action = [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ]
+      Resource = [
+        "arn:aws:s3:::hermes-ctl-databricks-terraform-state",
+        "arn:aws:s3:::hermes-ctl-databricks-terraform-state/*"
+      ]
+    },
     # ECR Authentication - required for docker login
     {
       Sid      = "ECRAuthentication"

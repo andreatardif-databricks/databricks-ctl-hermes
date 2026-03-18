@@ -1,0 +1,62 @@
+input:
+  mysql_cdc:
+    dsn: "${mysql_dsn_secret_ref}"
+    aws:
+      enabled: true
+      region: ${s3_region}
+      endpoint: "${mysql_aws_endpoint}"
+      roles:
+        - role: "${mysql_iam_role_arn}"
+    tls:
+      skip_cert_verify: true
+    stream_snapshot: true
+    snapshot_max_batch_size: ${snapshot_max_batch_size}
+    tables: ${mysql_tables}
+    checkpoint_cache: mysql_cdc_cache
+    checkpoint_key: ${checkpoint_key}
+    checkpoint_limit: ${checkpoint_limit}
+    max_reconnect_attempts: 3
+    auto_replay_nacks: true
+
+cache_resources:
+  - label: mysql_cdc_cache
+    aws_s3:
+      bucket: "${s3_bucket}"
+      content_type: "application/octet-stream"
+      region: "${s3_region}"
+      credentials:
+        id: ${aws_key_id_secret_ref}
+        secret: ${aws_secret_key_secret_ref}
+
+pipeline:
+  processors:
+    - mapping: |
+        meta database = meta("database")
+        root = this
+        root.operation = meta("operation")
+        root._table = meta("table")
+    - mapping: |
+        root = this.map_each(v -> match v {
+          v.type() == "object" => v.format_json()
+          v.type() == "array" => v.format_json()
+          _ => v
+        })
+
+output:
+  aws_s3:
+    bucket: "${s3_bucket}"
+    path: '${s3_path_prefix}$${!meta("database")}/$${!meta("table")}/$${!timestamp_unix_nano()}.parquet'
+    region: "${s3_region}"
+    credentials:
+      id: ${aws_key_id_secret_ref}
+      secret: ${aws_secret_key_secret_ref}
+    content_type: "application/octet-stream"
+    metadata:
+      exclude_prefixes: [""]  # Exclude all metadata from S3 object headers — schema metadata alone exceeds S3's 2 KB limit for wide tables
+    batching:
+      count: ${s3_batching_count}
+      period: "${s3_batching_period}"
+      processors:
+        - parquet_encode:
+            schema_metadata: schema
+            default_compression: zstd
