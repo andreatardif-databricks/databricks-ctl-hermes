@@ -97,7 +97,7 @@ module "redpanda_mysql_to_s3_pipeline" {
     mysql_dsn_secret_ref      = format("$${secrets.%s}", var.mysql_dsn_secret_name)
     mysql_aws_endpoint        = var.mysql_aws_endpoint
     mysql_iam_role_arn        = module.redpanda_platformdb_test_db_role.role_arn
-    mysql_tables              = jsonencode(["${var.mysql_database}.${each.key}"])
+    mysql_tables              = jsonencode([each.key])
     aws_key_id_secret_ref     = format("$${secrets.%s}", var.aws_access_key_id_secret_name)
     aws_secret_key_secret_ref = format("$${secrets.%s}", var.aws_secret_access_key_secret_name)
     s3_bucket                 = var.redpanda_s3_bucket
