@@ -5,7 +5,8 @@
 # Adding a table to var.mysql_tables automatically creates a new pipeline.
 
 locals {
-  pipeline_name_prefix = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}"
+  pipeline_name_prefix         = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}"
+  reused_credentials_user_name = "${var.project_name}-${var.environment}-${var.aws_region}-ctl-dev-redpanda-s3-pipeline"
   # Build the set of "database.table" qualified names for IAM policy S3 paths
   checkpoint_keys = toset([for t in var.mysql_tables : "${var.mysql_database}_${t}"])
 }
@@ -79,6 +80,11 @@ module "redpanda_s3_access_policy" {
   })
 }
 
+resource "aws_iam_user_policy_attachment" "ctl_dev_user_platformdb_test_s3_access" {
+  user       = local.reused_credentials_user_name
+  policy_arn = module.redpanda_s3_access_policy.arn
+}
+
 # ------------------------------------------------------------------------------
 # PIPELINES (one per table)
 # ------------------------------------------------------------------------------
@@ -129,6 +135,7 @@ module "redpanda_mysql_to_s3_pipeline" {
   }
 
   depends_on = [
-    module.redpanda_s3_pipeline_user
+    module.redpanda_s3_pipeline_user,
+    aws_iam_user_policy_attachment.ctl_dev_user_platformdb_test_s3_access
   ]
 }
