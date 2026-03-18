@@ -99,8 +99,14 @@ variable "redpanda_s3_batching_period" {
   default     = "60s"
 }
 
+variable "redpanda_s3_batching_byte_size" {
+  description = "Max in-memory batch size in bytes before an early flush (memory safety valve for wide-row tables)"
+  type        = number
+  default     = 134217728 # 128 MB
+}
+
 variable "redpanda_snapshot_max_batch_size" {
-  description = "Max rows per batch during initial snapshot (higher = faster backfill)"
+  description = "Max rows per SELECT during initial snapshot — aligning with batching_count minimises MySQL round-trips per parquet file"
   type        = number
   default     = 5000
 }

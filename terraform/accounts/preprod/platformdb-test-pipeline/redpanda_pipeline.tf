@@ -107,6 +107,7 @@ module "redpanda_mysql_to_s3_pipeline" {
     s3_region                 = var.aws_region
     s3_batching_count         = var.redpanda_s3_batching_count
     s3_batching_period        = var.redpanda_s3_batching_period
+    s3_batching_byte_size     = var.redpanda_s3_batching_byte_size
     snapshot_max_batch_size   = var.redpanda_snapshot_max_batch_size
     checkpoint_limit          = var.redpanda_checkpoint_limit
     checkpoint_key            = "${var.mysql_database}_${each.key}"

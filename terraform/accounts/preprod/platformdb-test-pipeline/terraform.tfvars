@@ -80,9 +80,14 @@ redpanda_s3_path_prefix = "ctl-dev-cdc/platformdb-test/"
 # timer flushes a tiny partial batch. The pipeline deadlocks into the same small-
 # file problem we were trying to avoid. checkpoint_limit must be comfortably
 # above batching_count to let the full batch fill without choking the input.
-redpanda_s3_batching_count  = 50000 # rows per parquet file during snapshot (was 1000)
-redpanda_s3_batching_period = "60s" # CDC files flush every 60s regardless of count
-redpanda_checkpoint_limit   = 75000 # must be > batching_count; default 4096 would deadlock
+redpanda_s3_batching_count     = 50000     # rows per parquet file during snapshot (was 1000)
+redpanda_s3_batching_period    = "60s"     # CDC files flush every 60s regardless of count
+redpanda_s3_batching_byte_size = 134217728 # 128 MB — early flush if batch grows large before count is reached
+# protects against OOM on wide-row tables (e.g. message with encrypted blobs)
+# 50k rows × ~2 KB/row ≈ 100 MB; 128 MB gives headroom without fragmenting snapshot files
+redpanda_checkpoint_limit        = 75000 # must be > batching_count; default 4096 would deadlock
+redpanda_snapshot_max_batch_size = 50000 # aligned with batching_count — each parquet file needs exactly 1 MySQL SELECT
+# at the default 5000 this required 10 round-trips per file (was 5000)
 
 # ------------------------------------------------------------------------------
 # Pipeline Configuration
