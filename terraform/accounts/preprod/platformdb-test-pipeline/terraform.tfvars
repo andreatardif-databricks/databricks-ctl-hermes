@@ -48,8 +48,11 @@ mysql_tables = [
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
 # ------------------------------------------------------------------------------
-redpanda_s3_bucket          = "hermes-preprod-us-east-1-platformdb-test-redpanda-ingest-raw"
-redpanda_s3_path_prefix     = "platformdb-test-cdc/"
+# Reuse ctl-dev ingest bucket; platformdb-test data lands under its own sub-prefix.
+# The ctl-dev IAM user (AWS_ACCESS_KEY_ID_CTL_DEV) already holds write access to
+# ctl-dev-cdc/* and has a checkpoint-cache statement for ctl_from_prod_* keys.
+redpanda_s3_bucket          = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
+redpanda_s3_path_prefix     = "ctl-dev-cdc/platformdb-test/"
 redpanda_s3_batching_count  = 1000
 redpanda_s3_batching_period = "60s"
 

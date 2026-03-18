@@ -54,6 +54,18 @@ module "redpanda_s3_access_policy" {
           "s3:DeleteObject"
         ]
         Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/${var.redpanda_s3_path_prefix}*"
+      },
+      {
+        # Checkpoint cache keys for platformdb-test pipelines, which reuse this IAM user.
+        # Keys are written at the bucket root as "ctl_from_prod_<table>" by Redpanda Connect.
+        Sid    = "CheckpointCachePlatformdbTest"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject"
+        ]
+        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/ctl_from_prod_*"
       }
     ]
   })
