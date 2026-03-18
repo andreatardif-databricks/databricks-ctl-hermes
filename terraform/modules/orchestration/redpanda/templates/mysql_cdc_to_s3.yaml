@@ -9,7 +9,6 @@ input:
         - role: "${mysql_iam_role_arn}"
     tls:
       skip_cert_verify: true
-    include_transaction_markers: false
     stream_snapshot: true
     snapshot_max_batch_size: ${snapshot_max_batch_size}
     tables: ${mysql_tables}
