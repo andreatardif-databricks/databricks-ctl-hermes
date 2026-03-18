@@ -94,12 +94,12 @@ module "redpanda_mysql_to_s3_pipeline" {
   allow_deletion  = var.redpanda_allow_deletion
 
   config_yaml = templatefile("${path.module}/../../../modules/orchestration/redpanda/templates/mysql_cdc_to_s3.yaml", {
-    mysql_dsn_secret_ref      = "$${secrets.MYSQL_DSN_PLATFORMDB_TEST}"
+    mysql_dsn_secret_ref      = format("$${secrets.%s}", var.mysql_dsn_secret_name)
     mysql_aws_endpoint        = var.mysql_aws_endpoint
     mysql_iam_role_arn        = module.redpanda_platformdb_test_db_role.role_arn
     mysql_tables              = jsonencode(["${var.mysql_database}.${each.key}"])
-    aws_key_id_secret_ref     = "$${secrets.AWS_ACCESS_KEY_ID_PLATFORMDB_TEST}"
-    aws_secret_key_secret_ref = "$${secrets.AWS_SECRET_ACCESS_KEY_PLATFORMDB_TEST}"
+    aws_key_id_secret_ref     = format("$${secrets.%s}", var.aws_access_key_id_secret_name)
+    aws_secret_key_secret_ref = format("$${secrets.%s}", var.aws_secret_access_key_secret_name)
     s3_bucket                 = var.redpanda_s3_bucket
     s3_path_prefix            = var.redpanda_s3_path_prefix
     s3_region                 = var.aws_region

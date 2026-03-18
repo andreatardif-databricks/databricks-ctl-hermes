@@ -50,6 +50,12 @@ variable "mysql_database" {
   type        = string
 }
 
+variable "mysql_dsn_secret_name" {
+  description = "Redpanda secret name that contains the MySQL DSN"
+  type        = string
+  default     = "MYSQL_DSN_PLATFORMDB_TEST"
+}
+
 variable "mysql_tables" {
   description = "List of MySQL table names to create CDC pipelines for"
   type        = list(string)
@@ -67,6 +73,18 @@ variable "redpanda_s3_bucket" {
 variable "redpanda_s3_path_prefix" {
   description = "S3 path prefix for CDC data"
   type        = string
+}
+
+variable "aws_access_key_id_secret_name" {
+  description = "Redpanda secret name that contains AWS access key ID for S3 output"
+  type        = string
+  default     = "AWS_ACCESS_KEY_ID_CTL_DEV"
+}
+
+variable "aws_secret_access_key_secret_name" {
+  description = "Redpanda secret name that contains AWS secret access key for S3 output"
+  type        = string
+  default     = "AWS_SECRET_ACCESS_KEY_CTL_DEV"
 }
 
 variable "redpanda_s3_batching_count" {
