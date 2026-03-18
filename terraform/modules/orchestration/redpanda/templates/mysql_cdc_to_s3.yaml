@@ -32,15 +32,21 @@ pipeline:
   processors:
     - mapping: |
         meta database = meta("database")
-        root = this
-        root.operation = meta("operation")
-        root._table = meta("table")
-    - mapping: |
+        # mysql_cdc emits each column as {"key":"col_name","value":actual}.
+        # Unwrap the inner value, then stringify objects/arrays (e.g. MySQL JSON columns)
+        # so parquet_encode receives plain scalars, not descriptor objects.
         root = this.map_each(v -> match v {
+          v.type() == "object" && v.exists("value") => match v.value {
+            v.value.type() == "object" => v.value.format_json()
+            v.value.type() == "array" => v.value.format_json()
+            _ => v.value
+          }
           v.type() == "object" => v.format_json()
           v.type() == "array" => v.format_json()
           _ => v
         })
+        root.operation = meta("operation")
+        root._table = meta("table")
 
 output:
   aws_s3:
