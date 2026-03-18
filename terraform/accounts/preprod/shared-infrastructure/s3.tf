@@ -91,3 +91,30 @@ module "redpanda_stage_bucket" {
     workspace   = var.databricks_workspace_ctl_stage
   }
 }
+
+# ------------------------------------------------------------------------------
+# PLATFORMDB-TEST BUCKET
+# ------------------------------------------------------------------------------
+# Test bucket for MySQL CDC pipeline validation (DATA-1907).
+# No Unity Catalog bucket policy yet -- will be added when Databricks
+# downstream validation is done (DATA-1873 Step 4).
+
+module "redpanda_platformdb_test_bucket" {
+  source = "../../../modules/storage"
+
+  bucket_name       = "${var.project_name}-${var.environment}-${var.aws_region}-platformdb-test-redpanda-ingest-raw"
+  enable_versioning = false
+  sse_algorithm     = "AES256"
+
+  lifecycle_rules = []
+
+  common_tags = var.common_tags
+  bucket_tags = {
+    Name        = "Redpanda PlatformDB Test Ingest Bucket"
+    Purpose     = "redpanda-cdc-platformdb-test"
+    Project     = var.project_name
+    Environment = var.environment
+    Region      = var.aws_region
+    workspace   = "platformdb-test"
+  }
+}

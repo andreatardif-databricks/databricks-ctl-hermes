@@ -38,3 +38,11 @@ private_subnet_cidrs = [
 # ==============================================================================
 
 redpanda_cidr_block = "10.60.0.0/20"
+
+# ==============================================================================
+# RDS CONFIGURATION
+# ==============================================================================
+# Snapshot copied from us-staging (092841053073) and re-encrypted with preprod KMS key
+# Source: rds:platform-db-us-east-1-stage-2026-03-12-02-12
+
+snapshot_identifier = "platformdb-staging-copy-20260312"

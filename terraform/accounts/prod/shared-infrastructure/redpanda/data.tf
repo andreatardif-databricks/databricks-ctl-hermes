@@ -16,9 +16,7 @@ data "aws_secretsmanager_secret_version" "redpanda_api_credentials" {
 # ==============================================================================
 # VPC PEERING - DATA SOURCES
 # ==============================================================================
-# TODO: Uncomment after Redpanda cluster is created and Chimera Prod VPC IDs are known
 
-/*
 # Redpanda BYOC VPC (created and managed by Redpanda agent in our AWS account)
 # Filter by redpanda-network-id to uniquely identify this cluster's VPC
 data "aws_vpc" "redpanda" {
@@ -67,4 +65,3 @@ data "aws_route_tables" "chimera_prod_backend" {
     values = ["backend"]
   }
 }
-*/

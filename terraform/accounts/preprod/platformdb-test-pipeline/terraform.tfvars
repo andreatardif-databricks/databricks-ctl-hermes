@@ -1,0 +1,56 @@
+# ==============================================================================
+# PROJECT CONFIGURATION
+# DATA-1900: Per-table MySQL CDC pipelines (one pipeline per table)
+# ==============================================================================
+
+project_name = "hermes"
+environment  = "preprod"
+aws_region   = "us-east-1"
+workspace    = "platformdb-test"
+
+# ==============================================================================
+# COMMON TAGS
+# ==============================================================================
+common_tags = {
+  Project     = "hermes"
+  Environment = "preprod"
+  Region      = "us-east-1"
+  ManagedBy   = "terraform"
+  Component   = "redpanda-cdc-pipeline"
+  Purpose     = "platformdb-cdc-to-s3"
+}
+
+# ------------------------------------------------------------------------------
+# MySQL Source Configuration
+# ------------------------------------------------------------------------------
+mysql_aws_endpoint = "hermes-platformdb-test.cluster-cbysgk6e0u2x.us-east-1.rds.amazonaws.com:3306"
+mysql_database     = "ctl_from_prod"
+mysql_tables = [
+  "conversation",
+  "escalation",
+  "good_egg",
+  "message",
+  "note",
+  "texter_survey_response_value",
+  "survey_value",
+  "search_term",
+  "reporting_log_value",
+  "user",
+  "user_profile_value",
+]
+
+# ------------------------------------------------------------------------------
+# S3 Destination Configuration
+# ------------------------------------------------------------------------------
+redpanda_s3_bucket          = "hermes-preprod-us-east-1-platformdb-test-redpanda-ingest-raw"
+redpanda_s3_path_prefix     = "platformdb-test-cdc/"
+redpanda_s3_batching_count  = 1000
+redpanda_s3_batching_period = "60s"
+
+# ------------------------------------------------------------------------------
+# Pipeline Configuration
+# ------------------------------------------------------------------------------
+redpanda_pipeline_state  = "stopped" # Start as stopped for safety
+redpanda_pipeline_memory = "2G"
+redpanda_pipeline_cpu    = "1"
+redpanda_allow_deletion  = true # Test environment - safe to delete

@@ -39,8 +39,8 @@ redpanda_allow_deletion = true
 # ==============================================================================
 # VPC PEERING - CHIMERA PROD
 # ==============================================================================
-# TODO: Uncomment and fill in after Redpanda cluster is created
+# VPC IDs are explicitly provided because multiple VPCs share the same CIDR blocks
 
-# chimera_prod_vpc_id   = "TODO"
-# chimera_prod_vpc_cidr = "10.25.0.0/16"
-# chimera_prod_db_security_group_id = "TODO" # shared-chimera-prod-backend-sg
+chimera_prod_vpc_id               = "vpc-0b6781b30eeb3a2cc"
+chimera_prod_vpc_cidr             = "10.25.0.0/16"
+chimera_prod_db_security_group_id = "sg-0929544f1f935b47c" # shared-chimera-prod-backend-sg

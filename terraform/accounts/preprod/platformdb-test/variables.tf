@@ -47,3 +47,12 @@ variable "redpanda_cidr_block" {
   description = "CIDR block of the Redpanda BYOC VPC"
   type        = string
 }
+
+# ==============================================================================
+# RDS CONFIGURATION
+# ==============================================================================
+
+variable "snapshot_identifier" {
+  description = "DB cluster snapshot identifier to restore from"
+  type        = string
+}
