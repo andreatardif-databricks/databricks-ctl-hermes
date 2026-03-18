@@ -10,9 +10,9 @@ module "message_monitoring_endpoint" {
   # Enable endpoint creation mode
   create_endpoint = true
   endpoint_name   = "message_monitoring_llm"
-  environment     = local.workspace_vars.environment
-  workspace       = local.workspace_vars.workspace
-  customer        = local.workspace_vars.customer
+  environment     = var.environment
+  workspace       = var.workspace
+  customer        = var.customer
 
   served_models = [
     {
