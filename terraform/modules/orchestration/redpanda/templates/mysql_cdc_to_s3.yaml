@@ -51,6 +51,8 @@ output:
       id: ${aws_key_id_secret_ref}
       secret: ${aws_secret_key_secret_ref}
     content_type: "application/octet-stream"
+    metadata:
+      exclude_prefixes: [""]  # Exclude all metadata from S3 object headers — schema metadata alone exceeds S3's 2 KB limit for wide tables
     batching:
       count: ${s3_batching_count}
       period: "${s3_batching_period}"
