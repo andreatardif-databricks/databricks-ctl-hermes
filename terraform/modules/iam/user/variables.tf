@@ -3,6 +3,29 @@ variable "name" {
   type        = string
 }
 
+variable "create_user" {
+  description = "Whether to create a new IAM user. Set false to attach policies to an existing user."
+  type        = bool
+  default     = true
+}
+
+variable "existing_user_name" {
+  description = "Existing IAM user name to target when create_user is false."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.create_user || (var.existing_user_name != null && length(trim(var.existing_user_name)) > 0)
+    error_message = "When create_user is false, existing_user_name must be provided."
+  }
+}
+
+variable "create_access_key" {
+  description = "Whether to create an IAM access key and store it in Secrets Manager."
+  type        = bool
+  default     = true
+}
+
 variable "path" {
   description = "The path to the user. For more information about paths, see IAM Identifiers in the IAM User Guide. Example: /service-accounts/"
   type        = string

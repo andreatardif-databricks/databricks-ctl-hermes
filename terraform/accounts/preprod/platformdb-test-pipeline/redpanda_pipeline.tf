@@ -80,9 +80,17 @@ module "redpanda_s3_access_policy" {
   })
 }
 
-resource "aws_iam_user_policy_attachment" "ctl_dev_user_platformdb_test_s3_access" {
-  user       = local.reused_credentials_user_name
-  policy_arn = module.redpanda_s3_access_policy.arn
+module "ctl_dev_runtime_user_policy_attachment" {
+  source = "../../../modules/iam/user"
+
+  name               = local.reused_credentials_user_name
+  create_user        = false
+  existing_user_name = local.reused_credentials_user_name
+  create_access_key  = false
+
+  policy_arns = {
+    s3_access = module.redpanda_s3_access_policy.arn
+  }
 }
 
 # ------------------------------------------------------------------------------
@@ -136,6 +144,6 @@ module "redpanda_mysql_to_s3_pipeline" {
 
   depends_on = [
     module.redpanda_s3_pipeline_user,
-    aws_iam_user_policy_attachment.ctl_dev_user_platformdb_test_s3_access
+    module.ctl_dev_runtime_user_policy_attachment
   ]
 }

@@ -1,5 +1,11 @@
+locals {
+  user_name = var.create_user ? aws_iam_user.this[0].name : var.existing_user_name
+}
+
 # Create the IAM user
 resource "aws_iam_user" "this" {
+  count = var.create_user ? 1 : 0
+
   name = var.name
   path = var.path
   tags = var.tags
@@ -9,7 +15,7 @@ resource "aws_iam_user" "this" {
 resource "aws_iam_user_policy_attachment" "attachments" {
   for_each = var.policy_arns
 
-  user       = aws_iam_user.this.name
+  user       = local.user_name
   policy_arn = each.value
 }
 
@@ -18,22 +24,26 @@ resource "aws_iam_user_policy" "inline" {
   for_each = var.inline_policies
 
   name   = each.key
-  user   = aws_iam_user.this.name
+  user   = local.user_name
   policy = each.value
 }
 
 # Create access key for the user
 resource "aws_iam_access_key" "this" {
-  user = aws_iam_user.this.name
+  count = var.create_access_key ? 1 : 0
+
+  user = local.user_name
 }
 
 # Store access key ID in Secrets Manager
 module "access_key_id_secret" {
+  count = var.create_access_key ? 1 : 0
+
   source = "../../aws-secret-manager"
 
-  secret_name           = "${var.secret_path}/${var.name}/access-key-id"
-  secret_description    = "Access Key ID for IAM user ${var.name}"
-  secret_value          = aws_iam_access_key.this.id
+  secret_name           = "${var.secret_path}/${local.user_name}/access-key-id"
+  secret_description    = "Access Key ID for IAM user ${local.user_name}"
+  secret_value          = aws_iam_access_key.this[0].id
   recovery_window_days  = var.secret_recovery_window_in_days
   ignore_secret_changes = false # Terraform manages this secret
   purpose_tag           = "iam-access-key-id"
@@ -50,11 +60,13 @@ module "access_key_id_secret" {
 
 # Store secret access key in Secrets Manager
 module "secret_access_key_secret" {
+  count = var.create_access_key ? 1 : 0
+
   source = "../../aws-secret-manager"
 
-  secret_name           = "${var.secret_path}/${var.name}/secret-access-key"
-  secret_description    = "Secret Access Key for IAM user ${var.name}"
-  secret_value          = aws_iam_access_key.this.secret
+  secret_name           = "${var.secret_path}/${local.user_name}/secret-access-key"
+  secret_description    = "Secret Access Key for IAM user ${local.user_name}"
+  secret_value          = aws_iam_access_key.this[0].secret
   recovery_window_days  = var.secret_recovery_window_in_days
   ignore_secret_changes = false # Terraform manages this secret
   purpose_tag           = "iam-secret-access-key"
