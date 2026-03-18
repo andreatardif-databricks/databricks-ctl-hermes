@@ -11,16 +11,13 @@ input:
       skip_cert_verify: true
     include_transaction_markers: false
     stream_snapshot: true
-    snapshot_max_batch_size: 1000
+    snapshot_max_batch_size: ${snapshot_max_batch_size}
     tables: ${mysql_tables}
     checkpoint_cache: mysql_cdc_cache
     checkpoint_key: ${checkpoint_key}
-    checkpoint_limit: 1024
+    checkpoint_limit: ${checkpoint_limit}
     max_reconnect_attempts: 3
     auto_replay_nacks: true
-    batching:
-      count: ${s3_batching_count}
-      period: "${s3_batching_period}"
 
 cache_resources:
   - label: mysql_cdc_cache
@@ -45,8 +42,6 @@ pipeline:
           v.type() == "array" => v.format_json()
           _ => v
         })
-    - group_by_value:
-        value: $${! meta("table") }
 
 output:
   aws_s3:

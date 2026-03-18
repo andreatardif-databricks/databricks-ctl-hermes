@@ -81,6 +81,18 @@ variable "redpanda_s3_batching_period" {
   default     = "60s"
 }
 
+variable "redpanda_snapshot_max_batch_size" {
+  description = "Max rows per batch during initial snapshot (higher = faster backfill)"
+  type        = number
+  default     = 5000
+}
+
+variable "redpanda_checkpoint_limit" {
+  description = "Max in-flight messages before checkpoint blocks (should be > batching_count)"
+  type        = number
+  default     = 4096
+}
+
 # ------------------------------------------------------------------------------
 # Pipeline Configuration
 # ------------------------------------------------------------------------------
