@@ -11,15 +11,23 @@ input:
       skip_cert_verify: true
     include_transaction_markers: false
     stream_snapshot: true
-    snapshot_batch_size: 1000
+    snapshot_max_batch_size: ${snapshot_max_batch_size}
     tables: ${mysql_tables}
-    server_id: ${mysql_server_id}
-    checkpoint_limit: 1024
-    max_parallel_snapshot_tables: ${max_parallel_snapshot_tables}
+    checkpoint_cache: mysql_cdc_cache
+    checkpoint_key: ${checkpoint_key}
+    checkpoint_limit: ${checkpoint_limit}
+    max_reconnect_attempts: 3
     auto_replay_nacks: true
-    batching:
-      count: ${s3_batching_count}
-      period: "${s3_batching_period}"
+
+cache_resources:
+  - label: mysql_cdc_cache
+    aws_s3:
+      bucket: "${s3_bucket}"
+      content_type: "application/octet-stream"
+      region: "${s3_region}"
+      credentials:
+        id: ${aws_key_id_secret_ref}
+        secret: ${aws_secret_key_secret_ref}
 
 pipeline:
   processors:
@@ -28,21 +36,26 @@ pipeline:
         root = this
         root.operation = meta("operation")
         root._table = meta("table")
-    - group_by_value:
-        value: $${! meta("table") }
+    - mapping: |
+        root = this.map_each(v -> match v {
+          v.type() == "object" => v.format_json()
+          v.type() == "array" => v.format_json()
+          _ => v
+        })
 
 output:
   aws_s3:
     bucket: "${s3_bucket}"
-    path: "${s3_path_prefix}$${!meta(\"database\")}/$${!meta(\"table\")}/$${!timestamp_unix_nano()}.json"
+    path: '${s3_path_prefix}$${!meta("database")}/$${!meta("table")}/$${!timestamp_unix_nano()}.parquet'
     region: "${s3_region}"
     credentials:
       id: ${aws_key_id_secret_ref}
       secret: ${aws_secret_key_secret_ref}
-    content_type: "application/json"
+    content_type: "application/octet-stream"
     batching:
       count: ${s3_batching_count}
       period: "${s3_batching_period}"
       processors:
-        - archive:
-            format: json_array
+        - parquet_encode:
+            schema_metadata: schema
+            default_compression: zstd
