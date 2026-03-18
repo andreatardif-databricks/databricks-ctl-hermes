@@ -196,13 +196,15 @@ jobs:
           echo "account_id=$(echo $CONFIG | jq -r '.account_id')" >> $GITHUB_OUTPUT
           echo "region=$(echo $CONFIG | jq -r '.region')" >> $GITHUB_OUTPUT
           echo "role_arn=$(echo $CONFIG | jq -r '.role_arn')" >> $GITHUB_OUTPUT
+          # Sanitize folder name for AWS role session name (no slashes allowed)
+          echo "session_name=GitHubActions-Bootstrap-$(echo '${{ matrix.folder }}' | tr '/' '-')" >> $GITHUB_OUTPUT
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ steps.config.outputs.role_arn }}
           aws-region: ${{ steps.config.outputs.region }}
-          role-session-name: GitHubActions-Bootstrap-${{ matrix.folder }}
+          role-session-name: ${{ steps.config.outputs.session_name }}
 
       - name: Setup OpenTofu
         uses: opentofu/setup-opentofu@v1
@@ -324,13 +326,15 @@ jobs:
           echo "account_id=$(echo $CONFIG | jq -r '.account_id')" >> $GITHUB_OUTPUT
           echo "region=$(echo $CONFIG | jq -r '.region')" >> $GITHUB_OUTPUT
           echo "role_arn=$(echo $CONFIG | jq -r '.role_arn')" >> $GITHUB_OUTPUT
+          # Sanitize folder name for AWS role session name (no slashes allowed)
+          echo "session_name=GitHubActions-Bootstrap-$(echo '${{ matrix.folder }}' | tr '/' '-')" >> $GITHUB_OUTPUT
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ steps.config.outputs.role_arn }}
           aws-region: ${{ steps.config.outputs.region }}
-          role-session-name: GitHubActions-Bootstrap-${{ matrix.folder }}
+          role-session-name: ${{ steps.config.outputs.session_name }}
 
       - name: Setup OpenTofu
         uses: opentofu/setup-opentofu@v1
