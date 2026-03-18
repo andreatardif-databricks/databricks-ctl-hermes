@@ -14,7 +14,7 @@ input:
     snapshot_max_batch_size: 1000
     tables: ${mysql_tables}
     checkpoint_cache: mysql_cdc_cache
-    checkpoint_key: mysql_binlog_position
+    checkpoint_key: ${checkpoint_key}
     checkpoint_limit: 1024
     max_reconnect_attempts: 3
     auto_replay_nacks: true

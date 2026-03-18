@@ -45,15 +45,14 @@ variable "mysql_iam_role_arn" {
   default     = ""
 }
 
-variable "mysql_tables" {
-  description = "List of MySQL tables to monitor (format: database.table)"
-  type        = list(string)
+variable "mysql_database" {
+  description = "MySQL database name"
+  type        = string
 }
 
-variable "mysql_server_id" {
-  description = "Unique server ID for the MySQL binlog reader"
-  type        = string
-  default     = "12345"
+variable "mysql_tables" {
+  description = "List of MySQL table names to create CDC pipelines for"
+  type        = list(string)
 }
 
 # ------------------------------------------------------------------------------
@@ -86,11 +85,6 @@ variable "redpanda_s3_batching_period" {
 # Pipeline Configuration
 # ------------------------------------------------------------------------------
 
-variable "redpanda_pipeline_name" {
-  description = "Pipeline display name"
-  type        = string
-}
-
 variable "redpanda_pipeline_state" {
   description = "Pipeline state (running or stopped)"
   type        = string
@@ -100,7 +94,7 @@ variable "redpanda_pipeline_state" {
 variable "redpanda_pipeline_memory" {
   description = "Pipeline memory allocation"
   type        = string
-  default     = "4G"
+  default     = "2G"
 }
 
 variable "redpanda_pipeline_cpu" {
@@ -113,14 +107,4 @@ variable "redpanda_allow_deletion" {
   description = "Whether to allow deletion of Redpanda resources"
   type        = bool
   default     = true
-}
-
-# ------------------------------------------------------------------------------
-# CDC Pipeline Tuning
-# ------------------------------------------------------------------------------
-
-variable "max_parallel_snapshot_tables" {
-  description = "Number of tables to snapshot in parallel. Set to 1 to avoid a known hang with IAM auth on Aurora Serverless."
-  type        = number
-  default     = 1
 }
