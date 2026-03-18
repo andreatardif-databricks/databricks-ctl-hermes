@@ -1,5 +1,6 @@
 # ==============================================================================
 # PROJECT CONFIGURATION
+# DATA-1900: Per-table MySQL CDC pipelines (one pipeline per table)
 # ==============================================================================
 
 project_name = "hermes"
