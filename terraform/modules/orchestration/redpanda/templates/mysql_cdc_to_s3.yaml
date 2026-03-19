@@ -37,15 +37,13 @@ pipeline:
   processors:
     - mapping: |
         meta database = meta("database")
-        # mysql_cdc emits each column as {"key":"col_name","value":actual}.
-        # In Bloblang map_each on an object, v is a key-value pair: v.value is
-        # the descriptor object, so v.value.value is the actual column value.
-        # Stringify objects/arrays (e.g. MySQL JSON columns) since parquet has
-        # no "any" type — scalar types pass through unchanged.
-        root = this.map_each(v -> match v.value.value.type() {
-          "object" => v.value.value.format_json()
-          "array" => v.value.value.format_json()
-          _ => v.value.value
+        # mysql_cdc emits each column as a flat key-value pair directly on the
+        # message object. Stringify objects/arrays (e.g. MySQL JSON columns)
+        # since parquet has no "any" type — scalar types pass through unchanged.
+        root = this.map_each(v -> match v.value.type() {
+          "object" => v.value.format_json()
+          "array" => v.value.format_json()
+          _ => v.value
         })
         root.operation = meta("operation")
         root._table = meta("table")
