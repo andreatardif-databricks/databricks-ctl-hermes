@@ -24,7 +24,7 @@ cache_resources:
 
 input:
   generate:
-    count: 1
+    count: 0
     interval: '@midnight'
     mapping: |
       root.trigger = "start"
@@ -150,7 +150,7 @@ pipeline:
           - cache:
               operator: get
               resource: alchemer_cursor
-              key: 'ctl-dev-cdc/alchemer/cursors3/${! json() }'
+              key: 'ctl-dev-cdc/alchemer/checkpoint/${! json() }'
           - catch:
               - mapping: |
                   root = "1970-01-01+00:00:00"
@@ -383,7 +383,7 @@ pipeline:
                         - cache:
                             operator: set
                             resource: alchemer_cursor
-                            key: 'ctl-dev-cdc/alchemer/cursors3/${! json("key") }'
+                            key: 'ctl-dev-cdc/alchemer/checkpoint/${! json("key") }'
                             value: ${! json("value") }
                       result_map: 'root = deleted()'
                   - log:
