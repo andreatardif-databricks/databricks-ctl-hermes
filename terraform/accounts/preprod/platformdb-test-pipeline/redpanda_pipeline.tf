@@ -3,7 +3,7 @@
 # ==============================================================================
 # Each table gets a dedicated pipeline with its own checkpoint key.
 # Adding a table to var.mysql_tables automatically creates a new pipeline.
-# Updated: fix/mysql-cdc-s3-json-batching - no-op metadata refresh to trigger Spacelift.
+# Updated: fix/mysql-cdc-flat-mapping - no-op metadata refresh to trigger Spacelift.
 
 locals {
   pipeline_name_prefix = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}"
