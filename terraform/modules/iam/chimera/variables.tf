@@ -24,3 +24,13 @@ variable "chimera_external_id" {
   type        = string
   default     = "hermes-sandbox-chimera-access"
 }
+
+# ==============================================================================
+# CHIMERA FIELD-LEVEL ENCRYPTION KMS ACCESS
+# ==============================================================================
+
+variable "chimera_field_encryption_key_arns" {
+  description = "List of KMS key ARNs for Chimera per-affiliate field-encryption keys. When provided, an IAM policy granting Decrypt + DescribeKey is created and attached to the chimera DB access role."
+  type        = list(string)
+  default     = []
+}
