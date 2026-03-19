@@ -50,6 +50,12 @@ variable "mysql_database" {
   type        = string
 }
 
+variable "mysql_dsn_secret_name" {
+  description = "Redpanda secret name that contains the MySQL DSN"
+  type        = string
+  default     = "MYSQL_DSN_PLATFORMDB_TEST"
+}
+
 variable "mysql_tables" {
   description = "List of MySQL table names to create CDC pipelines for"
   type        = list(string)
@@ -69,6 +75,18 @@ variable "redpanda_s3_path_prefix" {
   type        = string
 }
 
+variable "aws_access_key_id_secret_name" {
+  description = "Redpanda secret name that contains AWS access key ID for S3 output"
+  type        = string
+  default     = "AWS_ACCESS_KEY_ID_CTL_DEV"
+}
+
+variable "aws_secret_access_key_secret_name" {
+  description = "Redpanda secret name that contains AWS secret access key for S3 output"
+  type        = string
+  default     = "AWS_SECRET_ACCESS_KEY_CTL_DEV"
+}
+
 variable "redpanda_s3_batching_count" {
   description = "Number of messages per batch"
   type        = number
@@ -81,8 +99,14 @@ variable "redpanda_s3_batching_period" {
   default     = "60s"
 }
 
+variable "redpanda_s3_batching_byte_size" {
+  description = "Max in-memory batch size in bytes before an early flush (memory safety valve for wide-row tables)"
+  type        = number
+  default     = 134217728 # 128 MB
+}
+
 variable "redpanda_snapshot_max_batch_size" {
-  description = "Max rows per batch during initial snapshot (higher = faster backfill)"
+  description = "Max rows per SELECT during initial snapshot — aligning with batching_count minimises MySQL round-trips per parquet file"
   type        = number
   default     = 5000
 }
