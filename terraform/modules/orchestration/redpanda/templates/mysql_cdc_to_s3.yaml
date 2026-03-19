@@ -53,12 +53,12 @@ pipeline:
 output:
   aws_s3:
     bucket: "${s3_bucket}"
-    path: '${s3_path_prefix}${mysql_database}/$${!meta("table")}/$${!timestamp_unix_nano()}.parquet'
+    path: '${s3_path_prefix}${mysql_database}/$${!meta("table")}/$${!timestamp_unix_nano()}.json'
     region: "${s3_region}"
     credentials:
       id: ${aws_key_id_secret_ref}
       secret: ${aws_secret_key_secret_ref}
-    content_type: "application/octet-stream"
+    content_type: "application/json"
     metadata:
       exclude_prefixes: [""]  # Exclude all metadata from S3 object headers — schema metadata alone exceeds S3's 2 KB limit for wide tables
     batching:
@@ -72,6 +72,5 @@ output:
       # During CDC the row rate is far too low to ever reach this threshold.
       byte_size: ${s3_batching_byte_size}
       processors:
-        - parquet_encode:
-            schema_metadata: schema
-            default_compression: zstd
+        - archive:
+            format: json_array
