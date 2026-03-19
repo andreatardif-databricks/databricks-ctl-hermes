@@ -1,0 +1,10 @@
+site_name: Hermes
+site_description: >-
+  CrisisTextLine's data engineering platform — CDC pipelines, AI/ML API
+  services, and Databricks infrastructure.
+
+docs_dir: docs
+
+plugins:
+  - techdocs-core
+  - awesome-nav
