@@ -1,0 +1,42 @@
+nav:
+  - index.md
+  - Architecture Decision Records: adrs
+  - AI/ML & ConvoSim:
+    - mlops/convosim-api-consumer-guide.md
+    - mlops/convosim-api-gateway-architecture.md
+    - mlops/convosim-business-logic-architecture.md
+    - mlops/databricks-serving-endpoint-access.md
+  - CDC & Data Pipelines:
+    - chimera-cdc-reader-setup.md
+    - CHIMERA_DATABASE_SCHEMA.md
+    - REDPANDA_DEPLOYMENT_GUIDE.md
+    - redpanda-cross-account-s3-ingestion.md
+    - redpanda-s3-migration-strategy.md
+  - Exports:
+    - exports/khp-webchat-export-lambda-architecture.md
+    - exports/khp-cross-account-role-setup.md
+    - exports/khp-bucket-policy-for-ctl-access.md
+  - Infrastructure:
+    - chimera-terraform-infrastructure.md
+    - cross-account-access.md
+    - transit-gateway-chimera-access.md
+    - bootstrap-new-aws-account.md
+    - github-actions-aws-setup.md
+    - setup-awscli-terraform.md
+    - unity-catalog-cross-account-s3-implementation.md
+  - Databricks:
+    - databricks-permissions-refactor-proposal.md
+    - databricks-run-as-service-principal-architecture.md
+    - databricks-service-credentials-architecture.md
+    - ctl-stage-workspace-setup-plan.md
+  - Development:
+    - DEVELOPER_SETUP.md
+    - TESTING_GUIDE.md
+    - branching-strategy.md
+    - SDLC/definition-of-done.md
+  - AWS Access:
+    - aws-sso-dual-config.md
+    - CHIMERA_EC2_ACCESS_GUIDE.md
+    - private-ai-serverless-access-rollout-strategy.md
+  - Refactoring: refactoring
+  - "*"
