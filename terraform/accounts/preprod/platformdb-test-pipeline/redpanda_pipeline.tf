@@ -3,6 +3,7 @@
 # ==============================================================================
 # Each table gets a dedicated pipeline with its own checkpoint key.
 # Adding a table to var.mysql_tables automatically creates a new pipeline.
+# Updated: fix/redpanda-unwrap-mysql-cdc-column-descriptors — unwrap mysql_cdc {key,value} descriptors before parquet_encode.
 
 locals {
   pipeline_name_prefix = "${var.project_name}-${var.environment}-${var.aws_region}-${var.workspace}"
@@ -97,14 +98,16 @@ module "redpanda_mysql_to_s3_pipeline" {
     mysql_dsn_secret_ref      = format("$${secrets.%s}", var.mysql_dsn_secret_name)
     mysql_aws_endpoint        = var.mysql_aws_endpoint
     mysql_iam_role_arn        = module.redpanda_platformdb_test_db_role.role_arn
-    mysql_tables              = jsonencode(["${var.mysql_database}.${each.key}"])
+    mysql_tables              = jsonencode([each.key])
     aws_key_id_secret_ref     = format("$${secrets.%s}", var.aws_access_key_id_secret_name)
     aws_secret_key_secret_ref = format("$${secrets.%s}", var.aws_secret_access_key_secret_name)
+    mysql_database            = var.mysql_database
     s3_bucket                 = var.redpanda_s3_bucket
     s3_path_prefix            = var.redpanda_s3_path_prefix
     s3_region                 = var.aws_region
     s3_batching_count         = var.redpanda_s3_batching_count
     s3_batching_period        = var.redpanda_s3_batching_period
+    s3_batching_byte_size     = var.redpanda_s3_batching_byte_size
     snapshot_max_batch_size   = var.redpanda_snapshot_max_batch_size
     checkpoint_limit          = var.redpanda_checkpoint_limit
     checkpoint_key            = "${var.mysql_database}_${each.key}"

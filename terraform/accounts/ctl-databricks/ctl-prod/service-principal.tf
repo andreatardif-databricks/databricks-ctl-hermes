@@ -49,14 +49,14 @@ module "run_as_service_principals" {
   source = "../../../modules/databricks/service-principal"
 
   # display_name = "ctl-prod-us-east-1-chimera"
-  workspace_name       = local.workspace_vars.workspace_name
+  workspace_name       = var.workspace_name
   service_display_name = each.value.service_display_name
-  region               = local.workspace_vars.region
+  region               = var.region
 
   add_to_pat_group      = false
   create_obo_token      = false
   allow_cluster_create  = each.value.allow_cluster_create
-  databricks_account_id = local.workspace_vars.databricks_account_id
+  databricks_account_id = var.databricks_account_id
 
   grant_current_user_user_role = false
 
@@ -74,16 +74,16 @@ module "github_actions_service_principal" {
   source = "../../../modules/databricks/service-principal"
 
   # display_name = "ctl-prod-us-east-1-github-actions"
-  workspace_name       = replace(local.workspace_vars.workspace_name, "-${local.workspace_vars.region}", "")
-  service_display_name = "${local.workspace_vars.region}-github-actions"
-  region               = local.workspace_vars.region
+  workspace_name       = replace(var.workspace_name, "-${var.region}", "")
+  service_display_name = "${var.region}-github-actions"
+  region               = var.region
 
   add_to_pat_group           = var.add_to_pat_group
   create_obo_token           = var.create_obo_token
   obo_token_comment          = var.obo_token_comment
   obo_token_lifetime_seconds = var.obo_token_lifetime_seconds
   allow_cluster_create       = true
-  databricks_account_id      = local.workspace_vars.databricks_account_id
+  databricks_account_id      = var.databricks_account_id
 
   # Grant this SP permission to deploy DABs that run_as each service SP
   run_as_service_principal_ids = local.run_as_service_principal_application_ids
