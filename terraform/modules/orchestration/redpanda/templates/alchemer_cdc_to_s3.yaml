@@ -25,7 +25,7 @@ cache_resources:
 input:
   generate:
     count: 0
-    interval: '@midnight'
+    interval: "0 0 * * *"
     mapping: |
       root.trigger = "start"
 
