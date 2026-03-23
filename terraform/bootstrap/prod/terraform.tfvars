@@ -31,8 +31,8 @@ enable_kms_encryption = false # Use AES256 for simplicity, set to true for enhan
 use_admin_policy = false # Use custom policy for better security
 
 # GitHub Actions Configuration
-github_repos         = ["hermes"]
-create_oidc_provider = false # GitHub OIDC provider already exists in prod (created by another service)
+github_repos         = ["hermes", "forge"] # forge hosts application code and GHA CI/CD workflows
+create_oidc_provider = false               # GitHub OIDC provider already exists in prod (created by another service)
 
 # Common Tags
 common_tags = {
