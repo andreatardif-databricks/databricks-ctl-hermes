@@ -31,7 +31,50 @@ module "github_oidc" {
   create_oidc_provider  = var.create_oidc_provider
   enable_kms_management = true
 
-  additional_policy_statements = []
+  # Additional permissions for Lambda deployments and smoke tests
+  additional_policy_statements = [
+    # Lambda Update - for updating Lambda function code (zip upload) and smoke tests
+    # Scoped via resource tags instead of name patterns (no naming convention)
+    {
+      Sid    = "LambdaUpdate"
+      Effect = "Allow"
+      Action = [
+        "lambda:GetFunction",
+        "lambda:UpdateFunctionCode",
+        "lambda:GetFunctionConfiguration",
+        "lambda:InvokeFunction"
+      ]
+      Resource = [
+        "arn:aws:lambda:${local.region}:${local.account_id}:function:*"
+      ]
+      Condition = {
+        StringEquals = {
+          "aws:ResourceTag/Project"     = "hermes"
+          "aws:ResourceTag/Environment" = "prod"
+          "aws:ResourceTag/Component"   = "convosim-lambda"
+        }
+      }
+    },
+    # SSM Parameter Store - read access for ConvoSim Lambda smoke tests
+    # Scoped via resource tags (ABAC) instead of ARN patterns
+    {
+      Sid    = "SSMGetParameter"
+      Effect = "Allow"
+      Action = [
+        "ssm:GetParameter"
+      ]
+      Resource = [
+        "arn:aws:ssm:${local.region}:${local.account_id}:parameter/*"
+      ]
+      Condition = {
+        StringEquals = {
+          "aws:ResourceTag/Project"     = "hermes"
+          "aws:ResourceTag/Environment" = "prod"
+          "aws:ResourceTag/Component"   = "convosim-lambda"
+        }
+      }
+    }
+  ]
 
   common_tags = local.common_tags
 }
