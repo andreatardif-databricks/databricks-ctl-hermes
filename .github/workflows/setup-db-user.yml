@@ -1,4 +1,4 @@
-name: Setup CDC Database User
+name: Setup Database User
 
 on:
   workflow_dispatch:
@@ -7,11 +7,23 @@ on:
         description: 'Aurora cluster identifier (e.g. hermes-platformdb-test)'
         required: true
         type: string
-      cdc_username:
-        description: 'CDC user to create (uses IAM auth plugin)'
+      username:
+        description: 'Database username to create (uses IAM auth)'
         required: true
         type: string
-        default: 'redpanda_cdc'
+      role_type:
+        description: 'User role type (determines grants)'
+        required: true
+        type: choice
+        options:
+          - cdc_readonly
+          - pipeline_rw
+          - readonly
+      database_scope:
+        description: 'Database/schema to scope grants to (default: *.* for all)'
+        required: false
+        type: string
+        default: '*.*'
       environment:
         description: 'Target AWS environment'
         required: true
@@ -29,8 +41,8 @@ env:
   AWS_REGION: us-east-1
 
 jobs:
-  setup-cdc-user:
-    name: Setup CDC User (${{ inputs.cluster_identifier }})
+  setup-db-user:
+    name: Setup ${{ inputs.role_type }} user (${{ inputs.username }}@${{ inputs.cluster_identifier }})
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     permissions:
@@ -43,20 +55,44 @@ jobs:
         with:
           role-to-assume: ${{ vars.GH_AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: GitHubActions-CDCUserSetup
+          role-session-name: GitHubActions-DBUserSetup
+
+      - name: Resolve grants for role type
+        id: grants
+        run: |
+          case "${{ inputs.role_type }}" in
+            cdc_readonly)
+              echo "sql=GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON ${{ inputs.database_scope }} TO '${{ inputs.username }}'@'%'" >> $GITHUB_OUTPUT
+              echo "needs_binlog=true" >> $GITHUB_OUTPUT
+              ;;
+            pipeline_rw)
+              echo "sql=GRANT SELECT, INSERT, UPDATE, DELETE ON ${{ inputs.database_scope }} TO '${{ inputs.username }}'@'%'" >> $GITHUB_OUTPUT
+              echo "needs_binlog=false" >> $GITHUB_OUTPUT
+              ;;
+            readonly)
+              echo "sql=GRANT SELECT ON ${{ inputs.database_scope }} TO '${{ inputs.username }}'@'%'" >> $GITHUB_OUTPUT
+              echo "needs_binlog=false" >> $GITHUB_OUTPUT
+              ;;
+          esac
+
+      - name: Summary header
+        run: |
+          echo "## Database User Setup" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Cluster | \`${{ inputs.cluster_identifier }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Username | \`${{ inputs.username }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Role type | \`${{ inputs.role_type }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Scope | \`${{ inputs.database_scope }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | \`${{ inputs.environment }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Dry run | \`${{ inputs.dry_run }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Triggered by | @${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
 
       - name: Get cluster details
         id: cluster
         run: |
-          echo "## CDC User Setup" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Cluster:** \`${{ inputs.cluster_identifier }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**User:** \`${{ inputs.cdc_username }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Environment:** \`${{ inputs.environment }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Dry Run:** \`${{ inputs.dry_run }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Triggered by:** @${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-
           CLUSTER_ARN=$(aws rds describe-db-clusters \
             --db-cluster-identifier "${{ inputs.cluster_identifier }}" \
             --query 'DBClusters[0].DBClusterArn' --output text)
@@ -66,16 +102,12 @@ jobs:
             --query 'DBClusters[0].MasterUserSecret.SecretArn' --output text)
 
           if [ "$SECRET_ARN" = "None" ] || [ -z "$SECRET_ARN" ]; then
-            echo "Cluster does not have a managed master user secret." >> $GITHUB_STEP_SUMMARY
-            echo "Make sure the cluster was created with manage_master_user_password = true." >> $GITHUB_STEP_SUMMARY
+            echo "::error::Cluster does not have a managed master user secret. Make sure manage_master_user_password = true."
             exit 1
           fi
 
           echo "cluster_arn=$CLUSTER_ARN" >> $GITHUB_OUTPUT
           echo "secret_arn=$SECRET_ARN" >> $GITHUB_OUTPUT
-
-          echo "**Cluster ARN:** \`$CLUSTER_ARN\`" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
 
       - name: Check existing user
         id: check
@@ -84,7 +116,7 @@ jobs:
             --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
             --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
             --database mysql \
-            --sql "SELECT user, host, plugin FROM mysql.user WHERE user = '${{ inputs.cdc_username }}'" \
+            --sql "SELECT user, host, plugin FROM mysql.user WHERE user = '${{ inputs.username }}'" \
             --output json)
 
           RECORD_COUNT=$(echo "$RESULT" | jq '.records | length')
@@ -93,9 +125,7 @@ jobs:
             echo "user_exists=true" >> $GITHUB_OUTPUT
             PLUGIN=$(echo "$RESULT" | jq -r '.records[0][2].stringValue')
             echo "### Existing user found" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "User \`${{ inputs.cdc_username }}\` already exists (plugin: \`$PLUGIN\`)." >> $GITHUB_STEP_SUMMARY
-            echo "Skipping CREATE USER, will only verify grants." >> $GITHUB_STEP_SUMMARY
+            echo "User \`${{ inputs.username }}\` already exists (plugin: \`$PLUGIN\`). Will re-apply grants." >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
           else
             echo "user_exists=false" >> $GITHUB_OUTPUT
@@ -103,10 +133,10 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
           fi
 
-      - name: Create CDC user
+      - name: Create user
         if: steps.check.outputs.user_exists == 'false'
         run: |
-          SQL="CREATE USER '${{ inputs.cdc_username }}'@'%' IDENTIFIED WITH AWSAuthenticationPlugin AS 'RDS'"
+          SQL="CREATE USER '${{ inputs.username }}'@'%' IDENTIFIED WITH AWSAuthenticationPlugin AS 'RDS'"
 
           echo "### Create user" >> $GITHUB_STEP_SUMMARY
           echo '```sql' >> $GITHUB_STEP_SUMMARY
@@ -126,39 +156,30 @@ jobs:
           fi
           echo "" >> $GITHUB_STEP_SUMMARY
 
-      - name: Grant permissions
-        if: steps.check.outputs.user_exists == 'false' && inputs.dry_run == false
+      - name: Apply grants
         run: |
-          SQL="GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '${{ inputs.cdc_username }}'@'%'"
+          SQL="${{ steps.grants.outputs.sql }}"
 
-          echo "### Grant permissions" >> $GITHUB_STEP_SUMMARY
+          echo "### Grants" >> $GITHUB_STEP_SUMMARY
           echo '```sql' >> $GITHUB_STEP_SUMMARY
           echo "$SQL" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
 
-          aws rds-data execute-statement \
-            --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
-            --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
-            --database mysql \
-            --sql "$SQL" \
-            --output json > /dev/null
-
-          echo "Grants applied." >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-
-      - name: Grant permissions (dry run)
-        if: steps.check.outputs.user_exists == 'false' && inputs.dry_run == true
-        run: |
-          SQL="GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '${{ inputs.cdc_username }}'@'%'"
-
-          echo "### Grant permissions" >> $GITHUB_STEP_SUMMARY
-          echo '```sql' >> $GITHUB_STEP_SUMMARY
-          echo "$SQL" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          echo "*Dry run -- skipped*" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ inputs.dry_run }}" == "true" ]; then
+            echo "*Dry run -- skipped*" >> $GITHUB_STEP_SUMMARY
+          else
+            aws rds-data execute-statement \
+              --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
+              --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
+              --database mysql \
+              --sql "$SQL" \
+              --output json > /dev/null
+            echo "Grants applied." >> $GITHUB_STEP_SUMMARY
+          fi
           echo "" >> $GITHUB_STEP_SUMMARY
 
       - name: Set binlog retention
+        if: steps.grants.outputs.needs_binlog == 'true'
         run: |
           SQL="CALL mysql.rds_set_configuration('binlog retention hours', 24)"
 
@@ -180,31 +201,28 @@ jobs:
           fi
           echo "" >> $GITHUB_STEP_SUMMARY
 
-      - name: Verify setup
+      - name: Verify
         if: inputs.dry_run == false
         run: |
           echo "### Verification" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
 
-          # Check user
           RESULT=$(aws rds-data execute-statement \
             --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
             --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
             --database mysql \
-            --sql "SELECT user, host, plugin FROM mysql.user WHERE user = '${{ inputs.cdc_username }}'" \
+            --sql "SELECT user, host, plugin FROM mysql.user WHERE user = '${{ inputs.username }}'" \
             --output json)
 
           USER=$(echo "$RESULT" | jq -r '.records[0][0].stringValue // "NOT FOUND"')
           PLUGIN=$(echo "$RESULT" | jq -r '.records[0][2].stringValue // "N/A"')
-
           echo "**User:** \`$USER\` | **Plugin:** \`$PLUGIN\`" >> $GITHUB_STEP_SUMMARY
 
-          # Check grants
           GRANTS=$(aws rds-data execute-statement \
             --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
             --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
             --database mysql \
-            --sql "SHOW GRANTS FOR '${{ inputs.cdc_username }}'@'%'" \
+            --sql "SHOW GRANTS FOR '${{ inputs.username }}'@'%'" \
             --output json)
 
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -213,23 +231,10 @@ jobs:
           echo "$GRANTS" | jq -r '.records[][0].stringValue' >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
 
-          # Check binlog retention
-          BINLOG=$(aws rds-data execute-statement \
-            --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
-            --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
-            --database mysql \
-            --sql "CALL mysql.rds_show_configuration" \
-            --output json)
-
-          RETENTION=$(echo "$BINLOG" | jq -r '.records[0][1].stringValue // "NOT SET"')
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Binlog retention:** \`$RETENTION\` hours" >> $GITHUB_STEP_SUMMARY
-
           if [ "$USER" = "NOT FOUND" ]; then
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "CDC user was not found after creation. Something went wrong." >> $GITHUB_STEP_SUMMARY
+            echo "::error::User was not found after creation."
             exit 1
           fi
 
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "CDC user setup complete. Ready for Redpanda Connect pipeline." >> $GITHUB_STEP_SUMMARY
+          echo "Database user setup complete." >> $GITHUB_STEP_SUMMARY
