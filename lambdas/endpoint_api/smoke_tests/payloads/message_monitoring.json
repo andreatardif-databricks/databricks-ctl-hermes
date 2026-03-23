@@ -1,9 +1,0 @@
-{
-    "inputs": {
-        "previous_messages": "\ntexter: help \ncounselor: Hi, my name is John, I am here to support you, can you tell me what is happening? \ntexter: I can't stand it anymore \ncounselor: When you say you can't stand it anymore can you tell what do you mean by that? \ntexter: My classmates, they bully me all the time",
-        "current_message": "counselor: That must be devastating. I want to check in your safety. Have you had any suicide thoughts in the last few days, including today?",
-        "language": "en",
-        "message_id": "smoke-test-__RUN_ID__",
-        "conversation_id": "smoke-test-__RUN_ID__"
-    }
-}
