@@ -130,9 +130,26 @@ module "ctl_prod_endpoint_permissions" {
   service_principal_id = module.ctl_prod_service_principal.application_id
   permission_level     = "CAN_QUERY"
 
-  additional_access_controls = []
-  # TODO: Audit and list ALL existing permissions on ctl-prod endpoints
-  # databricks_permissions is authoritative — omissions will revoke access
+  additional_access_controls = [
+    {
+      group_name       = "databricks-ctl-prod-us-east-1-data-science"
+      permission_level = "CAN_MANAGE"
+    },
+    {
+      # Wakanda's service principal - must keep CAN_QUERY during coexistence
+      # so the old Lambda (ctl-prod-serving_endpoint-api_router) continues working.
+      # Remove this after Wakanda Lambda is decommissioned.
+      service_principal_id = "5e2585cf-ca2b-45ec-8271-88245a1c8b31" # conversation-simulator-llm-v2
+      permission_level     = "CAN_QUERY"
+    },
+    {
+      # ctl-prod account's service principal (us-east-1-texter_simulator_api_router)
+      # Both Terraform states manage permissions on the same endpoint authoritatively,
+      # so each must include the other's SP to avoid revoking access on apply.
+      service_principal_id = "b7c0dc86-fc15-4391-9f25-0dfb1e2d34cb" # us-east-1-texter_simulator_api_router
+      permission_level     = "CAN_QUERY"
+    }
+  ]
 }
 
 # ==============================================================================
