@@ -126,7 +126,7 @@ module "ctl_prod_endpoint_permissions" {
     databricks = databricks.ctl_prod
   }
 
-  endpoint_names       = ["texter_simulator_llm_v2", "message_monitoring_llm"]
+  endpoint_names       = ["texter_simulator_llm_v2"]
   service_principal_id = module.ctl_prod_service_principal.application_id
   permission_level     = "CAN_QUERY"
 
