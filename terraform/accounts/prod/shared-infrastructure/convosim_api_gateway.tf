@@ -32,6 +32,10 @@ module "convosim_api_gateway" {
     {
       name        = "dataeng-prod-key"
       description = "API key for Data Engineering team (prod)"
+    },
+    {
+      name        = "vlm-prod-key"
+      description = "API key for VLM team (prod)"
     }
   ]
 
