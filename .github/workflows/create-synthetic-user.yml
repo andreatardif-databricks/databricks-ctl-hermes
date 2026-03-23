@@ -1,0 +1,189 @@
+name: Create Synthetic Data Database User
+
+on:
+  workflow_dispatch:
+    inputs:
+      cluster_identifier:
+        description: 'Aurora cluster identifier (e.g. hermes-platformdb-test)'
+        required: true
+        type: string
+      synthetic_username:
+        description: 'Synthetic data user to create (uses IAM auth plugin)'
+        required: true
+        type: string
+        default: 'redpanda_synthetic'
+      environment:
+        description: 'Target AWS environment'
+        required: true
+        type: choice
+        options:
+          - preprod
+          - prod
+      dry_run:
+        description: 'Show SQL without executing'
+        required: false
+        type: boolean
+        default: true
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  create-synthetic-user:
+    name: Create Synthetic User (${{ inputs.cluster_identifier }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.GH_AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-SyntheticUserSetup
+
+      - name: Get cluster details
+        id: cluster
+        run: |
+          echo "## Synthetic User Setup" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Cluster:** \`${{ inputs.cluster_identifier }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**User:** \`${{ inputs.synthetic_username }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** \`${{ inputs.environment }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Dry Run:** \`${{ inputs.dry_run }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Triggered by:** @${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          CLUSTER_ARN=$(aws rds describe-db-clusters \
+            --db-cluster-identifier "${{ inputs.cluster_identifier }}" \
+            --query 'DBClusters[0].DBClusterArn' --output text)
+
+          SECRET_ARN=$(aws rds describe-db-clusters \
+            --db-cluster-identifier "${{ inputs.cluster_identifier }}" \
+            --query 'DBClusters[0].MasterUserSecret.SecretArn' --output text)
+
+          if [ "$SECRET_ARN" = "None" ] || [ -z "$SECRET_ARN" ]; then
+            echo "Cluster does not have a managed master user secret." >> $GITHUB_STEP_SUMMARY
+            echo "Make sure the cluster was created with manage_master_user_password = true." >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+
+          echo "cluster_arn=$CLUSTER_ARN" >> $GITHUB_OUTPUT
+          echo "secret_arn=$SECRET_ARN" >> $GITHUB_OUTPUT
+
+          echo "**Cluster ARN:** \`$CLUSTER_ARN\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+      - name: Check existing user
+        id: check
+        run: |
+          RESULT=$(aws rds-data execute-statement \
+            --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
+            --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
+            --database mysql \
+            --sql "SELECT user, host, plugin FROM mysql.user WHERE user = '${{ inputs.synthetic_username }}'" \
+            --output json)
+
+          RECORD_COUNT=$(echo "$RESULT" | jq '.records | length')
+
+          if [ "$RECORD_COUNT" -gt 0 ]; then
+            echo "user_exists=true" >> $GITHUB_OUTPUT
+            PLUGIN=$(echo "$RESULT" | jq -r '.records[0][2].stringValue')
+            echo "### Existing user found" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "User \`${{ inputs.synthetic_username }}\` already exists (plugin: \`$PLUGIN\`)." >> $GITHUB_STEP_SUMMARY
+            echo "Skipping CREATE USER, will only verify grants." >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "user_exists=false" >> $GITHUB_OUTPUT
+            echo "### User does not exist yet" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Create synthetic user
+        if: steps.check.outputs.user_exists == 'false'
+        run: |
+          SQL="CREATE USER '${{ inputs.synthetic_username }}'@'%' IDENTIFIED WITH AWSAuthenticationPlugin AS 'RDS'"
+
+          echo "### Create user" >> $GITHUB_STEP_SUMMARY
+          echo '```sql' >> $GITHUB_STEP_SUMMARY
+          echo "$SQL" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ inputs.dry_run }}" == "true" ]; then
+            echo "*Dry run -- skipped*" >> $GITHUB_STEP_SUMMARY
+          else
+            aws rds-data execute-statement \
+              --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
+              --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
+              --database mysql \
+              --sql "$SQL" \
+              --output json > /dev/null
+            echo "User created." >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+      - name: Grant permissions
+        run: |
+          SQL="GRANT SELECT, INSERT, UPDATE, DELETE ON *.* TO '${{ inputs.synthetic_username }}'@'%'"
+
+          echo "### Grant permissions" >> $GITHUB_STEP_SUMMARY
+          echo '```sql' >> $GITHUB_STEP_SUMMARY
+          echo "$SQL" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ inputs.dry_run }}" == "true" ]; then
+            echo "*Dry run -- skipped*" >> $GITHUB_STEP_SUMMARY
+          else
+            aws rds-data execute-statement \
+              --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
+              --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
+              --database mysql \
+              --sql "$SQL" \
+              --output json > /dev/null
+            echo "Grants applied." >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+      - name: Verify setup
+        if: inputs.dry_run == false
+        run: |
+          echo "### Verification" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          RESULT=$(aws rds-data execute-statement \
+            --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
+            --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
+            --database mysql \
+            --sql "SELECT user, host, plugin FROM mysql.user WHERE user = '${{ inputs.synthetic_username }}'" \
+            --output json)
+
+          USER=$(echo "$RESULT" | jq -r '.records[0][0].stringValue // "NOT FOUND"')
+          PLUGIN=$(echo "$RESULT" | jq -r '.records[0][2].stringValue // "N/A"')
+
+          echo "**User:** \`$USER\` | **Plugin:** \`$PLUGIN\`" >> $GITHUB_STEP_SUMMARY
+
+          GRANTS=$(aws rds-data execute-statement \
+            --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
+            --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
+            --database mysql \
+            --sql "SHOW GRANTS FOR '${{ inputs.synthetic_username }}'@'%'" \
+            --output json)
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Grants:**" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "$GRANTS" | jq -r '.records[][0].stringValue' >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+          if [ "$USER" = "NOT FOUND" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "Synthetic user was not found after creation. Something went wrong." >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Synthetic user setup complete. Ready for Redpanda Connect synthetic data pipeline." >> $GITHUB_STEP_SUMMARY
