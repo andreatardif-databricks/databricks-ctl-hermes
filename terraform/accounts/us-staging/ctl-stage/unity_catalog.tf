@@ -192,13 +192,6 @@ module "volumes" {
   }
 
   volumes = {
-    "external_libraries" = {
-      catalog_name = "ctl_stage_silver"
-      schema_name  = "chimeradb"
-      volume_name  = "external_libraries"
-      volume_type  = "MANAGED"
-      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
-    }
     "commons_external_libraries" = {
       catalog_name = "ctl_stage_silver"
       schema_name  = "commons"
@@ -210,11 +203,6 @@ module "volumes" {
 
   principals = local.databricks_principals
   volume_permissions = {
-    "ctl_stage_silver.chimeradb.external_libraries" = {
-      "sp:chimera"        = "read_write"
-      "sp:github-actions" = "read_write"
-      "group:data_eng"    = "admin"
-    }
     "ctl_stage_silver.commons.external_libraries" = {
       "sp:chimera"        = "read_only"
       "sp:github-actions" = "read_write"

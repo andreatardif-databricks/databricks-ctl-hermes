@@ -94,6 +94,13 @@ module "texter_simulator_endpoint_permissions" {
       # Remove this after Wakanda Lambda is decommissioned.
       service_principal_id = "5e2585cf-ca2b-45ec-8271-88245a1c8b31" # conversation-simulator-llm-v2
       permission_level     = "CAN_QUERY"
+    },
+    {
+      # Prod account's service principal (us-east-1-prod-api-router)
+      # Both Terraform states manage permissions on the same endpoint authoritatively,
+      # so each must include the other's SP to avoid revoking access on apply.
+      service_principal_id = "675394bf-a328-4314-a1df-3f249e9a69c5" # us-east-1-prod-api-router
+      permission_level     = "CAN_QUERY"
     }
   ]
 }

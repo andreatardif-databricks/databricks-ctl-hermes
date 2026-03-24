@@ -196,38 +196,11 @@ module "schemas" {
 # VOLUMES: Managed volumes for workspace operations
 # ==============================================================================
 
-# Import existing volume that was created outside of Terraform
-import {
-  to = module.volumes.databricks_volume.main["external_libraries"]
-  id = "ctl_dev_silver.chimeradb.external_libraries"
-}
-
 module "volumes" {
   source = "../../../modules/databricks/volume"
 
   # Define volumes to create
   volumes = {
-    "external_libraries" = {
-      catalog_name = "ctl_dev_silver"
-      schema_name  = "chimeradb"
-      volume_name  = "external_libraries"
-      volume_type  = "MANAGED"
-      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
-    }
-    "external_libraries_alchemer" = {
-      catalog_name = "ctl_dev_silver"
-      schema_name  = "alchemerdb"
-      volume_name  = "external_libraries"
-      volume_type  = "MANAGED"
-      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
-    }
-    "external_libraries_salesforce" = {
-      catalog_name = "ctl_dev_silver"
-      schema_name  = "salesforcedb"
-      volume_name  = "external_libraries"
-      volume_type  = "MANAGED"
-      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
-    }
     "commons_external_libraries" = {
       catalog_name = "ctl_dev_silver"
       schema_name  = "commons"
@@ -242,27 +215,6 @@ module "volumes" {
 
   # Volume-level permission assignments
   volume_permissions = {
-    "ctl_dev_silver.chimeradb.external_libraries" = {
-      "sp:github-actions"        = "read_write"
-      "sp:github-actions-hermes" = "read_write"
-      "sp:salesforce"            = "read_write"
-      "sp:alchemer"              = "read_write"
-      "group:data_eng"           = "admin"
-    }
-    "ctl_dev_silver.alchemerdb.external_libraries" = {
-      "sp:github-actions"        = "read_write"
-      "sp:github-actions-hermes" = "read_write"
-      "sp:salesforce"            = "read_write"
-      "sp:alchemer"              = "read_write"
-      "group:data_eng"           = "admin"
-    }
-    "ctl_dev_silver.salesforcedb.external_libraries" = {
-      "sp:github-actions"        = "read_write"
-      "sp:github-actions-hermes" = "read_write"
-      "sp:salesforce"            = "read_write"
-      "sp:alchemer"              = "read_write"
-      "group:data_eng"           = "admin"
-    }
     "ctl_dev_silver.commons.external_libraries" = {
       "sp:github-actions"        = "read_write"
       "sp:github-actions-hermes" = "read_write"
@@ -503,6 +455,44 @@ module "secrets_service_credential" {
       principal  = local.run_as_service_principal_application_ids["alchemer"]
       privileges = ["ACCESS"]
     }
+  ]
+}
+
+# ==============================================================================
+# SERVICE CREDENTIAL: Chimera KMS Field-Encryption Decrypt
+# ==============================================================================
+# Registers the shared IAM role as a Unity Catalog Service Credential.
+# DLT pipelines use this credential to decrypt Chimera field-level encrypted data.
+#
+# Gated on enable_chimera_kms_credential — set to true AFTER shared-infrastructure
+# has been applied and the IAM role output exists in remote state.
+
+module "chimera_kms_service_credential" {
+  count  = var.enable_chimera_kms_credential ? 1 : 0
+  source = "../../../modules/databricks/service-credential"
+
+  name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-chimera-kms-access"
+  comment = "Service credential for decrypting Chimera field-level encrypted data via KMS"
+
+  # Reference the IAM role from shared infrastructure
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_chimera_kms_role_arn
+
+  # Set ownership to data engineering group
+  owner = data.databricks_group.data_eng.display_name
+
+  # Prevent accidental deletion
+  force_destroy = false
+
+  # Grant permissions
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["ACCESS"]
+    },
   ]
 }
 

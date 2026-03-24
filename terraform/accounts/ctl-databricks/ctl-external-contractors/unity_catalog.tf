@@ -188,37 +188,6 @@ module "catalog_permissions" {
 }
 
 # ==============================================================================
-# VOLUME PERMISSIONS
-# ==============================================================================
-# Grant wheel upload access on existing Wakanda-managed volumes.
-
-module "volume_permissions" {
-  source = "../../../modules/databricks/volume"
-
-  # No volumes are created here; only grant permissions on existing volumes.
-  volumes = {}
-
-  principals = local.databricks_principals
-
-  volume_permissions = {
-    "ctl_external_contractors_v4c_silver.chimeradb.external_libraries" = {
-      "sp:github-actions" = "read_write"
-    }
-    "ctl_external_contractors_v4c_silver.alchemerdb.external_libraries" = {
-      "sp:github-actions" = "read_write"
-    }
-    "ctl_external_contractors_v4c_silver.salesforcedb.external_libraries" = {
-      "sp:github-actions" = "read_write"
-    }
-  }
-
-  depends_on = [
-    module.schemas,
-    module.catalog_permissions,
-  ]
-}
-
-# ==============================================================================
 # COMMONS VOLUME
 # ==============================================================================
 # Creates the centralized external_libraries volume in the commons schema.
