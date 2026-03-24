@@ -27,65 +27,12 @@ module "chimera_database" {
   common_tags         = var.common_tags
 }
 
-# VPC Module for Estuary
-module "estuary_vpc" {
-  source = "../../modules/vpc"
+# REMOVED: estuary_vpc (PR 1/2 - DATA-1903)
+# VPC 10.0.0.0/16 removed to resolve P1 CIDR conflict with us-primary production (DATA-1850).
+# Estuary has been inactive since late 2025. Saves ~$100/mo in idle NAT gateways.
 
-  project_name = var.project_name
-  environment  = var.environment
-
-  # VPC Configuration
-  vpc_cidr             = "10.0.0.0/16"
-  private_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
-  public_subnet_cidrs  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
-
-  # Features
-  enable_nat_gateway   = true
-  enable_vpc_endpoints = true
-
-  # Tagging
-  common_tags = var.common_tags
-}
-
-# ==============================================================================
-# VPC PEERING - Estuary to Default VPC
-# ==============================================================================
-# VPC Peering connection to enable Estuary data plane access to Aurora PostgreSQL
-# in the default VPC (172.31.0.0/16)
-
-module "estuary_to_default_vpc_peering" {
-  source = "../../modules/vpc-peering"
-
-  # Estuary VPC (requester)
-  vpc_id   = module.estuary_vpc.vpc_id
-  vpc_cidr = "10.0.0.0/16"
-
-  # Default VPC (accepter) - where Aurora PostgreSQL lives
-  peer_vpc_id   = data.aws_vpc.default.id
-  peer_vpc_cidr = data.aws_vpc.default.cidr_block
-
-  peering_name = "estuary-to-default-vpc"
-  auto_accept  = true # Both VPCs are in the same account
-
-  # Route table IDs from Estuary VPC (using module outputs)
-  # Include both private AND public route tables to ensure all subnets can reach PostgreSQL
-  requester_route_table_ids = concat(
-    module.estuary_vpc.private_route_table_ids,
-    [module.estuary_vpc.public_route_table_id]
-  )
-
-  # Route table IDs from Default VPC
-  accepter_route_table_ids = data.aws_route_tables.default_vpc.ids
-
-  common_tags = merge(var.common_tags, {
-    Purpose = "estuary-aurora-connectivity"
-  })
-
-  depends_on = [
-    module.estuary_vpc,
-    data.aws_route_tables.default_vpc
-  ]
-}
+# REMOVED: estuary_to_default_vpc_peering (PR 1/2 - DATA-1903)
+# VPC peering depended on estuary_vpc, removed alongside it.
 
 # ==============================================================================
 # EC2 INSTANCE - Chimera Dev Ingest Dry Run
@@ -119,41 +66,9 @@ locals {
 # Temporary test instance for Chimera ingest pipeline testing, removed due to
 # security finding (SSH open to 0.0.0.0/0).
 
-# ==============================================================================
-# TRANSIT GATEWAY - Chimera Database Network Access
-# ==============================================================================
-
-# Transit Gateway VPC attachment for connectivity to Chimera resources
-# This attaches the data-sandbox VPC to the existing shared Transit Gateway
-# managed by the shared-infra account, enabling network connectivity to
-# Chimera database resources in the preprod/chimera-dev VPC.
-module "chimera_transit_gateway" {
-  source = "../../modules/networking/transit_gateway"
-
-  project_name = var.project_name
-  environment  = var.environment
-
-  # Existing Transit Gateway (owned by shared-infra account)
-  transit_gateway_id = "tgw-0249a7fee2d516c33"
-
-  # Transit Gateway Route Table (managed by shared-infra account)
-  # Configure via variable - contact shared-infra team for current route table ID
-  # Set to null to skip route table association
-  transit_gateway_route_table_id = var.transit_gateway_route_table_id
-
-  # VPC Configuration
-  vpc_id          = module.estuary_vpc.vpc_id
-  subnet_ids      = module.estuary_vpc.private_subnet_ids
-  route_table_ids = module.estuary_vpc.private_route_table_ids
-
-  # Chimera Network CIDRs
-  chimera_dev_cidr = "10.23.0.0/16"
-
-  # Only enable dev for now (staging can be added later if needed)
-  enable_chimera_stg_route = false
-
-  common_tags = var.common_tags
-}
+# REMOVED: chimera_transit_gateway (PR 1/2 - DATA-1903)
+# TGW attachment depended on estuary_vpc, removed alongside it. Saves ~$36/mo.
+# Can be re-created with a non-conflicting CIDR if network access is needed again.
 
 # S3 Storage Module for Estuary data
 module "estuary_storage" {
@@ -172,22 +87,9 @@ module "estuary_oidc" {
   common_tags              = var.common_tags
 }
 
-# IAM Module for Estuary cross-account access and web identity
-module "estuary_iam" {
-  source = "../../modules/iam/estuary"
-
-  estuary_account_id  = var.estuary_account_id
-  estuary_external_id = var.estuary_external_id
-  vpc_arn             = module.estuary_vpc.vpc_arn
-
-  # Web Identity Federation
-  oidc_provider_arn              = module.estuary_oidc.provider_arn
-  estuary_oidc_condition_key     = var.estuary_oidc_condition_key
-  estuary_oidc_subject_condition = var.estuary_oidc_subject_condition
-  data_bucket_arn                = module.estuary_storage.bucket_arn
-
-  common_tags = var.common_tags
-}
+# REMOVED: estuary_iam (PR 1/2 - DATA-1903)
+# Estuary IAM depended on estuary_vpc.vpc_arn, removed alongside it.
+# estuary_oidc and estuary_storage kept for follow-up cleanup (PR 2/2).
 
 # ==============================================================================
 # LAMBDA INFRASTRUCTURE - Chimera CDC Reader
