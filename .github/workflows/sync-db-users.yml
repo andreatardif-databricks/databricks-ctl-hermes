@@ -1,0 +1,82 @@
+name: Sync Database Users
+
+# Applies declared database users from db-users.yaml to the target cluster.
+# Triggered on merge when any db-users.yaml file changes, or manually via workflow_dispatch.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'terraform/accounts/**/db-users.yaml'
+  workflow_dispatch:
+    inputs:
+      db_users_path:
+        description: 'Path to db-users.yaml (e.g. terraform/accounts/preprod/platformdb-test/db-users.yaml)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Show SQL without executing'
+        required: false
+        type: boolean
+        default: true
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  detect-changes:
+    name: Detect changed db-users.yaml files
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    outputs:
+      files: ${{ steps.changes.outputs.files }}
+      has_changes: ${{ steps.changes.outputs.has_changes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Find changed db-users.yaml files
+        id: changes
+        run: |
+          FILES=$(git diff --name-only HEAD~1 HEAD -- '**/db-users.yaml' | jq -R -s 'split("\n") | map(select(. != ""))')
+          echo "files=$FILES" >> $GITHUB_OUTPUT
+          if [ "$FILES" = "[]" ]; then
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+          fi
+
+  sync-on-push:
+    name: Sync users (push)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        file: ${{ fromJson(needs.detect-changes.outputs.files) }}
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync
+        uses: ./.github/actions/sync-db-users
+        with:
+          db_users_path: ${{ matrix.file }}
+          dry_run: 'false'
+
+  sync-manual:
+    name: Sync users (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync
+        uses: ./.github/actions/sync-db-users
+        with:
+          db_users_path: ${{ inputs.db_users_path }}
+          dry_run: ${{ inputs.dry_run }}

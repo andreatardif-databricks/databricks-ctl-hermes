@@ -1,6 +1,11 @@
 # GitHub Actions workflows that create database users or manage credentials
 # require review from data engineering leads to prevent privilege escalation.
 .github/workflows/setup-db-user.yml @akbarctl @ankit481
+.github/workflows/sync-db-users.yml @akbarctl @ankit481
+.github/actions/sync-db-users/ @akbarctl @ankit481
+
+# Declared database users -- adding/changing users requires data eng lead review.
+**/db-users.yaml @akbarctl @ankit481
 
 # Bootstrap IAM roles control what GHA workflows can do in each AWS account.
 # Changes here affect the blast radius of all workflows.
