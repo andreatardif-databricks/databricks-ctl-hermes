@@ -196,38 +196,11 @@ module "schemas" {
 # VOLUMES: Managed volumes for workspace operations
 # ==============================================================================
 
-# Import existing volume that was created outside of Terraform
-import {
-  to = module.volumes.databricks_volume.main["external_libraries"]
-  id = "ctl_dev_silver.chimeradb.external_libraries"
-}
-
 module "volumes" {
   source = "../../../modules/databricks/volume"
 
   # Define volumes to create
   volumes = {
-    "external_libraries" = {
-      catalog_name = "ctl_dev_silver"
-      schema_name  = "chimeradb"
-      volume_name  = "external_libraries"
-      volume_type  = "MANAGED"
-      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
-    }
-    "external_libraries_alchemer" = {
-      catalog_name = "ctl_dev_silver"
-      schema_name  = "alchemerdb"
-      volume_name  = "external_libraries"
-      volume_type  = "MANAGED"
-      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
-    }
-    "external_libraries_salesforce" = {
-      catalog_name = "ctl_dev_silver"
-      schema_name  = "salesforcedb"
-      volume_name  = "external_libraries"
-      volume_type  = "MANAGED"
-      comment      = "Storage for Python wheels and libraries deployed by alchemy CI/CD"
-    }
     "commons_external_libraries" = {
       catalog_name = "ctl_dev_silver"
       schema_name  = "commons"
@@ -242,27 +215,6 @@ module "volumes" {
 
   # Volume-level permission assignments
   volume_permissions = {
-    "ctl_dev_silver.chimeradb.external_libraries" = {
-      "sp:github-actions"        = "read_write"
-      "sp:github-actions-hermes" = "read_write"
-      "sp:salesforce"            = "read_write"
-      "sp:alchemer"              = "read_write"
-      "group:data_eng"           = "admin"
-    }
-    "ctl_dev_silver.alchemerdb.external_libraries" = {
-      "sp:github-actions"        = "read_write"
-      "sp:github-actions-hermes" = "read_write"
-      "sp:salesforce"            = "read_write"
-      "sp:alchemer"              = "read_write"
-      "group:data_eng"           = "admin"
-    }
-    "ctl_dev_silver.salesforcedb.external_libraries" = {
-      "sp:github-actions"        = "read_write"
-      "sp:github-actions-hermes" = "read_write"
-      "sp:salesforce"            = "read_write"
-      "sp:alchemer"              = "read_write"
-      "group:data_eng"           = "admin"
-    }
     "ctl_dev_silver.commons.external_libraries" = {
       "sp:github-actions"        = "read_write"
       "sp:github-actions-hermes" = "read_write"
