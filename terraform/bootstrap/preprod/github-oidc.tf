@@ -121,6 +121,19 @@ module "github_oidc" {
         "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!cluster-*"
       ]
       Condition = {}
+    },
+    # Secrets Manager - create/update DB user credentials (e.g. pipeline_rw_native DSN)
+    {
+      Sid    = "DBUserCredentialsManage"
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:DescribeSecret"
+      ]
+      Resource = [
+        "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:hermes-*"
+      ]
+      Condition = {}
     }
   ]
 
