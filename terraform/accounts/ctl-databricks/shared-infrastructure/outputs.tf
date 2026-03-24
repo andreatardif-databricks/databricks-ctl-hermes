@@ -62,6 +62,22 @@ output "uc_storage_credential_redpanda_prod_role_name" {
 # UNITY CATALOG SERVICE CREDENTIAL OUTPUTS
 # ==============================================================================
 
+# ==============================================================================
+# CHIMERA KMS SERVICE CREDENTIAL OUTPUTS
+# ==============================================================================
+
+output "uc_service_credential_chimera_kms_role_arn" {
+  description = "ARN of the Unity Catalog service credential role for Chimera KMS decrypt access"
+  value       = module.uc_service_credential_chimera_kms.role_arn
+
+  # This will be: arn:aws:iam::135624721198:role/{project}-{environment}-service-credentials-chimera-kms
+}
+
+output "uc_service_credential_chimera_kms_role_name" {
+  description = "Name of the Unity Catalog service credential role for Chimera KMS"
+  value       = module.uc_service_credential_chimera_kms.role
+}
+
 output "uc_service_credential_secrets_role_arn" {
   description = "ARN of the Unity Catalog service credential role for Secrets Manager access"
   value       = module.uc_service_credential_secrets.role_arn

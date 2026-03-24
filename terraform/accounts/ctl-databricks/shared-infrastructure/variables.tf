@@ -59,6 +59,12 @@ variable "first_run_prod" {
   default     = false
 }
 
+variable "chimera_field_encryption_key_arns" {
+  description = "List of KMS key ARNs for Chimera per-affiliate field-encryption keys. The UC service credential role will be granted kms:Decrypt + kms:DescribeKey on these keys with ABAC tag conditions."
+  type        = list(string)
+  default     = []
+}
+
 variable "common_tags" {
   type        = map(string)
   description = "Common tags to apply to all resources"

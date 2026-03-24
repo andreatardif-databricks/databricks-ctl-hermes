@@ -459,6 +459,40 @@ module "secrets_service_credential" {
 }
 
 # ==============================================================================
+# SERVICE CREDENTIAL: Chimera KMS Field-Encryption Decrypt
+# ==============================================================================
+# Registers the shared IAM role as a Unity Catalog Service Credential.
+# DLT pipelines use this credential to decrypt Chimera field-level encrypted data.
+
+module "chimera_kms_service_credential" {
+  source = "../../../modules/databricks/service-credential"
+
+  name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-chimera-kms-access"
+  comment = "Service credential for decrypting Chimera field-level encrypted data via KMS"
+
+  # Reference the IAM role from shared infrastructure
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_chimera_kms_role_arn
+
+  # Set ownership to data engineering group
+  owner = data.databricks_group.data_eng.display_name
+
+  # Prevent accidental deletion
+  force_destroy = false
+
+  # Grant permissions
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["ACCESS"]
+    },
+  ]
+}
+
+# ==============================================================================
 # CROSS-WORKSPACE CATALOG BINDING
 # ==============================================================================
 # Bind ctl_dev_transformation catalog to ctl-external-contractors workspace
