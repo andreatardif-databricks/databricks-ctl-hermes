@@ -463,8 +463,12 @@ module "secrets_service_credential" {
 # ==============================================================================
 # Registers the shared IAM role as a Unity Catalog Service Credential.
 # DLT pipelines use this credential to decrypt Chimera field-level encrypted data.
+#
+# Gated on enable_chimera_kms_credential — set to true AFTER shared-infrastructure
+# has been applied and the IAM role output exists in remote state.
 
 module "chimera_kms_service_credential" {
+  count  = var.enable_chimera_kms_credential ? 1 : 0
   source = "../../../modules/databricks/service-credential"
 
   name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-chimera-kms-access"
