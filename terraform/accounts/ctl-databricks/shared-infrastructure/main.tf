@@ -305,6 +305,83 @@ module "uc_storage_credential_redpanda_prod" {
 # Shared across all workspaces (ctl-dev, ctl-prod, etc.) — only the
 # Databricks-side databricks_credential resource is created per workspace.
 
+# ==============================================================================
+# UNITY CATALOG SERVICE CREDENTIAL IAM ROLE — CHIMERA KMS DECRYPT
+# ==============================================================================
+# IAM role for Unity Catalog Service Credential to decrypt Chimera
+# field-level encrypted data using per-affiliate KMS keys.
+# DLT pipelines in ctl-databricks use this role to read encrypted fields
+# from the Chimera database (VRD data, form submissions, follow-up prompts).
+#
+# Shared across all workspaces — the Databricks-side databricks_credential
+# resource is created per workspace (ctl-dev, ctl-prod, etc.).
+
+module "uc_service_credential_chimera_kms" {
+  source = "../../../modules/iam/role"
+
+  name = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-chimera-kms"
+
+  # Trust policy: UC Master Role + self-assuming (required by Unity Catalog)
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+          }
+          Action = "sts:AssumeRole"
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.databricks_account_id
+            }
+          }
+        }
+      ],
+      var.first_run ? [] : [
+        {
+          # Self-assuming — REQUIRED by Unity Catalog for credential validation
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::135624721198:role/${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-chimera-kms"
+          }
+          Action = "sts:AssumeRole"
+        }
+      ]
+    )
+  })
+
+  # Inline policy: KMS Decrypt + DescribeKey with ABAC tag conditions
+  inline_policies = {
+    chimera-kms-decrypt = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid    = "AllowChimeraFieldEncryptionDecrypt"
+          Effect = "Allow"
+          Action = [
+            "kms:Decrypt",
+            "kms:DescribeKey"
+          ]
+          Resource = var.chimera_field_encryption_key_arns
+          Condition = {
+            StringEquals = {
+              "aws:ResourceTag/chimera:purpose"  = "field-encryption"
+              "aws:ResourceTag/chimera:consumer" = "hermes-pipeline"
+            }
+          }
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-chimera-kms"
+    Purpose = "unity-catalog-service-credential"
+  })
+}
+
 module "uc_service_credential_secrets" {
   source = "../../../modules/iam/role"
 
