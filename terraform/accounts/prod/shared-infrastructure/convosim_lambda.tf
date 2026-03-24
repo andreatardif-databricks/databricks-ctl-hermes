@@ -82,6 +82,8 @@ module "ctl_prod_obo_token_secret" {
 # ------------------------------------------------------------------------------
 # Service Principal - ctl-prod
 # ------------------------------------------------------------------------------
+# Single SP for the prod Lambda to access all ctl-prod serving endpoints.
+# One SP per application (ConvoSim Lambda) — not per endpoint.
 
 module "ctl_prod_service_principal" {
   source = "../../../modules/databricks/service-principal"
@@ -116,17 +118,17 @@ module "ctl_prod_service_principal" {
 }
 
 # ------------------------------------------------------------------------------
-# Endpoint Permissions - ctl-prod
+# Endpoint Permissions - texter_simulator_llm_v2
 # ------------------------------------------------------------------------------
 
-module "ctl_prod_endpoint_permissions" {
+module "ctl_prod_texter_simulator_permissions" {
   source = "../../../modules/databricks/serving-endpoint"
 
   providers = {
     databricks = databricks.ctl_prod
   }
 
-  endpoint_names       = ["texter_simulator_llm_v2", "message_monitoring_llm"]
+  endpoint_names       = ["texter_simulator_llm_v2"]
   service_principal_id = module.ctl_prod_service_principal.application_id
   permission_level     = "CAN_QUERY"
 
@@ -148,6 +150,40 @@ module "ctl_prod_endpoint_permissions" {
       # so each must include the other's SP to avoid revoking access on apply.
       service_principal_id = "b7c0dc86-fc15-4391-9f25-0dfb1e2d34cb" # us-east-1-texter_simulator_api_router
       permission_level     = "CAN_QUERY"
+    }
+  ]
+}
+
+# ------------------------------------------------------------------------------
+# Endpoint Permissions - message_monitoring_llm
+# ------------------------------------------------------------------------------
+
+module "ctl_prod_message_monitoring_permissions" {
+  source = "../../../modules/databricks/serving-endpoint"
+
+  providers = {
+    databricks = databricks.ctl_prod
+  }
+
+  endpoint_names       = ["message_monitoring_llm"]
+  service_principal_id = module.ctl_prod_service_principal.application_id
+  permission_level     = "CAN_QUERY"
+
+  additional_access_controls = [
+    {
+      group_name       = "databricks-ctl-prod-us-east-1-data-science"
+      permission_level = "CAN_QUERY"
+    },
+    {
+      group_name       = "databricks-ctl-prod-us-east-1-data-eng"
+      permission_level = "CAN_VIEW"
+    },
+    {
+      # ctl-prod account's message_monitoring service principal (us-east-1-message-monitoring-endpoint)
+      # Both Terraform states manage permissions on the same endpoint authoritatively,
+      # so each must include the other's SP to avoid revoking access on apply.
+      service_principal_id = "1e775b4b-e396-4559-8aa4-0cc4174e038b" # us-east-1-message-monitoring-endpoint
+      permission_level     = "CAN_MANAGE"
     }
   ]
 }

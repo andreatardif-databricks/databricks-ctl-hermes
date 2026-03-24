@@ -51,6 +51,13 @@ module "message_monitoring_endpoint" {
     {
       group_name       = "databricks-ctl-prod-us-east-1-data-eng"
       permission_level = "CAN_VIEW"
+    },
+    {
+      # Prod account's service principal (us-east-1-prod-api-router)
+      # Both Terraform states manage permissions on the same endpoint authoritatively,
+      # so each must include the other's SP to avoid revoking access on apply.
+      service_principal_id = "675394bf-a328-4314-a1df-3f249e9a69c5" # us-east-1-prod-api-router
+      permission_level     = "CAN_QUERY"
     }
   ]
 
