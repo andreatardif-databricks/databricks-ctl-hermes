@@ -8,10 +8,10 @@
 module "redpanda_synthetic_dsn" {
   source = "../../../modules/aws-secret-manager"
 
-  secret_name        = "hermes-preprod-redpanda-synthetic-dsn"
-  secret_description = "DSN for Redpanda Connect sql_insert to write synthetic data to platformdb-test"
-  secret_value       = "PLACEHOLDER -- run setup-db-user workflow with pipeline_rw_native to populate"
+  secret_name           = "hermes-preprod-redpanda-synthetic-dsn"
+  secret_description    = "DSN for Redpanda Connect sql_insert to write synthetic data to platformdb-test"
+  secret_value          = "PLACEHOLDER -- run setup-db-user workflow with pipeline_rw_native to populate"
   ignore_secret_changes = true
-  purpose_tag        = "redpanda-synthetic-pipeline"
-  common_tags        = var.common_tags
+  purpose_tag           = "redpanda-synthetic-pipeline"
+  common_tags           = var.common_tags
 }
