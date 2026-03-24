@@ -1,0 +1,215 @@
+name: Sync DB Users
+description: Apply declared database users from db-users.yaml to an Aurora MySQL cluster
+
+inputs:
+  db_users_path:
+    description: 'Path to db-users.yaml'
+    required: true
+  dry_run:
+    description: 'Show SQL without executing'
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Parse db-users.yaml
+      id: parse
+      shell: bash
+      run: |
+        if [ ! -f "${{ inputs.db_users_path }}" ]; then
+          echo "::error::File not found: ${{ inputs.db_users_path }}"
+          exit 1
+        fi
+
+        CLUSTER=$(python3 -c "
+        import yaml, json
+        with open('${{ inputs.db_users_path }}') as f:
+            d = yaml.safe_load(f)
+        print(json.dumps(d))
+        ")
+
+        echo "config=$CLUSTER" >> $GITHUB_OUTPUT
+
+        CLUSTER_ID=$(echo "$CLUSTER" | jq -r '.cluster')
+        ENVIRONMENT=$(echo "$CLUSTER" | jq -r '.environment')
+        ENGINE=$(echo "$CLUSTER" | jq -r '.engine')
+
+        echo "cluster_id=$CLUSTER_ID" >> $GITHUB_OUTPUT
+        echo "environment=$ENVIRONMENT" >> $GITHUB_OUTPUT
+        echo "engine=$ENGINE" >> $GITHUB_OUTPUT
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ vars.GH_AWS_ROLE }}
+        aws-region: us-east-1
+        role-session-name: GitHubActions-SyncDBUsers
+
+    - name: Validate cluster engine
+      shell: bash
+      run: |
+        ACTUAL_ENGINE=$(aws rds describe-db-clusters \
+          --db-cluster-identifier "${{ steps.parse.outputs.cluster_id }}" \
+          --query 'DBClusters[0].Engine' --output text)
+
+        EXPECTED="${{ steps.parse.outputs.engine }}"
+
+        if [ "$ACTUAL_ENGINE" != "$EXPECTED" ]; then
+          echo "::error::Engine mismatch: db-users.yaml declares '$EXPECTED' but cluster is '$ACTUAL_ENGINE'"
+          exit 1
+        fi
+
+        if [ "$ACTUAL_ENGINE" != "aurora-mysql" ]; then
+          echo "::error::Only aurora-mysql is currently supported. Cluster engine: $ACTUAL_ENGINE"
+          exit 1
+        fi
+
+    - name: Get cluster details
+      id: cluster
+      shell: bash
+      run: |
+        CLUSTER_ARN=$(aws rds describe-db-clusters \
+          --db-cluster-identifier "${{ steps.parse.outputs.cluster_id }}" \
+          --query 'DBClusters[0].DBClusterArn' --output text)
+
+        SECRET_ARN=$(aws rds describe-db-clusters \
+          --db-cluster-identifier "${{ steps.parse.outputs.cluster_id }}" \
+          --query 'DBClusters[0].MasterUserSecret.SecretArn' --output text)
+
+        if [ "$SECRET_ARN" = "None" ] || [ -z "$SECRET_ARN" ]; then
+          echo "::error::Cluster does not have a managed master user secret."
+          exit 1
+        fi
+
+        echo "cluster_arn=$CLUSTER_ARN" >> $GITHUB_OUTPUT
+        echo "secret_arn=$SECRET_ARN" >> $GITHUB_OUTPUT
+
+    - name: Sync users
+      shell: bash
+      env:
+        DRY_RUN: ${{ inputs.dry_run }}
+        CLUSTER_ARN: ${{ steps.cluster.outputs.cluster_arn }}
+        SECRET_ARN: ${{ steps.cluster.outputs.secret_arn }}
+        CONFIG: ${{ steps.parse.outputs.config }}
+      run: |
+        echo "## Database User Sync" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Cluster:** \`${{ steps.parse.outputs.cluster_id }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "**Environment:** \`${{ steps.parse.outputs.environment }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "**Dry run:** \`$DRY_RUN\`" >> $GITHUB_STEP_SUMMARY
+        echo "**Source:** \`${{ inputs.db_users_path }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+
+        ROLE_TYPES='{"cdc_readonly":"SELECT, REPLICATION SLAVE, REPLICATION CLIENT","pipeline_rw":"SELECT, INSERT, UPDATE, DELETE","pipeline_rw_native":"SELECT, INSERT, UPDATE, DELETE","readonly":"SELECT"}'
+
+        python3 << 'PYEOF'
+        import json, os, subprocess, sys
+
+        config = json.loads(os.environ["CONFIG"])
+        cluster_arn = os.environ["CLUSTER_ARN"]
+        secret_arn = os.environ["SECRET_ARN"]
+        dry_run = os.environ["DRY_RUN"] == "true"
+        role_types = json.loads('{"cdc_readonly":"SELECT, REPLICATION SLAVE, REPLICATION CLIENT","pipeline_rw":"SELECT, INSERT, UPDATE, DELETE","pipeline_rw_native":"SELECT, INSERT, UPDATE, DELETE","readonly":"SELECT"}')
+
+        users = config.get("users", {})
+        summary_lines = []
+        error_count = 0
+
+        def run_sql(sql, description):
+            global error_count
+            summary_lines.append(f"### {description}")
+            summary_lines.append(f"```sql\n{sql}\n```")
+
+            if dry_run:
+                summary_lines.append("*Dry run -- skipped*\n")
+                return True
+
+            try:
+                result = subprocess.run([
+                    "aws", "rds-data", "execute-statement",
+                    "--resource-arn", cluster_arn,
+                    "--secret-arn", secret_arn,
+                    "--database", "mysql",
+                    "--sql", sql,
+                    "--output", "json"
+                ], capture_output=True, text=True, timeout=30)
+
+                if result.returncode != 0:
+                    error_msg = result.stderr.strip()
+                    # Ignore "user already exists" errors (idempotent)
+                    if "Operation CREATE USER failed" in error_msg and "already exists" in error_msg:
+                        summary_lines.append("User already exists -- skipping creation.\n")
+                        return True
+                    summary_lines.append(f"**ERROR:** {error_msg}\n")
+                    error_count += 1
+                    return False
+                else:
+                    summary_lines.append("Done.\n")
+                    return True
+            except subprocess.TimeoutExpired:
+                summary_lines.append("**ERROR:** SQL execution timed out.\n")
+                error_count += 1
+                return False
+
+        for username, user_config in users.items():
+            role_type = user_config["role_type"]
+            scope = user_config.get("scope", "*.*")
+            auth = user_config.get("auth", "iam")
+            description = user_config.get("description", "")
+
+            summary_lines.append(f"## User: `{username}`")
+            summary_lines.append(f"Role: `{role_type}` | Scope: `{scope}` | Auth: `{auth}`")
+            if description:
+                summary_lines.append(f"*{description}*")
+            summary_lines.append("")
+
+            # Validate: write types cannot use *.*
+            if role_type in ("pipeline_rw", "pipeline_rw_native") and scope == "*.*":
+                summary_lines.append(f"**ERROR:** Write role type `{role_type}` cannot use wildcard scope `*.*`. Specify a database.\n")
+                error_count += 1
+                continue
+
+            # Create user
+            if auth == "iam":
+                create_sql = f"CREATE USER IF NOT EXISTS '{username}'@'%' IDENTIFIED WITH AWSAuthenticationPlugin AS 'RDS'"
+            else:
+                summary_lines.append("**SKIP:** Native auth users require password generation -- use setup-db-user.yml workflow for initial creation.\n")
+                # Still apply grants if user exists
+                create_sql = None
+
+            if create_sql:
+                run_sql(create_sql, f"Create user `{username}`")
+
+            # Apply grants
+            grants = role_types.get(role_type)
+            if not grants:
+                summary_lines.append(f"**ERROR:** Unknown role_type `{role_type}`\n")
+                error_count += 1
+                continue
+
+            grant_sql = f"GRANT {grants} ON {scope} TO '{username}'@'%'"
+            run_sql(grant_sql, f"Grant `{role_type}` on `{scope}`")
+
+            # Binlog retention for CDC
+            if role_type == "cdc_readonly":
+                run_sql(
+                    "CALL mysql.rds_set_configuration('binlog retention hours', 24)",
+                    "Set binlog retention (24h)"
+                )
+
+        # Write summary
+        summary_lines.append("---")
+        summary_lines.append(f"**Users processed:** {len(users)}")
+        summary_lines.append(f"**Errors:** {error_count}")
+
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null")
+        with open(summary_path, "a") as f:
+            f.write("\n".join(summary_lines))
+
+        if error_count > 0:
+            print(f"::error::{error_count} error(s) during sync")
+            sys.exit(1)
+
+        print(f"Synced {len(users)} users successfully" + (" (dry run)" if dry_run else ""))
+        PYEOF
