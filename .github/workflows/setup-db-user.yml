@@ -18,12 +18,17 @@ on:
         options:
           - cdc_readonly
           - pipeline_rw
+          - pipeline_rw_native
           - readonly
       database_scope:
         description: 'Database/schema to scope grants to (default: *.* for all)'
         required: false
         type: string
         default: '*.*'
+      secret_name:
+        description: 'Secrets Manager secret name to store DSN (required for pipeline_rw_native)'
+        required: false
+        type: string
       environment:
         description: 'Target AWS environment'
         required: true
@@ -57,6 +62,17 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: GitHubActions-DBUserSetup
 
+      - name: Validate inputs
+        run: |
+          if [ "${{ inputs.role_type }}" == "pipeline_rw_native" ] && [ -z "${{ inputs.secret_name }}" ]; then
+            echo "::error::secret_name is required for pipeline_rw_native role type"
+            exit 1
+          fi
+          if [ "${{ inputs.role_type }}" == "pipeline_rw_native" ] && [ "${{ inputs.database_scope }}" == "*.*" ]; then
+            echo "::error::database_scope must be a specific database (e.g. mydb.*) for pipeline_rw_native -- DSN requires a database name"
+            exit 1
+          fi
+
       - name: Resolve grants for role type
         id: grants
         run: |
@@ -64,14 +80,22 @@ jobs:
             cdc_readonly)
               echo "sql=GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON ${{ inputs.database_scope }} TO '${{ inputs.username }}'@'%'" >> $GITHUB_OUTPUT
               echo "needs_binlog=true" >> $GITHUB_OUTPUT
+              echo "native_auth=false" >> $GITHUB_OUTPUT
               ;;
             pipeline_rw)
               echo "sql=GRANT SELECT, INSERT, UPDATE, DELETE ON ${{ inputs.database_scope }} TO '${{ inputs.username }}'@'%'" >> $GITHUB_OUTPUT
               echo "needs_binlog=false" >> $GITHUB_OUTPUT
+              echo "native_auth=false" >> $GITHUB_OUTPUT
+              ;;
+            pipeline_rw_native)
+              echo "sql=GRANT SELECT, INSERT, UPDATE, DELETE ON ${{ inputs.database_scope }} TO '${{ inputs.username }}'@'%'" >> $GITHUB_OUTPUT
+              echo "needs_binlog=false" >> $GITHUB_OUTPUT
+              echo "native_auth=true" >> $GITHUB_OUTPUT
               ;;
             readonly)
               echo "sql=GRANT SELECT ON ${{ inputs.database_scope }} TO '${{ inputs.username }}'@'%'" >> $GITHUB_OUTPUT
               echo "needs_binlog=false" >> $GITHUB_OUTPUT
+              echo "native_auth=false" >> $GITHUB_OUTPUT
               ;;
           esac
 
@@ -101,6 +125,10 @@ jobs:
             --db-cluster-identifier "${{ inputs.cluster_identifier }}" \
             --query 'DBClusters[0].MasterUserSecret.SecretArn' --output text)
 
+          ENDPOINT=$(aws rds describe-db-clusters \
+            --db-cluster-identifier "${{ inputs.cluster_identifier }}" \
+            --query 'DBClusters[0].Endpoint' --output text)
+
           if [ "$SECRET_ARN" = "None" ] || [ -z "$SECRET_ARN" ]; then
             echo "::error::Cluster does not have a managed master user secret. Make sure manage_master_user_password = true."
             exit 1
@@ -108,6 +136,40 @@ jobs:
 
           echo "cluster_arn=$CLUSTER_ARN" >> $GITHUB_OUTPUT
           echo "secret_arn=$SECRET_ARN" >> $GITHUB_OUTPUT
+          echo "endpoint=$ENDPOINT" >> $GITHUB_OUTPUT
+
+      - name: Generate and store credentials
+        id: credentials
+        if: inputs.role_type == 'pipeline_rw_native'
+        run: |
+          PASSWORD=$(openssl rand -base64 32 | tr -d '/+=' | head -c 32)
+          echo "::add-mask::$PASSWORD"
+          echo "password=$PASSWORD" >> $GITHUB_OUTPUT
+
+          # Extract database name from scope: "mydb.*" -> "mydb", "*.*" -> ""
+          SCOPE="${{ inputs.database_scope }}"
+          if [ "$SCOPE" = "*.*" ]; then
+            DATABASE=""
+          else
+            DATABASE="${SCOPE%%.*}"
+          fi
+          ENDPOINT="${{ steps.cluster.outputs.endpoint }}"
+          DSN="${{ inputs.username }}:${PASSWORD}@tcp(${ENDPOINT}:3306)/${DATABASE}"
+
+          echo "### Credentials" >> $GITHUB_STEP_SUMMARY
+          echo "**Secret name:** \`${{ inputs.secret_name }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**DSN:** \`${{ inputs.username }}:***@tcp(${ENDPOINT}:3306)/${DATABASE}\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ inputs.dry_run }}" == "true" ]; then
+            echo "*Dry run -- secret not stored*" >> $GITHUB_STEP_SUMMARY
+          else
+            aws secretsmanager put-secret-value \
+              --secret-id "${{ inputs.secret_name }}" \
+              --secret-string "$DSN"
+            echo "Secret updated in Secrets Manager." >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
 
       - name: Check existing user
         id: check
@@ -136,11 +198,17 @@ jobs:
       - name: Create user
         if: steps.check.outputs.user_exists == 'false'
         run: |
-          SQL="CREATE USER '${{ inputs.username }}'@'%' IDENTIFIED WITH AWSAuthenticationPlugin AS 'RDS'"
+          if [ "${{ steps.grants.outputs.native_auth }}" == "true" ]; then
+            SQL_DISPLAY="CREATE USER '${{ inputs.username }}'@'%' IDENTIFIED WITH mysql_native_password BY '***'"
+            REAL_SQL="CREATE USER '${{ inputs.username }}'@'%' IDENTIFIED WITH mysql_native_password BY '${{ steps.credentials.outputs.password }}'"
+          else
+            SQL_DISPLAY="CREATE USER '${{ inputs.username }}'@'%' IDENTIFIED WITH AWSAuthenticationPlugin AS 'RDS'"
+            REAL_SQL="$SQL_DISPLAY"
+          fi
 
           echo "### Create user" >> $GITHUB_STEP_SUMMARY
           echo '```sql' >> $GITHUB_STEP_SUMMARY
-          echo "$SQL" >> $GITHUB_STEP_SUMMARY
+          echo "$SQL_DISPLAY" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
 
           if [ "${{ inputs.dry_run }}" == "true" ]; then
@@ -150,7 +218,7 @@ jobs:
               --resource-arn "${{ steps.cluster.outputs.cluster_arn }}" \
               --secret-arn "${{ steps.cluster.outputs.secret_arn }}" \
               --database mysql \
-              --sql "$SQL" \
+              --sql "$REAL_SQL" \
               --output json > /dev/null
             echo "User created." >> $GITHUB_STEP_SUMMARY
           fi
