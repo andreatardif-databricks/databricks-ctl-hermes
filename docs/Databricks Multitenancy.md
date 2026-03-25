@@ -500,12 +500,12 @@ KMS key design aligns with per-affiliate key rotation work already completed by 
 
 External Locations reference access point ARNs as the bucket component of the URI, with the affiliate prefix as the key path. The per-affiliate, per-catalog binding is unchanged.
 
-| Affiliate | External Location Path | Storage Credential |
-|---|---|---|
-| KHP / Canada | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-khp-ca/khp_ca/` | `databricks-uc-storage-credential-khp-ca` |
-| MHI / UK | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-mhi-uk/mhi_uk/` | `databricks-uc-storage-credential-mhi-uk` |
-| TAI / Ireland | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-tai-ie/tai_ie/` | `databricks-uc-storage-credential-tai-ie` |
-| Aqui Estoy / SA | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-aqui-sa/aqui_sa/` | `databricks-uc-storage-credential-aqui-sa` |
+| Affiliate | External Location Name | External Location Path | Storage Credential |
+|---|---|---|---|
+| KHP / Canada | `ctl-world-lakehouse-khp-ca` | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-khp-ca/khp_ca/` | `databricks-uc-storage-credential-khp-ca` |
+| MHI / UK | `ctl-world-lakehouse-mhi-uk` | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-mhi-uk/mhi_uk/` | `databricks-uc-storage-credential-mhi-uk` |
+| TAI / Ireland | `ctl-world-lakehouse-tai-ie` | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-tai-ie/tai_ie/` | `databricks-uc-storage-credential-tai-ie` |
+| Aqui Estoy / SA | `ctl-world-lakehouse-aqui-sa` | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-aqui-sa/aqui_sa/` | `databricks-uc-storage-credential-aqui-sa` |
 
 1. Each External Location is bound to its affiliate catalog only — unchanged from the four-bucket design.
 2. No DBFS mounts. All storage access via Unity Catalog External Locations or managed storage.
@@ -669,8 +669,10 @@ An outage, bad connector config, or Bloblang routing bug on the World cluster af
 | Service Principals | `{workspace_name}-{function}-{affiliate}` | `ctl-world-ingest-khp-ca` |
 | PAT group | `{workspace_name}-{region}-can-use-pat` | `ctl-world-eu-central-1-can-use-pat` |
 | Groups | `grp-{role}-{affiliate}` | `grp-analyst-mhi-uk` |
-| Storage Credentials | `{service}-world-ctl-world-read` | `redpanda-world-ctl-world-read` |
-| External Locations | `{service}-{purpose}-ctl-world` | `redpanda-ingest-raw-ctl-world` |
+| UC Storage Credentials (per affiliate) | `databricks-uc-storage-credential-{affiliate}` | `databricks-uc-storage-credential-khp-ca` |
+| UC Storage Credentials (shared service) | `{service}-{stack}-ctl-{stack}-read` | `redpanda-world-ctl-world-read` |
+| External Locations (per affiliate) | `ctl-{stack}-lakehouse-{affiliate}` | `ctl-world-lakehouse-khp-ca`, `ctl-world-lakehouse-tai-ie` |
+| External Locations (shared service) | `{service}-{purpose}-ctl-{stack}` | `redpanda-ingest-raw-ctl-world` |
 | IAM Roles (UC storage cred) | `databricks-uc-storage-credential-{affiliate}` | `databricks-uc-storage-credential-khp-ca` |
 | S3 Bucket (lakehouse) | `ctl-world-{region}-lakehouse` | `ctl-world-eu-central-1-lakehouse` |
 | S3 Bucket (ingest) | `ctl-world-{region}-ingest` | `ctl-world-eu-central-1-ingest` |
