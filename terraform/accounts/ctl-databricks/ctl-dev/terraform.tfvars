@@ -25,3 +25,8 @@ chimera_dev_secret_arn = "arn:aws:secretsmanager:us-east-1:533267194638:secret:c
 
 # Datadog API key (ctl-databricks account: 135624721198)
 datadog_api_key_secret_arn = "arn:aws:secretsmanager:us-east-1:135624721198:secret:datadog/databricks-integrations-api-key-4AYKu2"
+
+# Field-level encryption: enable Chimera KMS service credential
+# The shared-infrastructure IAM role already exists — this registers it as
+# a Databricks service credential so DLT pipelines can use it.
+enable_chimera_kms_credential = true
