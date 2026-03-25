@@ -45,7 +45,7 @@ jobs:
       - name: Find changed db-users.yaml files
         id: changes
         run: |
-          FILES=$(git diff --name-only HEAD~1 HEAD -- '**/db-users.yaml' | jq -R -s 'split("\n") | map(select(. != ""))')
+          FILES=$(git diff --name-only HEAD~1 HEAD -- '**/db-users.yaml' | jq -Rc -s 'split("\n") | map(select(. != ""))')
           echo "files=$FILES" >> $GITHUB_OUTPUT
           if [ "$FILES" = "[]" ]; then
             echo "has_changes=false" >> $GITHUB_OUTPUT
@@ -71,6 +71,7 @@ jobs:
         uses: ./.github/actions/sync-db-users
         with:
           db_users_path: ${{ matrix.file }}
+          aws_role_arn: ${{ vars.GH_AWS_ROLE }}
           dry_run: 'false'
 
   sync-manual:
@@ -87,4 +88,5 @@ jobs:
         uses: ./.github/actions/sync-db-users
         with:
           db_users_path: ${{ inputs.db_users_path }}
+          aws_role_arn: ${{ vars.GH_AWS_ROLE }}
           dry_run: ${{ inputs.dry_run }}
