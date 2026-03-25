@@ -12,16 +12,16 @@
 # use the new version. Old keys stay — Silver resolves version from the
 # v{n}: prefix on each encrypted value.
 #
-# Generate the key value with: openssl rand -hex 32
-# Pass it at apply time: tofu apply -var="alchemy_column_key_v1_hex=<value>"
+# Same pattern as Chimera's random_password for DB credentials
+# (terraform-root-modules/terraform/logicalgroups/chimera/db-password-users.tf)
 #
 # Related: alchemy/docs/architecture/field-level-encryption.md
 # Jira: DATA-1737
 
-variable "alchemy_column_key_v1_hex" {
-  description = "Hex-encoded 32-byte AES-256 key for Alchemy field-level encryption. Generate with: openssl rand -hex 32"
-  type        = string
-  sensitive   = true
+# Generate a 32-byte (256-bit) random key for AES-256-GCM encryption.
+# Stored in Terraform state — ensure state backend is encrypted at rest.
+resource "random_id" "column_key_v1" {
+  byte_length = 32
 }
 
 module "alchemy_column_key_v1" {
@@ -31,7 +31,7 @@ module "alchemy_column_key_v1" {
   # on uc_service_credential_secrets (arn:...secret:*ctl-dev-us-east-1*)
   secret_name        = "ctl-dev-us-east-1/ctl-encryption-keys/column-key-v1"
   secret_description = "AES-256-GCM key for Alchemy field-level encryption (version 1)"
-  secret_value       = var.alchemy_column_key_v1_hex
+  secret_value       = random_id.column_key_v1.hex
 
   # Don't overwrite the key on subsequent applies — key rotation is manual
   ignore_secret_changes = true
