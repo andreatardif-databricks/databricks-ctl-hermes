@@ -474,8 +474,11 @@ module "chimera_kms_service_credential" {
   name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-chimera-kms-access"
   comment = "Service credential for decrypting Chimera field-level encrypted data via KMS"
 
-  # Reference the IAM role from shared infrastructure
-  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_chimera_kms_role_arn
+  # Reference the IAM role from shared infrastructure.
+  # try() returns null when the output doesn't exist in remote state yet
+  # (shared-infrastructure must be deployed first). The count=0 gate above
+  # prevents this from being an error — the module is skipped entirely.
+  role_arn = try(data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_chimera_kms_role_arn, null)
 
   # Set ownership to data engineering group
   owner = data.databricks_group.data_eng.display_name
