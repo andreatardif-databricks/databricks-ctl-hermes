@@ -44,8 +44,8 @@ module "datadog_agent" {
   container_name  = "datadog-agent"
   container_image = "${module.datadog_agent_ecr.repository_url}:latest"
 
-  cpu    = 256  # 0.25 vCPU
-  memory = 512  # 512 MiB
+  cpu    = 256 # 0.25 vCPU
+  memory = 512 # 512 MiB
 
   subnet_ids         = slice(data.aws_subnets.default.ids, 0, 2)
   security_group_ids = [aws_security_group.datadog_agent.id]

@@ -14,7 +14,7 @@ module "redpanda_prometheus_secret" {
 
   # Populated manually from Redpanda Cloud console.
   # Contains: endpoint, username, password, cluster_name
-  secret_value          = jsonencode({
+  secret_value = jsonencode({
     endpoint     = "https://console-e0704f00.d6cb9k6mqido6iaocr5g.byoc.prd.cloud.redpanda.com/api/cloud/prometheus/public_metrics"
     username     = "prometheus"
     password     = "PLACEHOLDER"
