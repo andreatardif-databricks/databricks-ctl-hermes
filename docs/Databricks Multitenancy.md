@@ -496,14 +496,16 @@ KMS key design aligns with per-affiliate key rotation work already completed by 
 
 ### Unity Catalog External Locations
 
-External Locations now reference access point ARNs instead of bucket paths. The per-affiliate, per-catalog binding is unchanged.
+> **URI format note:** S3 access point URIs take the form `s3://arn:aws:s3:REGION:ACCOUNT:accesspoint/AP-NAME/key-prefix/`. The `/object/` segment appears only in IAM policy resource ARNs — it is not part of an S3 URI and will produce invalid paths if included. See [Databricks: Create an external location](https://docs.databricks.com/en/connect/unity-catalog/external-locations.html) and [AWS: Use access points with compatible Amazon S3 operations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-usage-examples.html).
+
+External Locations reference access point ARNs as the bucket component of the URI, with the affiliate prefix as the key path. The per-affiliate, per-catalog binding is unchanged.
 
 | Affiliate | External Location Path | Storage Credential |
 |---|---|---|
-| KHP / Canada | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-khp-ca/object/khp_ca/` | `databricks-uc-storage-credential-khp-ca` |
-| MHI / UK | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-mhi-uk/object/mhi_uk/` | `databricks-uc-storage-credential-mhi-uk` |
-| TAI / Ireland | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-tai-ie/object/tai_ie/` | `databricks-uc-storage-credential-tai-ie` |
-| Aqui Estoy / SA | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-aqui-sa/object/aqui_sa/` | `databricks-uc-storage-credential-aqui-sa` |
+| KHP / Canada | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-khp-ca/khp_ca/` | `databricks-uc-storage-credential-khp-ca` |
+| MHI / UK | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-mhi-uk/mhi_uk/` | `databricks-uc-storage-credential-mhi-uk` |
+| TAI / Ireland | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-tai-ie/tai_ie/` | `databricks-uc-storage-credential-tai-ie` |
+| Aqui Estoy / SA | `s3://arn:aws:s3:eu-central-1:ACCOUNT:accesspoint/ap-ctl-world-aqui-sa/aqui_sa/` | `databricks-uc-storage-credential-aqui-sa` |
 
 1. Each External Location is bound to its affiliate catalog only — unchanged from the four-bucket design.
 2. No DBFS mounts. All storage access via Unity Catalog External Locations or managed storage.
@@ -783,6 +785,8 @@ display_name = "${var.workspace_name}-${var.service_display_name}"
 - [RedPanda Connect: mysql_cdc](https://docs.redpanda.com/redpanda-connect/components/inputs/mysql_cdc/)
 - [RedPanda BYOC Architecture](https://docs.redpanda.com/redpanda-cloud/get-started/cluster-types/byoc/)
 - [Databricks Unity Catalog Best Practices](https://docs.databricks.com/en/data-governance/unity-catalog/best-practices.html)
+- [Databricks: Create an external location](https://docs.databricks.com/en/connect/unity-catalog/external-locations.html)
+- [AWS: Use access points with compatible Amazon S3 operations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-usage-examples.html)
 - [Functional Workspace Organization on Databricks](https://www.databricks.com/blog/2022/03/10/functional-workspace-organization-on-databricks.html)
 - CTL Platform: PLT-337, PLT-277 (per-affiliate KMS key implementation)
 - CTL Platform: PLT-208, PLT-240 (Kinesis event bus + CloudEvents — retained for app-layer events, superseded by RedPanda Connect for DB CDC)
