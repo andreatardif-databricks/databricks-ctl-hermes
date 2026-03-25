@@ -27,6 +27,7 @@ chimera_dev_secret_arn = "arn:aws:secretsmanager:us-east-1:533267194638:secret:c
 datadog_api_key_secret_arn = "arn:aws:secretsmanager:us-east-1:135624721198:secret:datadog/databricks-integrations-api-key-4AYKu2"
 
 # Field-level encryption: enable Chimera KMS service credential
-# The shared-infrastructure IAM role already exists — this registers it as
-# a Databricks service credential so DLT pipelines can use it.
-enable_chimera_kms_credential = true
+# Set to true AFTER shared-infrastructure has been redeployed so the
+# uc_service_credential_chimera_kms_role_arn output exists in remote state.
+# See: unity_catalog.tf module "chimera_kms_service_credential"
+enable_chimera_kms_credential = false
