@@ -21,6 +21,12 @@ users:
     auth: iam
     description: "Redpanda Connect CDC pipeline - reads binlog for change data capture"
 
+  test_readonly:
+    role_type: readonly
+    scope: "ctl_from_prod.*"
+    auth: iam
+    description: "Test user to validate db-users.yaml auto-sync on merge -- delete after validation"
+
   # Note: 'platform' and 'datadog' users exist from the staging snapshot restore.
   # They are not managed by this file. 'platform' is the RDS master user.
   # Legacy users from the 10.1.% and 10.2.224.% subnets also exist from the

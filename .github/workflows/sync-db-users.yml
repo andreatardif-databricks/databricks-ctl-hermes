@@ -45,7 +45,7 @@ jobs:
       - name: Find changed db-users.yaml files
         id: changes
         run: |
-          FILES=$(git diff --name-only HEAD~1 HEAD -- '**/db-users.yaml' | jq -R -s 'split("\n") | map(select(. != ""))')
+          FILES=$(git diff --name-only HEAD~1 HEAD -- '**/db-users.yaml' | jq -Rc -s 'split("\n") | map(select(. != ""))')
           echo "files=$FILES" >> $GITHUB_OUTPUT
           if [ "$FILES" = "[]" ]; then
             echo "has_changes=false" >> $GITHUB_OUTPUT
