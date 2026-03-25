@@ -293,7 +293,7 @@ The bucket policy enforces that all access goes through a declared ingest access
 
 ### KMS
 
-The ingest bucket reuses the per-affiliate KMS keys from the lakehouse. Objects written under `khp_ca/*` must be encrypted with `ctl-world-khp-ca-lakehouse-key`. Autoloader decrypts with the same key when reading. No additional keys required.
+The ingest bucket reuses the per-affiliate KMS keys from the lakehouse. S3 default encryption is per-bucket (a single default key) — it does not enforce per-affiliate keys automatically. The same explicit `SSE-KMS` requirement applies here as on the lakehouse bucket: RedPanda sink must specify the affiliate-specific KMS key on every `PutObject`; Autoloader specifies the same key when reading. The bucket policy `Deny` on `s3:x-amz-server-side-encryption-aws-kms-key-id` (described in the Lakehouse KMS section) applies to this bucket as well. No additional keys are required beyond what the lakehouse already defines.
 
 ### Performance
 
@@ -462,7 +462,28 @@ All data access is forced through access points. Direct bucket access is denied 
 
 ### KMS Encryption Isolation
 
-Per-affiliate KMS keys are retained. The bucket policy adds a deny on `PutObject` for any request that does not present the correct affiliate key for that prefix — so even if an IAM misconfiguration allowed a cross-prefix write, the KMS mismatch would reject it at the bucket layer. No affiliate role has `kms:GenerateDataKey` on another affiliate's key.
+S3 default encryption is configured per-bucket — a single default key for the whole bucket, not per-prefix or per-access-point. It does not enforce per-affiliate KMS isolation automatically. To guarantee that objects under each affiliate prefix are encrypted with only that affiliate's key, all writers (RedPanda sink, Autoloader, Databricks) must **explicitly set `SSE-KMS` with the affiliate-specific key on every `PutObject`**. The bucket policy enforces this with a `Deny` per affiliate prefix using a `StringNotEquals` condition on `s3:x-amz-server-side-encryption-aws-kms-key-id`:
+
+```json
+{
+  "Sid": "EnforceKMSKey-KHP",
+  "Effect": "Deny",
+  "Principal": "*",
+  "Action": "s3:PutObject",
+  "Resource": "arn:aws:s3:::ctl-world-eu-central-1-lakehouse/khp_ca/*",
+  "Condition": {
+    "StringNotEquals": {
+      "s3:x-amz-server-side-encryption-aws-kms-key-id": "arn:aws:kms:eu-central-1:ACCOUNT:key/<khp-ca-key-id>"
+    }
+  }
+}
+```
+
+This statement is repeated for each affiliate prefix (`mhi_uk/*`, `tai_ie/*`, `aqui_sa/*`) referencing the corresponding key ARN. Any `PutObject` that presents the wrong KMS key or omits the key entirely is rejected at the bucket layer — so even if an IAM misconfiguration allowed a cross-prefix write, the KMS enforcement would block it.
+
+The bucket has a default KMS key configured for unscoped writes by CTL admin operations only. Affiliate pipeline writes must never rely on the bucket default — explicit key selection is required on every write, and the per-prefix `Deny` enforces this.
+
+No affiliate role has `kms:GenerateDataKey` on another affiliate's key.
 
 | Affiliate | KMS Key |
 |---|---|
