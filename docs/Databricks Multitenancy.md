@@ -297,7 +297,9 @@ The ingest bucket reuses the per-affiliate KMS keys from the lakehouse. S3 defau
 
 ### Performance
 
-The prefix structure `{affiliate}/{source}/{table}/year=X/month=Y/day=Z/` distributes writes across S3 partitions by table and date — no key randomization needed at current volumes. Each affiliate prefix independently supports 3,500 PUT/sec.
+> **Note on request-rate figures:** The numbers below reflect AWS S3 documentation guidance at the time of writing and are not hard SLAs. Verify current limits before capacity planning. See [AWS S3: Performance Guidelines for Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html).
+
+The prefix structure `{affiliate}/{source}/{table}/year=X/month=Y/day=Z/` distributes writes across S3 partitions by table and date — no key randomization needed at current volumes. Each affiliate prefix scales request capacity independently; AWS documentation currently cites a baseline of ~3,500 PUT/sec per prefix before S3 automatically scales further.
 
 For Autoloader, use `cloudFiles.useNotifications = true` (S3 Event Notifications → SQS) rather than directory listing. CDC generates many small files in rapid succession — listing at scale on an active ingest prefix is slow and generates billable LIST requests on every trigger interval. SQS notification delivery latency is < 1 second and cost is negligible.
 
@@ -512,9 +514,11 @@ External Locations reference access point ARNs as the bucket component of the UR
 
 ### Performance
 
-S3 partitions request capacity by prefix independently. Each affiliate top-level prefix (`khp_ca/`, `mhi_uk/`, etc.) supports 3,500 PUT/COPY/DELETE req/sec and 5,500 GET/HEAD req/sec — these limits are non-competing across affiliates. KHP ingestion at peak load does not affect MHI read throughput.
+> **Note on request-rate figures:** The numbers below reflect AWS S3 documentation guidance at the time of writing and are not hard SLAs. Verify current limits before capacity planning. See [AWS S3: Performance Guidelines for Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html).
 
-Key naming within each prefix follows `{affiliate}/{schema}/{table}/year=X/month=Y/day=Z/part-NNNN.parquet`. The date and part-file variation distributes writes across S3 partitions naturally — no prefix randomization needed at the volumes this pipeline operates at. If any affiliate's write throughput exceeds 1,000 req/sec sustained, S3 auto-scales that prefix's partitioning within minutes; the AWS SDK's built-in 503 retry handles the brief ramp-up window.
+S3 partitions request capacity by prefix independently — affiliate prefixes do not compete with each other for throughput. AWS documentation currently cites a baseline of ~3,500 PUT/COPY/DELETE req/sec and ~5,500 GET/HEAD req/sec per prefix before S3 automatically scales further. KHP ingestion at peak load does not affect MHI read throughput.
+
+Key naming within each prefix follows `{affiliate}/{schema}/{table}/year=X/month=Y/day=Z/part-NNNN.parquet`. The date and part-file variation distributes writes across S3 partitions naturally — no prefix randomization needed at the volumes this pipeline operates at. S3 auto-scales prefix partitioning under sustained load; the AWS SDK's built-in 503 retry handles the brief ramp-up window.
 
 Databricks Autoloader and Delta Lake use parallel file listing and multi-threaded reads that align with this prefix structure without modification.
 
@@ -789,6 +793,7 @@ display_name = "${var.workspace_name}-${var.service_display_name}"
 - [Databricks Unity Catalog Best Practices](https://docs.databricks.com/en/data-governance/unity-catalog/best-practices.html)
 - [Databricks: Create an external location](https://docs.databricks.com/en/connect/unity-catalog/external-locations.html)
 - [AWS: Use access points with compatible Amazon S3 operations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-usage-examples.html)
+- [AWS S3: Performance Guidelines for Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html)
 - [Functional Workspace Organization on Databricks](https://www.databricks.com/blog/2022/03/10/functional-workspace-organization-on-databricks.html)
 - CTL Platform: PLT-337, PLT-277 (per-affiliate KMS key implementation)
 - CTL Platform: PLT-208, PLT-240 (Kinesis event bus + CloudEvents — retained for app-layer events, superseded by RedPanda Connect for DB CDC)
