@@ -71,6 +71,7 @@ jobs:
         uses: ./.github/actions/sync-db-users
         with:
           db_users_path: ${{ matrix.file }}
+          aws_role_arn: ${{ vars.GH_AWS_ROLE }}
           dry_run: 'false'
 
   sync-manual:
@@ -87,4 +88,5 @@ jobs:
         uses: ./.github/actions/sync-db-users
         with:
           db_users_path: ${{ inputs.db_users_path }}
+          aws_role_arn: ${{ vars.GH_AWS_ROLE }}
           dry_run: ${{ inputs.dry_run }}
