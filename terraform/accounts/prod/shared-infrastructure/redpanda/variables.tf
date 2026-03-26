@@ -64,9 +64,14 @@ variable "redpanda_network_name" {
 }
 
 variable "redpanda_cidr_block" {
-  description = "CIDR block for the Redpanda-managed VPC (standard BYOC mode)"
+  description = "CIDR block for the Redpanda-managed VPC (standard BYOC mode). Must use 10.60-79.x.x/20 range per Network Address Assignments convention."
   type        = string
   default     = "10.62.0.0/20"
+
+  validation {
+    condition     = can(regex("^10\\.(6[0-9]|7[0-9])\\.\\d+\\.\\d+/20$", var.redpanda_cidr_block))
+    error_message = "Redpanda CIDR must be a /20 in the 10.60-79.x.x range. See https://crisistextline.atlassian.net/wiki/spaces/ID/pages/2692546600"
+  }
 }
 
 # ------------------------------------------------------------------------------
