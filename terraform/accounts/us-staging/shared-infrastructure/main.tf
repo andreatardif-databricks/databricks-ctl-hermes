@@ -133,12 +133,13 @@ module "uc_service_credential_secrets" {
       Version = "2012-10-17"
       Statement = [
         {
-          Sid    = "GetCtlStageDatadogApiKey"
           Effect = "Allow"
           Action = [
-            "secretsmanager:GetSecretValue"
+            "secretsmanager:GetSecretValue",
+            "secretsmanager:GetResourcePolicy"
           ]
-          Resource = "arn:aws:secretsmanager:us-east-1:092841053073:secret:datadog/ctl-stage-us-east-1-datadog-api-key-IvVTp7"
+          # Scope to secrets with "ctl-stage-us-east-1" anywhere in the name
+          Resource = "arn:aws:secretsmanager:us-east-1:092841053073:secret:*ctl-stage-us-east-1*"
         }
       ]
     })
@@ -149,6 +150,29 @@ module "uc_service_credential_secrets" {
     Purpose = "unity-catalog-service-credential"
     Project = "secrets-access"
   })
+}
+
+# ==============================================================================
+# DATADOG API KEY SECRET - CTL-STAGE WORKSPACE
+# ==============================================================================
+# Provisions the Datadog API key secret for the ctl-stage workspace.
+# The actual API key value must be set manually after the initial apply:
+#   aws secretsmanager put-secret-value \
+#     --secret-id datadog/ctl-stage-us-east-1-datadog-api-key \
+#     --secret-string "<api-key>"
+
+module "datadog_ctl_stage_api_key" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name        = "datadog/ctl-stage-us-east-1-datadog-api-key"
+  secret_description = "Datadog API key for ctl-stage Databricks workspace (us-staging account: 092841053073)"
+
+  secret_value          = "PLACEHOLDER"
+  ignore_secret_changes = true
+
+  recovery_window_days = 30
+  purpose_tag          = "datadog-integration"
+  common_tags          = var.common_tags
 }
 
 module "vpc" {

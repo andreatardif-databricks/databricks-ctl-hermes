@@ -129,19 +129,6 @@ output "chimera_dev_connection_url" {
   value       = module.chimera_dev_connection.url
 }
 
-# ==============================================================================
-# DATADOG SECRET SCOPE OUTPUTS
-# ==============================================================================
-
-output "datadog_secret_scope_name" {
-  description = "Name of the Databricks secret scope for Datadog"
-  value       = module.datadog_secret_scope.scope_name
-}
-
-output "datadog_secret_keys" {
-  description = "List of secret keys in the Datadog secret scope"
-  value       = module.datadog_secret_scope.secret_keys
-}
 
 # ==============================================================================
 # RUN-AS SERVICE PRINCIPAL OUTPUTS
