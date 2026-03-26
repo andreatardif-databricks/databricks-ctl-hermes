@@ -26,7 +26,7 @@ common_tags = {
 # ------------------------------------------------------------------------------
 postgres_aws_endpoint     = "shared-chimera-prod-backend.cluster-cla2iic6qw5k.us-east-1.rds.amazonaws.com:5432"
 postgres_iam_role_arn     = "arn:aws:iam::471112657116:role/hermes-prod-us-east-1-chimera-prod-db-redpanda-cdc-iam"
-postgres_slot_name_prefix = "rp_prod"
+postgres_slot_name_prefix = "chimera_cdc_prod"
 postgres_tables = [
   "follow_up_prompts_ctl",
   "follow_ups_ctl",
