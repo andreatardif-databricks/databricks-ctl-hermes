@@ -80,6 +80,24 @@ variable "redpanda_s3_batching_period" {
   default     = "60s"
 }
 
+variable "redpanda_s3_batching_byte_size" {
+  description = "Max in-memory batch size in bytes before an early flush (memory safety valve for wide-row tables)"
+  type        = number
+  default     = 134217728 # 128 MB
+}
+
+variable "redpanda_snapshot_batch_size" {
+  description = "Max rows per SELECT during initial snapshot"
+  type        = number
+  default     = 1000
+}
+
+variable "redpanda_checkpoint_limit" {
+  description = "Max in-flight messages before checkpoint blocks (should be > batching_count)"
+  type        = number
+  default     = 1024
+}
+
 # ------------------------------------------------------------------------------
 # Pipeline Configuration
 # ------------------------------------------------------------------------------
@@ -122,4 +140,3 @@ variable "max_parallel_snapshot_tables" {
   type        = number
   default     = 1
 }
-
