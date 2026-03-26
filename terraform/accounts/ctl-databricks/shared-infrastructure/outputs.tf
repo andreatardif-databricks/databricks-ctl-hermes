@@ -89,3 +89,15 @@ output "uc_service_credential_secrets_role_name" {
   description = "Name of the Unity Catalog service credential role for Secrets Manager"
   value       = module.uc_service_credential_secrets.role
 }
+
+output "uc_service_credential_secrets_prod_role_arn" {
+  description = "ARN of the Unity Catalog service credential role for ctl-prod Secrets Manager access"
+  value       = module.uc_service_credential_secrets_prod.role_arn
+
+  # This will be: arn:aws:iam::135624721198:role/hermes-ctl-prod-service-credentials-secrets
+}
+
+output "uc_service_credential_secrets_prod_role_name" {
+  description = "Name of the Unity Catalog service credential role for ctl-prod Secrets Manager"
+  value       = module.uc_service_credential_secrets_prod.role
+}
