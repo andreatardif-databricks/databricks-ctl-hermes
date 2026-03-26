@@ -21,11 +21,12 @@ users:
     auth: iam
     description: "Redpanda Connect CDC pipeline - reads binlog for change data capture"
 
-  test_readonly:
-    role_type: readonly
+  synthetic_rw:
+    role_type: pipeline_rw_native
     scope: "ctl_from_prod.*"
-    auth: iam
-    description: "Test user to validate db-users.yaml auto-sync on merge -- delete after validation"
+    auth: native
+    secret: hermes-preprod-redpanda-synthetic-dsn
+    description: "Redpanda Connect sql_insert for synthetic data pipeline"
 
   # Note: 'platform' and 'datadog' users exist from the staging snapshot restore.
   # They are not managed by this file. 'platform' is the RDS master user.

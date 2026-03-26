@@ -382,6 +382,29 @@ module "uc_service_credential_chimera_kms" {
   })
 }
 
+# ==============================================================================
+# DATADOG API KEY SECRET - CTL-DEV WORKSPACE
+# ==============================================================================
+# Provisions the Datadog API key secret for the ctl-dev workspace.
+# The actual API key value must be set manually after the initial apply:
+#   aws secretsmanager put-secret-value \
+#     --secret-id datadog/ctl-dev-us-east-1-datadog-api-key \
+#     --secret-string "<api-key>"
+
+module "datadog_ctl_dev_api_key" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name        = "datadog/ctl-dev-us-east-1-datadog-api-key"
+  secret_description = "Datadog API key for ctl-dev Databricks workspace (ctl-databricks account: 135624721198)"
+
+  secret_value          = "PLACEHOLDER"
+  ignore_secret_changes = true
+
+  recovery_window_days = 30
+  purpose_tag          = "datadog-integration"
+  common_tags          = var.common_tags
+}
+
 module "uc_service_credential_secrets" {
   source = "../../../modules/iam/role"
 
