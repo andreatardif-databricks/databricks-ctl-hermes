@@ -92,11 +92,3 @@ variable "enable_chimera_kms_credential" {
   default     = false
 }
 
-# ==============================================================================
-# DATADOG VARIABLES
-# ==============================================================================
-
-variable "datadog_api_key_secret_arn" {
-  description = "ARN of the Datadog API key secret in Secrets Manager (ctl-databricks account)"
-  type        = string
-}

@@ -12,10 +12,10 @@ input:
     include_transaction_markers: false
     stream_snapshot: true
     snapshot_memory_safety_factor: 1
-    snapshot_batch_size: 1000
+    snapshot_batch_size: ${snapshot_batch_size}
     schema: public
     tables: ${postgres_tables}
-    checkpoint_limit: 1024
+    checkpoint_limit: ${checkpoint_limit}
     temporary_slot: false
     slot_name: "${postgres_slot_name}"
     pg_standby_timeout: 10s
@@ -28,6 +28,7 @@ input:
       period: "${s3_batching_period}"
 
 pipeline:
+  threads: -1
   processors:
     - mapping: |
         meta schema = "public"
@@ -46,9 +47,12 @@ output:
       id: ${aws_key_id_secret_ref}
       secret: ${aws_secret_key_secret_ref}
     content_type: "application/json"
+    metadata:
+      exclude_prefixes: [""]
     batching:
       count: ${s3_batching_count}
       period: "${s3_batching_period}"
+      byte_size: ${s3_batching_byte_size}
       processors:
         - archive:
             format: json_array

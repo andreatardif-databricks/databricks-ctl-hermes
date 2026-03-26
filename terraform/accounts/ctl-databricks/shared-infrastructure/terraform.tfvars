@@ -25,6 +25,10 @@ redpanda_prod_bucket_name = "hermes-prod-us-east-1-ctl-prod-redpanda-ingest-raw"
 # Set to true for FIRST apply, then false for SECOND apply
 first_run_prod = false
 
+# Two-run requirement for ctl-prod secrets service credential role
+# Set to true for FIRST apply, then false for SECOND apply
+first_run_secrets_prod = true
+
 # Common tags
 common_tags = {
   Project     = "hermes"
