@@ -120,85 +120,106 @@ synthetic_tables = {
 
   # ---------------------------------------------------------------------------
   # conversation
+  # Nullable/always-null skipped: active_auto_message_bot_conversation_id,
+  #   addedToQueue, conversation_feedback_description, endTime, externalId,
+  #   external_id, hash, org_id, owner_id, post_conversation_survey_*,
+  #   presenting_concern_message_id, queue_level_taken_id, source,
+  #   spike_alert_sent, supervisor_notes, takenFromQueue, transferObserver_id
   # ---------------------------------------------------------------------------
   conversation = {
     columns = [
       { name = "startTime",                  type = "timestamp" },
-      { name = "state",                       type = "enum", values = ["active", "closed", "secured"] },
-      { name = "engaged",                     type = "enum", values = ["0", "1"] },
-      { name = "handled",                     type = "enum", values = ["0", "1"] },
-      { name = "is_ceded",                    type = "enum", values = ["0", "1"] },
-      { name = "is_risk_assessed",            type = "enum", values = ["0"] },
-      { name = "owner_id",                    type = "int",  values = ["1", "50"] },
-      { name = "priority",                    type = "enum", values = ["0"] },
-      { name = "conversation_rating",         type = "enum", values = ["0", "1", "2"] },
-      { name = "current_sequence_id",         type = "enum", values = ["0"] },
+      { name = "state",                      type = "enum",  values = ["active", "closed", "secured"] },
+      { name = "engaged",                    type = "enum",  values = ["0", "1"] },
+      { name = "handled",                    type = "enum",  values = ["0", "1"] },
+      { name = "is_ceded",                   type = "enum",  values = ["0", "1"] },
+      { name = "is_risk_assessed",           type = "enum",  values = ["0"] },
+      { name = "is_stopped",                 type = "enum",  values = ["0"] },
+      { name = "priority",                   type = "int",   values = ["0", "3"] },
+      { name = "priority_predicted",         type = "int",   values = ["0", "3"] },
+      { name = "conversation_rating",        type = "enum",  values = ["0", "1", "2"] },
+      { name = "current_sequence_id",        type = "enum",  values = ["0"] },
       { name = "num_wait_time_notifications", type = "enum", values = ["0"] },
-      { name = "language",                    type = "enum", values = ["en", "es"] },
-      { name = "keyword",                     type = "enum", values = ["test", "help", "support"] },
+      { name = "language",                   type = "enum",  values = ["en", "es"] },
+      { name = "keyword",                    type = "enum",  values = ["test", "help", "support"] },
+      { name = "firstMessage_id",            type = "int",   values = ["1", "100000000"] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # escalation
+  # Nullable/always-null skipped: conversation_id, feedback_reception,
+  #   feedback_reception_detail, other_behavior, other_skill
   # ---------------------------------------------------------------------------
   escalation = {
     columns = [
-      { name = "counselor_id",      type = "int",       values = ["1", "50"] },
-      { name = "submitter_id",      type = "int",       values = ["1", "50"] },
-      { name = "type_id",           type = "int",       values = ["1", "5"] },
-      { name = "created",           type = "timestamp" },
-      { name = "updated",           type = "timestamp" },
-      { name = "eject_user",        type = "enum",      values = ["0", "1"] },
-      { name = "feedback_provided", type = "enum",      values = ["0", "1"] },
+      { name = "counselor_id",         type = "int",  values = ["1", "50"] },
+      { name = "submitter_id",         type = "int",  values = ["1", "50"] },
+      { name = "type_id",              type = "int",  values = ["1", "5"] },
+      { name = "created",              type = "timestamp" },
+      { name = "updated",              type = "timestamp" },
+      { name = "eject_user",           type = "enum", values = ["0", "1"] },
+      { name = "feedback_provided",    type = "enum", values = ["0", "1"] },
+      { name = "is_deleted",           type = "enum", values = ["0"] },
+      { name = "additional_information", type = "enum", values = ["Synthetic escalation note - test data."] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # good_egg
+  # Nullable/always-null skipped: example_good_egg_id
   # ---------------------------------------------------------------------------
   good_egg = {
     columns = [
-      { name = "counselor_id", type = "int",       values = ["1", "50"] },
-      { name = "submitter_id", type = "int",       values = ["1", "50"] },
-      { name = "type_id",      type = "int",       values = ["1", "5"] },
+      { name = "counselor_id", type = "int",  values = ["1", "50"] },
+      { name = "submitter_id", type = "int",  values = ["1", "50"] },
+      { name = "type_id",      type = "int",  values = ["1", "5"] },
       { name = "created",      type = "timestamp" },
       { name = "updated",      type = "timestamp" },
+      { name = "message",      type = "enum", values = ["Synthetic good egg - great work!", "Test recognition message.", "Excellent performance on this one."] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # message
+  # Nullable/always-null skipped: delivery_error, media_mimetype, media_uri,
+  #   remote_message_id, retries
   # ---------------------------------------------------------------------------
   message = {
     columns = [
-      { name = "conversation_id", type = "int",       values = ["1", "100"] },
-      { name = "actor_id",        type = "int",       values = ["1", "50"] },
-      { name = "sequence_id",     type = "int",       values = ["1", "10000"] },
-      { name = "type",            type = "enum",      values = ["1", "2"] },
-      { name = "status",          type = "enum",      values = ["1"] },
+      { name = "conversation_id", type = "int",  values = ["1", "100"] },
+      { name = "actor_id",        type = "int",  values = ["1", "50"] },
+      { name = "sequence_id",     type = "int",  values = ["1", "10000"] },
+      { name = "type",            type = "enum", values = ["1", "2"] },
+      { name = "status",          type = "enum", values = ["1", "2"] },
       { name = "timestamp",       type = "timestamp" },
+      { name = "message",         type = "enum", values = ["Synthetic test message - plaintext."] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # note
+  # Nullable/always-null skipped: recipient_id (97% null), transfer_id (97% null)
   # ---------------------------------------------------------------------------
   note = {
     columns = [
-      { name = "conversation_id", type = "int",       values = ["1", "100"] },
-      { name = "actor_id",        type = "int",       values = ["1", "50"] },
+      { name = "conversation_id", type = "int",  values = ["1", "100"] },
+      { name = "actor_id",        type = "int",  values = ["1", "50"] },
       { name = "timestamp",       type = "timestamp" },
+      { name = "note",            type = "enum", values = ["Synthetic note - test data.", "Test supervisor note."] },
+      { name = "type",            type = "enum", values = ["transfer-acknowledgement", "supervisor", ""] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # reporting_log_value
+  # Nullable/always-null skipped: group_number, timestamp
   # ---------------------------------------------------------------------------
   reporting_log_value = {
     columns = [
-      { name = "log_id",      type = "int", values = ["1", "100"] },
-      { name = "question_id", type = "int", values = ["1", "50"] },
+      { name = "log_id",      type = "int",  values = ["1", "100"] },
+      { name = "question_id", type = "int",  values = ["1", "50"] },
+      { name = "value",       type = "enum", values = ["true", "false"] },
     ]
   }
 
@@ -225,29 +246,36 @@ synthetic_tables = {
 
   # ---------------------------------------------------------------------------
   # texter_survey_response_value
+  # Nullable/always-null skipped: extension_id
   # ---------------------------------------------------------------------------
   texter_survey_response_value = {
     columns = [
-      { name = "response_id",  type = "int",  values = ["1", "10000"] },
-      { name = "question_id",  type = "int",  values = ["1", "100"] },
-      { name = "value",        type = "enum", values = ["More confident", "More hopeful", "Less alone", "Less depressed", "6"] },
+      { name = "response_id",  type = "int",  values = ["1", "10000000"] },
+      { name = "question_id",  type = "int",  values = ["1", "300"] },
+      { name = "value",        type = "enum", values = ["More confident", "More hopeful", "Less alone", "Less depressed", "41"] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # user  (many non-null cols; email/username use raw uuid_v4() for uniqueness)
-  # Adjust int ranges if FK ids don't exist in the snapshot.
+  # Nullable/always-null skipped: action_order, avatar_last_updated,
+  #   beta_features_raw, credentials_expire_at, email_primary, expires_at,
+  #   last_seen_online_at (92% null), supervisor_id
+  # High-null skipped (>80%): confirmation_token, land_line, mobile_phone,
+  #   two_factor_auth_type, password_requested_at, spike_form_url,
+  #   status_message, two_factor_code, two_factor_code_expires
   # ---------------------------------------------------------------------------
   user = {
     columns = [
       { name = "actor_id",                     type = "int",  values = ["1", "1000"] },
-      { name = "org_id",                       type = "int",  values = ["1", "5"] },
+      { name = "org_id",                       type = "int",  values = ["1", "3"] },
       { name = "coach_id",                     type = "int",  values = ["1", "50"] },
-      { name = "user_profile_id",              type = "int",  values = ["1", "1000"] },
-      { name = "lastReleaseNotesRead_id",       type = "int",  values = ["1", "100"] },
-      { name = "okta_id",                      type = "int",  values = ["1", "10000"] },
-      { name = "counselorLevel",               type = "int",  values = ["1", "4"] },
-      { name = "counselorYears",               type = "enum", values = ["0", "1", "2"] },
+      { name = "createdby_id",                 type = "int",  values = ["1", "50"] },
+      { name = "user_profile_id",              type = "int",  values = ["1", "10000"] },
+      { name = "lastReleaseNotesRead_id",       type = "int",  values = ["1", "200"] },
+      { name = "okta_id",                      type = "raw",  values = ["\"OKTA-ID-NOT-FOUND-FOR-USER-\" + string(random_int(min: 10000, max: 999999))"] },
+      { name = "counselorLevel",               type = "int",  values = ["1", "5"] },
+      { name = "counselorYears",               type = "enum", values = ["0", "1", "5", "10"] },
       { name = "capacity",                     type = "enum", values = ["1"] },
       { name = "enabled",                      type = "enum", values = ["1"] },
       { name = "locked",                       type = "enum", values = ["0"] },
@@ -265,17 +293,11 @@ synthetic_tables = {
       { name = "initial_supervisees_assigned", type = "enum", values = ["0"] },
       { name = "firstName",                    type = "enum", values = ["SynthFirst1", "SynthFirst2", "SynthFirst3", "SynthFirst4"] },
       { name = "lastName",                     type = "enum", values = ["SynthLast1", "SynthLast2", "SynthLast3"] },
-      { name = "land_line",                    type = "enum", values = [""] },
-      { name = "mobile_phone",                 type = "enum", values = ["0000000000", "1111111111", "2222222222"] },
-      { name = "two_factor_auth_type",         type = "enum", values = ["text-message"] },
-      { name = "two_factor_code",              type = "enum", values = ["0000000"] },
       { name = "password",                     type = "enum", values = ["dGVzdF9wYXNzd29yZF9oYXNo"] },
       { name = "salt",                         type = "enum", values = ["synth00000000000000000000000000a"] },
       { name = "created_on",                   type = "timestamp" },
       { name = "last_login",                   type = "timestamp" },
       { name = "password_changed_on",          type = "timestamp" },
-      { name = "password_requested_at",        type = "timestamp" },
-      { name = "two_factor_code_expires",      type = "timestamp" },
       { name = "email",              type = "raw", values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
       { name = "email_canonical",    type = "raw", values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
       { name = "username",           type = "raw", values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
