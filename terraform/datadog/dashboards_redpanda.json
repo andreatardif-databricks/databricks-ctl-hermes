@@ -1,0 +1,590 @@
+{
+  "title": "Redpanda - Preprod Cluster Health",
+  "description": "Monitoring for ctl-chimera-preprod-cluster (BYOC). Metrics scraped via Datadog Agent on ECS Fargate. DATA-1959.",
+  "layout_type": "ordered",
+  "tags": [
+    "team:data-eng"
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "Brokers",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.cluster.brokers{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "precision": 0
+      },
+      "id": 7790415590174121
+    },
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "Topics",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.cluster.topics{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "precision": 0
+      },
+      "id": 6940637674212839
+    },
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "Partitions",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.cluster.partitions{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "precision": 0
+      },
+      "id": 2612662478484675
+    },
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "Unavailable Partitions",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.cluster.unavailable_partitions{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "scalar",
+            "conditional_formats": [
+              {
+                "comparator": ">",
+                "value": 0,
+                "palette": "white_on_red"
+              },
+              {
+                "comparator": "<=",
+                "value": 0,
+                "palette": "white_on_green"
+              }
+            ]
+          }
+        ],
+        "precision": 0
+      },
+      "id": 5670202301300349
+    },
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "Under-Replicated",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "sum:redpanda.kafka.under_replicated_replicas{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "scalar",
+            "conditional_formats": [
+              {
+                "comparator": ">",
+                "value": 0,
+                "palette": "white_on_red"
+              },
+              {
+                "comparator": "<=",
+                "value": 0,
+                "palette": "white_on_green"
+              }
+            ]
+          }
+        ],
+        "precision": 0
+      },
+      "id": 5220823679740668
+    },
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "Consumer Groups",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.kafka.group_count{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "precision": 0
+      },
+      "id": 6798663250043953
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Records Produced / sec",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "sum:redpanda.kafka.records_produced.count{*}.as_rate()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "bars"
+          }
+        ]
+      },
+      "id": 5128971753134748
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Records Fetched / sec",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "sum:redpanda.kafka.records_fetched.count{*}.as_rate()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "bars"
+          }
+        ]
+      },
+      "id": 5343176378082204
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Request Bytes / sec",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "sum:redpanda.kafka.request_bytes.count{*}.as_rate()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 2119390995487090
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Consumer Group Offset by Group",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.kafka.group_offset{*} by {redpanda_group}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 1849514575198198
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Partition Committed Offset by Topic",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.kafka.partition_committed_offset{*} by {redpanda_topic}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 3345960548745400
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Kafka Request Latency",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.kafka.request_latency_seconds{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 5872144319505055
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "RPC Request Latency",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.rpc.request_latency_seconds{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 5249769238603670
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "CPU Busy by Node",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.reactor.cpu_busy_seconds{*} by {redpanda_node}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 8781114307978931
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Memory",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.memory.allocated_memory{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a",
+                "alias": "Allocated"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          },
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "b",
+                "query": "avg:redpanda.memory.available_memory{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "b",
+                "alias": "Available"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 1987546780562105
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Disk",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.storage.disk_free_bytes{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a",
+                "alias": "Free"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          },
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "b",
+                "query": "avg:redpanda.storage.disk_total_bytes{*}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "b",
+                "alias": "Total"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 8656237385983065
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "IO Ops / sec",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "sum:redpanda.io_queue.total_read_ops.count{*}.as_rate()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a",
+                "alias": "Reads"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          },
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "b",
+                "query": "sum:redpanda.io_queue.total_write_ops.count{*}.as_rate()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "b",
+                "alias": "Writes"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 4947028969578160
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Active RPC Connections",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:redpanda.rpc.active_connections{*} by {redpanda_node}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      },
+      "id": 1151210733994447
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "RPC Errors / sec",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "sum:redpanda.rpc.request_errors.count{*}.as_rate()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "bars"
+          }
+        ]
+      },
+      "id": 8250296481519469
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Leadership Changes / sec",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "sum:redpanda.raft.leadership_changes.count{*}.as_rate()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "bars"
+          }
+        ]
+      },
+      "id": 8829739934127185
+    }
+  ],
+  "notify_list": [],
+  "reflow_type": "fixed"
+}
