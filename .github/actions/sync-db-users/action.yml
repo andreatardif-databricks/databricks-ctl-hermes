@@ -5,6 +5,9 @@ inputs:
   db_users_path:
     description: 'Path to db-users.yaml'
     required: true
+  aws_role_arn:
+    description: 'IAM role ARN to assume via OIDC'
+    required: true
   dry_run:
     description: 'Show SQL without executing'
     required: false
@@ -42,7 +45,7 @@ runs:
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        role-to-assume: ${{ vars.GH_AWS_ROLE }}
+        role-to-assume: ${{ inputs.aws_role_arn }}
         aws-region: us-east-1
         role-session-name: GitHubActions-SyncDBUsers
 
@@ -82,8 +85,13 @@ runs:
           exit 1
         fi
 
+        ENDPOINT=$(aws rds describe-db-clusters \
+          --db-cluster-identifier "${{ steps.parse.outputs.cluster_id }}" \
+          --query 'DBClusters[0].Endpoint' --output text)
+
         echo "cluster_arn=$CLUSTER_ARN" >> $GITHUB_OUTPUT
         echo "secret_arn=$SECRET_ARN" >> $GITHUB_OUTPUT
+        echo "endpoint=$ENDPOINT" >> $GITHUB_OUTPUT
 
     - name: Sync users
       shell: bash
@@ -91,6 +99,7 @@ runs:
         DRY_RUN: ${{ inputs.dry_run }}
         CLUSTER_ARN: ${{ steps.cluster.outputs.cluster_arn }}
         SECRET_ARN: ${{ steps.cluster.outputs.secret_arn }}
+        CLUSTER_ENDPOINT: ${{ steps.cluster.outputs.endpoint }}
         CONFIG: ${{ steps.parse.outputs.config }}
       run: |
         echo "## Database User Sync" >> $GITHUB_STEP_SUMMARY
@@ -101,25 +110,29 @@ runs:
         echo "**Source:** \`${{ inputs.db_users_path }}\`" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
 
-        ROLE_TYPES='{"cdc_readonly":"SELECT, REPLICATION SLAVE, REPLICATION CLIENT","pipeline_rw":"SELECT, INSERT, UPDATE, DELETE","pipeline_rw_native":"SELECT, INSERT, UPDATE, DELETE","readonly":"SELECT"}'
-
         python3 << 'PYEOF'
-        import json, os, subprocess, sys
+        import json, os, subprocess, sys, secrets, string
 
         config = json.loads(os.environ["CONFIG"])
         cluster_arn = os.environ["CLUSTER_ARN"]
         secret_arn = os.environ["SECRET_ARN"]
+        cluster_endpoint = os.environ["CLUSTER_ENDPOINT"]
         dry_run = os.environ["DRY_RUN"] == "true"
-        role_types = json.loads('{"cdc_readonly":"SELECT, REPLICATION SLAVE, REPLICATION CLIENT","pipeline_rw":"SELECT, INSERT, UPDATE, DELETE","pipeline_rw_native":"SELECT, INSERT, UPDATE, DELETE","readonly":"SELECT"}')
+        role_types = {
+            "cdc_readonly": "SELECT, REPLICATION SLAVE, REPLICATION CLIENT",
+            "pipeline_rw": "SELECT, INSERT, UPDATE, DELETE",
+            "pipeline_rw_native": "SELECT, INSERT, UPDATE, DELETE",
+            "readonly": "SELECT",
+        }
 
         users = config.get("users", {})
         summary_lines = []
         error_count = 0
 
-        def run_sql(sql, description):
+        def run_sql(sql, description, display_sql=None):
             global error_count
             summary_lines.append(f"### {description}")
-            summary_lines.append(f"```sql\n{sql}\n```")
+            summary_lines.append(f"```sql\n{display_sql or sql}\n```")
 
             if dry_run:
                 summary_lines.append("*Dry run -- skipped*\n")
@@ -137,7 +150,6 @@ runs:
 
                 if result.returncode != 0:
                     error_msg = result.stderr.strip()
-                    # Ignore "user already exists" errors (idempotent)
                     if "Operation CREATE USER failed" in error_msg and "already exists" in error_msg:
                         summary_lines.append("User already exists -- skipping creation.\n")
                         return True
@@ -152,10 +164,57 @@ runs:
                 error_count += 1
                 return False
 
+        def check_user_exists(username):
+            """Check if a MySQL user already exists."""
+            result = subprocess.run([
+                "aws", "rds-data", "execute-statement",
+                "--resource-arn", cluster_arn,
+                "--secret-arn", secret_arn,
+                "--database", "mysql",
+                "--sql", f"SELECT user FROM mysql.user WHERE user = '{username}' AND host = '%'",
+                "--output", "json"
+            ], capture_output=True, text=True, timeout=15)
+            if result.returncode == 0:
+                data = json.loads(result.stdout)
+                return len(data.get("records", [])) > 0
+            return False
+
+        def generate_password(length=32):
+            """Generate a secure random password."""
+            alphabet = string.ascii_letters + string.digits
+            return ''.join(secrets.choice(alphabet) for _ in range(length))
+
+        def store_dsn_in_secrets_manager(secret_name, username, password, scope):
+            """Build DSN and store in Secrets Manager."""
+            database = scope.split(".")[0] if scope != "*.*" else ""
+            dsn = f"{username}:{password}@tcp({cluster_endpoint}:3306)/{database}"
+
+            summary_lines.append(f"### Store DSN in Secrets Manager")
+            summary_lines.append(f"**Secret:** `{secret_name}`")
+            summary_lines.append(f"**DSN:** `{username}:***@tcp({cluster_endpoint}:3306)/{database}`")
+
+            if dry_run:
+                summary_lines.append("*Dry run -- secret not stored*\n")
+                return True
+
+            result = subprocess.run([
+                "aws", "secretsmanager", "put-secret-value",
+                "--secret-id", secret_name,
+                "--secret-string", dsn
+            ], capture_output=True, text=True, timeout=15)
+
+            if result.returncode != 0:
+                summary_lines.append(f"**ERROR:** {result.stderr.strip()}\n")
+                return False
+
+            summary_lines.append("Secret updated.\n")
+            return True
+
         for username, user_config in users.items():
             role_type = user_config["role_type"]
             scope = user_config.get("scope", "*.*")
             auth = user_config.get("auth", "iam")
+            secret_name = user_config.get("secret", "")
             description = user_config.get("description", "")
 
             summary_lines.append(f"## User: `{username}`")
@@ -170,16 +229,26 @@ runs:
                 error_count += 1
                 continue
 
+            # Validate: native auth requires secret name
+            if auth == "native" and not secret_name:
+                summary_lines.append(f"**ERROR:** Native auth user `{username}` requires a `secret` field pointing to a Secrets Manager secret.\n")
+                error_count += 1
+                continue
+
             # Create user
             if auth == "iam":
                 create_sql = f"CREATE USER IF NOT EXISTS '{username}'@'%' IDENTIFIED WITH AWSAuthenticationPlugin AS 'RDS'"
-            else:
-                summary_lines.append("**SKIP:** Native auth users require password generation -- use setup-db-user.yml workflow for initial creation.\n")
-                # Still apply grants if user exists
-                create_sql = None
-
-            if create_sql:
-                run_sql(create_sql, f"Create user `{username}`")
+                run_sql(create_sql, f"Create user `{username}` (IAM auth)")
+            elif auth == "native":
+                user_exists = check_user_exists(username) if not dry_run else False
+                if user_exists:
+                    summary_lines.append(f"User `{username}` already exists -- skipping creation, re-applying grants.\n")
+                else:
+                    password = generate_password()
+                    create_sql = f"CREATE USER '{username}'@'%' IDENTIFIED WITH mysql_native_password BY '{password}'"
+                    display_sql = f"CREATE USER '{username}'@'%' IDENTIFIED WITH mysql_native_password BY '***'"
+                    if run_sql(create_sql, f"Create user `{username}` (native auth)", display_sql=display_sql):
+                        store_dsn_in_secrets_manager(secret_name, username, password, scope)
 
             # Apply grants
             grants = role_types.get(role_type)

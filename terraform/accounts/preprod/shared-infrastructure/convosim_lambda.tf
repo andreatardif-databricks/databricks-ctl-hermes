@@ -60,11 +60,6 @@ data "databricks_group" "ctl_dev_data_eng" {
   display_name = "databricks-ctl-dev-us-east-1-data-eng"
 }
 
-data "databricks_group" "ctl_dev_data_science" {
-  provider     = databricks.ctl_dev
-  display_name = "databricks-ctl-dev-us-east-1-data-science"
-}
-
 # ==============================================================================
 # CTL-DEV WORKSPACE RESOURCES
 # ==============================================================================
@@ -126,35 +121,21 @@ module "ctl_dev_service_principal" {
 }
 
 # ------------------------------------------------------------------------------
-# Endpoint Permissions - ctl-dev
+# Group Membership - Preprod SP → convosim-endpoint-consumers (ctl-dev)
 # ------------------------------------------------------------------------------
+# Instead of managing databricks_permissions (authoritative) from this state,
+# we add preprod's SP to the group managed by ctl-dev state. This avoids
+# cross-state permission conflicts. See DATA-1940.
 
-module "ctl_dev_endpoint_permissions" {
-  source = "../../../modules/databricks/serving-endpoint"
+data "databricks_group" "ctl_dev_convosim_endpoint_consumers" {
+  provider     = databricks.ctl_dev
+  display_name = "convosim-endpoint-consumers"
+}
 
-  providers = {
-    databricks = databricks.ctl_dev
-  }
-
-  endpoint_names       = ["texter_simulator_llm_v2"]
-  service_principal_id = module.ctl_dev_service_principal.application_id
-  permission_level     = "CAN_QUERY"
-
-  # Preserve existing permissions (databricks_permissions is authoritative - it
-  # replaces ALL permissions on the endpoint, so every principal must be listed)
-  additional_access_controls = [
-    {
-      group_name       = data.databricks_group.ctl_dev_data_science.display_name
-      permission_level = "CAN_QUERY"
-    },
-    {
-      # Wakanda's service principal (conversation-simulator-llm-v2) - used by the
-      # ctl-databricks Lambda (ctl-dev-us-east-1-serving_endpoint-api_router).
-      # Must keep CAN_QUERY so the existing dev Lambda continues working.
-      service_principal_id = "feef0037-4b47-4408-9296-566c241c6d64"
-      permission_level     = "CAN_QUERY"
-    }
-  ]
+resource "databricks_group_member" "preprod_sp_endpoint_access" {
+  provider  = databricks.ctl_dev
+  group_id  = data.databricks_group.ctl_dev_convosim_endpoint_consumers.id
+  member_id = module.ctl_dev_service_principal.service_principal_id
 }
 
 # ==============================================================================
