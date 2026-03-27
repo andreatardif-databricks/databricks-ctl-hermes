@@ -229,7 +229,7 @@ module "secrets_service_credential" {
     databricks = databricks.workspace
   }
 
-  name    = "${var.workspace_name}-aws-secrets-manager"
+  name    = "hermes-ctl-stage-aws-secrets-manager"
   comment = "Service credential for accessing AWS Secrets Manager in us-staging account (092841053073)"
 
   role_arn      = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_secrets_role_arn
