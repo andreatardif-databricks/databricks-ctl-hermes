@@ -27,7 +27,7 @@ first_run_prod = false
 
 # Two-run requirement for ctl-prod secrets service credential role
 # Set to true for FIRST apply, then false for SECOND apply
-first_run_secrets_prod = true
+first_run_secrets_prod = false
 
 # Common tags
 common_tags = {
