@@ -119,30 +119,43 @@ synthetic_insert_count      = 0 # infinite
 synthetic_tables = {
 
   # ---------------------------------------------------------------------------
-  # conversation
-  # Nullable/always-null skipped: active_auto_message_bot_conversation_id,
-  #   addedToQueue, conversation_feedback_description, endTime, externalId,
-  #   external_id, hash, org_id, owner_id, post_conversation_survey_*,
-  #   presenting_concern_message_id, queue_level_taken_id, source,
-  #   spike_alert_sent, supervisor_notes, takenFromQueue, transferObserver_id
+  # conversation (all 34 columns; null columns use raw null)
   # ---------------------------------------------------------------------------
   conversation = {
     columns = [
-      { name = "startTime",                  type = "timestamp" },
-      { name = "state",                      type = "enum",  values = ["active", "closed", "secured"] },
-      { name = "engaged",                    type = "enum",  values = ["0", "1"] },
-      { name = "handled",                    type = "enum",  values = ["0", "1"] },
-      { name = "is_ceded",                   type = "enum",  values = ["0", "1"] },
-      { name = "is_risk_assessed",           type = "enum",  values = ["0"] },
-      { name = "is_stopped",                 type = "enum",  values = ["0"] },
-      { name = "priority",                   type = "int",   values = ["0", "3"] },
-      { name = "priority_predicted",         type = "int",   values = ["0", "3"] },
-      { name = "conversation_rating",        type = "enum",  values = ["0", "1", "2"] },
-      { name = "current_sequence_id",        type = "enum",  values = ["0"] },
-      { name = "num_wait_time_notifications", type = "enum", values = ["0"] },
-      { name = "language",                   type = "enum",  values = ["en", "es"] },
-      { name = "keyword",                    type = "enum",  values = ["test", "help", "support"] },
-      { name = "firstMessage_id",            type = "int",   values = ["1", "100000000"] },
+      { name = "active_auto_message_bot_conversation_id", type = "int",       values = ["1", "100000"] },
+      { name = "addedToQueue",                            type = "timestamp" },
+      { name = "conversation_feedback_description",       type = "enum",      values = ["The counselor was very helpful.", "Could have been more supportive.", "Great experience overall."] },
+      { name = "conversation_rating",                     type = "int",       values = ["0", "5"] },
+      { name = "endTime",                                 type = "timestamp" },
+      { name = "engaged",                                 type = "int",       values = ["0", "1"] },
+      { name = "externalId",                              type = "int",       values = ["1", "1000000"] },
+      { name = "firstMessage_id",                         type = "int",       values = ["1", "100000000"] },
+      { name = "handled",                                 type = "int",       values = ["0", "1"] },
+      { name = "hash",                                    type = "enum",      values = ["abc123def456", "789xyz012abc", "deadbeef1234"] },
+      { name = "is_ceded",                                type = "int",       values = ["0", "1"] },
+      { name = "is_risk_assessed",                        type = "int",       values = ["0", "1"] },
+      { name = "is_stopped",                              type = "int",       values = ["0", "1"] },
+      { name = "keyword",                                 type = "enum",      values = ["test", "help", "support"] },
+      { name = "language",                                type = "enum",      values = ["en", "es"] },
+      { name = "load_ts",                                 type = "timestamp" },
+      { name = "num_wait_time_notifications",             type = "int",       values = ["0", "10"] },
+      { name = "org_id",                                  type = "int",       values = ["1", "1000"] },
+      { name = "owner_id",                                type = "int",       values = ["1", "100000"] },
+      { name = "post_conversation_survey_end_time",       type = "timestamp" },
+      { name = "post_conversation_survey_start_time",     type = "timestamp" },
+      { name = "presenting_concern_message_id",           type = "int",       values = ["1", "100000000"] },
+      { name = "priority",                                type = "int",       values = ["0", "3"] },
+      { name = "priority_predicted",                      type = "int",       values = ["0", "3"] },
+      { name = "queue_level_taken_id",                    type = "int",       values = ["1", "1000"] },
+      { name = "source",                                  type = "enum",      values = ["sms", "web", "app"] },
+      { name = "spike_alert_sent",                        type = "int",       values = ["0", "1"] },
+      { name = "startTime",                               type = "timestamp" },
+      { name = "state",                                   type = "enum",      values = ["active", "closed", "secured"] },
+      { name = "supervisor_notes",                        type = "enum",      values = ["Good session.", "Needs follow-up.", "High risk - escalated."] },
+      { name = "takenFromQueue",                          type = "timestamp" },
+      { name = "task_timestamp",                          type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
+      { name = "transferObserver_id",                     type = "int",       values = ["1", "100000"] },
     ]
   }
 
@@ -153,15 +166,22 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   escalation = {
     columns = [
-      { name = "counselor_id",         type = "int",  values = ["1", "50"] },
-      { name = "submitter_id",         type = "int",  values = ["1", "50"] },
-      { name = "type_id",              type = "int",  values = ["1", "5"] },
-      { name = "created",              type = "timestamp" },
-      { name = "updated",              type = "timestamp" },
-      { name = "eject_user",           type = "enum", values = ["0", "1"] },
-      { name = "feedback_provided",    type = "enum", values = ["0", "1"] },
-      { name = "is_deleted",           type = "enum", values = ["0"] },
-      { name = "additional_information", type = "enum", values = ["Synthetic escalation note - test data."] },
+      { name = "additional_information",    type = "enum",      values = ["Needs follow-up.", "High priority case.", "Reviewed and resolved."] },
+      { name = "conversation_id",           type = "int",       values = ["1", "100000"] },
+      { name = "counselor_id",              type = "int",       values = ["1", "50"] },
+      { name = "created",                   type = "timestamp" },
+      { name = "eject_user",                type = "int",       values = ["0", "1"] },
+      { name = "feedback_provided",         type = "int",       values = ["0", "1"] },
+      { name = "feedback_reception",        type = "int",       values = ["1", "100"] },
+      { name = "feedback_reception_detail", type = "enum",      values = ["Positive feedback.", "Neutral feedback.", "Negative feedback."] },
+      { name = "is_deleted",                type = "int",       values = ["0", "1"] },
+      { name = "load_ts",                   type = "timestamp" },
+      { name = "other_behavior",            type = "enum",      values = ["Aggressive.", "Unresponsive.", "Cooperative."] },
+      { name = "other_skill",               type = "enum",      values = ["Active listening.", "De-escalation.", "Empathy."] },
+      { name = "submitter_id",              type = "int",       values = ["1", "50"] },
+      { name = "task_timestamp",            type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
+      { name = "type_id",                   type = "int",       values = ["1", "5"] },
+      { name = "updated",                   type = "timestamp" },
     ]
   }
 
@@ -171,65 +191,81 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   good_egg = {
     columns = [
-      { name = "counselor_id", type = "int",  values = ["1", "50"] },
-      { name = "submitter_id", type = "int",  values = ["1", "50"] },
-      { name = "type_id",      type = "int",  values = ["1", "5"] },
-      { name = "created",      type = "timestamp" },
-      { name = "updated",      type = "timestamp" },
-      { name = "message",      type = "enum", values = ["Synthetic good egg - great work!", "Test recognition message.", "Excellent performance on this one."] },
+      { name = "counselor_id",        type = "int",       values = ["1", "50"] },
+      { name = "created",             type = "timestamp" },
+      { name = "example_good_egg_id", type = "int",       values = ["1", "1000"] },
+      { name = "load_ts",             type = "timestamp" },
+      { name = "message",             type = "enum",      values = ["Great work on this session.", "Excellent de-escalation skills.", "Outstanding empathy shown."] },
+      { name = "submitter_id",        type = "int",       values = ["1", "50"] },
+      { name = "task_timestamp",      type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
+      { name = "type_id",             type = "int",       values = ["1", "5"] },
+      { name = "updated",             type = "timestamp" },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # message
-  # Nullable/always-null skipped: delivery_error, media_mimetype, media_uri,
-  #   remote_message_id, retries
   # ---------------------------------------------------------------------------
   message = {
     columns = [
-      { name = "conversation_id", type = "int",  values = ["1", "100"] },
-      { name = "actor_id",        type = "int",  values = ["1", "50"] },
-      { name = "sequence_id",     type = "int",  values = ["1", "10000"] },
-      { name = "type",            type = "enum", values = ["1", "2"] },
-      { name = "status",          type = "enum", values = ["1", "2"] },
-      { name = "timestamp",       type = "timestamp" },
-      { name = "message",         type = "enum", values = ["Synthetic test message - plaintext."] },
+      { name = "actor_id",          type = "int",       values = ["1", "50"] },
+      { name = "conversation_id",   type = "int",       values = ["1", "100000"] },
+      { name = "delivery_error",    type = "enum",      values = ["timeout", "delivery_failed", "unknown_error"] },
+      { name = "load_ts",           type = "timestamp" },
+      { name = "media_mimetype",    type = "enum",      values = ["image/jpeg", "image/png", "application/pdf"] },
+      { name = "media_uri",         type = "enum",      values = ["https://media.example.com/a.jpg", "https://media.example.com/b.png"] },
+      { name = "message",           type = "enum",      values = ["Synthetic test message.", "Hello, how can I help?", "Please reach out if you need support."] },
+      { name = "remote_message_id", type = "enum",      values = ["rmsg-001", "rmsg-002", "rmsg-003"] },
+      { name = "retries",           type = "int",       values = ["0", "3"] },
+      { name = "salt",              type = "enum",      values = ["abc123", "def456", "xyz789"] },
+      { name = "status",            type = "int",       values = ["1", "3"] },
+      { name = "task_timestamp",    type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
+      { name = "timestamp",         type = "timestamp" },
+      { name = "type",              type = "int",       values = ["1", "5"] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # note
-  # Nullable/always-null skipped: recipient_id (97% null), transfer_id (97% null)
   # ---------------------------------------------------------------------------
   note = {
     columns = [
-      { name = "conversation_id", type = "int",  values = ["1", "100"] },
-      { name = "actor_id",        type = "int",  values = ["1", "50"] },
+      { name = "actor_id",        type = "int",       values = ["1", "50"] },
+      { name = "conversation_id", type = "int",       values = ["1", "100000"] },
+      { name = "load_ts",         type = "timestamp" },
+      { name = "note",            type = "enum",      values = ["Synthetic note - test data.", "Test supervisor note.", "Risk flagged for follow-up."] },
+      { name = "recipient_id",    type = "int",       values = ["1", "50"] },
+      { name = "task_timestamp",  type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
       { name = "timestamp",       type = "timestamp" },
-      { name = "note",            type = "enum", values = ["Synthetic note - test data.", "Test supervisor note."] },
-      { name = "type",            type = "enum", values = ["transfer-acknowledgement", "supervisor", ""] },
+      { name = "transfer_id",     type = "int",       values = ["1", "1000"] },
+      { name = "type",            type = "enum",      values = ["transfer-acknowledgement", "supervisor", "system"] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # reporting_log_value
-  # Nullable/always-null skipped: group_number, timestamp
   # ---------------------------------------------------------------------------
   reporting_log_value = {
     columns = [
-      { name = "log_id",      type = "int",  values = ["1", "100"] },
-      { name = "question_id", type = "int",  values = ["1", "50"] },
-      { name = "value",       type = "enum", values = ["true", "false"] },
+      { name = "group_number",   type = "int",       values = ["1", "100"] },
+      { name = "load_ts",        type = "timestamp" },
+      { name = "log_id",         type = "int",       values = ["1", "100"] },
+      { name = "question_id",    type = "int",       values = ["1", "50"] },
+      { name = "task_timestamp", type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
+      { name = "timestamp",      type = "timestamp" },
+      { name = "value",          type = "enum",      values = ["true", "false", "1", "0"] },
     ]
   }
 
   # ---------------------------------------------------------------------------
-  # search_term  (conversation_id may be PK — wide range avoids duplicate key)
+  # search_term  (no id col — conversation_id is PK; wide range avoids duplicate key)
   # ---------------------------------------------------------------------------
   search_term = {
     columns = [
-      { name = "conversation_id", type = "int",  values = ["1", "1000000"] },
-      { name = "index_text",      type = "enum", values = ["test", "hello world", "support needed", "need help"] },
+      { name = "conversation_id", type = "int",       values = ["1", "1000000"] },
+      { name = "index_text",      type = "enum",      values = ["test", "hello world", "support needed", "need help"] },
+      { name = "load_ts",         type = "timestamp" },
+      { name = "task_timestamp",  type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
     ]
   }
 
@@ -238,72 +274,89 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   survey_value = {
     columns = [
-      { name = "survey_id",   type = "int",  values = ["1", "1000"] },
-      { name = "question_id", type = "int",  values = ["1", "100"] },
-      { name = "value",       type = "enum", values = ["1", "2", "3", "4", "5"] },
+      { name = "last_edit_time", type = "timestamp" },
+      { name = "load_ts",        type = "timestamp" },
+      { name = "question_id",    type = "int",       values = ["1", "100"] },
+      { name = "survey_id",      type = "int",       values = ["1", "1000"] },
+      { name = "task_timestamp", type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
+      { name = "value",          type = "enum",      values = ["1", "2", "3", "4", "5"] },
     ]
   }
 
   # ---------------------------------------------------------------------------
   # texter_survey_response_value
-  # Nullable/always-null skipped: extension_id
   # ---------------------------------------------------------------------------
   texter_survey_response_value = {
     columns = [
-      { name = "response_id",  type = "int",  values = ["1", "10000000"] },
-      { name = "question_id",  type = "int",  values = ["1", "300"] },
-      { name = "value",        type = "enum", values = ["More confident", "More hopeful", "Less alone", "Less depressed", "41"] },
+      { name = "extension_id",   type = "int",       values = ["1", "1000"] },
+      { name = "load_ts",        type = "timestamp" },
+      { name = "question_id",    type = "int",       values = ["1", "300"] },
+      { name = "response_id",    type = "int",       values = ["1", "10000000"] },
+      { name = "task_timestamp", type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
+      { name = "value",          type = "enum",      values = ["More confident", "More hopeful", "Less alone", "Less depressed", "41"] },
     ]
   }
 
   # ---------------------------------------------------------------------------
-  # user  (many non-null cols; email/username use raw uuid_v4() for uniqueness)
-  # Nullable/always-null skipped: action_order, avatar_last_updated,
-  #   beta_features_raw, credentials_expire_at, email_primary, expires_at,
-  #   last_seen_online_at (92% null), supervisor_id
-  # High-null skipped (>80%): confirmation_token, land_line, mobile_phone,
-  #   two_factor_auth_type, password_requested_at, spike_form_url,
-  #   status_message, two_factor_code, two_factor_code_expires
+  # user  (email/username/okta_id use raw expressions for uniqueness)
   # ---------------------------------------------------------------------------
   user = {
     columns = [
-      { name = "actor_id",                     type = "int",  values = ["1", "1000"] },
-      { name = "org_id",                       type = "int",  values = ["1", "3"] },
-      { name = "coach_id",                     type = "int",  values = ["1", "50"] },
-      { name = "createdby_id",                 type = "int",  values = ["1", "50"] },
-      { name = "user_profile_id",              type = "int",  values = ["1", "10000"] },
-      { name = "lastReleaseNotesRead_id",       type = "int",  values = ["1", "200"] },
-      { name = "okta_id",                      type = "raw",  values = ["\"OKTA-ID-NOT-FOUND-FOR-USER-\" + string(random_int(min: 10000, max: 999999))"] },
-      { name = "counselorLevel",               type = "int",  values = ["1", "5"] },
-      { name = "counselorYears",               type = "enum", values = ["0", "1", "5", "10"] },
-      { name = "capacity",                     type = "enum", values = ["1"] },
-      { name = "enabled",                      type = "enum", values = ["1"] },
-      { name = "locked",                       type = "enum", values = ["0"] },
-      { name = "expired",                      type = "enum", values = ["0"] },
-      { name = "credentials_expired",          type = "enum", values = ["0"] },
-      { name = "newbie",                       type = "enum", values = ["0", "1"] },
-      { name = "online",                       type = "enum", values = ["0"] },
-      { name = "avatar_uploaded",              type = "enum", values = ["0"] },
-      { name = "can_receive_email",            type = "enum", values = ["1"] },
-      { name = "trainer",                      type = "enum", values = ["0"] },
-      { name = "supervisorMode",               type = "enum", values = ["0"] },
-      { name = "isCounselorDisplayedAsStaff",  type = "enum", values = ["0"] },
-      { name = "is_in_peer_support",           type = "enum", values = ["0"] },
-      { name = "is_practicum_student",         type = "enum", values = ["0"] },
-      { name = "initial_supervisees_assigned", type = "enum", values = ["0"] },
-      { name = "firstName",                    type = "enum", values = ["SynthFirst1", "SynthFirst2", "SynthFirst3", "SynthFirst4"] },
-      { name = "lastName",                     type = "enum", values = ["SynthLast1", "SynthLast2", "SynthLast3"] },
-      { name = "password",                     type = "enum", values = ["dGVzdF9wYXNzd29yZF9oYXNo"] },
-      { name = "salt",                         type = "enum", values = ["synth00000000000000000000000000a"] },
-      { name = "created_on",                   type = "timestamp" },
-      { name = "last_login",                   type = "timestamp" },
-      { name = "password_changed_on",          type = "timestamp" },
-      { name = "email",              type = "raw", values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
-      { name = "email_canonical",    type = "raw", values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
-      { name = "username",           type = "raw", values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
-      { name = "username_canonical", type = "raw", values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
-      { name = "confirmation_token", type = "raw", values = ["uuid_v4()"] },
-      { name = "roles",              type = "raw", values = ["`a:0:{}`"] },
+      { name = "action_order",                   type = "enum",      values = ["1", "2", "3"] },
+      { name = "actor_id",                       type = "int",       values = ["1", "1000"] },
+      { name = "avatar_last_updated",            type = "int",       values = ["0", "9999999999"] },
+      { name = "avatar_uploaded",                type = "int",       values = ["0", "1"] },
+      { name = "beta_features_raw",              type = "enum",      values = ["[]", "{}", "null"] },
+      { name = "can_receive_email",              type = "int",       values = ["0", "1"] },
+      { name = "capacity",                       type = "int",       values = ["1", "5"] },
+      { name = "coach_id",                       type = "int",       values = ["1", "50"] },
+      { name = "confirmation_token",             type = "raw",       values = ["uuid_v4()"] },
+      { name = "counselorLevel",                 type = "int",       values = ["1", "5"] },
+      { name = "counselorYears",                 type = "int",       values = ["0", "20"] },
+      { name = "created_on",                     type = "timestamp" },
+      { name = "createdby_id",                   type = "int",       values = ["1", "50"] },
+      { name = "credentials_expire_at",          type = "timestamp" },
+      { name = "credentials_expired",            type = "int",       values = ["0", "1"] },
+      { name = "email",                          type = "raw",       values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
+      { name = "email_canonical",                type = "raw",       values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
+      { name = "email_primary",                  type = "raw",       values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
+      { name = "enabled",                        type = "int",       values = ["0", "1"] },
+      { name = "expired",                        type = "int",       values = ["0", "1"] },
+      { name = "expires_at",                     type = "timestamp" },
+      { name = "firstName",                      type = "enum",      values = ["SynthFirst1", "SynthFirst2", "SynthFirst3", "SynthFirst4"] },
+      { name = "initial_supervisees_assigned",   type = "int",       values = ["0", "1"] },
+      { name = "is_in_peer_support",             type = "int",       values = ["0", "1"] },
+      { name = "is_practicum_student",           type = "int",       values = ["0", "1"] },
+      { name = "isCounselorDisplayedAsStaff",    type = "int",       values = ["0", "1"] },
+      { name = "land_line",                      type = "enum",      values = ["+12125550100", "+13105550199", "+16175550123"] },
+      { name = "last_login",                     type = "timestamp" },
+      { name = "last_seen_online_at",            type = "timestamp" },
+      { name = "lastName",                       type = "enum",      values = ["SynthLast1", "SynthLast2", "SynthLast3"] },
+      { name = "lastReleaseNotesRead_id",        type = "int",       values = ["1", "200"] },
+      { name = "load_ts",                        type = "timestamp" },
+      { name = "locked",                         type = "int",       values = ["0", "1"] },
+      { name = "mobile_phone",                   type = "enum",      values = ["+12125550100", "+13105550199", "+16175550123"] },
+      { name = "newbie",                         type = "int",       values = ["0", "1"] },
+      { name = "okta_id",                        type = "raw",       values = ["\"OKTA-ID-NOT-FOUND-FOR-USER-\" + string(random_int(min: 10000, max: 999999))"] },
+      { name = "online",                         type = "int",       values = ["0", "1"] },
+      { name = "org_id",                         type = "int",       values = ["1", "3"] },
+      { name = "password",                       type = "enum",      values = ["dGVzdF9wYXNzd29yZF9oYXNo"] },
+      { name = "password_changed_on",            type = "timestamp" },
+      { name = "password_requested_at",          type = "timestamp" },
+      { name = "roles",                          type = "raw",       values = ["`a:0:{}`"] },
+      { name = "salt",                           type = "enum",      values = ["synth00000000000000000000000000a"] },
+      { name = "spike_form_url",                 type = "enum",      values = ["https://forms.example.com/spike1", "https://forms.example.com/spike2"] },
+      { name = "status_message",                 type = "enum",      values = ["Available", "Busy", "Away"] },
+      { name = "supervisor_id",                  type = "int",       values = ["1", "50"] },
+      { name = "supervisorMode",                 type = "int",       values = ["0", "1"] },
+      { name = "task_timestamp",                 type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
+      { name = "trainer",                        type = "int",       values = ["0", "1"] },
+      { name = "two_factor_auth_type",           type = "enum",      values = ["sms", "email", "totp"] },
+      { name = "two_factor_code",                type = "int",       values = ["100000", "999999"] },
+      { name = "two_factor_code_expires",        type = "timestamp" },
+      { name = "user_profile_id",                type = "int",       values = ["1", "10000"] },
+      { name = "username",                       type = "raw",       values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
+      { name = "username_canonical",             type = "raw",       values = ["\"synth-\" + uuid_v4() + \"@synthetic.test\""] },
     ]
   }
 
@@ -312,9 +365,11 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   user_profile_value = {
     columns = [
-      { name = "user_profile_id",       type = "int",       values = ["1", "1000"] },
-      { name = "user_profile_field_id", type = "int",       values = ["1", "50"] },
+      { name = "load_ts",               type = "timestamp" },
+      { name = "task_timestamp",        type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
       { name = "time_last_edited",      type = "timestamp" },
+      { name = "user_profile_field_id", type = "int",       values = ["1", "50"] },
+      { name = "user_profile_id",       type = "int",       values = ["1", "1000"] },
       { name = "value",                 type = "enum",      values = ["", "1", "0", "test value"] },
     ]
   }
