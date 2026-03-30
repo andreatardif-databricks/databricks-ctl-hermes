@@ -1,6 +1,6 @@
 {
-  "title": "Redpanda - Preprod Cluster Health",
-  "description": "Monitoring for ctl-chimera-preprod-cluster (BYOC). Metrics scraped via Datadog Agent on ECS Fargate. DATA-1959.",
+  "title": "Data Pipeline - Preprod Health",
+  "description": "Redpanda cluster + Chimera Aurora database health for preprod. DATA-1959 / DATA-1862.",
   "layout_type": "ordered",
   "tags": [
     "team:data-eng"
@@ -583,6 +583,228 @@
         ]
       },
       "id": 8829739934127185
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "# Chimera Aurora - All Environments\nReplication lag, WAL disk, ACU capacity, CPU, deadlocks across dev/stg/prod clusters.",
+        "background_color": "gray",
+        "font_size": "14",
+        "text_align": "left",
+        "show_tick": false,
+        "tick_pos": "50%",
+        "tick_edge": "left"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Replication Slot Lag (bytes) by Cluster",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:aws.rds.oldest_replication_slot_lag{dbclusteridentifier:shared-chimera-dev-backend OR dbclusteridentifier:shared-chimera-stg-backend OR dbclusteridentifier:shared-chimera-prod-backend} by {dbclusteridentifier}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Transaction Logs Disk Usage (bytes) by Cluster",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:aws.rds.transaction_logs_disk_usage{dbclusteridentifier:shared-chimera-dev-backend OR dbclusteridentifier:shared-chimera-stg-backend OR dbclusteridentifier:shared-chimera-prod-backend} by {dbclusteridentifier}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Serverless ACU Capacity by Cluster",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:aws.rds.serverless_database_capacity{dbclusteridentifier:shared-chimera-dev-backend OR dbclusteridentifier:shared-chimera-stg-backend OR dbclusteridentifier:shared-chimera-prod-backend} by {dbclusteridentifier}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "CPU Utilization (%) by Cluster",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:aws.rds.cpuutilization{dbclusteridentifier:shared-chimera-dev-backend OR dbclusteridentifier:shared-chimera-stg-backend OR dbclusteridentifier:shared-chimera-prod-backend} by {dbclusteridentifier}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Deadlocks by Cluster",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "sum:aws.rds.deadlocks{dbclusteridentifier:shared-chimera-dev-backend OR dbclusteridentifier:shared-chimera-stg-backend OR dbclusteridentifier:shared-chimera-prod-backend} by {dbclusteridentifier}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "bars"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Database Connections by Cluster",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:aws.rds.database_connections{dbclusteridentifier:shared-chimera-dev-backend OR dbclusteridentifier:shared-chimera-stg-backend OR dbclusteridentifier:shared-chimera-prod-backend} by {dbclusteridentifier}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Freeable Memory (bytes) by Cluster",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:aws.rds.freeable_memory{dbclusteridentifier:shared-chimera-dev-backend OR dbclusteridentifier:shared-chimera-stg-backend OR dbclusteridentifier:shared-chimera-prod-backend} by {dbclusteridentifier}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Read vs Write Latency (seconds) - Prod",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:aws.rds.read_latency{dbclusteridentifier:shared-chimera-prod-backend}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a",
+                "alias": "Read"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          },
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "b",
+                "query": "avg:aws.rds.write_latency{dbclusteridentifier:shared-chimera-prod-backend}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "b",
+                "alias": "Write"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ]
+      }
     }
   ],
   "notify_list": [],

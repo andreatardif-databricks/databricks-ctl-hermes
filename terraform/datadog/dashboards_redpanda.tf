@@ -1,19 +1,19 @@
 # terraform/datadog/dashboards_redpanda.tf
 #
-# Redpanda preprod cluster health dashboard.
+# Data pipeline health dashboard: Redpanda + Chimera Aurora.
 # Created via DD API, imported to Terraform for lifecycle management.
-# Reference: DATA-1959
+# Reference: DATA-1959, DATA-1862
 
 import {
-  to = datadog_dashboard_json.redpanda_preprod
+  to = datadog_dashboard_json.data_pipeline_preprod
   id = "prx-tvb-tqp"
 }
 
-resource "datadog_dashboard_json" "redpanda_preprod" {
+resource "datadog_dashboard_json" "data_pipeline_preprod" {
   dashboard = file("${path.module}/dashboards_redpanda.json")
 }
 
-output "redpanda_preprod_dashboard_url" {
-  description = "URL for the Redpanda preprod cluster health dashboard"
-  value       = datadog_dashboard_json.redpanda_preprod.url
+output "data_pipeline_preprod_dashboard_url" {
+  description = "URL for the data pipeline preprod health dashboard (Redpanda + Chimera Aurora)"
+  value       = datadog_dashboard_json.data_pipeline_preprod.url
 }
