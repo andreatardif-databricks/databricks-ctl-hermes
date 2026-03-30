@@ -456,8 +456,12 @@ module "uc_service_credential_secrets" {
             "secretsmanager:GetSecretValue",
             "secretsmanager:GetResourcePolicy"
           ]
-          # Scope to secrets with "ctl-dev-us-east-1" anywhere in the name
-          Resource = "arn:aws:secretsmanager:us-east-1:135624721198:secret:*ctl-dev-us-east-1*"
+          # Scope to secrets with "ctl-dev-us-east-1" anywhere in the name,
+          # plus the platformdb-test staging encryption key (DATA-1915)
+          Resource = [
+            "arn:aws:secretsmanager:us-east-1:135624721198:secret:*ctl-dev-us-east-1*",
+            "arn:aws:secretsmanager:us-east-1:135624721198:secret:ETL/us-stage-encryption-key-*"
+          ]
         }
       ]
     })
