@@ -278,6 +278,399 @@
     {
       "definition": {
         "type": "group",
+        "title": "Redpanda Connect - Pipeline Metrics",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Messages In vs Out / sec",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:redpanda.input_received.count{*}.as_rate()"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a",
+                      "alias": "Input Received"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:redpanda.output_sent.count{*}.as_rate()"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "b",
+                      "alias": "Output Sent"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                }
+              ]
+            },
+            "id": 3255557637037528
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Output Batches Sent / sec by Pipeline",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:redpanda.output_batch_sent.count{*} by {pipeline_id}.as_rate()"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars"
+                }
+              ]
+            },
+            "id": 7739395829496271
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Input Received / sec by Pipeline",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:redpanda.input_received.count{*} by {pipeline_id}.as_rate()"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars"
+                }
+              ]
+            },
+            "id": 1773085184216251
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Output Errors vs Success / sec",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:redpanda.output_error.count{*}.as_rate()"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a",
+                      "alias": "Errors"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:redpanda.output_sent.count{*}.as_rate()"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "b",
+                      "alias": "Sent"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                }
+              ]
+            },
+            "id": 4132533175395941
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Processor Errors / sec by Pipeline",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:redpanda.processor_error.count{*} by {pipeline_id}.as_rate()"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars"
+                }
+              ]
+            },
+            "id": 7189584923750463
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Input Latency (ns)",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "avg:redpanda.input_latency_ns.sum{*}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a",
+                      "alias": "Sum"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "avg:redpanda.input_latency_ns.count{*}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "b",
+                      "alias": "Count"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                }
+              ]
+            },
+            "id": 1286823337110860
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Output Latency (ns)",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "avg:redpanda.output_latency_ns.sum{*}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a",
+                      "alias": "Sum"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "avg:redpanda.output_latency_ns.count{*}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "b",
+                      "alias": "Count"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                }
+              ]
+            },
+            "id": 5732393298532234
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Processor Latency (ns) by Pipeline",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "avg:redpanda.processor_latency_ns.sum{*} by {pipeline_id}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                }
+              ]
+            },
+            "id": 6190156322194166
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Input Connections (Up vs Failed)",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:redpanda.input_connection_up.count{*}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a",
+                      "alias": "Up"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:redpanda.input_connection_failed.count{*}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "b",
+                      "alias": "Failed"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                }
+              ]
+            },
+            "id": 3151124298805848
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Output Connections (Up vs Failed)",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:redpanda.output_connection_up.count{*}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a",
+                      "alias": "Up"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:redpanda.output_connection_failed.count{*}"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "b",
+                      "alias": "Failed"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line"
+                }
+              ]
+            },
+            "id": 24039058383993
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "HTTP Request Errors (4xx + 5xx) / sec",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:redpanda.http_request_code_4xx.count{*}.as_rate() + sum:redpanda.http_request_code_5xx.count{*}.as_rate()"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars"
+                }
+              ]
+            },
+            "id": 6166024547938941
+          }
+        ]
+      },
+      "id": 6920719457649975
+    },
+    {
+      "definition": {
+        "type": "group",
         "title": "Redpanda - Cluster Overview",
         "layout_type": "ordered",
         "widgets": [
