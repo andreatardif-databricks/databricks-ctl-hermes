@@ -284,45 +284,52 @@
           {
             "definition": {
               "type": "timeseries",
-              "title": "Messages In vs Out / sec",
+              "title": "Input Received / sec by Pipeline",
               "requests": [
                 {
                   "queries": [
                     {
                       "data_source": "metrics",
                       "name": "a",
-                      "query": "sum:redpanda.input_received.count{*}.as_rate()"
+                      "query": "sum:redpanda.input_received.count{*} by {pipeline_id}.as_rate()"
                     }
                   ],
                   "formulas": [
                     {
-                      "formula": "a",
-                      "alias": "Input Received"
+                      "formula": "a"
                     }
                   ],
                   "response_format": "timeseries",
-                  "display_type": "line"
-                },
+                  "display_type": "bars"
+                }
+              ]
+            },
+            "id": 2424413754521422
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Output Sent / sec by Pipeline",
+              "requests": [
                 {
                   "queries": [
                     {
                       "data_source": "metrics",
-                      "name": "b",
-                      "query": "sum:redpanda.output_sent.count{*}.as_rate()"
+                      "name": "a",
+                      "query": "sum:redpanda.output_sent.count{*} by {pipeline_id}.as_rate()"
                     }
                   ],
                   "formulas": [
                     {
-                      "formula": "b",
-                      "alias": "Output Sent"
+                      "formula": "a"
                     }
                   ],
                   "response_format": "timeseries",
-                  "display_type": "line"
+                  "display_type": "bars"
                 }
               ]
             },
-            "id": 3255557637037528
+            "id": 1163013096587474
           },
           {
             "definition": {
@@ -352,14 +359,14 @@
           {
             "definition": {
               "type": "timeseries",
-              "title": "Input Received / sec by Pipeline",
+              "title": "Output Errors / sec by Pipeline",
               "requests": [
                 {
                   "queries": [
                     {
                       "data_source": "metrics",
                       "name": "a",
-                      "query": "sum:redpanda.input_received.count{*} by {pipeline_id}.as_rate()"
+                      "query": "sum:redpanda.output_error.count{*} by {pipeline_id}.as_rate()"
                     }
                   ],
                   "formulas": [
@@ -372,50 +379,7 @@
                 }
               ]
             },
-            "id": 1773085184216251
-          },
-          {
-            "definition": {
-              "type": "timeseries",
-              "title": "Output Errors vs Success / sec",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "a",
-                      "query": "sum:redpanda.output_error.count{*}.as_rate()"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "a",
-                      "alias": "Errors"
-                    }
-                  ],
-                  "response_format": "timeseries",
-                  "display_type": "line"
-                },
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "b",
-                      "query": "sum:redpanda.output_sent.count{*}.as_rate()"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "b",
-                      "alias": "Sent"
-                    }
-                  ],
-                  "response_format": "timeseries",
-                  "display_type": "line"
-                }
-              ]
-            },
-            "id": 4132533175395941
+            "id": 4972189224142608
           },
           {
             "definition": {
