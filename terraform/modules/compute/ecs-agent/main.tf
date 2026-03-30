@@ -111,6 +111,8 @@ resource "aws_ecs_task_definition" "this" {
 
     secrets = var.secrets
 
+    dockerLabels = length(var.docker_labels) > 0 ? var.docker_labels : null
+
     logConfiguration = {
       logDriver = "awslogs"
       options = {
