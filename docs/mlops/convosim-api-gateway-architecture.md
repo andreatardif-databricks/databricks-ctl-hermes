@@ -317,6 +317,15 @@ Both steps can run in any order. If API Gateway is deployed first, requests to t
 
 ---
 
+## Related Documentation
+
+| Document | Location | Description |
+|----------|----------|-------------|
+| Deploy/Release Decoupling | `forge/docs/mlops/convosim-deploy-release-decoupling.md` | Lambda versioning + alias setup, operational guide for Data Eng and VLM, architecture decisions |
+| API Consumer Guide | `hermes/docs/mlops/convosim-api-consumer-guide.md` | How to integrate with the ConvoSim API |
+
+---
+
 ## Open Questions
 
 | Topic | Current State | Future Option |
