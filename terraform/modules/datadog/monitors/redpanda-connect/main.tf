@@ -14,7 +14,7 @@ terraform {
 }
 
 locals {
-  notify = var.pagerduty != "" ? "${var.slack_channel} ${var.pagerduty}" : var.slack_channel
+  notify = var.pagerduty != "" ? "${var.slack_channel} ${var.pagerduty} @dataeng" : "${var.slack_channel} @dataeng"
 
   common_tags = concat([
     "managed-by:terraform",
