@@ -142,7 +142,7 @@ module "github_oidc" {
       Action = [
         "ecr:GetAuthorizationToken"
       ]
-      Resource = ["*"]
+      Resource  = ["*"]
       Condition = {}
     },
     {
