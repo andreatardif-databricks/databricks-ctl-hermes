@@ -2,11 +2,7 @@
   "title": "Data Pipeline - Preprod Health",
   "description": "Chimera Aurora (dev + stg) and Redpanda cluster health for preprod. DATA-1959 / DATA-1862.",
   "layout_type": "ordered",
-  "tags": [
-    "team:data-eng"
-  ],
-  "notify_list": [],
-  "reflow_type": "fixed",
+  "template_variables": null,
   "widgets": [
     {
       "definition": {
@@ -42,7 +38,8 @@
               "y": 0,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 1471480186786724
           },
           {
             "definition": {
@@ -72,7 +69,8 @@
               "y": 4,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 6381986105520341
           },
           {
             "definition": {
@@ -102,7 +100,8 @@
               "y": 8,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 5252798688461591
           },
           {
             "definition": {
@@ -132,7 +131,8 @@
               "y": 12,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 746748173699433
           },
           {
             "definition": {
@@ -162,7 +162,8 @@
               "y": 16,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 4584853520113320
           },
           {
             "definition": {
@@ -192,7 +193,8 @@
               "y": 20,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 3166512643501231
           },
           {
             "definition": {
@@ -222,7 +224,8 @@
               "y": 24,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 7979289243519082
           },
           {
             "definition": {
@@ -270,7 +273,8 @@
               "y": 28,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 8717019755893336
           },
           {
             "definition": {
@@ -318,10 +322,18 @@
               "y": 32,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 2479936556803772
           }
         ]
-      }
+      },
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "width": 12,
+        "height": 38
+      },
+      "id": 6420707168384401
     },
     {
       "definition": {
@@ -357,7 +369,8 @@
               "y": 0,
               "width": 2,
               "height": 2
-            }
+            },
+            "id": 449566107410947
           },
           {
             "definition": {
@@ -387,7 +400,8 @@
               "y": 0,
               "width": 2,
               "height": 2
-            }
+            },
+            "id": 8192181522813692
           },
           {
             "definition": {
@@ -417,7 +431,8 @@
               "y": 0,
               "width": 2,
               "height": 2
-            }
+            },
+            "id": 8279562219970534
           },
           {
             "definition": {
@@ -459,7 +474,8 @@
               "y": 0,
               "width": 2,
               "height": 2
-            }
+            },
+            "id": 6525383954441460
           },
           {
             "definition": {
@@ -501,7 +517,8 @@
               "y": 0,
               "width": 2,
               "height": 2
-            }
+            },
+            "id": 8272266726896400
           },
           {
             "definition": {
@@ -531,10 +548,18 @@
               "y": 0,
               "width": 2,
               "height": 2
-            }
+            },
+            "id": 4408000673270582
           }
         ]
-      }
+      },
+      "layout": {
+        "x": 0,
+        "y": 38,
+        "width": 12,
+        "height": 4
+      },
+      "id": 7552814250715414
     },
     {
       "definition": {
@@ -570,7 +595,8 @@
               "y": 0,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 8000095685465758
           },
           {
             "definition": {
@@ -600,7 +626,8 @@
               "y": 4,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 3337803463357810
           },
           {
             "definition": {
@@ -630,10 +657,18 @@
               "y": 8,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 6695524005365964
           }
         ]
-      }
+      },
+      "layout": {
+        "x": 0,
+        "y": 42,
+        "width": 12,
+        "height": 14
+      },
+      "id": 2859865052191298
     },
     {
       "definition": {
@@ -669,7 +704,8 @@
               "y": 0,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 271909642391436
           },
           {
             "definition": {
@@ -699,10 +735,18 @@
               "y": 4,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 6085879703083274
           }
         ]
-      }
+      },
+      "layout": {
+        "x": 0,
+        "y": 56,
+        "width": 12,
+        "height": 10
+      },
+      "id": 8542123346064403
     },
     {
       "definition": {
@@ -738,7 +782,8 @@
               "y": 0,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 647044839034400
           },
           {
             "definition": {
@@ -768,10 +813,18 @@
               "y": 4,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 8831803292303678
           }
         ]
-      }
+      },
+      "layout": {
+        "x": 0,
+        "y": 66,
+        "width": 12,
+        "height": 10
+      },
+      "id": 7737534982931395
     },
     {
       "definition": {
@@ -807,7 +860,8 @@
               "y": 0,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 6926054601008395
           },
           {
             "definition": {
@@ -855,7 +909,8 @@
               "y": 4,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 7246588959164275
           },
           {
             "definition": {
@@ -903,7 +958,8 @@
               "y": 8,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 4075199698458642
           },
           {
             "definition": {
@@ -951,10 +1007,18 @@
               "y": 12,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 4890467621321826
           }
         ]
-      }
+      },
+      "layout": {
+        "x": 0,
+        "y": 76,
+        "width": 12,
+        "height": 18
+      },
+      "id": 6443246133032801
     },
     {
       "definition": {
@@ -990,7 +1054,8 @@
               "y": 0,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 1938939394121874
           },
           {
             "definition": {
@@ -1020,7 +1085,8 @@
               "y": 4,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 7697915385911161
           },
           {
             "definition": {
@@ -1050,10 +1116,24 @@
               "y": 8,
               "width": 12,
               "height": 4
-            }
+            },
+            "id": 3734029603952280
           }
         ]
-      }
+      },
+      "layout": {
+        "x": 0,
+        "y": 94,
+        "width": 12,
+        "height": 14
+      },
+      "id": 4510727291284353
     }
-  ]
+  ],
+  "notify_list": [],
+  "reflow_type": "fixed",
+  "tags": [
+    "team:data-eng"
+  ],
+  "restricted_roles": []
 }
