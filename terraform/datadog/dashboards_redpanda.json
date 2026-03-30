@@ -1,5 +1,5 @@
 {
-  "title": "Data Pipeline - Preprod Health",
+  "title": "Hermes Chimera Preprod Health",
   "description": "Chimera Aurora (dev + stg) and Redpanda cluster health for preprod. DATA-1959 / DATA-1862.",
   "layout_type": "ordered",
   "template_variables": null,
