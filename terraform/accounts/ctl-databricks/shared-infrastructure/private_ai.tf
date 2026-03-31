@@ -90,6 +90,9 @@ module "private_ai_nlb_ingress" {
   for_each = var.private_ai_subnet_ids
   source   = "../../../modules/networking/security_group"
 
+  # rules_only_mode must be set explicitly (not inferred) because
+  # existing_security_group_id is a computed value not known at plan time
+  rules_only_mode            = true
   existing_security_group_id = module.private_ai[each.key].security_group_id
 
   ingress_rules = [
@@ -107,7 +110,7 @@ module "private_ai_nlb_ingress" {
 
 module "private_ai_nlb" {
   source       = "../../../modules/networking/nlb"
-  project_name = "privacy"
+  project_name = "hermes" # "privacy-ctl-databricks-private-ai" = 33 chars > 32 limit; "hermes-ctl-databricks-private-ai" = 32
   environment  = "ctl-databricks"
   name         = "private-ai"
   vpc_id       = var.private_ai_vpc_id
