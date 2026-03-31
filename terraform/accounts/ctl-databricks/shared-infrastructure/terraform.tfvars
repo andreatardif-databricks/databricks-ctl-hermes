@@ -55,8 +55,8 @@ private_ai_vpc_id = "vpc-06bb6b96046657081"
 
 # Two private subnets in different AZs within the ctl-dev VPC
 private_ai_subnet_ids = {
-  "us-east-1a" = "subnet-0bcd02955639d0edd"
-  "us-east-1b" = "subnet-06ff7f615fb1193fc"
+  "1" = "subnet-0bcd02955639d0edd"
+  "2" = "subnet-06ff7f615fb1193fc"
 }
 
 # ECR registry hosting the privacy-private-ai image (account 905418297396)

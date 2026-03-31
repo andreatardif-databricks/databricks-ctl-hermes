@@ -21,7 +21,7 @@ module "private_ai_cert" {
 # ==============================================================================
 # PRIVATE AI COMPUTE — EC2 + NLB
 # ==============================================================================
-# One EC2 instance per AZ (keyed by AZ name) behind an NLB.
+# Two EC2 instances (both in us-east-1a) behind an NLB, keyed by index.
 # Serves both ctl-dev and ctl-external-contractors workspaces.
 #
 # Apply in two targeted steps to avoid cutting over DNS before health is verified:
@@ -30,7 +30,7 @@ module "private_ai_cert" {
 #   Step 2: terraform apply
 #           → creates Route53 A record, cutting over traffic from Fargate to EC2
 #
-# To add/remove AZs: update private_ai_subnet_ids in terraform.tfvars.
+# To add/remove instances: update private_ai_subnet_ids in terraform.tfvars.
 #
 # Note on circular dependency: EC2 modules need the NLB SG ID for ingress rules,
 # but the NLB needs EC2 instance IPs as targets. Broken by using separate
