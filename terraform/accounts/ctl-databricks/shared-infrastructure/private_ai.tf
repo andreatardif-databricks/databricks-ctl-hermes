@@ -13,7 +13,7 @@
 
 module "private_ai_cert" {
   source          = "../../../modules/acm-certificate"
-  domain_name     = "private-ai.private.ctl-contractors.ctlinternal.org"
+  domain_name     = "private-ai.private.ctl-dev.ctlinternal.org"
   route53_zone_id = var.private_ai_route53_zone_id
   common_tags     = var.common_tags
 }

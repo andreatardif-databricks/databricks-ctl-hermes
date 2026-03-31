@@ -41,7 +41,7 @@ common_tags = {
 # PRIVATE AI
 # ==============================================================================
 
-# Route53 hosted zone ID for ctl-contractors.ctlinternal.org
-# aws route53 list-hosted-zones-by-name --dns-name ctl-contractors.ctlinternal.org \
+# Route53 hosted zone ID for ctl-dev.ctlinternal.org
+# aws route53 list-hosted-zones-by-name --dns-name ctl-dev.ctlinternal.org \
 #   --query 'HostedZones[0].Id'
-private_ai_route53_zone_id = "Z08965763N4P4P1C2KU19"
+private_ai_route53_zone_id = "Z007378410ZSC3KYI6Y4X"

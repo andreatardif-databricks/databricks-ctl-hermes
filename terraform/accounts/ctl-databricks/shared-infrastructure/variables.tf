@@ -87,5 +87,5 @@ variable "common_tags" {
 
 variable "private_ai_route53_zone_id" {
   type        = string
-  description = "Route53 hosted zone ID for ctl-contractors.ctlinternal.org"
+  description = "Route53 hosted zone ID for ctl-dev.ctlinternal.org"
 }
