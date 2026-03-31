@@ -101,8 +101,8 @@ variable "private_ai_vpc_id" {
 }
 
 variable "private_ai_subnet_ids" {
-  type        = list(string)
-  description = "Two private subnet IDs in different AZs within the ctl-dev VPC for EC2 instances and NLB"
+  type        = map(string)
+  description = "Map of AZ name → subnet ID for EC2 instances and NLB (e.g. { \"us-east-1a\" = \"subnet-xxx\" })"
 }
 
 variable "private_ai_ecr_registry" {
