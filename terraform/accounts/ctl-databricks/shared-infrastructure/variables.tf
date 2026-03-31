@@ -89,3 +89,8 @@ variable "private_ai_route53_zone_id" {
   type        = string
   description = "Route53 hosted zone ID for ctl-dev.ctlinternal.org"
 }
+
+variable "private_ai_contractors_vpc_id" {
+  type        = string
+  description = "VPC ID for ctl-external-contractors — associated with the ctl-dev Route53 zone so v4c clusters can resolve private-ai.private.ctl-dev.ctlinternal.org"
+}
