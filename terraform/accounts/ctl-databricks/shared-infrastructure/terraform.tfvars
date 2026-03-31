@@ -56,9 +56,13 @@ private_ai_vpc_id = "vpc-06bb6b96046657081"
 # Two private subnets in different AZs within the ctl-dev VPC
 private_ai_subnet_ids = ["subnet-0bcd02955639d0edd", "subnet-06ff7f615fb1193fc"]
 
-# ECR registry hosting the privacy-private-ai image
-# TODO: confirm which account hosts this image and whether cross-account pull policy is needed
-private_ai_ecr_registry = "TODO.dkr.ecr.us-east-1.amazonaws.com"
+# ECR registry hosting the privacy-private-ai image (account 905418297396)
+# Cross-account pull required: EC2s in 135624721198 pull from 905418297396.
+# The ECR repo policy in 905418297396 must grant ecr:GetDownloadUrlForLayer,
+# ecr:BatchGetImage, ecr:BatchCheckLayerAvailability to the EC2 instance role
+# in 135624721198 (privacy-ctl-databricks-private-ai-1-ec2 / -2-ec2).
+private_ai_ecr_registry = "905418297396.dkr.ecr.us-east-1.amazonaws.com"
 
-# Docker image tag to deploy
-private_ai_image_tag = "latest"
+# Docker image tag to deploy — use git-commit-<sha> for a pinned version
+# or branch-main for the latest main build
+private_ai_image_tag = "branch-main"
