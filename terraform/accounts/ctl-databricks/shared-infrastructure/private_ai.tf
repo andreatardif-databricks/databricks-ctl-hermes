@@ -144,25 +144,12 @@ module "private_ai_nlb" {
   common_tags = var.common_tags
 }
 
-# --- DNS ---
-
-# A record pointing to the NLB — this is the traffic cutover moment.
-# Apply only after NLB targets are confirmed 2/2 healthy (see step comments above).
-module "private_ai_dns" {
-  source  = "../../../modules/networking/route53-record"
-  zone_id = var.private_ai_route53_zone_id
-  name    = "private-ai.private.ctl-dev.ctlinternal.org"
-  type    = "A"
-  alias = {
-    name                   = module.private_ai_nlb.lb_dns_name
-    zone_id                = module.private_ai_nlb.lb_zone_id
-    evaluate_target_health = true
-  }
-}
-
 # Associate the ctl-dev Route53 zone with the contractors VPC so v4c clusters
 # can resolve private-ai.private.ctl-dev.ctlinternal.org
 resource "aws_route53_zone_association" "private_ai_contractors" {
   zone_id = var.private_ai_route53_zone_id
   vpc_id  = var.private_ai_contractors_vpc_id
 }
+
+# DNS cutover (Route53 A record) is in PR 2c — applied separately after
+# confirming NLB targets are 2/2 healthy.
