@@ -49,3 +49,16 @@ private_ai_route53_zone_id = "Z007378410ZSC3KYI6Y4X"
 # VPC ID for ctl-external-contractors — needed to associate the ctl-dev Route53
 # zone with the contractors VPC so v4c clusters can resolve the private-ai DNS name
 private_ai_contractors_vpc_id = "vpc-0631ee24c3fd2d14a"
+
+# ctl-dev VPC ID
+private_ai_vpc_id = "vpc-06bb6b96046657081"
+
+# Two private subnets in different AZs within the ctl-dev VPC
+private_ai_subnet_ids = ["subnet-0bcd02955639d0edd", "subnet-06ff7f615fb1193fc"]
+
+# ECR registry hosting the privacy-private-ai image
+# TODO: confirm which account hosts this image and whether cross-account pull policy is needed
+private_ai_ecr_registry = "TODO.dkr.ecr.us-east-1.amazonaws.com"
+
+# Docker image tag to deploy
+private_ai_image_tag = "latest"

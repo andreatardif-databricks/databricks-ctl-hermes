@@ -107,6 +107,26 @@ output "uc_service_credential_secrets_prod_role_name" {
 # ==============================================================================
 
 output "private_ai_acm_certificate_arn" {
-  description = "ARN of the validated ACM certificate for private-ai.private.ctl-contractors.ctlinternal.org"
+  description = "ARN of the validated ACM certificate for private-ai.private.ctl-dev.ctlinternal.org"
   value       = module.private_ai_cert.validated_certificate_arn
+}
+
+output "private_ai_nlb_dns_name" {
+  description = "DNS name of the Private AI NLB (use for validation before Route53 cutover)"
+  value       = module.private_ai_nlb.lb_dns_name
+}
+
+output "private_ai_instance_1_ip" {
+  description = "Private IP of Private AI EC2 instance 1"
+  value       = module.private_ai_1.instance_private_ip
+}
+
+output "private_ai_instance_2_ip" {
+  description = "Private IP of Private AI EC2 instance 2"
+  value       = module.private_ai_2.instance_private_ip
+}
+
+output "private_ai_security_group_id" {
+  description = "Security group ID of Private AI EC2 instance 1 (reference for firewall rules)"
+  value       = module.private_ai_1.security_group_id
 }

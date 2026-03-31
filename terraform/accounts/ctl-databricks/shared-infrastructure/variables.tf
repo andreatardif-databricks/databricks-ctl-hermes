@@ -94,3 +94,24 @@ variable "private_ai_contractors_vpc_id" {
   type        = string
   description = "VPC ID for ctl-external-contractors — associated with the ctl-dev Route53 zone so v4c clusters can resolve private-ai.private.ctl-dev.ctlinternal.org"
 }
+
+variable "private_ai_vpc_id" {
+  type        = string
+  description = "VPC ID for the ctl-dev workspace (hosts the shared Private AI service)"
+}
+
+variable "private_ai_subnet_ids" {
+  type        = list(string)
+  description = "Two private subnet IDs in different AZs within the ctl-dev VPC for EC2 instances and NLB"
+}
+
+variable "private_ai_ecr_registry" {
+  type        = string
+  description = "ECR registry hostname (e.g. 135624721198.dkr.ecr.us-east-1.amazonaws.com)"
+}
+
+variable "private_ai_image_tag" {
+  type        = string
+  description = "Docker image tag to deploy for Private AI"
+  default     = "latest"
+}
