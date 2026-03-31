@@ -49,3 +49,23 @@ private_ai_route53_zone_id = "Z007378410ZSC3KYI6Y4X"
 # VPC ID for ctl-external-contractors — needed to associate the ctl-dev Route53
 # zone with the contractors VPC so v4c clusters can resolve the private-ai DNS name
 private_ai_contractors_vpc_id = "vpc-0631ee24c3fd2d14a"
+
+# ctl-dev VPC ID
+private_ai_vpc_id = "vpc-06bb6b96046657081"
+
+# Two private subnets in different AZs within the ctl-dev VPC
+private_ai_subnet_ids = {
+  "node-a" = "subnet-0bcd02955639d0edd"
+  "node-b" = "subnet-06ff7f615fb1193fc"
+}
+
+# ECR registry hosting the privacy-private-ai image (account 905418297396)
+# Cross-account pull required: EC2s in 135624721198 pull from 905418297396.
+# The ECR repo policy in 905418297396 must grant ecr:GetDownloadUrlForLayer,
+# ecr:BatchGetImage, ecr:BatchCheckLayerAvailability to the EC2 instance role
+# in 135624721198 (privacy-ctl-databricks-private-ai-1-ec2 / -2-ec2).
+private_ai_ecr_registry = "905418297396.dkr.ecr.us-east-1.amazonaws.com"
+
+# Docker image tag to deploy — use git-commit-<sha> for a pinned version
+# or branch-main for the latest main build
+private_ai_image_tag = "branch-main"
