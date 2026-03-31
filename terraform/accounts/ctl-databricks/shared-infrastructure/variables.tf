@@ -80,3 +80,12 @@ variable "common_tags" {
     ManagedBy   = "terraform"
   }
 }
+
+# ==============================================================================
+# PRIVATE AI VARIABLES
+# ==============================================================================
+
+variable "private_ai_route53_zone_id" {
+  type        = string
+  description = "Route53 hosted zone ID for ctl-contractors.ctlinternal.org"
+}

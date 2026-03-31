@@ -36,3 +36,12 @@ common_tags = {
   ManagedBy   = "terraform"
   Component   = "shared-infrastructure"
 }
+
+# ==============================================================================
+# PRIVATE AI
+# ==============================================================================
+
+# Route53 hosted zone ID for ctl-contractors.ctlinternal.org
+# aws route53 list-hosted-zones-by-name --dns-name ctl-contractors.ctlinternal.org \
+#   --query 'HostedZones[0].Id'
+private_ai_route53_zone_id = "TODO"
