@@ -353,7 +353,8 @@ module "uc_service_credential_chimera_kms" {
   })
 
   # Inline policy: KMS Decrypt + DescribeKey with ABAC tag conditions
-  inline_policies = {
+  # Only created when key ARNs are provided — AWS rejects policy statements with empty Resource lists
+  inline_policies = length(var.chimera_field_encryption_key_arns) > 0 ? {
     chimera-kms-decrypt = jsonencode({
       Version = "2012-10-17"
       Statement = [
@@ -374,7 +375,7 @@ module "uc_service_credential_chimera_kms" {
         }
       ]
     })
-  }
+  } : {}
 
   tags = merge(var.common_tags, {
     Name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-chimera-kms"
