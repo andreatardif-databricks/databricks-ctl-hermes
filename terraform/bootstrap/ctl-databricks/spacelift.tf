@@ -126,6 +126,8 @@ locals {
           "secretsmanager:*",
           # Systems Manager
           "ssm:*",
+          # ACM (Certificate Manager)
+          "acm:*",
           # CloudFormation
           "cloudformation:*"
         ]
