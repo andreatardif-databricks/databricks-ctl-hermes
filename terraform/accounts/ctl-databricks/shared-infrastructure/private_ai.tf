@@ -86,16 +86,21 @@ module "private_ai" {
 }
 
 # Add NLB → EC2 ingress rules after both modules exist (breaks circular dependency)
-resource "aws_security_group_rule" "private_ai_from_nlb" {
+module "private_ai_nlb_ingress" {
   for_each = var.private_ai_subnet_ids
+  source   = "../../../modules/networking/security_group"
 
-  type                     = "ingress"
-  from_port                = 8080
-  to_port                  = 8080
-  protocol                 = "tcp"
-  source_security_group_id = module.private_ai_nlb.security_group_id
-  security_group_id        = module.private_ai[each.key].security_group_id
-  description              = "Private AI traffic from NLB"
+  existing_security_group_id = module.private_ai[each.key].security_group_id
+
+  ingress_rules = [
+    {
+      description     = "Private AI traffic from NLB"
+      from_port       = 8080
+      to_port         = 8080
+      protocol        = "tcp"
+      security_groups = [module.private_ai_nlb.security_group_id]
+    }
+  ]
 }
 
 # --- NLB ---
@@ -140,12 +145,12 @@ module "private_ai_nlb" {
 
 # A record pointing to the NLB — this is the traffic cutover moment.
 # Apply only after NLB targets are confirmed 2/2 healthy (see step comments above).
-resource "aws_route53_record" "private_ai" {
+module "private_ai_dns" {
+  source  = "../../../modules/networking/route53-record"
   zone_id = var.private_ai_route53_zone_id
   name    = "private-ai.private.ctl-dev.ctlinternal.org"
   type    = "A"
-
-  alias {
+  alias = {
     name                   = module.private_ai_nlb.lb_dns_name
     zone_id                = module.private_ai_nlb.lb_zone_id
     evaluate_target_health = true
