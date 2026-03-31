@@ -144,7 +144,19 @@ module "private_ai_nlb" {
   common_tags = var.common_tags
 }
 
-# DNS cutover (Route53 A record) is in PR 2c — applied separately after
-# confirming NLB targets are 2/2 healthy.
+# --- DNS cutover ---
+
+# A record pointing to the NLB. Applied after confirming NLB targets are 2/2 healthy.
 # Note: aws_route53_zone_association is not needed — ctl-dev.ctlinternal.org is
 # a public hosted zone, resolvable from any VPC without explicit association.
+module "private_ai_dns" {
+  source  = "../../../modules/networking/route53-record"
+  zone_id = var.private_ai_route53_zone_id
+  name    = "private-ai.private.ctl-dev.ctlinternal.org"
+  type    = "A"
+  alias = {
+    name                   = module.private_ai_nlb.lb_dns_name
+    zone_id                = module.private_ai_nlb.lb_zone_id
+    evaluate_target_health = true
+  }
+}
