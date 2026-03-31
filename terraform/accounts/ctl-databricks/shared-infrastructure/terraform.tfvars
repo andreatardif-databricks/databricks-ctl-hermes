@@ -44,4 +44,4 @@ common_tags = {
 # Route53 hosted zone ID for ctl-contractors.ctlinternal.org
 # aws route53 list-hosted-zones-by-name --dns-name ctl-contractors.ctlinternal.org \
 #   --query 'HostedZones[0].Id'
-private_ai_route53_zone_id = "TODO"
+private_ai_route53_zone_id = "Z08965763N4P4P1C2KU19"
