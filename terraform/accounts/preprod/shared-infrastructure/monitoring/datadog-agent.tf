@@ -60,6 +60,39 @@ module "datadog_agent" {
     { name = "DD_TAGS", value = "env:preprod cluster:ctl-chimera-preprod-cluster service:redpanda team:data-eng" },
   ]
 
+  # Datadog autodiscovery labels -- configures the Redpanda check dynamically.
+  # %%env_%% syntax resolves environment variables injected by ECS from Secrets Manager.
+  # This replaces the hardcoded conf.yaml in the Docker image (DATA-1980).
+  docker_labels = {
+    "com.datadoghq.ad.check_names"  = jsonencode(["redpanda"])
+    "com.datadoghq.ad.init_configs" = jsonencode([{}])
+    "com.datadoghq.ad.instances" = jsonencode([{
+      openmetrics_endpoint                = "%%env_RP_PROMETHEUS_ENDPOINT%%"
+      use_openmetrics                     = true
+      auth_type                           = "basic"
+      username                            = "%%env_RP_PROMETHEUS_USERNAME%%"
+      password                            = "%%env_RP_PROMETHEUS_PASSWORD%%"
+      tls_verify                          = true
+      collect_counters_with_distributions = true
+      min_collection_interval             = 15
+      extra_metrics = [
+        "input_received", "input_latency_ns", "input_connection_up",
+        "input_connection_failed", "input_connection_lost",
+        "output_sent", "output_batch_sent", "output_error",
+        "output_latency_ns", "output_connection_up",
+        "output_connection_failed", "output_connection_lost",
+        "processor_received", "processor_sent", "processor_batch_received",
+        "processor_batch_sent", "processor_error", "processor_latency_ns",
+        "batch_created",
+        "http_request_code_2xx", "http_request_code_4xx", "http_request_code_5xx",
+        "http_request_latency_ns",
+        "cache_success", "cache_error", "cache_not_found", "cache_duplicate",
+        "cache_latency_ns",
+        "rate_limit_checked", "rate_limit_error", "rate_limit_triggered",
+      ]
+    }])
+  }
+
   secrets = [
     {
       name      = "DD_API_KEY"
