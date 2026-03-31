@@ -12,19 +12,8 @@
 # ==============================================================================
 
 module "private_ai_cert" {
-  source      = "../../../modules/acm-certificate"
-  domain_name = "private-ai.private.ctl-contractors.ctlinternal.org"
-  common_tags = var.common_tags
-
-  validation_record_fqdns = [for r in aws_route53_record.private_ai_cert_validation : r.fqdn]
-}
-
-resource "aws_route53_record" "private_ai_cert_validation" {
-  for_each = module.private_ai_cert.domain_validation_options
-
-  zone_id = var.private_ai_route53_zone_id
-  name    = each.value.name
-  type    = each.value.type
-  records = [each.value.value]
-  ttl     = 60
+  source          = "../../../modules/acm-certificate"
+  domain_name     = "private-ai.private.ctl-contractors.ctlinternal.org"
+  route53_zone_id = var.private_ai_route53_zone_id
+  common_tags     = var.common_tags
 }
