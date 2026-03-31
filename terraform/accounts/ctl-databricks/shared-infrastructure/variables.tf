@@ -102,7 +102,7 @@ variable "private_ai_vpc_id" {
 
 variable "private_ai_subnet_ids" {
   type        = map(string)
-  description = "Map of instance index → subnet ID for EC2 instances and NLB (e.g. { \"1\" = \"subnet-xxx\", \"2\" = \"subnet-yyy\" })"
+  description = "Map of node name → subnet ID for EC2 instances and NLB (e.g. { \"node-a\" = \"subnet-xxx\", \"node-b\" = \"subnet-yyy\" })"
 }
 
 variable "private_ai_ecr_registry" {

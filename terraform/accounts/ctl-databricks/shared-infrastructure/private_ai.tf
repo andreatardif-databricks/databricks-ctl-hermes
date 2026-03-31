@@ -21,7 +21,7 @@ module "private_ai_cert" {
 # ==============================================================================
 # PRIVATE AI COMPUTE — EC2 + NLB
 # ==============================================================================
-# Two EC2 instances (both in us-east-1a) behind an NLB, keyed by index.
+# Two EC2 instances (both in us-east-1a) behind an NLB, named node-a / node-b.
 # Serves both ctl-dev and ctl-external-contractors workspaces.
 #
 # Apply in two targeted steps to avoid cutting over DNS before health is verified:
