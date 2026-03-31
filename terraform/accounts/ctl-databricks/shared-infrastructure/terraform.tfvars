@@ -36,3 +36,16 @@ common_tags = {
   ManagedBy   = "terraform"
   Component   = "shared-infrastructure"
 }
+
+# ==============================================================================
+# PRIVATE AI
+# ==============================================================================
+
+# Route53 hosted zone ID for ctl-dev.ctlinternal.org
+# aws route53 list-hosted-zones-by-name --dns-name ctl-dev.ctlinternal.org \
+#   --query 'HostedZones[0].Id'
+private_ai_route53_zone_id = "Z007378410ZSC3KYI6Y4X"
+
+# VPC ID for ctl-external-contractors — needed to associate the ctl-dev Route53
+# zone with the contractors VPC so v4c clusters can resolve the private-ai DNS name
+private_ai_contractors_vpc_id = "vpc-0631ee24c3fd2d14a"

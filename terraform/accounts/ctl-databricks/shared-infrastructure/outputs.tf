@@ -101,3 +101,12 @@ output "uc_service_credential_secrets_prod_role_name" {
   description = "Name of the Unity Catalog service credential role for ctl-prod Secrets Manager"
   value       = module.uc_service_credential_secrets_prod.role
 }
+
+# ==============================================================================
+# PRIVATE AI OUTPUTS
+# ==============================================================================
+
+output "private_ai_acm_certificate_arn" {
+  description = "ARN of the validated ACM certificate for private-ai.private.ctl-contractors.ctlinternal.org"
+  value       = module.private_ai_cert.validated_certificate_arn
+}
