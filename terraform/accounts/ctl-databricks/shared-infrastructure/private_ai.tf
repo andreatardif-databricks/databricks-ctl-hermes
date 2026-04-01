@@ -166,10 +166,11 @@ module "private_ai_nlb" {
 # Note: aws_route53_zone_association is not needed — ctl-dev.ctlinternal.org is
 # a public hosted zone, resolvable from any VPC without explicit association.
 module "private_ai_dns" {
-  source  = "../../../modules/networking/route53-record"
-  zone_id = var.private_ai_route53_zone_id
-  name    = "private-ai.private.ctl-dev.ctlinternal.org"
-  type    = "A"
+  source          = "../../../modules/networking/route53-record"
+  zone_id         = var.private_ai_route53_zone_id
+  name            = "private-ai.private.ctl-dev.ctlinternal.org"
+  type            = "A"
+  allow_overwrite = true
   alias = {
     name                   = module.private_ai_nlb.lb_dns_name
     zone_id                = module.private_ai_nlb.lb_zone_id
