@@ -78,6 +78,14 @@ module "message_monitoring_endpoint" {
     },
   ]
 
+  # Ensure group members exist before permissions are applied.
+  # databricks_permissions is authoritative — if it applies before SPs are
+  # added to the group, CAN_QUERY resolves to nobody during that window.
+  depends_on = [
+    databricks_group_member.wakanda_sp_endpoint_access,
+    databricks_group_member.texter_simulator_sp_endpoint_access,
+  ]
+
   custom_tags = {
     service = "message-monitoring"
     model   = "message_monitoring_llm"
@@ -109,6 +117,12 @@ module "texter_simulator_endpoint_permissions" {
       group_name       = "databricks-ctl-prod-us-east-1-data-eng"
       permission_level = "CAN_VIEW"
     },
+  ]
+
+  # Ensure group members exist before permissions are applied.
+  depends_on = [
+    databricks_group_member.wakanda_sp_endpoint_access,
+    databricks_group_member.texter_simulator_sp_endpoint_access,
   ]
 }
 
