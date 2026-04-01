@@ -39,7 +39,13 @@ variable "databricks_account_id" {
 
 variable "first_run" {
   type        = bool
-  description = "Set to true for initial creation (excludes self-assuming trust). Set to false after first apply to enable self-assuming trust policy (required by Unity Catalog)."
+  description = "Set to true for initial creation (excludes self-assuming trust). Set to false after first apply to enable self-assuming trust policy (required by Unity Catalog). Currently gates: chimera-kms service credential."
+  default     = false
+}
+
+variable "first_run_preprod_redpanda" {
+  type        = bool
+  description = "Set to true for initial creation of the redpanda-preprod storage credential role (excludes self-assuming trust). Set to false after first apply."
   default     = false
 }
 
