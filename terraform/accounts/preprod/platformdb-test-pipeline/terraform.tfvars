@@ -161,8 +161,6 @@ synthetic_tables = {
 
   # ---------------------------------------------------------------------------
   # escalation
-  # Nullable/always-null skipped: conversation_id, feedback_reception,
-  #   feedback_reception_detail, other_behavior, other_skill
   # ---------------------------------------------------------------------------
   escalation = {
     columns = [
@@ -187,7 +185,6 @@ synthetic_tables = {
 
   # ---------------------------------------------------------------------------
   # good_egg
-  # Nullable/always-null skipped: example_good_egg_id
   # ---------------------------------------------------------------------------
   good_egg = {
     columns = [
