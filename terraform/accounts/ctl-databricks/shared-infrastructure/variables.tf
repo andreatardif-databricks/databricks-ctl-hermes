@@ -65,6 +65,12 @@ variable "first_run_secrets_prod" {
   default     = false
 }
 
+variable "first_run_secrets" {
+  type        = bool
+  description = "Set to true for initial creation of the ctl-dev/ctl-external-contractors secrets service credential role (excludes self-assuming trust). Set to false after first apply."
+  default     = false
+}
+
 variable "chimera_field_encryption_key_arns" {
   description = "List of KMS key ARNs for Chimera per-affiliate field-encryption keys. The UC service credential role will be granted kms:Decrypt + kms:DescribeKey on these keys with ABAC tag conditions."
   type        = list(string)
