@@ -144,12 +144,7 @@ module "private_ai_nlb" {
   common_tags = var.common_tags
 }
 
-# Associate the ctl-dev Route53 zone with the contractors VPC so v4c clusters
-# can resolve private-ai.private.ctl-dev.ctlinternal.org
-resource "aws_route53_zone_association" "private_ai_contractors" {
-  zone_id = var.private_ai_route53_zone_id
-  vpc_id  = var.private_ai_contractors_vpc_id
-}
-
 # DNS cutover (Route53 A record) is in PR 2c — applied separately after
 # confirming NLB targets are 2/2 healthy.
+# Note: aws_route53_zone_association is not needed — ctl-dev.ctlinternal.org is
+# a public hosted zone, resolvable from any VPC without explicit association.
