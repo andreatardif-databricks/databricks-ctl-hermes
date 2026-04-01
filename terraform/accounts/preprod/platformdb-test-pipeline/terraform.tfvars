@@ -259,7 +259,7 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   search_term = {
     columns = [
-      { name = "conversation_id", type = "int",       values = ["1", "1000000"] },
+      { name = "conversation_id", type = "int",       values = ["1", "2000000000"] },
       { name = "index_text",      type = "enum",      values = ["test", "hello world", "support needed", "need help"] },
       { name = "load_ts",         type = "timestamp" },
       { name = "task_timestamp",  type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
@@ -273,8 +273,8 @@ synthetic_tables = {
     columns = [
       { name = "last_edit_time", type = "timestamp" },
       { name = "load_ts",        type = "timestamp" },
-      { name = "question_id",    type = "int",       values = ["1", "100"] },
-      { name = "survey_id",      type = "int",       values = ["1", "1000"] },
+      { name = "question_id",    type = "int",       values = ["1", "2000000000"] },
+      { name = "survey_id",      type = "int",       values = ["1", "2000000000"] },
       { name = "task_timestamp", type = "enum",      values = ["2024-01-01 00:00:00", "2024-06-15 12:00:00", "2024-12-31 23:59:59"] },
       { name = "value",          type = "enum",      values = ["1", "2", "3", "4", "5"] },
     ]
