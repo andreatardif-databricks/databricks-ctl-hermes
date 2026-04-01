@@ -39,6 +39,18 @@ module "private_ai_cert" {
 
 # --- EC2 Instances (one per AZ) ---
 
+# The VPC interface endpoints (ecr.api, ecr.dkr, ssm, ssmmessages) use the
+# default SG which allows self-referencing ingress only. Adding it to the EC2
+# instances makes them members of that SG, satisfying the endpoint SG rule and
+# allowing Docker ECR login and SSM connectivity.
+data "aws_security_group" "vpc_endpoints" {
+  vpc_id = var.private_ai_vpc_id
+  filter {
+    name   = "group-name"
+    values = ["ctl-dev-us-east-1-default-sg"]
+  }
+}
+
 module "private_ai" {
   for_each = var.private_ai_subnet_ids
 
@@ -57,6 +69,10 @@ module "private_ai" {
     image_tag    = var.private_ai_image_tag
     aws_region   = var.aws_region
   }
+
+  # Allow access to VPC interface endpoints (ecr.api, ecr.dkr, ssm, ssmmessages)
+  # which restrict ingress to members of the default SG.
+  security_group_ids = [data.aws_security_group.vpc_endpoints.id]
 
   # Ingress from NLB added below via aws_security_group_rule (breaks circular dep)
   security_group_ingress_rules = []
