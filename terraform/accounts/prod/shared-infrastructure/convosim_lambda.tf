@@ -317,3 +317,26 @@ module "convosim_lambda" {
     module.message_monitoring_bearer_token_arn
   ]
 }
+
+# ==============================================================================
+# LAMBDA ALIAS — "live" (deploy/release decoupling, DATA-1913)
+# ==============================================================================
+# API Gateway points to this alias instead of $LATEST. CI switches the alias
+# target via `aws lambda update-alias` in the release workflow, decoupling
+# deploy (code upload + version publish) from release (alias switch).
+#
+# Initially points to $LATEST. After the first versioned deploy + release,
+# it will point to a numbered version (e.g., 42).
+#
+# lifecycle.ignore_changes prevents Terraform from reverting alias target
+# changes made by CI — Terraform owns the alias resource, CI owns the pointer.
+
+resource "aws_lambda_alias" "live" {
+  name             = "live"
+  function_name    = module.convosim_lambda.lambda_function_name
+  function_version = "$LATEST"
+
+  lifecycle {
+    ignore_changes = [function_version]
+  }
+}

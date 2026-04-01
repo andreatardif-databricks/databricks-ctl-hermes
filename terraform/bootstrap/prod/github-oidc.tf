@@ -55,6 +55,29 @@ module "github_oidc" {
         }
       }
     },
+    # Lambda Versioning - publish, list, and cleanup immutable versions (DATA-1913)
+    # Scoped via resource tags (same ABAC pattern as LambdaUpdate)
+    {
+      Sid    = "LambdaVersioning"
+      Effect = "Allow"
+      Action = [
+        "lambda:PublishVersion",
+        "lambda:ListVersionsByFunction",
+        "lambda:DeleteFunction",
+        "lambda:GetAlias",
+        "lambda:UpdateAlias"
+      ]
+      Resource = [
+        "arn:aws:lambda:${local.region}:${local.account_id}:function:*"
+      ]
+      Condition = {
+        StringEquals = {
+          "aws:ResourceTag/Project"     = "hermes"
+          "aws:ResourceTag/Environment" = "prod"
+          "aws:ResourceTag/Component"   = "convosim-lambda"
+        }
+      }
+    },
     # SSM Parameter Store - read access for ConvoSim Lambda smoke tests
     # Scoped via resource tags (ABAC) instead of ARN patterns
     {
