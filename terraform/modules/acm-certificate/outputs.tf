@@ -9,7 +9,7 @@ output "certificate_arn" {
 
 output "validated_certificate_arn" {
   description = "ARN of the validated ACM certificate (use this for downstream resources)"
-  value       = var.wait_for_validation && var.validation_record_fqdns != null ? aws_acm_certificate_validation.this[0].certificate_arn : aws_acm_certificate.this.arn
+  value       = var.wait_for_validation && local.effective_validation_fqdns != null ? aws_acm_certificate_validation.this[0].certificate_arn : aws_acm_certificate.this.arn
 }
 
 output "certificate_status" {

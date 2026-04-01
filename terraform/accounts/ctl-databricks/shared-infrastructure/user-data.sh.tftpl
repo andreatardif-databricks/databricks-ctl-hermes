@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+
+yum install -y docker
+systemctl enable docker && systemctl start docker
+
+aws ecr get-login-password --region ${aws_region} | \
+  docker login --username AWS --password-stdin ${ecr_registry}
+
+docker pull ${ecr_registry}/${ecr_repo}:${image_tag}
+
+cat > /etc/systemd/system/private-ai.service << 'UNIT'
+[Unit]
+Description=Private AI PII Detection
+After=docker.service
+Requires=docker.service
+
+[Service]
+Restart=always
+RestartSec=5
+ExecStartPre=-/usr/bin/docker rm -f private-ai
+ExecStart=/usr/bin/docker run --rm --name private-ai -p 8080:8080 ${ecr_registry}/${ecr_repo}:${image_tag}
+ExecStop=/usr/bin/docker stop private-ai
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable private-ai
+systemctl start private-ai

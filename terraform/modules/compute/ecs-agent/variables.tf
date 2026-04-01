@@ -75,6 +75,12 @@ variable "assign_public_ip" {
   default     = true
 }
 
+variable "docker_labels" {
+  description = "Docker labels for the container (e.g. Datadog autodiscovery labels)"
+  type        = map(string)
+  default     = {}
+}
+
 variable "log_retention_days" {
   description = "CloudWatch log retention in days"
   type        = number
