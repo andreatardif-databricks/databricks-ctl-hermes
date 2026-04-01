@@ -108,9 +108,19 @@ variable "private_ai_vpc_id" {
   description = "VPC ID for the ctl-dev workspace (hosts the shared Private AI service)"
 }
 
+variable "private_ai_contractors_vpc_id" {
+  type        = string
+  description = "VPC ID for the ctl-external-contractors workspace (origin of v4c traffic)"
+}
+
 variable "private_ai_subnet_ids" {
   type        = map(string)
   description = "Map of node name → subnet ID for EC2 instances and NLB (e.g. { \"node-a\" = \"subnet-xxx\", \"node-b\" = \"subnet-yyy\" })"
+}
+
+variable "private_ai_contractors_private_subnet_ids" {
+  type        = list(string)
+  description = "Private subnet IDs in the ctl-external-contractors VPC that need reciprocal routes to the shared Private AI service"
 }
 
 variable "private_ai_ecr_registry" {
