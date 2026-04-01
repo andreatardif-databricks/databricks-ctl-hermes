@@ -37,6 +37,13 @@ first_run_dev_service_credentials = false
 # Set to true for FIRST apply, then false for SECOND apply
 first_run_secrets_prod = false
 
+# Chimera per-affiliate field-encryption KMS key ARNs
+# The UC service credential role gets kms:Decrypt + kms:DescribeKey on these keys
+# chimera-dev CTL affiliate (preprod account 533267194638, us-east-1)
+chimera_field_encryption_key_arns = [
+  "arn:aws:kms:us-east-1:533267194638:key/b5e6093d-7a9f-49a8-acaa-65d33dd4da88",
+]
+
 # Common tags
 common_tags = {
   Project     = "hermes"
