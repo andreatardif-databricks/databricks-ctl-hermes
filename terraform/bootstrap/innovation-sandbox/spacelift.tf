@@ -114,6 +114,8 @@ locals {
           "iam:TagOpenIDConnectProvider",
           "iam:UntagOpenIDConnectProvider",
           "iam:UpdateOpenIDConnectProviderThumbprint",
+          # Service-linked roles (auto-created by EKS, RDS, Auto Scaling, ELB on first use in a fresh account)
+          "iam:CreateServiceLinkedRole",
           # KMS permissions (for encryption)
           "kms:CreateKey",
           "kms:CreateAlias",
@@ -131,6 +133,10 @@ locals {
           "kms:UntagResource",
           "kms:ListKeys",
           "kms:ListResourceTags",
+          # KMS grants (required when associating a CMK with an EKS cluster for secrets encryption)
+          "kms:CreateGrant",
+          "kms:ListGrants",
+          "kms:RevokeGrant",
           # CloudWatch Logs
           "logs:*",
           # Application Load Balancer
