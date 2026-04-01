@@ -49,6 +49,8 @@ locals {
           "ec2:*",
           # ECS permissions
           "ecs:*",
+          # EKS permissions
+          "eks:*",
           # ECR permissions
           "ecr:*",
           # Lambda permissions
