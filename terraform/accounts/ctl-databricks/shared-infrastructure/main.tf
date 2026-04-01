@@ -185,7 +185,7 @@ module "uc_storage_credential_redpanda_preprod" {
           }
         }
       ],
-      var.first_run ? [] : [
+      var.first_run_preprod_redpanda ? [] : [
         {
           # Self-assuming — REQUIRED by Unity Catalog for credential validation
           # Only added after first apply to avoid circular dependency
@@ -353,7 +353,8 @@ module "uc_service_credential_chimera_kms" {
   })
 
   # Inline policy: KMS Decrypt + DescribeKey with ABAC tag conditions
-  inline_policies = {
+  # Only created when key ARNs are provided — AWS rejects policy statements with empty Resource lists
+  inline_policies = length(var.chimera_field_encryption_key_arns) > 0 ? {
     chimera-kms-decrypt = jsonencode({
       Version = "2012-10-17"
       Statement = [
@@ -374,7 +375,7 @@ module "uc_service_credential_chimera_kms" {
         }
       ]
     })
-  }
+  } : {}
 
   tags = merge(var.common_tags, {
     Name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-chimera-kms"
@@ -429,7 +430,7 @@ module "uc_service_credential_secrets" {
           }
         }
       ],
-      var.first_run ? [] : [
+      var.first_run_dev_service_credentials ? [] : [
         {
           # Self-assuming — REQUIRED by Unity Catalog for credential validation
           # Enforcement began Jan 20, 2025
