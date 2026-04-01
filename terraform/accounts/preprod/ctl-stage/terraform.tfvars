@@ -28,7 +28,7 @@ postgres_iam_role_arn = "arn:aws:iam::533267194638:role/hermes-preprod-us-east-1
 postgres_tables = [
   "follow_up_attempts_ctl",
   "follow_up_prompts_ctl",
-  "follow_up_ctl"
+  "follow_ups_ctl"
 ]
 postgres_slot_name = "redpanda_stage_slot"
 
