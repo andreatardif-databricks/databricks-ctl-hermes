@@ -99,7 +99,7 @@ module "datadog_agent" {
   secrets = [
     {
       name      = "DD_API_KEY"
-      valueFrom = data.aws_secretsmanager_secret.datadog_api_key.arn
+      valueFrom = module.datadog_api_key_secret.secret_arn
     },
     {
       name      = "RP_PROMETHEUS_ENDPOINT"
@@ -116,7 +116,7 @@ module "datadog_agent" {
   ]
 
   secret_arns = [
-    data.aws_secretsmanager_secret.datadog_api_key.arn,
+    module.datadog_api_key_secret.secret_arn,
     module.redpanda_prometheus_secret.secret_arn,
   ]
 
@@ -127,7 +127,18 @@ module "datadog_agent" {
   })
 }
 
-# Reference the existing Datadog API key secret
-data "aws_secretsmanager_secret" "datadog_api_key" {
-  name = "datadog/prod-integrations-api-key"
+# Datadog API key -- created by Terraform, populated manually.
+# After apply, set the actual API key value in the AWS console or via CLI:
+#   aws secretsmanager put-secret-value --secret-id "datadog/prod-integrations-api-key" \
+#     --secret-string "YOUR_DD_API_KEY" --profile prod --region us-east-1
+module "datadog_api_key_secret" {
+  source = "../../../../modules/aws-secret-manager"
+
+  secret_name        = "datadog/prod-integrations-api-key"
+  secret_description = "Datadog API key for prod Redpanda monitoring agent"
+  purpose_tag        = "redpanda-monitoring"
+  common_tags        = var.common_tags
+
+  secret_value          = "PLACEHOLDER -- set actual DD API key after apply"
+  ignore_secret_changes = true
 }
