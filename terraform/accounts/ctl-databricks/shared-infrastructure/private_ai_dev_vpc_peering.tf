@@ -33,7 +33,7 @@ data "aws_route_table" "private_ai_contractors" {
   subnet_id = each.value
 }
 
-module "private_ai_vpc_peering" {
+module "private_ai_dev_vpc_peering" {
   source = "../../../modules/vpc-peering"
 
   vpc_id                    = var.private_ai_vpc_id
