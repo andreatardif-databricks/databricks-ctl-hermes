@@ -34,6 +34,8 @@ resource "aws_route53_record" "this" {
   name    = var.name
   type    = var.type
 
+  allow_overwrite = var.allow_overwrite
+
   dynamic "alias" {
     for_each = var.alias != null ? [var.alias] : []
     content {

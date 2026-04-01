@@ -39,3 +39,9 @@ variable "records" {
   description = "List of record values. Only used for non-alias records."
   default     = null
 }
+
+variable "allow_overwrite" {
+  type        = bool
+  description = "Whether to upsert an existing record instead of failing if it already exists."
+  default     = false
+}
