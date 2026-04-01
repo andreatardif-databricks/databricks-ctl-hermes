@@ -37,6 +37,13 @@ first_run_dev_service_credentials = false
 # Set to true for FIRST apply, then false for SECOND apply
 first_run_secrets_prod = false
 
+# Chimera per-affiliate field-encryption KMS key ARNs
+# The UC service credential role gets kms:Decrypt + kms:DescribeKey on these keys
+# chimera-dev CTL affiliate (preprod account 533267194638, us-east-1)
+chimera_field_encryption_key_arns = [
+  "arn:aws:kms:us-east-1:533267194638:key/b5e6093d-7a9f-49a8-acaa-65d33dd4da88",
+]
+
 # Common tags
 common_tags = {
   Project     = "hermes"
@@ -58,11 +65,20 @@ private_ai_route53_zone_id = "Z007378410ZSC3KYI6Y4X"
 # ctl-dev VPC ID
 private_ai_vpc_id = "vpc-06bb6b96046657081"
 
+# ctl-external-contractors VPC ID (origin of v4c traffic)
+private_ai_contractors_vpc_id = "vpc-0631ee24c3fd2d14a"
+
 # Two private subnets in different AZs within the ctl-dev VPC
 private_ai_subnet_ids = {
   "node-a" = "subnet-0bcd02955639d0edd"
   "node-b" = "subnet-06ff7f615fb1193fc"
 }
+
+# Private Databricks/worker subnets in ctl-external-contractors
+private_ai_contractors_private_subnet_ids = [
+  "subnet-042737df5ffde146b",
+  "subnet-0fd589699d3a1cc83",
+]
 
 # ECR registry hosting the privacy-private-ai image (account 905418297396)
 # Cross-account pull required: EC2s in 135624721198 pull from 905418297396.
