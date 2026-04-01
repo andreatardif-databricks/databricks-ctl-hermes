@@ -430,7 +430,7 @@ module "uc_service_credential_secrets" {
           }
         }
       ],
-      var.first_run_secrets ? [] : [
+      var.first_run_dev_service_credentials ? [] : [
         {
           # Self-assuming — REQUIRED by Unity Catalog for credential validation
           # Enforcement began Jan 20, 2025

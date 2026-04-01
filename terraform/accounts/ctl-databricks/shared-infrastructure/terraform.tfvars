@@ -27,7 +27,7 @@ first_run_prod = false
 
 # Two-run requirement for ctl-dev/ctl-external-contractors secrets service credential role
 # Set to true for FIRST apply, then false for SECOND apply
-first_run_secrets = false
+first_run_dev_service_credentials = false
 
 # Two-run requirement for ctl-prod secrets service credential role
 # Set to true for FIRST apply, then false for SECOND apply

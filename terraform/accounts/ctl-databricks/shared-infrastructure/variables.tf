@@ -65,7 +65,7 @@ variable "first_run_secrets_prod" {
   default     = false
 }
 
-variable "first_run_secrets" {
+variable "first_run_dev_service_credentials" {
   type        = bool
   description = "Set to true for initial creation of the ctl-dev/ctl-external-contractors secrets service credential role (excludes self-assuming trust). Set to false after first apply."
   default     = false
