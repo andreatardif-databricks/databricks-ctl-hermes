@@ -13,8 +13,14 @@ variable "subject_alternative_names" {
   default     = []
 }
 
+variable "route53_zone_id" {
+  description = "Route53 hosted zone ID. When set, the module creates the DNS validation records automatically."
+  type        = string
+  default     = null
+}
+
 variable "validation_record_fqdns" {
-  description = "FQDNs of the validation DNS records (pass after creating them externally)"
+  description = "FQDNs of validation DNS records created externally. Used when route53_zone_id is not set."
   type        = list(string)
   default     = null
 }

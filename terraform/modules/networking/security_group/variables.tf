@@ -36,6 +36,12 @@ variable "existing_security_group_id" {
   default     = null
 }
 
+variable "rules_only_mode" {
+  description = "Explicitly set rules-only mode. Required when existing_security_group_id is a computed value not known at plan time (e.g. a freshly created resource's SG ID). When null, inferred from existing_security_group_id != null."
+  type        = bool
+  default     = null
+}
+
 variable "description" {
   description = "Description of the security group"
   type        = string
