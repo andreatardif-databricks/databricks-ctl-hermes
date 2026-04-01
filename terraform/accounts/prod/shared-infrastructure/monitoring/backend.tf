@@ -1,6 +1,6 @@
 terraform {
   backend "s3" {
-    bucket  = "hermes-prod-terraform-state"
+    bucket  = "hermes-prod-us-east-1-terraform-state"
     key     = "accounts/prod/shared-infrastructure/monitoring/terraform.tfstate"
     region  = "us-east-1"
     encrypt = true
