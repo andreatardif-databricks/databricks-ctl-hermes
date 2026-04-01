@@ -38,7 +38,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.GH_AWS_ROLE }}
+          role-to-assume: arn:aws:iam::195029114625:role/hermes-us-east-1-github-actions
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: GitHubActions-EKSBootstrap
 
