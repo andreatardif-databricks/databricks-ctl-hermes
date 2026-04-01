@@ -18,23 +18,27 @@ data "aws_subnets" "default" {
 }
 
 # Security group -- outbound HTTPS only (scrape RP + push to DD)
-resource "aws_security_group" "datadog_agent" {
-  name_prefix = "datadog-agent-"
-  vpc_id      = data.aws_vpc.default.id
-  description = "Datadog Agent - outbound HTTPS for Redpanda scraping and DD API"
+module "datadog_agent_sg" {
+  source = "../../../../modules/networking/security_group"
 
-  egress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-    description = "HTTPS to Redpanda Cloud + Datadog API"
-  }
+  project_name = "hermes"
+  environment  = "preprod"
+  name         = "datadog-agent"
+  description  = "Datadog Agent - outbound HTTPS for Redpanda scraping and DD API"
+  vpc_id       = data.aws_vpc.default.id
+  purpose      = "redpanda-monitoring"
 
-  tags = merge(var.common_tags, {
-    Name    = "datadog-agent-redpanda"
-    Purpose = "redpanda-monitoring"
-  })
+  egress_rules = [
+    {
+      description = "HTTPS to Redpanda Cloud + Datadog API"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  ]
+
+  common_tags = var.common_tags
 }
 
 module "datadog_agent" {
@@ -48,7 +52,7 @@ module "datadog_agent" {
   memory = 512 # 512 MiB
 
   subnet_ids         = slice(data.aws_subnets.default.ids, 0, 2)
-  security_group_ids = [aws_security_group.datadog_agent.id]
+  security_group_ids = [module.datadog_agent_sg.security_group_id]
   assign_public_ip   = true # Default VPC public subnets
 
   environment_variables = [
