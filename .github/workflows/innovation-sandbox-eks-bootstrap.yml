@@ -1,0 +1,71 @@
+name: Innovation Sandbox - EKS Bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - innovation-sandbox
+      step:
+        description: "Bootstrap step to run"
+        required: true
+        type: choice
+        options:
+          - install-eso
+          - apply-secret-store
+          - install-reloader
+          - all
+
+env:
+  AWS_REGION: us-east-1
+  CLUSTER_NAME: hermes-innovation-sandbox-eks
+
+jobs:
+  eks-bootstrap:
+    name: Innovation Sandbox - EKS Bootstrap (${{ inputs.step }}) — ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.GH_AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-EKSBootstrap
+
+      - name: Configure kubectl
+        run: |
+          aws eks update-kubeconfig \
+            --name ${{ env.CLUSTER_NAME }} \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Install ESO
+        if: inputs.step == 'install-eso' || inputs.step == 'all'
+        run: |
+          helm repo add external-secrets https://charts.external-secrets.io
+          helm repo update
+          helm upgrade --install external-secrets external-secrets/external-secrets \
+            -n external-secrets --create-namespace \
+            --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=${{ vars.INNOVATION_SANDBOX_ESO_IRSA_ROLE_ARN }}
+
+      - name: Apply ClusterSecretStore
+        if: inputs.step == 'apply-secret-store' || inputs.step == 'all'
+        run: |
+          kubectl apply -f kubernetes/dev-intel/cluster-secret-store.yaml
+
+      - name: Install Reloader
+        if: inputs.step == 'install-reloader' || inputs.step == 'all'
+        run: |
+          helm repo add stakater https://stakater.github.io/stakater-charts
+          helm repo update
+          helm upgrade --install reloader stakater/reloader \
+            -n reloader --create-namespace
