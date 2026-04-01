@@ -25,9 +25,24 @@ redpanda_prod_bucket_name = "hermes-prod-us-east-1-ctl-prod-redpanda-ingest-raw"
 # Set to true for FIRST apply, then false for SECOND apply
 first_run_prod = false
 
+# Two-run requirement for redpanda-preprod storage credential role
+# Set to true for FIRST apply, then false for SECOND apply
+first_run_preprod_redpanda = false
+
+# Two-run requirement for ctl-dev/ctl-external-contractors secrets service credential role
+# Set to true for FIRST apply, then false for SECOND apply
+first_run_dev_service_credentials = false
+
 # Two-run requirement for ctl-prod secrets service credential role
 # Set to true for FIRST apply, then false for SECOND apply
 first_run_secrets_prod = false
+
+# Chimera per-affiliate field-encryption KMS key ARNs
+# The UC service credential role gets kms:Decrypt + kms:DescribeKey on these keys
+# chimera-dev CTL affiliate (preprod account 533267194638, us-east-1)
+chimera_field_encryption_key_arns = [
+  "arn:aws:kms:us-east-1:533267194638:key/b5e6093d-7a9f-49a8-acaa-65d33dd4da88",
+]
 
 # Common tags
 common_tags = {
@@ -36,3 +51,33 @@ common_tags = {
   ManagedBy   = "terraform"
   Component   = "shared-infrastructure"
 }
+
+# ==============================================================================
+# PRIVATE AI
+# ==============================================================================
+
+# Route53 hosted zone ID for ctl-dev.ctlinternal.org
+# aws route53 list-hosted-zones-by-name --dns-name ctl-dev.ctlinternal.org \
+#   --query 'HostedZones[0].Id'
+private_ai_route53_zone_id = "Z007378410ZSC3KYI6Y4X"
+
+
+# ctl-dev VPC ID
+private_ai_vpc_id = "vpc-06bb6b96046657081"
+
+# Two private subnets in different AZs within the ctl-dev VPC
+private_ai_subnet_ids = {
+  "node-a" = "subnet-0bcd02955639d0edd"
+  "node-b" = "subnet-06ff7f615fb1193fc"
+}
+
+# ECR registry hosting the privacy-private-ai image (account 905418297396)
+# Cross-account pull required: EC2s in 135624721198 pull from 905418297396.
+# The ECR repo policy in 905418297396 must grant ecr:GetDownloadUrlForLayer,
+# ecr:BatchGetImage, ecr:BatchCheckLayerAvailability to the EC2 instance role
+# in 135624721198 (privacy-ctl-databricks-private-ai-1-ec2 / -2-ec2).
+private_ai_ecr_registry = "905418297396.dkr.ecr.us-east-1.amazonaws.com"
+
+# Docker image tag to deploy — use git-commit-<sha> for a pinned version
+# or branch-main for the latest main build
+private_ai_image_tag = "branch-main"

@@ -19,7 +19,9 @@ module "convosim_api_gateway" {
   api_name        = "convosim-api"
   api_description = "API Gateway proxy to Conversation Simulator Lambda (prod)"
 
-  lambda_invoke_arn    = module.convosim_lambda.lambda_invoke_arn
+  # Use alias invoke ARN so API Gateway routes to the "live" alias, not $LATEST.
+  # This decouples deploy (code upload) from release (alias switch). (DATA-1913)
+  lambda_invoke_arn    = aws_lambda_alias.live.invoke_arn
   lambda_function_name = module.convosim_lambda.lambda_function_name
 
   stages = var.stages

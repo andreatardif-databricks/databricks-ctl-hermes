@@ -70,8 +70,10 @@
 # ==============================================================================
 
 locals {
-  # Determine if we're in rules-only mode (existing SG) or create mode (new SG)
-  rules_only_mode   = var.existing_security_group_id != null
+  # Determine if we're in rules-only mode (existing SG) or create mode (new SG).
+  # Use the explicit var.rules_only_mode when provided (required when
+  # existing_security_group_id is a computed value not known at plan time).
+  rules_only_mode   = var.rules_only_mode != null ? var.rules_only_mode : var.existing_security_group_id != null
   security_group_id = local.rules_only_mode ? var.existing_security_group_id : aws_security_group.this[0].id
 }
 
