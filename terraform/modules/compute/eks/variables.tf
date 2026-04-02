@@ -54,6 +54,38 @@ variable "cluster_endpoint_public_access_cidrs" {
   default     = ["0.0.0.0/0"]
 }
 
+variable "authentication_mode" {
+  description = "EKS authentication mode. Set to API_AND_CONFIG_MAP to enable EKS Access Entries alongside the aws-auth ConfigMap. WARNING: this change is irreversible once applied."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.authentication_mode == null || contains(["CONFIG_MAP", "API", "API_AND_CONFIG_MAP"], var.authentication_mode)
+    error_message = "authentication_mode must be one of CONFIG_MAP, API, or API_AND_CONFIG_MAP."
+  }
+}
+
+variable "access_entries" {
+  description = <<-EOT
+    Map of IAM principals to grant access to the EKS cluster via EKS Access Entries.
+    Requires authentication_mode = "API" or "API_AND_CONFIG_MAP".
+
+    Each entry supports:
+      principal_arn : (required) IAM role or user ARN
+      policy_arn    : (required) EKS access policy ARN
+                      e.g. arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy
+      type          : (optional) access scope type — "cluster" or "namespace" (default: "cluster")
+      namespaces    : (optional) list of namespaces, only used when type = "namespace"
+  EOT
+  type = map(object({
+    principal_arn = string
+    policy_arn    = string
+    type          = optional(string, "cluster")
+    namespaces    = optional(list(string), [])
+  }))
+  default = {}
+}
+
 variable "enable_cluster_encryption" {
   description = "Enable envelope encryption of Kubernetes secrets"
   type        = bool

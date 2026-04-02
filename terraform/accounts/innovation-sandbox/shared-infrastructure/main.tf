@@ -67,6 +67,18 @@ module "eks" {
 
   enable_cluster_encryption = true
 
+  # API_AND_CONFIG_MAP enables EKS Access Entries. Irreversible once applied.
+  authentication_mode = "API_AND_CONFIG_MAP"
+
+  # Grant the GHA role cluster-admin so the bootstrap workflow can run
+  # helm and kubectl commands (install-eso, apply-secret-store, install-reloader).
+  access_entries = {
+    github-actions = {
+      principal_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/hermes-us-east-1-github-actions"
+      policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+    }
+  }
+
   cluster_enabled_log_types  = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
   cluster_log_retention_days = 30
 
