@@ -20,8 +20,9 @@ external_contractors_workspace_id = "3962263658962859"
 
 redpanda_s3_environment = "preprod"
 
+# Enable Chimera KMS UC service credential (shared-infra IAM role must exist first)
+enable_chimera_kms_credential = true
+
 # Lakeflow Connect - chimera-dev database credentials (preprod account: 533267194638)
 chimera_dev_secret_arn = "arn:aws:secretsmanager:us-east-1:533267194638:secret:chimera-dev/db-user/databricks_cdc_ro-RhmEtE"
 
-# Datadog API key (ctl-databricks account: 135624721198)
-datadog_api_key_secret_arn = "arn:aws:secretsmanager:us-east-1:135624721198:secret:datadog/databricks-integrations-api-key-4AYKu2"

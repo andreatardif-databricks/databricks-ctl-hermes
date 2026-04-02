@@ -194,3 +194,45 @@ module "volumes" {
 
   depends_on = [module.schemas]
 }
+
+# ==============================================================================
+# SERVICE CREDENTIAL: AWS Secrets Manager Access
+# ==============================================================================
+# Registers the shared IAM role as a Unity Catalog Service Credential.
+# Developers use: dbutils.credentials.getServiceCredentialsProvider('hermes-ctl-prod-aws-secrets-manager')
+
+module "secrets_service_credential" {
+  source = "../../../modules/databricks/service-credential"
+
+  name    = "hermes-ctl-prod-aws-secrets-manager"
+  comment = "Service credential for accessing AWS Secrets Manager in ctl-databricks account (135624721198)"
+
+  # Reference the IAM role from shared infrastructure
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_service_credential_secrets_prod_role_arn
+
+  # Set ownership to data engineering group
+  owner = data.databricks_group.data_eng.display_name
+
+  # Prevent accidental deletion
+  force_destroy = false
+
+  # Grant permissions
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["chimera"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["salesforce"]
+      privileges = ["ACCESS"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["ACCESS"]
+    }
+  ]
+}

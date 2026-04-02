@@ -90,6 +90,9 @@ module "redpanda_postgres_to_s3_pipeline" {
     s3_region                    = var.aws_region
     s3_batching_count            = var.redpanda_s3_batching_count
     s3_batching_period           = var.redpanda_s3_batching_period
+    s3_batching_byte_size        = var.redpanda_s3_batching_byte_size
+    snapshot_batch_size          = var.redpanda_snapshot_batch_size
+    checkpoint_limit             = var.redpanda_checkpoint_limit
     max_parallel_snapshot_tables = var.max_parallel_snapshot_tables
   })
 

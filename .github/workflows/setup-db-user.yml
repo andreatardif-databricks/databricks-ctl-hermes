@@ -67,10 +67,26 @@ jobs:
             echo "::error::secret_name is required for pipeline_rw_native role type"
             exit 1
           fi
-          if [ "${{ inputs.role_type }}" == "pipeline_rw_native" ] && [ "${{ inputs.database_scope }}" == "*.*" ]; then
-            echo "::error::database_scope must be a specific database (e.g. mydb.*) for pipeline_rw_native -- DSN requires a database name"
+
+          # Write role types must specify a database scope -- no *.* allowed
+          if [[ "${{ inputs.role_type }}" =~ ^pipeline_rw ]]; then
+            if [ "${{ inputs.database_scope }}" == "*.*" ]; then
+              echo "::error::Write role types (pipeline_rw, pipeline_rw_native) must specify a database scope (e.g. mydb.*). Wildcard *.* is not allowed for write access."
+              exit 1
+            fi
+          fi
+
+      - name: Validate cluster engine
+        run: |
+          ENGINE=$(aws rds describe-db-clusters \
+            --db-cluster-identifier "${{ inputs.cluster_identifier }}" \
+            --query 'DBClusters[0].Engine' --output text 2>&1)
+
+          if [[ "$ENGINE" != "aurora-mysql" ]]; then
+            echo "::error::This workflow only supports Aurora MySQL clusters. Cluster '${{ inputs.cluster_identifier }}' has engine '$ENGINE'."
             exit 1
           fi
+          echo "Cluster engine validated: $ENGINE"
 
       - name: Resolve grants for role type
         id: grants

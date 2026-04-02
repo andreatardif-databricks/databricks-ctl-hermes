@@ -83,10 +83,12 @@ variable "chimera_dev_secret_arn" {
 }
 
 # ==============================================================================
-# DATADOG VARIABLES
+# CHIMERA KMS FIELD ENCRYPTION
 # ==============================================================================
 
-variable "datadog_api_key_secret_arn" {
-  description = "ARN of the Datadog API key secret in Secrets Manager (ctl-databricks account)"
-  type        = string
+variable "enable_chimera_kms_credential" {
+  description = "Enable the Chimera KMS service credential. Set to true AFTER shared-infrastructure has been applied and the IAM role output exists in remote state."
+  type        = bool
+  default     = false
 }
+

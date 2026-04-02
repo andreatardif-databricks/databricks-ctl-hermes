@@ -31,7 +31,16 @@ module "github_oidc" {
   create_oidc_provider  = var.create_oidc_provider
   enable_kms_management = true
 
-  additional_policy_statements = []
+  additional_policy_statements = [
+    {
+      Sid    = "EKSDescribeForBootstrap"
+      Effect = "Allow"
+      Action = [
+        "eks:DescribeCluster",
+      ]
+      Resource = "arn:aws:eks:${local.region}:${local.account_id}:cluster/*"
+    }
+  ]
 
   common_tags = local.common_tags
 }
