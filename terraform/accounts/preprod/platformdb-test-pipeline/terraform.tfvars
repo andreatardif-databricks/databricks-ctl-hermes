@@ -108,7 +108,7 @@ redpanda_snapshot_max_batch_size = 50000 # aligned with batching_count — each 
 # ------------------------------------------------------------------------------
 # Pipeline Configuration
 # ------------------------------------------------------------------------------
-redpanda_pipeline_state  = "stopped" # Start as stopped for safety
+redpanda_pipeline_state  = "running"
 redpanda_pipeline_memory = "2G"
 redpanda_pipeline_cpu    = "1"
 redpanda_allow_deletion  = true # Test environment - safe to delete
