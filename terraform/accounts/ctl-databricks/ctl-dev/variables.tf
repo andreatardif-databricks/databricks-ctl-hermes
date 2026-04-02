@@ -91,4 +91,3 @@ variable "enable_chimera_kms_credential" {
   type        = bool
   default     = false
 }
-
