@@ -118,74 +118,21 @@ module "ctl_prod_service_principal" {
 }
 
 # ------------------------------------------------------------------------------
-# Endpoint Permissions - texter_simulator_llm_v2
+# Group Membership - Prod SP → convosim-endpoint-consumers (ctl-prod)
 # ------------------------------------------------------------------------------
+# Instead of managing databricks_permissions (authoritative) from this state,
+# we add prod's SP to the group managed by ctl-prod state. This avoids
+# cross-state permission conflicts. See DATA-1940.
 
-module "ctl_prod_texter_simulator_permissions" {
-  source = "../../../modules/databricks/serving-endpoint"
-
-  providers = {
-    databricks = databricks.ctl_prod
-  }
-
-  endpoint_names       = ["texter_simulator_llm_v2"]
-  service_principal_id = module.ctl_prod_service_principal.application_id
-  permission_level     = "CAN_QUERY"
-
-  additional_access_controls = [
-    {
-      group_name       = "databricks-ctl-prod-us-east-1-data-science"
-      permission_level = "CAN_MANAGE"
-    },
-    {
-      # Wakanda's service principal - must keep CAN_QUERY during coexistence
-      # so the old Lambda (ctl-prod-serving_endpoint-api_router) continues working.
-      # Remove this after Wakanda Lambda is decommissioned.
-      service_principal_id = "5e2585cf-ca2b-45ec-8271-88245a1c8b31" # conversation-simulator-llm-v2
-      permission_level     = "CAN_QUERY"
-    },
-    {
-      # ctl-prod account's service principal (us-east-1-texter_simulator_api_router)
-      # Both Terraform states manage permissions on the same endpoint authoritatively,
-      # so each must include the other's SP to avoid revoking access on apply.
-      service_principal_id = "b7c0dc86-fc15-4391-9f25-0dfb1e2d34cb" # us-east-1-texter_simulator_api_router
-      permission_level     = "CAN_QUERY"
-    }
-  ]
+data "databricks_group" "ctl_prod_convosim_endpoint_consumers" {
+  provider     = databricks.ctl_prod
+  display_name = "convosim-endpoint-consumers"
 }
 
-# ------------------------------------------------------------------------------
-# Endpoint Permissions - message_monitoring_llm
-# ------------------------------------------------------------------------------
-
-module "ctl_prod_message_monitoring_permissions" {
-  source = "../../../modules/databricks/serving-endpoint"
-
-  providers = {
-    databricks = databricks.ctl_prod
-  }
-
-  endpoint_names       = ["message_monitoring_llm"]
-  service_principal_id = module.ctl_prod_service_principal.application_id
-  permission_level     = "CAN_QUERY"
-
-  additional_access_controls = [
-    {
-      group_name       = "databricks-ctl-prod-us-east-1-data-science"
-      permission_level = "CAN_QUERY"
-    },
-    {
-      group_name       = "databricks-ctl-prod-us-east-1-data-eng"
-      permission_level = "CAN_VIEW"
-    },
-    {
-      # ctl-prod account's message_monitoring service principal (us-east-1-message-monitoring-endpoint)
-      # Both Terraform states manage permissions on the same endpoint authoritatively,
-      # so each must include the other's SP to avoid revoking access on apply.
-      service_principal_id = "1e775b4b-e396-4559-8aa4-0cc4174e038b" # us-east-1-message-monitoring-endpoint
-      permission_level     = "CAN_MANAGE"
-    }
-  ]
+resource "databricks_group_member" "prod_sp_endpoint_access" {
+  provider  = databricks.ctl_prod
+  group_id  = data.databricks_group.ctl_prod_convosim_endpoint_consumers.id
+  member_id = module.ctl_prod_service_principal.service_principal_id
 }
 
 # ==============================================================================
@@ -369,4 +316,27 @@ module "convosim_lambda" {
     module.message_monitoring_endpoint_url,
     module.message_monitoring_bearer_token_arn
   ]
+}
+
+# ==============================================================================
+# LAMBDA ALIAS — "live" (deploy/release decoupling, DATA-1913)
+# ==============================================================================
+# API Gateway points to this alias instead of $LATEST. CI switches the alias
+# target via `aws lambda update-alias` in the release workflow, decoupling
+# deploy (code upload + version publish) from release (alias switch).
+#
+# Initially points to $LATEST. After the first versioned deploy + release,
+# it will point to a numbered version (e.g., 42).
+#
+# lifecycle.ignore_changes prevents Terraform from reverting alias target
+# changes made by CI — Terraform owns the alias resource, CI owns the pointer.
+
+resource "aws_lambda_alias" "live" {
+  name             = "live"
+  function_name    = module.convosim_lambda.lambda_function_name
+  function_version = "$LATEST"
+
+  lifecycle {
+    ignore_changes = [function_version]
+  }
 }

@@ -36,10 +36,8 @@ resource "aws_iam_role" "chimera_db_access" {
   })
 
   tags = merge(var.common_tags, {
-    Name        = "hermes-data-sandbox-chimera-db-access"
-    Environment = "data-sandbox"
-    Purpose     = "cross-account-database-access"
-    Project     = "hermes"
+    Name    = "hermes-data-sandbox-chimera-db-access"
+    Purpose = "cross-account-database-access"
   })
 }
 
@@ -69,10 +67,8 @@ resource "aws_iam_policy" "chimera_db_access_policy" {
   })
 
   tags = merge(var.common_tags, {
-    Name        = "hermes-data-sandbox-chimera-db-access-policy"
-    Environment = "data-sandbox"
-    Purpose     = "cross-account-database-access"
-    Project     = "hermes"
+    Name    = "hermes-data-sandbox-chimera-db-access-policy"
+    Purpose = "cross-account-database-access"
   })
 }
 

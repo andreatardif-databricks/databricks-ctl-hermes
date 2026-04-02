@@ -185,7 +185,7 @@ module "uc_storage_credential_redpanda_preprod" {
           }
         }
       ],
-      var.first_run ? [] : [
+      var.first_run_preprod_redpanda ? [] : [
         {
           # Self-assuming — REQUIRED by Unity Catalog for credential validation
           # Only added after first apply to avoid circular dependency
@@ -353,7 +353,8 @@ module "uc_service_credential_chimera_kms" {
   })
 
   # Inline policy: KMS Decrypt + DescribeKey with ABAC tag conditions
-  inline_policies = {
+  # Only created when key ARNs are provided — AWS rejects policy statements with empty Resource lists
+  inline_policies = length(var.chimera_field_encryption_key_arns) > 0 ? {
     chimera-kms-decrypt = jsonencode({
       Version = "2012-10-17"
       Statement = [
@@ -374,12 +375,35 @@ module "uc_service_credential_chimera_kms" {
         }
       ]
     })
-  }
+  } : {}
 
   tags = merge(var.common_tags, {
     Name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-chimera-kms"
     Purpose = "unity-catalog-service-credential"
   })
+}
+
+# ==============================================================================
+# DATADOG API KEY SECRET - CTL-DEV WORKSPACE
+# ==============================================================================
+# Provisions the Datadog API key secret for the ctl-dev workspace.
+# The actual API key value must be set manually after the initial apply:
+#   aws secretsmanager put-secret-value \
+#     --secret-id datadog/ctl-dev-us-east-1-datadog-api-key \
+#     --secret-string "<api-key>"
+
+module "datadog_ctl_dev_api_key" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name        = "datadog/ctl-dev-us-east-1-datadog-api-key"
+  secret_description = "Datadog API key for ctl-dev Databricks workspace (ctl-databricks account: 135624721198)"
+
+  secret_value          = "PLACEHOLDER"
+  ignore_secret_changes = true
+
+  recovery_window_days = 30
+  purpose_tag          = "datadog-integration"
+  common_tags          = var.common_tags
 }
 
 module "uc_service_credential_secrets" {
@@ -406,7 +430,7 @@ module "uc_service_credential_secrets" {
           }
         }
       ],
-      var.first_run ? [] : [
+      var.first_run_dev_service_credentials ? [] : [
         {
           # Self-assuming — REQUIRED by Unity Catalog for credential validation
           # Enforcement began Jan 20, 2025
@@ -433,8 +457,12 @@ module "uc_service_credential_secrets" {
             "secretsmanager:GetSecretValue",
             "secretsmanager:GetResourcePolicy"
           ]
-          # Scope to secrets with "ctl-dev-us-east-1" anywhere in the name
-          Resource = "arn:aws:secretsmanager:us-east-1:135624721198:secret:*ctl-dev-us-east-1*"
+          # Scope to secrets with "ctl-dev-us-east-1" anywhere in the name,
+          # plus the platformdb-test staging encryption key (DATA-1915)
+          Resource = [
+            "arn:aws:secretsmanager:us-east-1:135624721198:secret:*ctl-dev-us-east-1*",
+            "arn:aws:secretsmanager:us-east-1:135624721198:secret:ETL/us-stage-encryption-key-*"
+          ]
         }
       ]
     })
@@ -442,6 +470,109 @@ module "uc_service_credential_secrets" {
 
   tags = merge(var.common_tags, {
     Name    = "${lower(var.common_tags["Project"])}-${lower(var.common_tags["Environment"])}-service-credentials-secrets"
+    Purpose = "unity-catalog-service-credential"
+    Project = "secrets-access"
+  })
+}
+
+# ==============================================================================
+# DATADOG API KEY SECRET - CTL-PROD WORKSPACE
+# ==============================================================================
+# Provisions the Datadog API key secret placeholder for the ctl-prod workspace.
+# The actual API key value must be set manually after the initial apply:
+#   aws secretsmanager put-secret-value \
+#     --secret-id datadog/ctl-prod-us-east-1-datadog-api-key \
+#     --secret-string "<api-key>"
+
+module "datadog_ctl_prod_api_key" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name        = "datadog/ctl-prod-us-east-1-datadog-api-key"
+  secret_description = "Datadog API key for ctl-prod Databricks workspace (ctl-databricks account: 135624721198)"
+
+  # Value is managed manually — set via AWS console or CLI after first apply:
+  #   aws secretsmanager put-secret-value \
+  #     --secret-id datadog/ctl-prod-us-east-1-datadog-api-key \
+  #     --secret-string "<api-key>"
+  secret_value          = "PLACEHOLDER"
+  ignore_secret_changes = true
+
+  recovery_window_days = 30
+  purpose_tag          = "datadog-integration"
+  common_tags          = var.common_tags
+}
+
+# ==============================================================================
+# UNITY CATALOG SERVICE CREDENTIAL IAM ROLE - CTL-PROD WORKSPACE
+# ==============================================================================
+# IAM role for ctl-prod workspace to access AWS Secrets Manager.
+# Separate from the dev role to scope access to prod secrets only.
+#
+# Two-step apply required (first_run_secrets_prod pattern):
+#   Step 1: Apply with first_run_secrets_prod = true  → creates role without self-assume
+#   Step 2: Apply with first_run_secrets_prod = false → adds self-assume (required by UC)
+
+module "uc_service_credential_secrets_prod" {
+  source = "../../../modules/iam/role"
+
+  name = "hermes-ctl-prod-service-credentials-secrets"
+
+  # Trust policy: UC Master Role + self-assuming (required by Unity Catalog)
+  # Note: Self-assuming is conditionally added after first creation to avoid circular dependency
+  assume_role_policy_json = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
+          }
+          Action = "sts:AssumeRole"
+          Condition = {
+            StringEquals = {
+              "sts:ExternalId" = var.databricks_account_id
+            }
+          }
+        }
+      ],
+      var.first_run_secrets_prod ? [] : [
+        {
+          # Self-assuming — REQUIRED by Unity Catalog for credential validation
+          # Enforcement began Jan 20, 2025
+          # Only added after first apply to avoid circular dependency
+          Effect = "Allow"
+          Principal = {
+            AWS = "arn:aws:iam::135624721198:role/hermes-ctl-prod-service-credentials-secrets"
+          }
+          Action = "sts:AssumeRole"
+        }
+      ]
+    )
+  })
+
+  # Inline policy: Secrets Manager read access scoped to ctl-prod secrets.
+  # The *ctl-prod* wildcard covers both pipeline secrets and the Datadog API key
+  # (datadog/ctl-prod-us-east-1-datadog-api-key).
+  inline_policies = {
+    secrets-manager-read = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid    = "GetSecrets"
+          Effect = "Allow"
+          Action = [
+            "secretsmanager:GetSecretValue",
+            "secretsmanager:GetResourcePolicy"
+          ]
+          Resource = "arn:aws:secretsmanager:us-east-1:135624721198:secret:*ctl-prod*"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "hermes-ctl-prod-service-credentials-secrets"
     Purpose = "unity-catalog-service-credential"
     Project = "secrets-access"
   })

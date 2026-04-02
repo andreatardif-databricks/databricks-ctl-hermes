@@ -39,7 +39,13 @@ variable "databricks_account_id" {
 
 variable "first_run" {
   type        = bool
-  description = "Set to true for initial creation (excludes self-assuming trust). Set to false after first apply to enable self-assuming trust policy (required by Unity Catalog)."
+  description = "Set to true for initial creation (excludes self-assuming trust). Set to false after first apply to enable self-assuming trust policy (required by Unity Catalog). Currently gates: chimera-kms service credential."
+  default     = false
+}
+
+variable "first_run_preprod_redpanda" {
+  type        = bool
+  description = "Set to true for initial creation of the redpanda-preprod storage credential role (excludes self-assuming trust). Set to false after first apply."
   default     = false
 }
 
@@ -59,6 +65,18 @@ variable "first_run_prod" {
   default     = false
 }
 
+variable "first_run_secrets_prod" {
+  type        = bool
+  description = "Set to true for initial creation of the ctl-prod secrets service credential role (excludes self-assuming trust). Set to false after first apply."
+  default     = false
+}
+
+variable "first_run_dev_service_credentials" {
+  type        = bool
+  description = "Set to true for initial creation of the ctl-dev/ctl-external-contractors secrets service credential role (excludes self-assuming trust). Set to false after first apply."
+  default     = false
+}
+
 variable "chimera_field_encryption_key_arns" {
   description = "List of KMS key ARNs for Chimera per-affiliate field-encryption keys. The UC service credential role will be granted kms:Decrypt + kms:DescribeKey on these keys with ABAC tag conditions."
   type        = list(string)
@@ -73,4 +91,45 @@ variable "common_tags" {
     Environment = "ctl-databricks"
     ManagedBy   = "terraform"
   }
+}
+
+# ==============================================================================
+# PRIVATE AI VARIABLES
+# ==============================================================================
+
+variable "private_ai_route53_zone_id" {
+  type        = string
+  description = "Route53 hosted zone ID for ctl-dev.ctlinternal.org"
+}
+
+
+variable "private_ai_vpc_id" {
+  type        = string
+  description = "VPC ID for the ctl-dev workspace (hosts the shared Private AI service)"
+}
+
+variable "private_ai_contractors_vpc_id" {
+  type        = string
+  description = "VPC ID for the ctl-external-contractors workspace (origin of v4c traffic)"
+}
+
+variable "private_ai_subnet_ids" {
+  type        = map(string)
+  description = "Map of node name → subnet ID for EC2 instances and NLB (e.g. { \"node-a\" = \"subnet-xxx\", \"node-b\" = \"subnet-yyy\" })"
+}
+
+variable "private_ai_contractors_private_subnet_ids" {
+  type        = list(string)
+  description = "Private subnet IDs in the ctl-external-contractors VPC that need reciprocal routes to the shared Private AI service"
+}
+
+variable "private_ai_ecr_registry" {
+  type        = string
+  description = "ECR registry hostname (e.g. 135624721198.dkr.ecr.us-east-1.amazonaws.com)"
+}
+
+variable "private_ai_image_tag" {
+  type        = string
+  description = "Docker image tag to deploy for Private AI"
+  default     = "latest"
 }
