@@ -43,6 +43,22 @@ mysql_tables = [
   "reporting_log_value",
   "user",
   "user_profile_value",
+  "level_change",
+  "survey",
+  "actor",
+  "conversation_participation",
+  "good_egg_type",
+  "survey_question",
+  "conversation_state_log",
+  "reporting_log",
+  "texter_survey_response",
+  "action_item",
+  "queue_level",
+  "transfer",
+  "escalation_type",
+  "conversation_metadata",
+  "actor_conversations",
+  "supervisor_assignment_log",
 ]
 
 # ------------------------------------------------------------------------------
@@ -92,7 +108,7 @@ redpanda_snapshot_max_batch_size = 50000 # aligned with batching_count — each 
 # ------------------------------------------------------------------------------
 # Pipeline Configuration
 # ------------------------------------------------------------------------------
-redpanda_pipeline_state  = "stopped" # Start as stopped for safety
+redpanda_pipeline_state  = "running"
 redpanda_pipeline_memory = "2G"
 redpanda_pipeline_cpu    = "1"
 redpanda_allow_deletion  = true # Test environment - safe to delete
