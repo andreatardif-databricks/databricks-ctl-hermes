@@ -39,6 +39,29 @@ module "github_oidc" {
         "eks:DescribeCluster",
       ]
       Resource = "arn:aws:eks:${local.region}:${local.account_id}:cluster/*"
+    },
+    {
+      Sid      = "ECRAuthentication"
+      Effect   = "Allow"
+      Action   = ["ecr:GetAuthorizationToken"]
+      Resource = "*"
+    },
+    {
+      Sid    = "ECRPushPull"
+      Effect = "Allow"
+      Action = [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:CompleteLayerUpload",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage",
+        "ecr:UploadLayerPart",
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:DescribeRepositories",
+        "ecr:DescribeImages",
+        "ecr:ListImages",
+      ]
+      Resource = "arn:aws:ecr:${local.region}:${local.account_id}:repository/hermes-innovation-sandbox-*"
     }
   ]
 
