@@ -350,7 +350,7 @@ synthetic_tables = {
       { name = "locked", type = "int", values = ["0", "1"] },
       { name = "mobile_phone", type = "raw", values = ["fake(\"e164_phone_number\")"] },
       { name = "newbie", type = "int", values = ["0", "1"] },
-      { name = "okta_id", type = "raw", values = ["\"OKTA-ID-NOT-FOUND-FOR-USER-\" + string(random_int(min: 10000, max: 999999))"] },
+      { name = "okta_id", type = "raw", values = ["\"OKTA-ID-NOT-FOUND-FOR-USER-\" + random_int(min: 10000, max: 999999).string()"] },
       { name = "online", type = "int", values = ["0", "1"] },
       { name = "org_id", type = "int", values = ["1", "3"] },
       { name = "password", type = "raw", values = ["fake(\"password\")"] },
