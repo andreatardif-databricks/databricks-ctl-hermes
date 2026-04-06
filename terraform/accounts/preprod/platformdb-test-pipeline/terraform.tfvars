@@ -38,6 +38,8 @@ mysql_tables = [
   "message",
   "note",
   "texter_survey_response_value",
+  "survey_value",
+  "search_term",
   "reporting_log_value",
   "user",
   "user_profile_value",
