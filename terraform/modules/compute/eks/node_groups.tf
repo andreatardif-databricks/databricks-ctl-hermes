@@ -125,8 +125,9 @@ resource "aws_eks_node_group" "this" {
     }
   }
 
-  # Ensure that IAM Role permissions are created before the node group
+  # Ensure IAM roles exist before creation and cluster is deleted after node groups
   depends_on = [
+    aws_eks_cluster.this,
     aws_iam_role_policy_attachment.node_worker_policy,
     aws_iam_role_policy_attachment.node_cni_policy,
     aws_iam_role_policy_attachment.node_ecr_read_only,
