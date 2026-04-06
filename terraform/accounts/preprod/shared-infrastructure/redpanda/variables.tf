@@ -153,3 +153,24 @@ variable "chimera_stage_db_security_group_id" {
   description = "Security group ID for Chimera Stage RDS instances"
   type        = string
 }
+
+# ==============================================================================
+# VPC PEERING - US-STAGING PLATFORM DB (CROSS-ACCOUNT)
+# ==============================================================================
+
+variable "us_staging_platformdb_vpc_id" {
+  description = "VPC ID of the Platform DB VPC in us-staging account"
+  type        = string
+}
+
+variable "us_staging_platformdb_vpc_cidr" {
+  description = "CIDR block for the Platform DB VPC in us-staging"
+  type        = string
+  default     = "10.1.0.0/16"
+}
+
+variable "us_staging_account_id" {
+  description = "AWS account ID for us-staging"
+  type        = string
+  default     = "092841053073"
+}
