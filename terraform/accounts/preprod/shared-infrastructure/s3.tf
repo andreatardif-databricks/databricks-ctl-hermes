@@ -99,6 +99,33 @@ module "redpanda_stage_bucket" {
 # No Unity Catalog bucket policy yet -- will be added when Databricks
 # downstream validation is done (DATA-1873 Step 4).
 
+# ------------------------------------------------------------------------------
+# US-STAGING PLATFORM DB BUCKET
+# ------------------------------------------------------------------------------
+# Dedicated bucket for MySQL CDC from Platform DB in us-staging (cross-account).
+# No Unity Catalog bucket policy yet -- will be added when Databricks
+# downstream is configured.
+
+module "redpanda_us_staging_platformdb_bucket" {
+  source = "../../../modules/storage"
+
+  bucket_name       = "${var.project_name}-${var.environment}-${var.aws_region}-us-staging-platformdb-redpanda-ingest-raw"
+  enable_versioning = false
+  sse_algorithm     = "AES256"
+
+  lifecycle_rules = []
+
+  common_tags = var.common_tags
+  bucket_tags = {
+    Name        = "Redpanda US-Staging PlatformDB Ingest Bucket"
+    Purpose     = "redpanda-cdc-us-staging-platformdb"
+    Project     = var.project_name
+    Environment = var.environment
+    Region      = var.aws_region
+    workspace   = "us-staging-platformdb"
+  }
+}
+
 module "redpanda_platformdb_test_bucket" {
   source = "../../../modules/storage"
 
