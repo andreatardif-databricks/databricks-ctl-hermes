@@ -56,6 +56,8 @@ jobs:
           helm upgrade --install external-secrets external-secrets/external-secrets \
             -n external-secrets --create-namespace \
             --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=${{ vars.INNOVATION_SANDBOX_ESO_IRSA_ROLE_ARN }}
+          kubectl rollout status deployment/external-secrets-webhook \
+            -n external-secrets --timeout=120s
 
       - name: Apply ClusterSecretStore
         if: inputs.step == 'apply-secret-store' || inputs.step == 'all'

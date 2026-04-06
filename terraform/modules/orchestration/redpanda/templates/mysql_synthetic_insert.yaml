@@ -1,0 +1,21 @@
+input:
+  generate:
+    # Bloblang mapping — one row per tick.
+    # Each column picks a random value from its list; id uses uuid_v4().
+    # Column lists are injected by Terraform templatefile() per table.
+    mapping: |
+      ${columns_mapping}
+    interval: "${insert_interval}"
+    count: ${insert_count}
+    batch_size: ${insert_batch_size}
+    auto_replay_nacks: true
+
+output:
+  sql_insert:
+    driver: mysql
+    dsn: "${mysql_dsn_secret_ref}"
+    table: "${table_name}"
+    columns: ${columns_json}
+    args_mapping: |
+      root = [${args_list}]
+    max_in_flight: 1

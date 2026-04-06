@@ -67,7 +67,8 @@ resource "aws_eks_cluster" "this" {
   dynamic "access_config" {
     for_each = var.authentication_mode != null ? [1] : []
     content {
-      authentication_mode = var.authentication_mode
+      authentication_mode                         = var.authentication_mode
+      bootstrap_cluster_creator_admin_permissions = true
     }
   }
 
