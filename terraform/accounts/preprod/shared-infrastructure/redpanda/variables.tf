@@ -174,3 +174,24 @@ variable "us_staging_account_id" {
   type        = string
   default     = "092841053073"
 }
+
+# ==============================================================================
+# VPC PEERING - US-PRIMARY PLATFORM DB (CROSS-ACCOUNT)
+# ==============================================================================
+
+variable "us_primary_platformdb_vpc_id" {
+  description = "VPC ID of the Platform DB VPC in us-primary account"
+  type        = string
+}
+
+variable "us_primary_platformdb_vpc_cidr" {
+  description = "CIDR block for the Platform DB VPC in us-primary"
+  type        = string
+  default     = "10.0.0.0/16"
+}
+
+variable "us_primary_account_id" {
+  description = "AWS account ID for us-primary"
+  type        = string
+  default     = "703136292488"
+}
