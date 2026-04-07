@@ -268,7 +268,7 @@ synthetic_tables = {
       { name = "password", type = "raw", values = ["fake(\"password\")"] },
       { name = "password_changed_on", type = "timestamp" },
       { name = "password_requested_at", type = "timestamp" },
-      { name = "roles", type = "raw", values = ["`a:0:{}`"] },
+      { name = "roles", type = "raw", values = ["\"a:0:{}\""] },
       { name = "salt", type = "enum", values = ["synth00000000000000000000000000a"] },
       { name = "spike_form_url", type = "raw", values = ["fake(\"url\")"] },
       { name = "status_message", type = "enum", values = ["Available", "Busy", "Away"] },
