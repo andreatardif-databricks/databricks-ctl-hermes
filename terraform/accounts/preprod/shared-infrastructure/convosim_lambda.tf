@@ -32,8 +32,10 @@ locals {
   convosim_workspace_name = "${var.workspace_name}-${var.aws_region}" # e.g., "ctl-dev-us-east-1"
   convosim_workspace      = var.workspace_name                        # e.g., "ctl-dev"
 
-  # Databricks endpoint URLs
-  texter_simulator_endpoint_url   = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
+  # Databricks endpoint URLs.
+  # texter_simulator migrated from the provisioned-throughput texter_simulator_llm_v2
+  # endpoint to the pay-per-token databricks-meta-llama-3-3-70b-instruct endpoint (DATA-1970).
+  texter_simulator_endpoint_url   = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/databricks-meta-llama-3-3-70b-instruct/invocations"
   summary_endpoint_url            = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/databricks-claude-haiku-4-5/invocations"
   message_monitoring_endpoint_url = "https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations"
 }
