@@ -82,17 +82,44 @@ resource "databricks_group_member" "texter_simulator_sp_endpoint_access" {
 }
 
 # ==============================================================================
+# SSM PARAMETER - texter_simulator endpoint URL (Hermes-managed, DATA-1976)
+# ==============================================================================
+# Migrated from Wakanda to Hermes so the URL can be updated here. The import
+# block adopts the existing Wakanda-created parameter at the same SSM path to
+# avoid Lambda code changes. Wakanda's terraform state still references this
+# parameter but is no longer applied; the Wakanda workspace will be decommissioned
+# soon, at which point the stale state entry disappears with it.
+import {
+  to = module.texter_simulator_endpoint_url.aws_ssm_parameter.this
+  id = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
+}
+
+module "texter_simulator_endpoint_url" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
+  parameter_description = "Databricks serving endpoint URL for texter_simulator"
+  parameter_type        = "String"
+  parameter_value       = local.texter_simulator_endpoint_url
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    component       = "convosim-lambda"
+    service_group   = "texter_simulator"
+    service_name    = "texter_simulator_llm"
+    service_version = "v2"
+  }
+}
+
+# ==============================================================================
 # DATA SOURCES - WAKANDA-MANAGED SSM PARAMETERS (READ-ONLY)
 # ==============================================================================
-# These SSM parameters are managed by Wakanda's Terragrunt configuration.
-# The old Lambda reads them at runtime to discover endpoint URLs and secret ARNs.
-# We reference them as data sources to avoid overwriting Wakanda's values.
+# These SSM parameters are still managed by Wakanda's Terragrunt configuration.
+# The old Lambda reads them at runtime to discover the bearer token link and
+# router API key. We reference them as data sources to avoid overwriting
+# Wakanda's values; their migration is Phase 3 (DATA-1978) work.
 #
 # Wakanda source: provisioning/workspaces/ctl-prod/serving-endpoint/endpoint-api/parameters/
-
-data "aws_ssm_parameter" "texter_simulator_endpoint_url" {
-  name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
-}
 
 data "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
   name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
@@ -203,13 +230,13 @@ module "convosim_lambda" {
         "ssm:GetParametersByPath"
       ]
       Resource = [
-        # Wakanda-managed SSM params (data sources)
-        data.aws_ssm_parameter.texter_simulator_endpoint_url.arn,
-        data.aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
-        data.aws_ssm_parameter.router_api_key_arn.arn,
         # Hermes-managed SSM params (modules)
+        module.texter_simulator_endpoint_url.parameter_arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_link.parameter_arn,
+        # Wakanda-managed SSM params (data sources)
+        data.aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
+        data.aws_ssm_parameter.router_api_key_arn.arn,
         # Wildcard for any future params under this workspace prefix
         "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
       ]
@@ -242,6 +269,7 @@ module "convosim_lambda" {
   })
 
   depends_on = [
+    module.texter_simulator_endpoint_url,
     module.message_monitoring_endpoint_url,
     module.message_monitoring_bearer_token_link
   ]

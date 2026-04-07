@@ -5,7 +5,7 @@
 # Provides reverse proxy with authentication and request transformation.
 #
 # This Lambda connects to Databricks serving endpoints in ctl-prod workspace:
-# - texter_simulator_llm_v2, summary, message_monitoring_llm
+# - texter_simulator, summary, message_monitoring_llm
 #
 # Related: docs/mlops/conversation-simulator-api-gateway-architecture.md
 # ==============================================================================
@@ -28,8 +28,10 @@ locals {
   convosim_workspace_name = "${var.workspace_name}-${var.aws_region}" # e.g., "ctl-prod-us-east-1"
   convosim_workspace      = var.workspace_name                        # e.g., "ctl-prod"
 
-  # Databricks endpoint URLs — ctl-prod workspace
-  texter_simulator_endpoint_url   = "https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
+  # Databricks endpoint URLs — ctl-prod workspace.
+  # texter_simulator migrated from the provisioned-throughput texter_simulator_llm_v2
+  # endpoint to the pay-per-token databricks-meta-llama-3-3-70b-instruct endpoint (DATA-1976).
+  texter_simulator_endpoint_url   = "https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/databricks-meta-llama-3-3-70b-instruct/invocations"
   summary_endpoint_url            = "https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/databricks-claude-haiku-4-5/invocations"
   message_monitoring_endpoint_url = "https://dbc-4c23fcf2-fac4.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations"
 }
@@ -147,7 +149,7 @@ module "texter_simulator_endpoint_url" {
   source = "../../../modules/aws-ssm-parameter"
 
   parameter_name        = "/databricks/${local.convosim_workspace}/serving-endpoint/texter_simulator/endpoint_url"
-  parameter_description = "Databricks serving endpoint URL for texter_simulator_llm_v2"
+  parameter_description = "Databricks serving endpoint URL for texter_simulator"
   parameter_type        = "String"
   parameter_value       = local.texter_simulator_endpoint_url
 
