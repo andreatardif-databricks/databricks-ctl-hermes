@@ -31,7 +31,7 @@ enable_kms_encryption = false # Use AES256 for simplicity
 use_admin_policy = false # Use custom policy for better security
 
 # GitHub Actions Configuration
-github_repos         = ["hermes"]
+github_repos         = ["hermes", "dev-intel"]
 create_oidc_provider = false # GitHub OIDC provider already exists in innovation-sandbox
 
 # Common Tags

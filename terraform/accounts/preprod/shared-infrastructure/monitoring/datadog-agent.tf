@@ -18,23 +18,27 @@ data "aws_subnets" "default" {
 }
 
 # Security group -- outbound HTTPS only (scrape RP + push to DD)
-resource "aws_security_group" "datadog_agent" {
-  name_prefix = "datadog-agent-"
-  vpc_id      = data.aws_vpc.default.id
-  description = "Datadog Agent - outbound HTTPS for Redpanda scraping and DD API"
+module "datadog_agent_sg" {
+  source = "../../../../modules/networking/security_group"
 
-  egress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-    description = "HTTPS to Redpanda Cloud + Datadog API"
-  }
+  project_name = "hermes"
+  environment  = "preprod"
+  name         = "datadog-agent"
+  description  = "Datadog Agent - outbound HTTPS for Redpanda scraping and DD API"
+  vpc_id       = data.aws_vpc.default.id
+  purpose      = "redpanda-monitoring"
 
-  tags = merge(var.common_tags, {
-    Name    = "datadog-agent-redpanda"
-    Purpose = "redpanda-monitoring"
-  })
+  egress_rules = [
+    {
+      description = "HTTPS to Redpanda Cloud + Datadog API"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  ]
+
+  common_tags = var.common_tags
 }
 
 module "datadog_agent" {
@@ -48,7 +52,7 @@ module "datadog_agent" {
   memory = 512 # 512 MiB
 
   subnet_ids         = slice(data.aws_subnets.default.ids, 0, 2)
-  security_group_ids = [aws_security_group.datadog_agent.id]
+  security_group_ids = [module.datadog_agent_sg.security_group_id]
   assign_public_ip   = true # Default VPC public subnets
 
   environment_variables = [
@@ -59,6 +63,39 @@ module "datadog_agent" {
     # Tags for metric partitioning in Datadog
     { name = "DD_TAGS", value = "env:preprod cluster:ctl-chimera-preprod-cluster service:redpanda team:data-eng" },
   ]
+
+  # Datadog autodiscovery labels -- configures the Redpanda check dynamically.
+  # %%env_%% syntax resolves environment variables injected by ECS from Secrets Manager.
+  # This replaces the hardcoded conf.yaml in the Docker image (DATA-1980).
+  docker_labels = {
+    "com.datadoghq.ad.check_names"  = jsonencode(["redpanda"])
+    "com.datadoghq.ad.init_configs" = jsonencode([{}])
+    "com.datadoghq.ad.instances" = jsonencode([{
+      openmetrics_endpoint                = "%%env_RP_PROMETHEUS_ENDPOINT%%"
+      use_openmetrics                     = true
+      auth_type                           = "basic"
+      username                            = "%%env_RP_PROMETHEUS_USERNAME%%"
+      password                            = "%%env_RP_PROMETHEUS_PASSWORD%%"
+      tls_verify                          = true
+      collect_counters_with_distributions = true
+      min_collection_interval             = 15
+      extra_metrics = [
+        "input_received", "input_latency_ns", "input_connection_up",
+        "input_connection_failed", "input_connection_lost",
+        "output_sent", "output_batch_sent", "output_error",
+        "output_latency_ns", "output_connection_up",
+        "output_connection_failed", "output_connection_lost",
+        "processor_received", "processor_sent", "processor_batch_received",
+        "processor_batch_sent", "processor_error", "processor_latency_ns",
+        "batch_created",
+        "http_request_code_2xx", "http_request_code_4xx", "http_request_code_5xx",
+        "http_request_latency_ns",
+        "cache_success", "cache_error", "cache_not_found", "cache_duplicate",
+        "cache_latency_ns",
+        "rate_limit_checked", "rate_limit_error", "rate_limit_triggered",
+      ]
+    }])
+  }
 
   secrets = [
     {

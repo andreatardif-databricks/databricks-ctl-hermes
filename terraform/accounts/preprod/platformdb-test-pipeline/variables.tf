@@ -144,3 +144,43 @@ variable "redpanda_allow_deletion" {
   type        = bool
   default     = true
 }
+
+# ------------------------------------------------------------------------------
+# Synthetic Pipeline Configuration
+# ------------------------------------------------------------------------------
+
+variable "synthetic_tables" {
+  description = "Map of table name to column definitions for synthetic data generation"
+  type = map(object({
+    columns = list(object({
+      name   = string
+      type   = optional(string, "enum") # uuid | timestamp | int | raw | enum
+      values = optional(list(string), [])
+    }))
+  }))
+  default = {}
+}
+
+variable "synthetic_dsn_secret_name" {
+  description = "Redpanda secret name that contains the MySQL DSN for synthetic pipeline (native password)"
+  type        = string
+  default     = "MYSQL_DSN_PLATFORMDB_TEST_SYNTHETIC"
+}
+
+variable "synthetic_insert_interval" {
+  description = "How often to flush a batch of rows (e.g. '30s', '1m')"
+  type        = string
+  default     = "30s"
+}
+
+variable "synthetic_insert_batch_size" {
+  description = "Number of rows to generate and insert per interval"
+  type        = number
+  default     = 10
+}
+
+variable "synthetic_insert_count" {
+  description = "Total rows to insert per pipeline (0 = infinite)"
+  type        = number
+  default     = 0
+}
