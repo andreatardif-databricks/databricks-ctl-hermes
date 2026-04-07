@@ -112,6 +112,35 @@ module "texter_simulator_endpoint_url" {
 }
 
 # ==============================================================================
+# SSM PARAMETER - summary endpoint URL (Hermes-managed, DATA-1976)
+# ==============================================================================
+# Migrated from Wakanda to Hermes alongside texter_simulator. Wakanda's value
+# was stale (pointed at texter_simulator_llm_v2); the import + apply corrects
+# it to databricks-claude-haiku-4-5. Same dual-ownership note applies: Wakanda's
+# state still has this entry but is no longer applied.
+import {
+  to = module.summary_endpoint_url.aws_ssm_parameter.this
+  id = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_url"
+}
+
+module "summary_endpoint_url" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_url"
+  parameter_description = "Databricks serving endpoint URL for summary"
+  parameter_type        = "String"
+  parameter_value       = local.summary_endpoint_url
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    component       = "convosim-lambda"
+    service_group   = "texter_simulator"
+    service_name    = "summary_llm"
+    service_version = "v1"
+  }
+}
+
+# ==============================================================================
 # DATA SOURCES - WAKANDA-MANAGED SSM PARAMETERS (READ-ONLY)
 # ==============================================================================
 # These SSM parameters are still managed by Wakanda's Terragrunt configuration.
@@ -123,6 +152,10 @@ module "texter_simulator_endpoint_url" {
 
 data "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
   name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
+}
+
+data "aws_ssm_parameter" "summary_bearer_token_link" {
+  name = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_bearer_token_link"
 }
 
 data "aws_ssm_parameter" "router_api_key_arn" {
@@ -232,10 +265,12 @@ module "convosim_lambda" {
       Resource = [
         # Hermes-managed SSM params (modules)
         module.texter_simulator_endpoint_url.parameter_arn,
+        module.summary_endpoint_url.parameter_arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_link.parameter_arn,
         # Wakanda-managed SSM params (data sources)
         data.aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
+        data.aws_ssm_parameter.summary_bearer_token_link.arn,
         data.aws_ssm_parameter.router_api_key_arn.arn,
         # Wildcard for any future params under this workspace prefix
         "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
@@ -270,6 +305,7 @@ module "convosim_lambda" {
 
   depends_on = [
     module.texter_simulator_endpoint_url,
+    module.summary_endpoint_url,
     module.message_monitoring_endpoint_url,
     module.message_monitoring_bearer_token_link
   ]
