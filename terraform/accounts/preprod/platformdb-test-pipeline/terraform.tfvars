@@ -173,7 +173,6 @@ synthetic_tables = {
   good_egg = {
     columns = [
       { name = "created", type = "timestamp" },
-      { name = "example_good_egg_id", type = "int", values = ["1", "1000"] },
       { name = "message", type = "raw", values = ["fake(\"sentence\")"] },
       { name = "updated", type = "timestamp" },
     ]
@@ -190,7 +189,6 @@ synthetic_tables = {
       { name = "message", type = "raw", values = ["fake(\"sentence\")"] },
       { name = "remote_message_id", type = "raw", values = ["fake(\"uuid_hyphenated\")"] },
       { name = "retries", type = "int", values = ["0", "3"] },
-      { name = "salt", type = "raw", values = ["fake(\"uuid_digit\")"] },
       { name = "status", type = "int", values = ["1", "3"] },
       { name = "timestamp", type = "timestamp" },
       { name = "type", type = "int", values = ["1", "5"] },
@@ -288,8 +286,6 @@ synthetic_tables = {
   user_profile_value = {
     columns = [
       { name = "time_last_edited", type = "timestamp" },
-      { name = "user_profile_field_id", type = "int", values = ["1", "50"] },
-      { name = "user_profile_id", type = "int", values = ["1", "1000"] },
       { name = "value", type = "enum", values = ["", "1", "0", "test value"] },
     ]
   }
