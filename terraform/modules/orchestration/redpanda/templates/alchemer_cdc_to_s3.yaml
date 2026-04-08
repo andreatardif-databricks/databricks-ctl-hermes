@@ -319,7 +319,7 @@ pipeline:
                                 rate_limit: alchemer_api
                                 retries: 5
                                 retry_period: 10s
-                                timeout: 60s
+                                timeout: 120s
                           result_map: |
                             root.api_response = this
 
