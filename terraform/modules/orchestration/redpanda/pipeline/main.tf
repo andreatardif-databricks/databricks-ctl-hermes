@@ -51,4 +51,8 @@ resource "redpanda_pipeline" "this" {
   resources       = var.resources
   tags            = var.tags
   timeouts        = var.timeouts
+
+  lifecycle {
+    ignore_changes = [state]
+  }
 }

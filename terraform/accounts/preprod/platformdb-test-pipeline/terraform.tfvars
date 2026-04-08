@@ -43,6 +43,22 @@ mysql_tables = [
   "reporting_log_value",
   "user",
   "user_profile_value",
+  "level_change",
+  "survey",
+  "actor",
+  "conversation_participation",
+  "good_egg_type",
+  "survey_question",
+  "conversation_state_log",
+  "reporting_log",
+  "texter_survey_response",
+  "action_item",
+  "queue_level",
+  "transfer",
+  "escalation_type",
+  "conversation_metadata",
+  "actor_conversations",
+  "supervisor_assignment_log",
 ]
 
 # ------------------------------------------------------------------------------
@@ -92,7 +108,189 @@ redpanda_snapshot_max_batch_size = 50000 # aligned with batching_count — each 
 # ------------------------------------------------------------------------------
 # Pipeline Configuration
 # ------------------------------------------------------------------------------
-redpanda_pipeline_state  = "stopped" # Start as stopped for safety
+redpanda_pipeline_state  = "stopped" # start in stopped state for safety; manually start after deployment
 redpanda_pipeline_memory = "2G"
 redpanda_pipeline_cpu    = "1"
 redpanda_allow_deletion  = true # Test environment - safe to delete
+
+# ------------------------------------------------------------------------------
+# Synthetic Pipeline Configuration
+# ------------------------------------------------------------------------------
+synthetic_dsn_secret_name   = "MYSQL_DSN_PLATFORMDB_TEST_SYNTHETIC"
+synthetic_insert_interval   = "30s"
+synthetic_insert_batch_size = 10
+synthetic_insert_count      = 0 # infinite
+
+# Column types:
+#   uuid      → uuid_v4()
+#   timestamp → now()
+#   int       → random_int(min: values[0], max: values[1])  (defaults: 1 / 10000)
+#   raw       → values[0] is inserted as a literal Bloblang expression
+#   enum      → values[N] picked at random
+#
+# NOTE: id columns are omitted (AUTO_INCREMENT).
+# FK int columns use small ranges (1-50/100) trusting the ctl_from_prod snapshot
+# already contains rows with those ids.
+# user table inserts may fail if unique-constraint ids don't exist — tune ranges.
+synthetic_tables = {
+
+  # ---------------------------------------------------------------------------
+  # conversation (all 34 columns; null columns use raw null)
+  # ---------------------------------------------------------------------------
+  conversation = {
+    columns = [
+      { name = "conversation_rating", type = "int", values = ["0", "5"] },
+      { name = "engaged", type = "int", values = ["0", "1"] },
+      { name = "handled", type = "int", values = ["0", "1"] },
+      { name = "is_ceded", type = "int", values = ["0", "1"] },
+      { name = "is_risk_assessed", type = "int", values = ["0", "1"] },
+      { name = "keyword", type = "raw", values = ["fake(\"word\")"] },
+      { name = "language", type = "enum", values = ["en", "es"] },
+      { name = "num_wait_time_notifications", type = "int", values = ["0", "10"] },
+      { name = "priority", type = "int", values = ["0", "3"] },
+      { name = "startTime", type = "timestamp" },
+      { name = "state", type = "enum", values = ["active", "closed", "secured"] },
+    ]
+  }
+
+  # ---------------------------------------------------------------------------
+  # escalation
+  # ---------------------------------------------------------------------------
+  escalation = {
+    columns = [
+      { name = "additional_information", type = "raw", values = ["fake(\"sentence\")"] },
+      { name = "created", type = "timestamp" },
+      { name = "eject_user", type = "int", values = ["0", "1"] },
+      { name = "feedback_provided", type = "int", values = ["0", "1"] },
+      { name = "is_deleted", type = "int", values = ["0", "1"] },
+      { name = "updated", type = "timestamp" },
+    ]
+  }
+
+  # ---------------------------------------------------------------------------
+  # good_egg
+  # ---------------------------------------------------------------------------
+  good_egg = {
+    columns = [
+      { name = "created", type = "timestamp" },
+      { name = "example_good_egg_id", type = "int", values = ["1", "1000"] },
+      { name = "message", type = "raw", values = ["fake(\"sentence\")"] },
+      { name = "updated", type = "timestamp" },
+    ]
+  }
+
+  # ---------------------------------------------------------------------------
+  # message
+  # ---------------------------------------------------------------------------
+  message = {
+    columns = [
+      { name = "delivery_error", type = "enum", values = ["timeout", "delivery_failed", "unknown_error"] },
+      { name = "media_mimetype", type = "enum", values = ["image/jpeg", "image/png", "application/pdf"] },
+      { name = "media_uri", type = "raw", values = ["fake(\"url\")"] },
+      { name = "message", type = "raw", values = ["fake(\"sentence\")"] },
+      { name = "remote_message_id", type = "raw", values = ["fake(\"uuid_hyphenated\")"] },
+      { name = "retries", type = "int", values = ["0", "3"] },
+      { name = "salt", type = "raw", values = ["fake(\"uuid_digit\")"] },
+      { name = "status", type = "int", values = ["1", "3"] },
+      { name = "timestamp", type = "timestamp" },
+      { name = "type", type = "int", values = ["1", "5"] },
+    ]
+  }
+
+  # ---------------------------------------------------------------------------
+  # note
+  # ---------------------------------------------------------------------------
+  note = {
+    columns = [
+      { name = "note", type = "raw", values = ["fake(\"sentence\")"] },
+      { name = "timestamp", type = "timestamp" },
+      { name = "type", type = "enum", values = ["transfer-acknowledgement", "supervisor", "system"] },
+    ]
+  }
+
+  # ---------------------------------------------------------------------------
+  # reporting_log_value
+  # ---------------------------------------------------------------------------
+  reporting_log_value = {
+    columns = [
+      { name = "group_number", type = "int", values = ["1", "100"] },
+      { name = "timestamp", type = "timestamp" },
+      { name = "value", type = "enum", values = ["true", "false", "1", "0"] },
+    ]
+  }
+
+
+  # ---------------------------------------------------------------------------
+  # texter_survey_response_value
+  # ---------------------------------------------------------------------------
+  texter_survey_response_value = {
+    columns = [
+      { name = "value", type = "enum", values = ["More confident", "More hopeful", "Less alone", "Less depressed", "41"] },
+    ]
+  }
+
+  # ---------------------------------------------------------------------------
+  # user  (email/username/okta_id use raw expressions for uniqueness)
+  # ---------------------------------------------------------------------------
+  user = {
+    columns = [
+      { name = "action_order", type = "enum", values = ["1", "2", "3"] },
+      { name = "avatar_last_updated", type = "int", values = ["0", "9999999999"] },
+      { name = "avatar_uploaded", type = "int", values = ["0", "1"] },
+      { name = "beta_features_raw", type = "enum", values = ["[]", "{}", "null"] },
+      { name = "can_receive_email", type = "int", values = ["0", "1"] },
+      { name = "capacity", type = "int", values = ["1", "5"] },
+      { name = "confirmation_token", type = "raw", values = ["uuid_v4()"] },
+      { name = "counselorLevel", type = "int", values = ["1", "5"] },
+      { name = "counselorYears", type = "int", values = ["0", "20"] },
+      { name = "created_on", type = "timestamp" },
+      { name = "credentials_expire_at", type = "timestamp" },
+      { name = "credentials_expired", type = "int", values = ["0", "1"] },
+      { name = "email", type = "raw", values = ["fake(\"email\")"] },
+      { name = "email_canonical", type = "raw", values = ["fake(\"email\")"] },
+      { name = "email_primary", type = "raw", values = ["fake(\"email\")"] },
+      { name = "enabled", type = "int", values = ["0", "1"] },
+      { name = "expired", type = "int", values = ["0", "1"] },
+      { name = "expires_at", type = "timestamp" },
+      { name = "firstName", type = "raw", values = ["fake(\"first_name\")"] },
+      { name = "initial_supervisees_assigned", type = "int", values = ["0", "1"] },
+      { name = "is_in_peer_support", type = "int", values = ["0", "1"] },
+      { name = "is_practicum_student", type = "int", values = ["0", "1"] },
+      { name = "isCounselorDisplayedAsStaff", type = "int", values = ["0", "1"] },
+      { name = "land_line", type = "raw", values = ["fake(\"e164_phone_number\")"] },
+      { name = "last_login", type = "timestamp" },
+      { name = "last_seen_online_at", type = "timestamp" },
+      { name = "lastName", type = "raw", values = ["fake(\"last_name\")"] },
+      { name = "locked", type = "int", values = ["0", "1"] },
+      { name = "mobile_phone", type = "raw", values = ["fake(\"e164_phone_number\")"] },
+      { name = "newbie", type = "int", values = ["0", "1"] },
+      { name = "online", type = "int", values = ["0", "1"] },
+      { name = "password", type = "raw", values = ["fake(\"password\")"] },
+      { name = "password_changed_on", type = "timestamp" },
+      { name = "password_requested_at", type = "timestamp" },
+      { name = "roles", type = "raw", values = ["\"a:0:{}\""] },
+      { name = "salt", type = "enum", values = ["synth00000000000000000000000000a"] },
+      { name = "spike_form_url", type = "raw", values = ["fake(\"url\")"] },
+      { name = "status_message", type = "enum", values = ["Available", "Busy", "Away"] },
+      { name = "supervisorMode", type = "int", values = ["0", "1"] },
+      { name = "trainer", type = "int", values = ["0", "1"] },
+      { name = "two_factor_auth_type", type = "enum", values = ["sms", "email", "totp"] },
+      { name = "two_factor_code", type = "int", values = ["100000", "999999"] },
+      { name = "two_factor_code_expires", type = "timestamp" },
+      { name = "username", type = "raw", values = ["fake(\"username\")"] },
+      { name = "username_canonical", type = "raw", values = ["fake(\"username\")"] },
+    ]
+  }
+
+  # ---------------------------------------------------------------------------
+  # user_profile_value
+  # ---------------------------------------------------------------------------
+  user_profile_value = {
+    columns = [
+      { name = "time_last_edited", type = "timestamp" },
+      { name = "user_profile_field_id", type = "int", values = ["1", "50"] },
+      { name = "user_profile_id", type = "int", values = ["1", "1000"] },
+      { name = "value", type = "enum", values = ["", "1", "0", "test value"] },
+    ]
+  }
+}

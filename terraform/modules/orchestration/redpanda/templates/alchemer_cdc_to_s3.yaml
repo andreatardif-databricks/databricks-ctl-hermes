@@ -7,20 +7,20 @@ rate_limit_resources:
 cache_resources:
   - label: alchemer_cursor
     aws_s3:
-      bucket: "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
+      bucket: "${s3_bucket}"
       content_type: "text/plain"
-      region: "us-east-1"
+      region: "${s3_region}"
       credentials:
-        id: ${secrets.AWS_ACCESS_KEY_ID_CTL_DEV}
-        secret: ${secrets.AWS_SECRET_ACCESS_KEY_CTL_DEV}
+        id: ${aws_key_id_secret_ref}
+        secret: ${aws_secret_key_secret_ref}
   - label: s3_writer
     aws_s3:
-      bucket: "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
+      bucket: "${s3_bucket}"
       content_type: "application/json"
-      region: "us-east-1"
+      region: "${s3_region}"
       credentials:
-        id: ${secrets.AWS_ACCESS_KEY_ID_CTL_DEV}
-        secret: ${secrets.AWS_SECRET_ACCESS_KEY_CTL_DEV}
+        id: ${aws_key_id_secret_ref}
+        secret: ${aws_secret_key_secret_ref}
 
 input:
   generate:
@@ -50,7 +50,7 @@ pipeline:
                 root.page = this.page
               processors:
                 - http:
-                    url: 'https://api.alchemer.com/v5/survey?api_token=${secrets.ALCHEMER_API_KEY_ID}&api_token_secret=${secrets.ALCHEMER_API_KEY_SECRET}&resultsperpage=50&page=${!json("page")}'
+                    url: 'https://api.alchemer.com/v5/survey?api_token=${alchemer_api_key_id_secret_ref}&api_token_secret=${alchemer_api_key_secret_secret_ref}&resultsperpage=50&page=$${!json("page")}'
                     verb: GET
                     rate_limit: alchemer_api
                     retries: 5
@@ -67,7 +67,7 @@ pipeline:
               root.done = $current_page >= $total_pages
 
     - log:
-        message: 'Fetched ${! this.surveys.length() } surveys total'
+        message: 'Fetched $${! this.surveys.length() } surveys total'
 
     # Step 2: Fan out - one message per survey
     - mapping: |
@@ -80,19 +80,19 @@ pipeline:
         root.survey_data = this
 
     # - log:
-    #     message: 'Processing survey ${! json("survey_id") }'
+    #     message: 'Processing survey $${! json("survey_id") }'
 
     # Step 3: Write survey data to S3
     - branch:
         request_map: |
-          meta s3_key = "ctl-dev-cdc/alchemer/surveys/" + this.survey_id + ".json"
+          meta s3_key = "${s3_path_prefix}alchemer/surveys/" + this.survey_id + ".json"
           root = {"type": "surveys", "survey_id": this.survey_id, "data": this.survey_data}
         processors:
           - cache:
               operator: set
               resource: s3_writer
-              key: '${! meta("s3_key") }'
-              value: '${! content() }'
+              key: '$${! meta("s3_key") }'
+              value: '$${! content() }'
         result_map: 'root = deleted()'
 
     # Step 4: Fetch all questions (paginated)
@@ -112,7 +112,7 @@ pipeline:
                 root.page = this.page
               processors:
                 - http:
-                    url: 'https://api.alchemer.com/v5/survey/${!json("survey_id")}/surveyquestion?api_token=${secrets.ALCHEMER_API_KEY_ID}&api_token_secret=${secrets.ALCHEMER_API_KEY_SECRET}&resultsperpage=50&page=${!json("page")}'
+                    url: 'https://api.alchemer.com/v5/survey/$${!json("survey_id")}/surveyquestion?api_token=${alchemer_api_key_id_secret_ref}&api_token_secret=${alchemer_api_key_secret_secret_ref}&resultsperpage=50&page=$${!json("page")}'
                     verb: GET
                     rate_limit: alchemer_api
                     retries: 5
@@ -132,14 +132,14 @@ pipeline:
     # Step 5: Write questions to S3
     - branch:
         request_map: |
-          meta s3_key = "ctl-dev-cdc/alchemer/questions/" + this.survey_id + ".json"
+          meta s3_key = "${s3_path_prefix}alchemer/questions/" + this.survey_id + ".json"
           root = {"type": "questions", "survey_id": this.survey_id, "data": this.questions}
         processors:
           - cache:
               operator: set
               resource: s3_writer
-              key: '${! meta("s3_key") }'
-              value: '${! content() }'
+              key: '$${! meta("s3_key") }'
+              value: '$${! content() }'
         result_map: 'root = deleted()'
 
     # Step 6: Get cursor + fetch page 1 for response count
@@ -150,7 +150,7 @@ pipeline:
           - cache:
               operator: get
               resource: alchemer_cursor
-              key: 'ctl-dev-cdc/alchemer/checkpoint/${! json() }'
+              key: '${s3_path_prefix}alchemer/checkpoint/$${! json() }'
           - catch:
               - mapping: |
                   root = "1970-01-01+00:00:00"
@@ -158,7 +158,7 @@ pipeline:
           root.last_datesubmitted = content().string()
 
     - log:
-        message: 'Survey ${! json("survey_id") }: cursor read from S3 = ${! if this.last_datesubmitted == "1970-01-01 00:00:00" { "MISS (first run, fetching all history)" } else { this.last_datesubmitted } }'
+        message: 'Survey $${! json("survey_id") }: cursor read from S3 = $${! if this.last_datesubmitted == "1970-01-01 00:00:00" { "MISS (first run, fetching all history)" } else { this.last_datesubmitted } }'
 
     - mapping: |
         root.survey_id = this.survey_id
@@ -166,7 +166,7 @@ pipeline:
         root.ts_now = now().format_timestamp("2006-01-02+15:04:05", "America/New_York")
 
     # - log:
-    #     message: 'Survey ${! json("survey_id") }: filter will be date_submitted > [${! this.last_datesubmitted }] AND < [${! this.ts_now }]'
+    #     message: 'Survey $${! json("survey_id") }: filter will be date_submitted > [$${! this.last_datesubmitted }] AND < [$${! this.ts_now }]'
 
     - branch:
         request_map: |
@@ -175,9 +175,9 @@ pipeline:
           root.ts_now = this.ts_now
         processors:
         #   - log:
-        #       message: 'DEBUG full URL: https://api.alchemer.com/v5/survey/${! this.survey_id }/surveyresponse?api_token=REDACTED&api_token_secret=REDACTED&resultsperpage=50&page=1&filter[field][0]=date_submitted&filter[operator][0]=>&filter[value][0]=${! this.last_datesubmitted }&filter[field][1]=date_submitted&filter[operator][1]=<&filter[value][1]=${! this.ts_now }'
+        #       message: 'DEBUG full URL: https://api.alchemer.com/v5/survey/$${! this.survey_id }/surveyresponse?api_token=REDACTED&api_token_secret=REDACTED&resultsperpage=50&page=1&filter[field][0]=date_submitted&filter[operator][0]=>&filter[value][0]=$${! this.last_datesubmitted }&filter[field][1]=date_submitted&filter[operator][1]=<&filter[value][1]=$${! this.ts_now }'
           - http:
-              url: 'https://api.alchemer.com/v5/survey/${!json("survey_id")}/surveyresponse?api_token=${secrets.ALCHEMER_API_KEY_ID}&api_token_secret=${secrets.ALCHEMER_API_KEY_SECRET}&resultsperpage=50&page=1&filter[field][0]=date_submitted&filter[operator][0]=>&filter[value][0]=${! this.last_datesubmitted }&filter[field][1]=date_submitted&filter[operator][1]=<&filter[value][1]=${! this.ts_now }'
+              url: 'https://api.alchemer.com/v5/survey/$${!json("survey_id")}/surveyresponse?api_token=${alchemer_api_key_id_secret_ref}&api_token_secret=${alchemer_api_key_secret_secret_ref}&resultsperpage=50&page=1&filter[field][0]=date_submitted&filter[operator][0]=>&filter[value][0]=$${! this.last_datesubmitted }&filter[field][1]=date_submitted&filter[operator][1]=<&filter[value][1]=$${! this.ts_now }'
               verb: GET
               rate_limit: alchemer_api
               retries: 5
@@ -189,7 +189,7 @@ pipeline:
           root.response_fetch_ok = this.result_ok.or(false)
 
     - log:
-        message: 'Survey ${! json("survey_id") }: ${! this.total_response_count } responses across ${! this.total_response_pages } pages (fetch_ok=${! this.response_fetch_ok })'
+        message: 'Survey $${! json("survey_id") }: $${! this.total_response_count } responses across $${! this.total_response_pages } pages (fetch_ok=$${! this.response_fetch_ok })'
 
     # ============================================================
     # PHASE 2: Responses (one survey at a time, 50 pages parallel)
@@ -214,7 +214,7 @@ pipeline:
         root.total_tasks = this.length()
 
     - log:
-        message: 'Starting response fetch for ${! this.total_tasks } surveys'
+        message: 'Starting response fetch for $${! this.total_tasks } surveys'
 
     # Outer while loop: one survey at a time
     - while:
@@ -234,7 +234,7 @@ pipeline:
               root.response_fetch_ok = $task.response_fetch_ok
 
           - log:
-              message: 'Response fetch ${! this.task_index + 1 }/${! this.total_tasks }: survey ${! json("survey_id") } (${! this.total_response_pages } pages)'
+              message: 'Response fetch $${! this.task_index + 1 }/$${! this.total_tasks }: survey $${! json("survey_id") } ($${! this.total_response_pages } pages)'
 
           # Fetch responses in chunks of 50 pages (parallel)
           - mapping: |
@@ -314,7 +314,7 @@ pipeline:
                             root.ts_now = this.ts_now
                           processors:
                             - http:
-                                url: 'https://api.alchemer.com/v5/survey/${!json("survey_id")}/surveyresponse?api_token=${secrets.ALCHEMER_API_KEY_ID}&api_token_secret=${secrets.ALCHEMER_API_KEY_SECRET}&resultsperpage=50&page=${!json("page")}&filter[field][0]=date_submitted&filter[operator][0]=>&filter[value][0]=${! this.last_datesubmitted }&filter[field][1]=date_submitted&filter[operator][1]=<&filter[value][1]=${! this.ts_now }'
+                                url: 'https://api.alchemer.com/v5/survey/$${!json("survey_id")}/surveyresponse?api_token=${alchemer_api_key_id_secret_ref}&api_token_secret=${alchemer_api_key_secret_secret_ref}&resultsperpage=50&page=$${!json("page")}&filter[field][0]=date_submitted&filter[operator][0]=>&filter[value][0]=$${! this.last_datesubmitted }&filter[field][1]=date_submitted&filter[operator][1]=<&filter[value][1]=$${! this.ts_now }'
                                 verb: GET
                                 rate_limit: alchemer_api
                                 retries: 5
@@ -325,14 +325,14 @@ pipeline:
 
                       - branch:
                           request_map: |
-                            meta response_key = "ctl-dev-cdc/alchemer/responses/" + this.survey_id + "/" + meta("page") + "_" + meta("ts_now") + ".json"
+                            meta response_key = "${s3_path_prefix}alchemer/responses/" + this.survey_id + "/" + meta("page") + "_" + meta("ts_now").replace_all("+", "_") + ".json"
                             root = {"type": "responses", "survey_id": this.survey_id, "page": this.page, "data": this.api_response.data.or([])}
                           processors:
                             - cache:
                                 operator: set
                                 resource: s3_writer
-                                key: '${! meta("response_key") }'
-                                value: '${! content() }'
+                                key: '$${! meta("response_key") }'
+                                value: '$${! content() }'
                           result_map: 'root = deleted()'
 
                 # Catch any fetch/write errors - mark message instead of propagating
@@ -362,14 +362,14 @@ pipeline:
                     root.r_page = meta("chunk_start").number() + 20
 
           - log:
-              message: 'Survey ${! json("survey_id") }: finished writing ${! this.total_response_pages } response pages to S3'
+              message: 'Survey $${! json("survey_id") }: finished writing $${! this.total_response_pages } response pages to S3'
 
           # Skip cursor update if any page had errors
           - switch:
               - check: 'this.has_error == true'
                 processors:
                   - log:
-                      message: 'ERROR: Survey ${! json("survey_id") } had fetch/write errors, skipping cursor update'
+                      message: 'ERROR: Survey $${! json("survey_id") } had fetch/write errors, skipping cursor update'
 
           # Update cursor (only if fetch OK and no errors)
           - switch:
@@ -383,14 +383,14 @@ pipeline:
                         - cache:
                             operator: set
                             resource: alchemer_cursor
-                            key: 'ctl-dev-cdc/alchemer/checkpoint/${! json("key") }'
-                            value: ${! json("value") }
+                            key: '${s3_path_prefix}alchemer/checkpoint/$${! json("key") }'
+                            value: $${! json("value") }
                       result_map: 'root = deleted()'
                   - log:
-                      message: 'Cursor updated for survey ${! json("survey_id") } to ${! this.ts_now }'
+                      message: 'Cursor updated for survey $${! json("survey_id") } to $${! this.ts_now }'
 
           - log:
-              message: 'Complete for survey ${! json("survey_id") }'
+              message: 'Complete for survey $${! json("survey_id") }'
 
           # Advance to next survey
           - mapping: |
