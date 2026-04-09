@@ -139,39 +139,17 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   conversation = {
     columns = [
-      { name = "active_auto_message_bot_conversation_id", type = "int", values = ["1", "100000"] },
-      { name = "addedToQueue", type = "timestamp" },
-      { name = "conversation_feedback_description", type = "raw", values = ["fake(\"sentence\")"] },
       { name = "conversation_rating", type = "int", values = ["0", "5"] },
-      { name = "endTime", type = "timestamp" },
       { name = "engaged", type = "int", values = ["0", "1"] },
-      { name = "externalId", type = "int", values = ["1", "1000000"] },
-      { name = "firstMessage_id", type = "int", values = ["1", "100000000"] },
       { name = "handled", type = "int", values = ["0", "1"] },
-      { name = "hash", type = "raw", values = ["fake(\"uuid_digit\")"] },
       { name = "is_ceded", type = "int", values = ["0", "1"] },
       { name = "is_risk_assessed", type = "int", values = ["0", "1"] },
-      { name = "is_stopped", type = "int", values = ["0", "1"] },
       { name = "keyword", type = "raw", values = ["fake(\"word\")"] },
       { name = "language", type = "enum", values = ["en", "es"] },
-      { name = "load_ts", type = "timestamp" },
       { name = "num_wait_time_notifications", type = "int", values = ["0", "10"] },
-      { name = "org_id", type = "int", values = ["1", "1000"] },
-      { name = "owner_id", type = "int", values = ["1", "100000"] },
-      { name = "post_conversation_survey_end_time", type = "timestamp" },
-      { name = "post_conversation_survey_start_time", type = "timestamp" },
-      { name = "presenting_concern_message_id", type = "int", values = ["1", "100000000"] },
       { name = "priority", type = "int", values = ["0", "3"] },
-      { name = "priority_predicted", type = "int", values = ["0", "3"] },
-      { name = "queue_level_taken_id", type = "int", values = ["1", "1000"] },
-      { name = "source", type = "enum", values = ["sms", "web", "app"] },
-      { name = "spike_alert_sent", type = "int", values = ["0", "1"] },
       { name = "startTime", type = "timestamp" },
       { name = "state", type = "enum", values = ["active", "closed", "secured"] },
-      { name = "supervisor_notes", type = "raw", values = ["fake(\"sentence\")"] },
-      { name = "takenFromQueue", type = "timestamp" },
-      { name = "task_timestamp", type = "timestamp" },
-      { name = "transferObserver_id", type = "int", values = ["1", "100000"] },
     ]
   }
 
@@ -181,20 +159,10 @@ synthetic_tables = {
   escalation = {
     columns = [
       { name = "additional_information", type = "raw", values = ["fake(\"sentence\")"] },
-      { name = "conversation_id", type = "int", values = ["1", "100000"] },
-      { name = "counselor_id", type = "int", values = ["1", "50"] },
       { name = "created", type = "timestamp" },
       { name = "eject_user", type = "int", values = ["0", "1"] },
       { name = "feedback_provided", type = "int", values = ["0", "1"] },
-      { name = "feedback_reception", type = "int", values = ["1", "100"] },
-      { name = "feedback_reception_detail", type = "raw", values = ["fake(\"sentence\")"] },
       { name = "is_deleted", type = "int", values = ["0", "1"] },
-      { name = "load_ts", type = "timestamp" },
-      { name = "other_behavior", type = "raw", values = ["fake(\"sentence\")"] },
-      { name = "other_skill", type = "raw", values = ["fake(\"sentence\")"] },
-      { name = "submitter_id", type = "int", values = ["1", "50"] },
-      { name = "task_timestamp", type = "timestamp" },
-      { name = "type_id", type = "int", values = ["1", "5"] },
       { name = "updated", type = "timestamp" },
     ]
   }
@@ -204,14 +172,9 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   good_egg = {
     columns = [
-      { name = "counselor_id", type = "int", values = ["1", "50"] },
       { name = "created", type = "timestamp" },
       { name = "example_good_egg_id", type = "int", values = ["1", "1000"] },
-      { name = "load_ts", type = "timestamp" },
       { name = "message", type = "raw", values = ["fake(\"sentence\")"] },
-      { name = "submitter_id", type = "int", values = ["1", "50"] },
-      { name = "task_timestamp", type = "timestamp" },
-      { name = "type_id", type = "int", values = ["1", "5"] },
       { name = "updated", type = "timestamp" },
     ]
   }
@@ -221,10 +184,7 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   message = {
     columns = [
-      { name = "actor_id", type = "int", values = ["1", "50"] },
-      { name = "conversation_id", type = "int", values = ["1", "100000"] },
       { name = "delivery_error", type = "enum", values = ["timeout", "delivery_failed", "unknown_error"] },
-      { name = "load_ts", type = "timestamp" },
       { name = "media_mimetype", type = "enum", values = ["image/jpeg", "image/png", "application/pdf"] },
       { name = "media_uri", type = "raw", values = ["fake(\"url\")"] },
       { name = "message", type = "raw", values = ["fake(\"sentence\")"] },
@@ -232,7 +192,6 @@ synthetic_tables = {
       { name = "retries", type = "int", values = ["0", "3"] },
       { name = "salt", type = "raw", values = ["fake(\"uuid_digit\")"] },
       { name = "status", type = "int", values = ["1", "3"] },
-      { name = "task_timestamp", type = "timestamp" },
       { name = "timestamp", type = "timestamp" },
       { name = "type", type = "int", values = ["1", "5"] },
     ]
@@ -243,14 +202,8 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   note = {
     columns = [
-      { name = "actor_id", type = "int", values = ["1", "50"] },
-      { name = "conversation_id", type = "int", values = ["1", "100000"] },
-      { name = "load_ts", type = "timestamp" },
       { name = "note", type = "raw", values = ["fake(\"sentence\")"] },
-      { name = "recipient_id", type = "int", values = ["1", "50"] },
-      { name = "task_timestamp", type = "timestamp" },
       { name = "timestamp", type = "timestamp" },
-      { name = "transfer_id", type = "int", values = ["1", "1000"] },
       { name = "type", type = "enum", values = ["transfer-acknowledgement", "supervisor", "system"] },
     ]
   }
@@ -261,51 +214,17 @@ synthetic_tables = {
   reporting_log_value = {
     columns = [
       { name = "group_number", type = "int", values = ["1", "100"] },
-      { name = "load_ts", type = "timestamp" },
-      { name = "log_id", type = "int", values = ["1", "100"] },
-      { name = "question_id", type = "int", values = ["1", "50"] },
-      { name = "task_timestamp", type = "timestamp" },
       { name = "timestamp", type = "timestamp" },
       { name = "value", type = "enum", values = ["true", "false", "1", "0"] },
     ]
   }
 
-  # ---------------------------------------------------------------------------
-  # search_term  (no id col — conversation_id is PK; wide range avoids duplicate key)
-  # ---------------------------------------------------------------------------
-  search_term = {
-    columns = [
-      { name = "conversation_id", type = "int", values = ["1", "2000000000"] },
-      { name = "index_text", type = "raw", values = ["fake(\"sentence\")"] },
-      { name = "load_ts", type = "timestamp" },
-      { name = "task_timestamp", type = "timestamp" },
-    ]
-  }
-
-  # ---------------------------------------------------------------------------
-  # survey_value  (composite PK survey_id+question_id — wide ranges)
-  # ---------------------------------------------------------------------------
-  survey_value = {
-    columns = [
-      { name = "last_edit_time", type = "timestamp" },
-      { name = "load_ts", type = "timestamp" },
-      { name = "question_id", type = "int", values = ["1", "2000000000"] },
-      { name = "survey_id", type = "int", values = ["1", "2000000000"] },
-      { name = "task_timestamp", type = "timestamp" },
-      { name = "value", type = "enum", values = ["1", "2", "3", "4", "5"] },
-    ]
-  }
 
   # ---------------------------------------------------------------------------
   # texter_survey_response_value
   # ---------------------------------------------------------------------------
   texter_survey_response_value = {
     columns = [
-      { name = "extension_id", type = "int", values = ["1", "1000"] },
-      { name = "load_ts", type = "timestamp" },
-      { name = "question_id", type = "int", values = ["1", "300"] },
-      { name = "response_id", type = "int", values = ["1", "10000000"] },
-      { name = "task_timestamp", type = "timestamp" },
       { name = "value", type = "enum", values = ["More confident", "More hopeful", "Less alone", "Less depressed", "41"] },
     ]
   }
@@ -316,18 +235,15 @@ synthetic_tables = {
   user = {
     columns = [
       { name = "action_order", type = "enum", values = ["1", "2", "3"] },
-      { name = "actor_id", type = "int", values = ["1", "1000"] },
       { name = "avatar_last_updated", type = "int", values = ["0", "9999999999"] },
       { name = "avatar_uploaded", type = "int", values = ["0", "1"] },
       { name = "beta_features_raw", type = "enum", values = ["[]", "{}", "null"] },
       { name = "can_receive_email", type = "int", values = ["0", "1"] },
       { name = "capacity", type = "int", values = ["1", "5"] },
-      { name = "coach_id", type = "int", values = ["1", "50"] },
       { name = "confirmation_token", type = "raw", values = ["uuid_v4()"] },
       { name = "counselorLevel", type = "int", values = ["1", "5"] },
       { name = "counselorYears", type = "int", values = ["0", "20"] },
       { name = "created_on", type = "timestamp" },
-      { name = "createdby_id", type = "int", values = ["1", "50"] },
       { name = "credentials_expire_at", type = "timestamp" },
       { name = "credentials_expired", type = "int", values = ["0", "1"] },
       { name = "email", type = "raw", values = ["fake(\"email\")"] },
@@ -345,29 +261,22 @@ synthetic_tables = {
       { name = "last_login", type = "timestamp" },
       { name = "last_seen_online_at", type = "timestamp" },
       { name = "lastName", type = "raw", values = ["fake(\"last_name\")"] },
-      { name = "lastReleaseNotesRead_id", type = "int", values = ["1", "200"] },
-      { name = "load_ts", type = "timestamp" },
       { name = "locked", type = "int", values = ["0", "1"] },
       { name = "mobile_phone", type = "raw", values = ["fake(\"e164_phone_number\")"] },
       { name = "newbie", type = "int", values = ["0", "1"] },
-      { name = "okta_id", type = "raw", values = ["\"OKTA-ID-NOT-FOUND-FOR-USER-\" + string(random_int(min: 10000, max: 999999))"] },
       { name = "online", type = "int", values = ["0", "1"] },
-      { name = "org_id", type = "int", values = ["1", "3"] },
       { name = "password", type = "raw", values = ["fake(\"password\")"] },
       { name = "password_changed_on", type = "timestamp" },
       { name = "password_requested_at", type = "timestamp" },
-      { name = "roles", type = "raw", values = ["`a:0:{}`"] },
+      { name = "roles", type = "raw", values = ["\"a:0:{}\""] },
       { name = "salt", type = "enum", values = ["synth00000000000000000000000000a"] },
       { name = "spike_form_url", type = "raw", values = ["fake(\"url\")"] },
       { name = "status_message", type = "enum", values = ["Available", "Busy", "Away"] },
-      { name = "supervisor_id", type = "int", values = ["1", "50"] },
       { name = "supervisorMode", type = "int", values = ["0", "1"] },
-      { name = "task_timestamp", type = "timestamp" },
       { name = "trainer", type = "int", values = ["0", "1"] },
       { name = "two_factor_auth_type", type = "enum", values = ["sms", "email", "totp"] },
       { name = "two_factor_code", type = "int", values = ["100000", "999999"] },
       { name = "two_factor_code_expires", type = "timestamp" },
-      { name = "user_profile_id", type = "int", values = ["1", "10000"] },
       { name = "username", type = "raw", values = ["fake(\"username\")"] },
       { name = "username_canonical", type = "raw", values = ["fake(\"username\")"] },
     ]
@@ -378,8 +287,6 @@ synthetic_tables = {
   # ---------------------------------------------------------------------------
   user_profile_value = {
     columns = [
-      { name = "load_ts", type = "timestamp" },
-      { name = "task_timestamp", type = "timestamp" },
       { name = "time_last_edited", type = "timestamp" },
       { name = "user_profile_field_id", type = "int", values = ["1", "50"] },
       { name = "user_profile_id", type = "int", values = ["1", "1000"] },

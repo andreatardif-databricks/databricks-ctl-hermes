@@ -1,0 +1,55 @@
+input:
+  mysql_cdc:
+    dsn: "${mysql_dsn_secret_ref}"
+    tls:
+      skip_cert_verify: true
+    stream_snapshot: true
+    snapshot_max_batch_size: ${snapshot_max_batch_size}
+    tables: ${mysql_tables}
+    checkpoint_cache: mysql_cdc_cache
+    checkpoint_key: ${checkpoint_key}
+    checkpoint_limit: ${checkpoint_limit}
+    max_reconnect_attempts: 3
+    auto_replay_nacks: true
+
+cache_resources:
+  - label: mysql_cdc_cache
+    aws_s3:
+      bucket: "${s3_bucket}"
+      content_type: "application/octet-stream"
+      region: "${s3_region}"
+      credentials:
+        id: ${aws_key_id_secret_ref}
+        secret: ${aws_secret_key_secret_ref}
+
+pipeline:
+  threads: -1
+  processors:
+    - mapping: |
+        meta database = meta("database")
+        root = this.map_each(v -> match v.value.type() {
+          "object" => v.value.format_json()
+          "array" => v.value.format_json()
+          _ => v.value
+        })
+        root.operation = meta("operation")
+        root._table = meta("table")
+
+output:
+  aws_s3:
+    bucket: "${s3_bucket}"
+    path: '${s3_path_prefix}${mysql_database}/$${!meta("table")}/$${!timestamp_unix_nano()}.json'
+    region: "${s3_region}"
+    credentials:
+      id: ${aws_key_id_secret_ref}
+      secret: ${aws_secret_key_secret_ref}
+    content_type: "application/json"
+    metadata:
+      exclude_prefixes: [""]
+    batching:
+      count: ${s3_batching_count}
+      period: "${s3_batching_period}"
+      byte_size: ${s3_batching_byte_size}
+      processors:
+        - archive:
+            format: json_array
