@@ -82,7 +82,6 @@ module "message_monitoring_endpoint" {
   # databricks_permissions is authoritative — if it applies before SPs are
   # added to the group, CAN_QUERY resolves to nobody during that window.
   depends_on = [
-    databricks_group_member.wakanda_sp_endpoint_access,
     databricks_group_member.texter_simulator_sp_endpoint_access,
   ]
 
@@ -90,52 +89,4 @@ module "message_monitoring_endpoint" {
     service = "message-monitoring"
     model   = "message_monitoring_llm"
   }
-}
-
-# ==============================================================================
-# TEXTER SIMULATOR LLM V2 - ENDPOINT PERMISSIONS
-# ==============================================================================
-# Permission-only mode (endpoint created by Wakanda).
-# AUTHORITATIVE: replaces ALL permissions on the endpoint.
-# Consumers get CAN_QUERY via group membership (non-authoritative).
-
-module "texter_simulator_endpoint_permissions" {
-  source = "../../../modules/databricks/serving-endpoint"
-
-  create_endpoint = false
-  endpoint_names  = ["texter_simulator_llm_v2"]
-
-  group_name       = databricks_group.convosim_endpoint_consumers.display_name
-  permission_level = "CAN_QUERY"
-
-  additional_access_controls = [
-    {
-      group_name       = "databricks-ctl-prod-us-east-1-data-science"
-      permission_level = "CAN_MANAGE"
-    },
-    {
-      group_name       = "databricks-ctl-prod-us-east-1-data-eng"
-      permission_level = "CAN_VIEW"
-    },
-  ]
-
-  # Ensure group members exist before permissions are applied.
-  depends_on = [
-    databricks_group_member.wakanda_sp_endpoint_access,
-    databricks_group_member.texter_simulator_sp_endpoint_access,
-  ]
-}
-
-# ------------------------------------------------------------------------------
-# Group Members - Wakanda SP (coexistence)
-# ------------------------------------------------------------------------------
-# Remove after Wakanda Lambda decommission.
-
-data "databricks_service_principal" "wakanda_convosim_sp" {
-  application_id = "5e2585cf-ca2b-45ec-8271-88245a1c8b31"
-}
-
-resource "databricks_group_member" "wakanda_sp_endpoint_access" {
-  group_id  = databricks_group.convosim_endpoint_consumers.id
-  member_id = data.databricks_service_principal.wakanda_convosim_sp.id
 }
