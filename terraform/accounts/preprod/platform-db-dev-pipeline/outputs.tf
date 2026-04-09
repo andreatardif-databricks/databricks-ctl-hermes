@@ -1,11 +1,11 @@
 output "pipeline_ids" {
   description = "Map of table name to Redpanda pipeline ID"
-  value       = { for k, v in module.redpanda_mysql_to_s3_pipeline : k => v.pipeline_id }
+  value       = { for k, v in module.redpanda_mysql_to_s3_pipeline : k => v.id }
 }
 
 output "pipeline_states" {
   description = "Map of table name to pipeline state"
-  value       = { for k, v in module.redpanda_mysql_to_s3_pipeline : k => v.pipeline_state }
+  value       = { for k, v in module.redpanda_mysql_to_s3_pipeline : k => v.state }
 }
 
 output "s3_destination" {
