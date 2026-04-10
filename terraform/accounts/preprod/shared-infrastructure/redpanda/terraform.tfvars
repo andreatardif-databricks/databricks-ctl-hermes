@@ -48,3 +48,11 @@ chimera_stage_vpc_cidr = "10.24.0.0/16"
 
 chimera_dev_db_security_group_id   = "sg-0bb988b6bef21d39a" # shared-chimera-dev-backend-sg
 chimera_stage_db_security_group_id = "sg-0b3db35468702dda5" # shared-chimera-stg-backend-sg
+
+# ==============================================================================
+# VPC PEERING - US-STAGING PLATFORM DB (CROSS-ACCOUNT)
+# ==============================================================================
+
+us_staging_platformdb_vpc_id   = "vpc-331d0955"
+us_staging_platformdb_vpc_cidr = "10.1.0.0/16"
+us_staging_account_id          = "092841053073"

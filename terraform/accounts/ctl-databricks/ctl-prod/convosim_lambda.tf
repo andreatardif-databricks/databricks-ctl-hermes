@@ -70,56 +70,92 @@ module "texter_simulator_service_principal" {
   ]
 }
 
-# Grant permissions to existing texter_simulator_llm_v2 endpoint
-# IMPORTANT: databricks_permissions is authoritative - it replaces ALL permissions.
-# We must include Wakanda's conversation-simulator-llm-v2 SP to preserve its access.
-module "texter_simulator_endpoint_permissions" {
-  source = "../../../modules/databricks/serving-endpoint"
+# ------------------------------------------------------------------------------
+# Group Membership - texter_simulator SP
+# ------------------------------------------------------------------------------
+# Add ctl-prod's texter_simulator SP to the convosim-endpoint-consumers group
+# (defined in serving_endpoint.tf). Used by the old ctl-prod Lambda.
 
-  # Permission-only mode (endpoint already exists)
-  create_endpoint = false
-  endpoint_names  = ["texter_simulator_llm_v2"]
+resource "databricks_group_member" "texter_simulator_sp_endpoint_access" {
+  group_id  = databricks_group.convosim_endpoint_consumers.id
+  member_id = module.texter_simulator_service_principal.service_principal_id
+}
 
-  service_principal_id = module.texter_simulator_service_principal.application_id
-  permission_level     = "CAN_QUERY"
+# ==============================================================================
+# SSM PARAMETER - texter_simulator endpoint URL (Hermes-managed, DATA-1976)
+# ==============================================================================
+# Migrated from Wakanda to Hermes so the URL can be updated here. The import
+# block adopts the existing Wakanda-created parameter at the same SSM path to
+# avoid Lambda code changes. Wakanda's terraform state still references this
+# parameter but is no longer applied; the Wakanda workspace will be decommissioned
+# soon, at which point the stale state entry disappears with it.
+import {
+  to = module.texter_simulator_endpoint_url.aws_ssm_parameter.this
+  id = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
+}
 
-  additional_access_controls = [
-    {
-      group_name       = "databricks-ctl-prod-us-east-1-data-science"
-      permission_level = "CAN_MANAGE"
-    },
-    {
-      # Wakanda's service principal - must keep CAN_QUERY during coexistence
-      # so the old Lambda (ctl-prod-serving_endpoint-api_router) continues working.
-      # Remove this after Wakanda Lambda is decommissioned.
-      service_principal_id = "5e2585cf-ca2b-45ec-8271-88245a1c8b31" # conversation-simulator-llm-v2
-      permission_level     = "CAN_QUERY"
-    },
-    {
-      # Prod account's service principal (us-east-1-prod-api-router)
-      # Both Terraform states manage permissions on the same endpoint authoritatively,
-      # so each must include the other's SP to avoid revoking access on apply.
-      service_principal_id = "675394bf-a328-4314-a1df-3f249e9a69c5" # us-east-1-prod-api-router
-      permission_level     = "CAN_QUERY"
-    }
-  ]
+module "texter_simulator_endpoint_url" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
+  parameter_description = "Databricks serving endpoint URL for texter_simulator"
+  parameter_type        = "String"
+  parameter_value       = local.texter_simulator_endpoint_url
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    component       = "convosim-lambda"
+    service_group   = "texter_simulator"
+    service_name    = "texter_simulator_llm"
+    service_version = "v2"
+  }
+}
+
+# ==============================================================================
+# SSM PARAMETER - summary endpoint URL (Hermes-managed, DATA-1976)
+# ==============================================================================
+# Migrated from Wakanda to Hermes alongside texter_simulator. Wakanda's value
+# was stale (pointed at texter_simulator_llm_v2); the import + apply corrects
+# it to databricks-claude-haiku-4-5. Same dual-ownership note applies: Wakanda's
+# state still has this entry but is no longer applied.
+import {
+  to = module.summary_endpoint_url.aws_ssm_parameter.this
+  id = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_url"
+}
+
+module "summary_endpoint_url" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_url"
+  parameter_description = "Databricks serving endpoint URL for summary"
+  parameter_type        = "String"
+  parameter_value       = local.summary_endpoint_url
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    component       = "convosim-lambda"
+    service_group   = "texter_simulator"
+    service_name    = "summary_llm"
+    service_version = "v1"
+  }
 }
 
 # ==============================================================================
 # DATA SOURCES - WAKANDA-MANAGED SSM PARAMETERS (READ-ONLY)
 # ==============================================================================
-# These SSM parameters are managed by Wakanda's Terragrunt configuration.
-# The old Lambda reads them at runtime to discover endpoint URLs and secret ARNs.
-# We reference them as data sources to avoid overwriting Wakanda's values.
+# These SSM parameters are still managed by Wakanda's Terragrunt configuration.
+# The old Lambda reads them at runtime to discover the bearer token link and
+# router API key. We reference them as data sources to avoid overwriting
+# Wakanda's values; their migration is Phase 3 (DATA-1978) work.
 #
 # Wakanda source: provisioning/workspaces/ctl-prod/serving-endpoint/endpoint-api/parameters/
 
-data "aws_ssm_parameter" "texter_simulator_endpoint_url" {
-  name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_url"
-}
-
 data "aws_ssm_parameter" "texter_simulator_bearer_token_link" {
   name = "/${local.convosim_workspace_name}/api/v2/texter_simulator/endpoint_bearer_token_link"
+}
+
+data "aws_ssm_parameter" "summary_bearer_token_link" {
+  name = "/${local.convosim_workspace_name}/api/v1/summary/endpoint_bearer_token_link"
 }
 
 data "aws_ssm_parameter" "router_api_key_arn" {
@@ -227,13 +263,15 @@ module "convosim_lambda" {
         "ssm:GetParametersByPath"
       ]
       Resource = [
-        # Wakanda-managed SSM params (data sources)
-        data.aws_ssm_parameter.texter_simulator_endpoint_url.arn,
-        data.aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
-        data.aws_ssm_parameter.router_api_key_arn.arn,
         # Hermes-managed SSM params (modules)
+        module.texter_simulator_endpoint_url.parameter_arn,
+        module.summary_endpoint_url.parameter_arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_link.parameter_arn,
+        # Wakanda-managed SSM params (data sources)
+        data.aws_ssm_parameter.texter_simulator_bearer_token_link.arn,
+        data.aws_ssm_parameter.summary_bearer_token_link.arn,
+        data.aws_ssm_parameter.router_api_key_arn.arn,
         # Wildcard for any future params under this workspace prefix
         "arn:aws:ssm:${var.aws_region}:*:parameter/${local.convosim_workspace_name}/api/*"
       ]
@@ -266,6 +304,8 @@ module "convosim_lambda" {
   })
 
   depends_on = [
+    module.texter_simulator_endpoint_url,
+    module.summary_endpoint_url,
     module.message_monitoring_endpoint_url,
     module.message_monitoring_bearer_token_link
   ]

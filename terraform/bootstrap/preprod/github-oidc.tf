@@ -134,6 +134,35 @@ module "github_oidc" {
         "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:hermes-*"
       ]
       Condition = {}
+    },
+    # ECR - build and push container images (e.g. custom Datadog Agent for Redpanda monitoring)
+    {
+      Sid    = "ECRAuth"
+      Effect = "Allow"
+      Action = [
+        "ecr:GetAuthorizationToken"
+      ]
+      Resource  = ["*"]
+      Condition = {}
+    },
+    {
+      Sid    = "ECRPushPull"
+      Effect = "Allow"
+      Action = [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:BatchGetImage",
+        "ecr:PutImage",
+        "ecr:InitiateLayerUpload",
+        "ecr:UploadLayerPart",
+        "ecr:CompleteLayerUpload",
+        "ecr:DescribeRepositories",
+        "ecr:ListImages"
+      ]
+      Resource = [
+        "arn:aws:ecr:${local.region}:${local.account_id}:repository/hermes-*"
+      ]
+      Condition = {}
     }
   ]
 

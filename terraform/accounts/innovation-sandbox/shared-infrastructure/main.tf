@@ -29,6 +29,11 @@ module "vpc" {
   enable_nat_gateway = true
   single_nat_gateway = true # cost optimisation for sandbox
 
+  # Required by AWS Load Balancer Controller to discover subnets for internet-facing ALBs
+  public_subnet_tags = {
+    "kubernetes.io/role/elb" = "1"
+  }
+
   enable_vpc_endpoints = true
   vpc_endpoints = {
     s3             = true
@@ -66,6 +71,18 @@ module "eks" {
   cluster_endpoint_public_access_cidrs = var.eks_public_access_cidrs
 
   enable_cluster_encryption = true
+
+  # API_AND_CONFIG_MAP enables EKS Access Entries. Irreversible once applied.
+  authentication_mode = "API_AND_CONFIG_MAP"
+
+  # Grant the GHA role cluster-admin so the bootstrap workflow can run
+  # helm and kubectl commands (install-eso, apply-secret-store, install-reloader).
+  access_entries = {
+    github-actions = {
+      principal_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/hermes-us-east-1-github-actions"
+      policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+    }
+  }
 
   cluster_enabled_log_types  = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
   cluster_log_retention_days = 30

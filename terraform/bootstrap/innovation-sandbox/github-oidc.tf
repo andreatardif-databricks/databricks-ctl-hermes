@@ -31,7 +31,39 @@ module "github_oidc" {
   create_oidc_provider  = var.create_oidc_provider
   enable_kms_management = true
 
-  additional_policy_statements = []
+  additional_policy_statements = [
+    {
+      Sid    = "EKSDescribeForBootstrap"
+      Effect = "Allow"
+      Action = [
+        "eks:DescribeCluster",
+      ]
+      Resource = "arn:aws:eks:${local.region}:${local.account_id}:cluster/*"
+    },
+    {
+      Sid      = "ECRAuthentication"
+      Effect   = "Allow"
+      Action   = ["ecr:GetAuthorizationToken"]
+      Resource = "*"
+    },
+    {
+      Sid    = "ECRPushPull"
+      Effect = "Allow"
+      Action = [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:CompleteLayerUpload",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage",
+        "ecr:UploadLayerPart",
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:DescribeRepositories",
+        "ecr:DescribeImages",
+        "ecr:ListImages",
+      ]
+      Resource = "arn:aws:ecr:${local.region}:${local.account_id}:repository/hermes-innovation-sandbox-*"
+    }
+  ]
 
   common_tags = local.common_tags
 }

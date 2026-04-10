@@ -1,4 +1,24 @@
 # ==============================================================================
+# SERVING ENDPOINT PERMISSIONS - CTL-PROD
+# ==============================================================================
+# Single authoritative owner of databricks_permissions for serving endpoints
+# in the ctl-prod workspace. Consumers add their SPs to the group via
+# databricks_group_member (non-authoritative) in their own state.
+#
+# Related: DATA-1940 - Group-based access control for serving endpoints
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Databricks Group - Endpoint Consumers
+# ------------------------------------------------------------------------------
+# SPs that need CAN_QUERY on serving endpoints are added to this group.
+# Each consuming Terraform state adds its own SP via databricks_group_member.
+
+resource "databricks_group" "convosim_endpoint_consumers" {
+  display_name = "convosim-endpoint-consumers"
+}
+
+# ==============================================================================
 # MESSAGE MONITORING LLM SERVING ENDPOINT
 # ==============================================================================
 # Creates the message_monitoring_llm serving endpoint in ctl-prod workspace
@@ -45,6 +65,10 @@ module "message_monitoring_endpoint" {
 
   additional_access_controls = [
     {
+      group_name       = databricks_group.convosim_endpoint_consumers.display_name
+      permission_level = "CAN_QUERY"
+    },
+    {
       group_name       = "databricks-ctl-prod-us-east-1-data-science"
       permission_level = "CAN_QUERY"
     },
@@ -52,13 +76,13 @@ module "message_monitoring_endpoint" {
       group_name       = "databricks-ctl-prod-us-east-1-data-eng"
       permission_level = "CAN_VIEW"
     },
-    {
-      # Prod account's service principal (us-east-1-prod-api-router)
-      # Both Terraform states manage permissions on the same endpoint authoritatively,
-      # so each must include the other's SP to avoid revoking access on apply.
-      service_principal_id = "675394bf-a328-4314-a1df-3f249e9a69c5" # us-east-1-prod-api-router
-      permission_level     = "CAN_QUERY"
-    }
+  ]
+
+  # Ensure group members exist before permissions are applied.
+  # databricks_permissions is authoritative — if it applies before SPs are
+  # added to the group, CAN_QUERY resolves to nobody during that window.
+  depends_on = [
+    databricks_group_member.texter_simulator_sp_endpoint_access,
   ]
 
   custom_tags = {

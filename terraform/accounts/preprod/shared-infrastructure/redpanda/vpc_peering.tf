@@ -45,6 +45,36 @@ module "redpanda_to_chimera_dev_peering" {
 }
 
 # ------------------------------------------------------------------------------
+# VPC PEERING: Redpanda → US-Staging Platform DB (cross-account)
+# ------------------------------------------------------------------------------
+# Cross-account peering: requester is here (preprod), accepter is in TRM (us-staging).
+# Only requester-side routes are added here. Accepter routes + SG rules are in TRM.
+
+module "redpanda_to_us_staging_platformdb_peering" {
+  source = "../../../../modules/vpc-peering"
+
+  vpc_id                    = data.aws_vpc.redpanda.id
+  vpc_cidr                  = var.redpanda_cidr_block
+  requester_route_table_ids = data.aws_route_tables.redpanda_private.ids
+
+  peer_vpc_id   = var.us_staging_platformdb_vpc_id
+  peer_vpc_cidr = var.us_staging_platformdb_vpc_cidr
+  peer_owner_id = var.us_staging_account_id
+
+  # Cross-account: cannot auto-accept, TRM stack handles acceptance
+  auto_accept  = false
+  peering_name = "redpanda-to-us-staging-platformdb"
+
+  # Accepter-side routes and SG rules managed in TRM
+  accepter_route_table_ids = []
+  security_group_rules     = []
+
+  common_tags = merge(var.common_tags, {
+    Purpose = "redpanda-platformdb-cdc-connectivity"
+  })
+}
+
+# ------------------------------------------------------------------------------
 # VPC PEERING: Redpanda → Chimera Stage
 # ------------------------------------------------------------------------------
 

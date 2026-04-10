@@ -61,6 +61,17 @@ resource "aws_eks_cluster" "this" {
     }
   }
 
+  # Authentication mode — defaults to CONFIG_MAP (backwards-compatible).
+  # Set to API_AND_CONFIG_MAP to enable EKS Access Entries alongside the
+  # aws-auth ConfigMap. This change is irreversible once applied to a cluster.
+  dynamic "access_config" {
+    for_each = var.authentication_mode != null ? [1] : []
+    content {
+      authentication_mode                         = var.authentication_mode
+      bootstrap_cluster_creator_admin_permissions = true
+    }
+  }
+
   # Enable control plane logging
   enabled_cluster_log_types = var.cluster_enabled_log_types
 
@@ -181,4 +192,33 @@ data "aws_eks_addon_version" "ebs_csi_driver" {
   addon_name         = "aws-ebs-csi-driver"
   kubernetes_version = aws_eks_cluster.this.version
   most_recent        = true
+}
+
+# ==============================================================================
+# EKS ACCESS ENTRIES
+# ==============================================================================
+# Repeatable access entries for IAM principals. Requires authentication_mode
+# set to API or API_AND_CONFIG_MAP.
+
+resource "aws_eks_access_entry" "this" {
+  for_each = var.access_entries
+
+  cluster_name  = aws_eks_cluster.this.name
+  principal_arn = each.value.principal_arn
+  type          = "STANDARD"
+}
+
+resource "aws_eks_access_policy_association" "this" {
+  for_each = var.access_entries
+
+  cluster_name  = aws_eks_cluster.this.name
+  principal_arn = each.value.principal_arn
+  policy_arn    = each.value.policy_arn
+
+  access_scope {
+    type       = each.value.type
+    namespaces = each.value.type == "namespace" ? each.value.namespaces : null
+  }
+
+  depends_on = [aws_eks_access_entry.this]
 }
