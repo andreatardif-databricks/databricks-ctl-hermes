@@ -15,19 +15,23 @@ locals {
   redpanda_connect_pipeline_role_name = "redpanda-${local.redpanda_cluster_id}-redpanda-connect-pipeline"
 }
 
-resource "aws_iam_role_policy" "redpanda_assume_platform_db_dev_cdc_role" {
-  name = "assume-platform-db-dev-cdc-iam-role"
-  role = local.redpanda_connect_pipeline_role_name
+module "redpanda_platform_db_dev_cross_account_policy" {
+  source = "../../../modules/iam/role"
 
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid      = "AllowCrossAccountRDSIAMRoleAssumption"
-        Effect   = "Allow"
-        Action   = "sts:AssumeRole"
-        Resource = var.mysql_iam_role_arn
-      }
-    ]
-  })
+  create_role        = false
+  existing_role_name = local.redpanda_connect_pipeline_role_name
+
+  inline_policies = {
+    "assume-platform-db-dev-cdc-iam-role" = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid      = "AllowCrossAccountRDSIAMRoleAssumption"
+          Effect   = "Allow"
+          Action   = "sts:AssumeRole"
+          Resource = var.mysql_iam_role_arn
+        }
+      ]
+    })
+  }
 }
