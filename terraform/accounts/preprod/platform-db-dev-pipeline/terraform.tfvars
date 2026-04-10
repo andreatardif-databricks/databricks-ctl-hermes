@@ -37,7 +37,7 @@ aws_secret_access_key_secret_name = "AWS_SECRET_ACCESS_KEY_CTL_DEV"
 # S3 Destination Configuration
 # ------------------------------------------------------------------------------
 redpanda_s3_bucket      = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
-redpanda_s3_path_prefix = "ctl-dev-cdc/platform-db-dev/"
+redpanda_s3_path_prefix = "ctl-dev/platform-db-dev/"
 
 redpanda_s3_batching_count       = 50000
 redpanda_s3_batching_period      = "60s"
