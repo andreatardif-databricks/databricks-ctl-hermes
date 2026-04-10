@@ -29,11 +29,6 @@ mysql_iam_role_arn    = "arn:aws:iam::092841053073:role/hermes-us-staging-us-eas
 mysql_database        = "ctl"
 mysql_dsn_secret_name = "MYSQL_DSN_PLATFORM_DEV"
 
-# Starting with message table only
-mysql_tables = [
-  "message",
-]
-
 # Reuse existing ctl-dev S3 credentials already in Redpanda secret store
 aws_access_key_id_secret_name     = "AWS_ACCESS_KEY_ID_CTL_DEV"
 aws_secret_access_key_secret_name = "AWS_SECRET_ACCESS_KEY_CTL_DEV"
@@ -57,3 +52,21 @@ redpanda_pipeline_state  = "stopped" # start stopped; manually start after verif
 redpanda_pipeline_memory = "2G"
 redpanda_pipeline_cpu    = "1"
 redpanda_allow_deletion  = true
+
+# ==============================================================================
+# VRD / NON-VRD TABLE CLASSIFICATION
+# ==============================================================================
+#
+# VRD tables     → 1 dedicated pipeline per table, independent binlog checkpoint
+# Non-VRD tables → 1 shared pipeline, shared binlog checkpoint
+#
+# Any table requiring Private AI scrubbing must live in the VRD list.
+# Adding a new table to mysql_non_vrd_tables will trigger a full re-snapshot
+# of all non-VRD tables (single shared checkpoint limitation).
+# ==============================================================================
+
+mysql_vrd_tables = [
+  "message",
+]
+
+mysql_non_vrd_tables = []
