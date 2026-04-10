@@ -106,7 +106,7 @@ module "redpanda_vrd_pipeline" {
     s3_batching_byte_size     = var.redpanda_s3_batching_byte_size
     snapshot_max_batch_size   = var.redpanda_snapshot_max_batch_size
     checkpoint_limit          = var.redpanda_checkpoint_limit
-    checkpoint_key            = "${var.redpanda_s3_path_prefix}vrd/${each.key}/checkpoint"
+    checkpoint_key            = "${var.redpanda_s3_path_prefix}vrd/${each.key}/checkpoint/checkpoint.json"
   })
 
   resources = {
@@ -172,7 +172,7 @@ module "redpanda_non_vrd_pipeline" {
     s3_batching_byte_size     = var.redpanda_s3_batching_byte_size
     snapshot_max_batch_size   = var.redpanda_snapshot_max_batch_size
     checkpoint_limit          = var.redpanda_checkpoint_limit
-    checkpoint_key            = "${var.redpanda_s3_path_prefix}non-vrd/checkpoint"
+    checkpoint_key            = "${var.redpanda_s3_path_prefix}non-vrd/checkpoint/checkpoint.json"
   })
 
   resources = {
