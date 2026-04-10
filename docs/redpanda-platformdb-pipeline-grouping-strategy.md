@@ -42,7 +42,7 @@ We split all Platform DB tables into two groups based on their VRD classificatio
 
 ### What is VRD?
 
-VRD (Verbatim Recorded Data) tables contain sensitive or high-value data that requires:
+VRD (Victory over Raw Data) tables contain sensitive data that requires:
 - **Independent resync capability** — if data is corrupted or a snapshot fails, only that table should need to be reloaded, not all Platform DB tables.
 - **Dedicated monitoring** — each table has sufficient volume and business criticality to warrant its own pipeline health signal.
 - **Isolation** — downstream consumers rely on these tables being available and current independently of any other table's state.
