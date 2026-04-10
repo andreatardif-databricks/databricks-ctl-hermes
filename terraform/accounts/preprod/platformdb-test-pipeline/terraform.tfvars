@@ -39,7 +39,7 @@ aws_secret_access_key_secret_name = "AWS_SECRET_ACCESS_KEY_CTL_DEV"
 # ctl-dev/* and has a checkpoint-cache statement for ctl_from_prod_* keys.
 redpanda_s3_bucket      = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
 redpanda_s3_path_prefix = "ctl-dev/platformdb-test/"
-R
+
 # BATCHING EXPLAINED
 # ------------------
 # s3_batching_count  — how many rows to accumulate before writing a parquet file.
