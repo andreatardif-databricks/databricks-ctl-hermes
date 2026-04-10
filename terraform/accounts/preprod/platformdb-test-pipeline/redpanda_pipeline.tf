@@ -154,7 +154,7 @@ module "redpanda_vrd_pipeline" {
   source   = "../../../modules/orchestration/redpanda/pipeline"
   for_each = toset(var.mysql_vrd_tables)
 
-  display_name    = "${local.pipeline_name_prefix}-cdc-vrd-${each.key}"
+  display_name    = "${local.pipeline_name_prefix}-cdc-${each.key}"
   description     = "VRD MySQL CDC pipeline for ${var.mysql_database}.${each.key} (${var.workspace})"
   cluster_api_url = local.redpanda_cluster_api_url
   state           = var.redpanda_pipeline_state
