@@ -220,7 +220,7 @@ module "redpanda_vrd_pipeline" {
 module "redpanda_non_vrd_pipeline" {
   source = "../../../modules/orchestration/redpanda/pipeline"
 
-  display_name    = "${local.pipeline_name_prefix}-cdc-non-vrd"
+  display_name    = "${local.pipeline_name_prefix}-cdc"
   description     = "Non-VRD MySQL CDC pipeline for ${var.mysql_database} (${var.workspace})"
   cluster_api_url = local.redpanda_cluster_api_url
   state           = var.redpanda_pipeline_state
