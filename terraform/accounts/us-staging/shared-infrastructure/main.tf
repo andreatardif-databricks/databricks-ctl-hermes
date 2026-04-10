@@ -249,6 +249,49 @@ module "rds_admin_secret_platform_db_stage" {
   })
 }
 
+# ==============================================================================
+# REDPANDA CDC IAM ROLE - PLATFORM DB DEV
+# ==============================================================================
+# Cross-account IAM role that allows the Redpanda Connect pipeline (running in
+# preprod, 533267194638) to generate RDS IAM auth tokens for the platform-db-dev
+# cluster in this account (us-staging, 092841053073).
+#
+# The Redpanda Connect pipeline role assumes this role, then uses rds-db:connect
+# to authenticate to MySQL without a static password.
+
+data "aws_rds_cluster" "platform_db_dev" {
+  cluster_identifier = "platform-db-us-east-1-dev"
+}
+
+module "redpanda_platform_db_dev_cdc_iam" {
+  source = "../../../modules/iam/role"
+
+  name = "${var.project_name}-${var.environment}-${var.aws_region}-platform-db-dev-redpanda-cdc-iam"
+
+  assumable_role_arns = [
+    # Redpanda Connect pipeline service role in preprod (BYOC cluster)
+    "arn:aws:iam::533267194638:role/redpanda-d6cb9k6mqido6iaocr5g-redpanda-connect-pipeline"
+  ]
+
+  inline_policies = {
+    "rds-iam-connect" = jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Effect   = "Allow"
+          Action   = "rds-db:connect"
+          Resource = "arn:aws:rds-db:${var.aws_region}:092841053073:dbuser:${data.aws_rds_cluster.platform_db_dev.cluster_resource_id}/redpanda_cdc_ro"
+        }
+      ]
+    })
+  }
+
+  tags = merge(var.common_tags, {
+    Name    = "${var.project_name}-${var.environment}-${var.aws_region}-platform-db-dev-redpanda-cdc-iam"
+    Purpose = "redpanda-cdc-rds-iam-auth"
+  })
+}
+
 module "vpc" {
   source = "../../../modules/vpc"
 

@@ -83,3 +83,12 @@ output "rds_admin_secret_platform_db_stage_arn" {
   description = "ARN of the admin secret for platform-db-us-east-1-stage"
   value       = module.rds_admin_secret_platform_db_stage.secret_arn
 }
+
+# ==============================================================================
+# REDPANDA CDC IAM OUTPUTS
+# ==============================================================================
+
+output "redpanda_platform_db_dev_cdc_iam_role_arn" {
+  description = "ARN of the IAM role for Redpanda CDC RDS IAM auth to platform-db-dev"
+  value       = module.redpanda_platform_db_dev_cdc_iam.role_arn
+}
