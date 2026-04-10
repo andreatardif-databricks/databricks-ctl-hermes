@@ -2,17 +2,6 @@
 # PLATFORMDB-TEST PIPELINE OUTPUTS
 # ==============================================================================
 
-output "pipelines" {
-  description = "Map of table name to pipeline details"
-  value = {
-    for table, pipeline in module.redpanda_mysql_to_s3_pipeline : table => {
-      id    = pipeline.id
-      name  = pipeline.display_name
-      state = pipeline.state
-    }
-  }
-}
-
 output "iam_user_name" {
   description = "IAM user name for S3 access"
   value       = module.redpanda_s3_pipeline_user.user_name
