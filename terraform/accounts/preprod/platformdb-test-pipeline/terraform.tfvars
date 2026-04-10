@@ -31,36 +31,6 @@ mysql_dsn_secret_name = "MYSQL_DSN_PLATFORMDB_TEST"
 aws_access_key_id_secret_name     = "AWS_ACCESS_KEY_ID_CTL_DEV"
 aws_secret_access_key_secret_name = "AWS_SECRET_ACCESS_KEY_CTL_DEV"
 
-mysql_tables = [
-  "conversation",
-  "escalation",
-  "good_egg",
-  "message",
-  "note",
-  "texter_survey_response_value",
-  "survey_value",
-  "search_term",
-  "reporting_log_value",
-  "user",
-  "user_profile_value",
-  "level_change",
-  "survey",
-  "actor",
-  "conversation_participation",
-  "good_egg_type",
-  "survey_question",
-  "conversation_state_log",
-  "reporting_log",
-  "texter_survey_response",
-  "action_item",
-  "queue_level",
-  "transfer",
-  "escalation_type",
-  "conversation_metadata",
-  "actor_conversations",
-  "supervisor_assignment_log"
-]
-
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
 # ------------------------------------------------------------------------------
