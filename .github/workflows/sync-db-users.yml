@@ -20,7 +20,6 @@ on:
         type: choice
         options:
           - preprod
-          - us-staging
       dry_run:
         description: 'Show SQL without executing'
         required: false
@@ -36,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
     outputs:
-      entries: ${{ steps.changes.outputs.entries }}
+      files: ${{ steps.changes.outputs.files }}
       has_changes: ${{ steps.changes.outputs.has_changes }}
     steps:
       - uses: actions/checkout@v4
@@ -46,28 +45,23 @@ jobs:
       - name: Find changed db-users.yaml files
         id: changes
         run: |
-          # Build array of {file, environment} objects from changed paths
-          # Environment is extracted from: terraform/accounts/{environment}/...
-          ENTRIES=$(git diff --name-only HEAD~1 HEAD -- '**/db-users.yaml' | while read -r f; do
-            ENV=$(echo "$f" | cut -d'/' -f3)
-            echo "{\"file\":\"$f\",\"environment\":\"$ENV\"}"
-          done | jq -sc '.')
-          echo "entries=$ENTRIES" >> $GITHUB_OUTPUT
-          if [ "$ENTRIES" = "[]" ] || [ -z "$ENTRIES" ]; then
+          FILES=$(git diff --name-only HEAD~1 HEAD -- '**/db-users.yaml' | jq -Rc -s 'split("\n") | map(select(. != ""))')
+          echo "files=$FILES" >> $GITHUB_OUTPUT
+          if [ "$FILES" = "[]" ]; then
             echo "has_changes=false" >> $GITHUB_OUTPUT
           else
             echo "has_changes=true" >> $GITHUB_OUTPUT
           fi
 
   sync-on-push:
-    name: "Sync users (${{ matrix.entry.environment }})"
+    name: Sync users (push)
     needs: detect-changes
     if: needs.detect-changes.outputs.has_changes == 'true'
     runs-on: ubuntu-latest
-    environment: ${{ matrix.entry.environment }}
+    environment: preprod
     strategy:
       matrix:
-        entry: ${{ fromJson(needs.detect-changes.outputs.entries) }}
+        file: ${{ fromJson(needs.detect-changes.outputs.files) }}
     permissions:
       id-token: write
       contents: read
@@ -76,7 +70,7 @@ jobs:
       - name: Sync
         uses: ./.github/actions/sync-db-users
         with:
-          db_users_path: ${{ matrix.entry.file }}
+          db_users_path: ${{ matrix.file }}
           aws_role_arn: ${{ vars.GH_AWS_ROLE }}
           dry_run: 'false'
 
