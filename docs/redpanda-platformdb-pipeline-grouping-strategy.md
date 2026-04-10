@@ -1,4 +1,4 @@
-# Redpanda Platform DB Pipeline Grouping Strategy: VRD vs Non-VRD
+# Redpanda Pipeline Grouping Strategy: VRD vs Non-VRD
 
 **Date:** 2026-04-10
 **Author:** Data Engineering
