@@ -32,33 +32,5 @@ module "github_oidc" {
   create_oidc_provider  = false # OIDC provider already exists in this account
   enable_kms_management = true  # For local state bucket encryption if needed
 
-  # RDS Data API access for sync-db-users workflow (platform-db-dev, platform-db-stage)
-  additional_policy_statements = [
-    {
-      Sid    = "RDSDescribe"
-      Effect = "Allow"
-      Action = [
-        "rds:DescribeDBClusters",
-      ]
-      Resource = "arn:aws:rds:${local.region}:${local.account_id}:cluster:platform-db-*"
-    },
-    {
-      Sid    = "RDSDataAPI"
-      Effect = "Allow"
-      Action = [
-        "rds-data:ExecuteStatement",
-      ]
-      Resource = "arn:aws:rds:${local.region}:${local.account_id}:cluster:platform-db-*"
-    },
-    {
-      Sid    = "RDSMasterSecret"
-      Effect = "Allow"
-      Action = [
-        "secretsmanager:GetSecretValue",
-      ]
-      Resource = "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!cluster-*"
-    },
-  ]
-
   common_tags = local.common_tags
 }
