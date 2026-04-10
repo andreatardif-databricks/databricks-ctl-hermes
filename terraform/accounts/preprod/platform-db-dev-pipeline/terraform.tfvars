@@ -1,8 +1,11 @@
 # ==============================================================================
 # PLATFORM DB DEV CDC PIPELINE
 # ==============================================================================
-# Temporary native-auth pipeline to CDC the message table from the dev
-# platform DB. Will migrate to IAM auth once DATA-2026 enables it.
+# CDC pipeline for the message table from platform-db-us-east-1-dev
+# (us-staging account, 092841053073) using RDS IAM auth.
+#
+# Cross-account IAM role in us-staging generates RDS auth tokens -
+# no static MySQL password needed.
 
 project_name = "hermes"
 environment  = "preprod"
@@ -19,8 +22,10 @@ common_tags = {
 }
 
 # ------------------------------------------------------------------------------
-# MySQL Source Configuration
+# MySQL Source Configuration (IAM auth)
 # ------------------------------------------------------------------------------
+mysql_aws_endpoint    = "platform-db-us-east-1-dev.cluster-cjy5x3gta8yc.us-east-1.rds.amazonaws.com:3306"
+mysql_iam_role_arn    = "arn:aws:iam::092841053073:role/hermes-us-staging-us-east-1-platform-db-dev-redpanda-cdc-iam"
 mysql_database        = "ctl"
 mysql_dsn_secret_name = "MYSQL_DSN_PLATFORM_DEV"
 

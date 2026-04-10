@@ -1,10 +1,10 @@
 # ==============================================================================
 # REDPANDA PIPELINE - Platform DB Dev MySQL CDC to S3
 # ==============================================================================
-# Uses native password auth (temporary) - will migrate to IAM auth after
-# iam_database_authentication_enabled is confirmed working on dev cluster.
+# Uses RDS IAM auth to connect to platform-db-us-east-1-dev (us-staging, 092841053073).
+# The Redpanda Connect pipeline assumes a cross-account IAM role in us-staging
+# to generate RDS auth tokens - no static MySQL passwords needed.
 #
-# Reads from platform-db-us-east-1-dev (us-staging account, 092841053073)
 # Writes to S3 in preprod account via shared ctl-dev IAM user credentials.
 
 locals {
@@ -90,13 +90,15 @@ module "redpanda_mysql_to_s3_pipeline" {
   for_each = toset(var.mysql_tables)
 
   display_name    = "${local.pipeline_name_prefix}-cdc-${each.key}"
-  description     = "MySQL CDC pipeline for ${var.mysql_database}.${each.key} (${var.workspace}, native auth)"
+  description     = "MySQL CDC pipeline for ${var.mysql_database}.${each.key} (${var.workspace}, IAM auth)"
   cluster_api_url = local.redpanda_cluster_api_url
   state           = var.redpanda_pipeline_state
   allow_deletion  = var.redpanda_allow_deletion
 
-  config_yaml = templatefile("${path.module}/../../../modules/orchestration/redpanda/templates/mysql_cdc_to_s3_native_auth.yaml", {
+  config_yaml = templatefile("${path.module}/../../../modules/orchestration/redpanda/templates/mysql_cdc_to_s3.yaml", {
     mysql_dsn_secret_ref      = format("$${secrets.%s}", var.mysql_dsn_secret_name)
+    mysql_aws_endpoint        = var.mysql_aws_endpoint
+    mysql_iam_role_arn        = var.mysql_iam_role_arn
     mysql_tables              = jsonencode([each.key])
     aws_key_id_secret_ref     = format("$${secrets.%s}", var.aws_access_key_id_secret_name)
     aws_secret_key_secret_ref = format("$${secrets.%s}", var.aws_secret_access_key_secret_name)
