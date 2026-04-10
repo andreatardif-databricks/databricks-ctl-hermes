@@ -61,6 +61,16 @@ variable "mysql_tables" {
   type        = list(string)
 }
 
+variable "mysql_vrd_tables" {
+  description = "VRD tables — each gets a dedicated pipeline with its own binlog checkpoint"
+  type        = list(string)
+}
+
+variable "mysql_non_vrd_tables" {
+  description = "Non-VRD tables — all share a single pipeline with a shared binlog checkpoint"
+  type        = list(string)
+}
+
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
 # ------------------------------------------------------------------------------
