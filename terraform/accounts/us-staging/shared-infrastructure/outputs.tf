@@ -64,3 +64,22 @@ output "uc_service_credential_secrets_role_arn" {
   description = "ARN of the Unity Catalog service credential role for ctl-stage Secrets Manager access"
   value       = module.uc_service_credential_secrets.role_arn
 }
+
+# ==============================================================================
+# RDS ADMIN SECRET OUTPUTS
+# ==============================================================================
+
+output "rds_admin_kms_key_arn" {
+  description = "ARN of the KMS key used to encrypt RDS admin secrets"
+  value       = module.rds_admin_kms_key.key_arn
+}
+
+output "rds_admin_secret_platform_db_dev_arn" {
+  description = "ARN of the admin secret for platform-db-us-east-1-dev"
+  value       = module.rds_admin_secret_platform_db_dev.secret_arn
+}
+
+output "rds_admin_secret_platform_db_stage_arn" {
+  description = "ARN of the admin secret for platform-db-us-east-1-stage"
+  value       = module.rds_admin_secret_platform_db_stage.secret_arn
+}

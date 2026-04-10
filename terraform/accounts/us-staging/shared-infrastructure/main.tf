@@ -175,6 +175,80 @@ module "datadog_ctl_stage_api_key" {
   common_tags          = var.common_tags
 }
 
+# ==============================================================================
+# KMS KEY FOR RDS ADMIN SECRETS
+# ==============================================================================
+# Restricts decryption to the GHA sync-db-users role and SSO admin only.
+# Even principals with broad secretsmanager:GetSecretValue can't read the
+# secret without kms:Decrypt on this key.
+
+module "rds_admin_kms_key" {
+  source = "../../../modules/kms"
+
+  alias_name  = "hermes-us-staging-rds-admin-secrets"
+  description = "Encrypts RDS admin credentials for platform-db clusters in us-staging"
+
+  additional_admin_arns = [
+    # SSO admin - for manual access when needed
+    "arn:aws:iam::092841053073:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_sso-administrator-access_00a14a042d3fa847",
+    # GHA role - for sync-db-users workflow
+    "arn:aws:iam::092841053073:role/hermes-us-east-1-github-actions",
+  ]
+
+  common_tags = var.common_tags
+  purpose_tag = "rds-admin-secret-encryption"
+}
+
+# ==============================================================================
+# RDS ADMIN SECRETS - PLATFORM DB
+# ==============================================================================
+# Admin credentials for RDS Data API access. Values must be set manually
+# after initial apply:
+#
+#   aws secretsmanager put-secret-value \
+#     --secret-id hermes/rds-admin/platform-db-dev \
+#     --secret-string '{"username":"platform","password":"<password>"}' \
+#     --profile us-staging --region us-east-1
+#
+# Copy the password from the existing tmp/platform-db-dev-admin secret,
+# then delete the tmp secret.
+
+module "rds_admin_secret_platform_db_dev" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name        = "hermes/rds-admin/platform-db-dev"
+  secret_description = "Admin credentials for platform-db-us-east-1-dev (RDS Data API). Created by apasha."
+  kms_key_id         = module.rds_admin_kms_key.key_arn
+
+  secret_value          = "PLACEHOLDER"
+  ignore_secret_changes = true
+
+  recovery_window_days = 30
+  purpose_tag          = "rds-admin-credentials"
+  common_tags = merge(var.common_tags, {
+    CreatedBy = "apasha"
+    Cluster   = "platform-db-us-east-1-dev"
+  })
+}
+
+module "rds_admin_secret_platform_db_stage" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name        = "hermes/rds-admin/platform-db-stage"
+  secret_description = "Admin credentials for platform-db-us-east-1-stage (RDS Data API). Created by apasha."
+  kms_key_id         = module.rds_admin_kms_key.key_arn
+
+  secret_value          = "PLACEHOLDER"
+  ignore_secret_changes = true
+
+  recovery_window_days = 30
+  purpose_tag          = "rds-admin-credentials"
+  common_tags = merge(var.common_tags, {
+    CreatedBy = "apasha"
+    Cluster   = "platform-db-us-east-1-stage"
+  })
+}
+
 module "vpc" {
   source = "../../../modules/vpc"
 
