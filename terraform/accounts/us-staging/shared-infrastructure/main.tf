@@ -195,8 +195,8 @@ module "rds_admin_kms_key" {
     "arn:aws:iam::092841053073:role/hermes-us-east-1-github-actions",
   ]
 
-  common_tags  = var.common_tags
-  purpose_tag  = "rds-admin-secret-encryption"
+  common_tags = var.common_tags
+  purpose_tag = "rds-admin-secret-encryption"
 }
 
 # ==============================================================================
