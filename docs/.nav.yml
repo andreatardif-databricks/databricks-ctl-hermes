@@ -24,6 +24,7 @@ nav:
     - github-actions-aws-setup.md
     - setup-awscli-terraform.md
     - unity-catalog-cross-account-s3-implementation.md
+    - config/db-users-gitops.md
   - Databricks:
     - databricks-permissions-refactor-proposal.md
     - databricks-run-as-service-principal-architecture.md
