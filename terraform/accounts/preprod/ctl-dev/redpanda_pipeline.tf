@@ -53,7 +53,8 @@ module "redpanda_s3_access_policy" {
           "s3:GetObject",
           "s3:DeleteObject"
         ]
-        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/${var.redpanda_s3_path_prefix}*"
+        # ctl-dev* covers ctl-dev-cdc/ (this pipeline), ctl-dev/platformdb-test/ and ctl-dev/platform-db-dev/ (pipelines reusing this IAM user)
+        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/ctl-dev*"
       },
       {
         # Checkpoint cache keys for platformdb-test pipelines, which reuse this IAM user.

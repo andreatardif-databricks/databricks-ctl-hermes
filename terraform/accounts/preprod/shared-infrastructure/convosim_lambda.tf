@@ -5,7 +5,7 @@
 # Provides reverse proxy with authentication and request transformation.
 #
 # This Lambda connects to Databricks serving endpoints in:
-# - ctl-dev workspace: texter_simulator_llm_v2, summary
+# - ctl-dev workspace: texter_simulator, summary
 # - ctl-datascience workspace: message_monitoring_llm
 #
 # Related: docs/mlops/conversation-simulator-api-gateway-architecture.md
@@ -32,8 +32,10 @@ locals {
   convosim_workspace_name = "${var.workspace_name}-${var.aws_region}" # e.g., "ctl-dev-us-east-1"
   convosim_workspace      = var.workspace_name                        # e.g., "ctl-dev"
 
-  # Databricks endpoint URLs
-  texter_simulator_endpoint_url   = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/texter_simulator_llm_v2/invocations"
+  # Databricks endpoint URLs.
+  # texter_simulator migrated from the provisioned-throughput texter_simulator_llm_v2
+  # endpoint to the pay-per-token databricks-meta-llama-3-3-70b-instruct endpoint (DATA-1970).
+  texter_simulator_endpoint_url   = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/databricks-meta-llama-3-3-70b-instruct/invocations"
   summary_endpoint_url            = "https://dbc-e9387fef-8cf9.cloud.databricks.com/serving-endpoints/databricks-claude-haiku-4-5/invocations"
   message_monitoring_endpoint_url = "https://dbc-6dca8e8f-4084.cloud.databricks.com/serving-endpoints/message_monitoring_llm/invocations"
 }
@@ -120,24 +122,6 @@ module "ctl_dev_service_principal" {
   ]
 }
 
-# ------------------------------------------------------------------------------
-# Group Membership - Preprod SP → convosim-endpoint-consumers (ctl-dev)
-# ------------------------------------------------------------------------------
-# Instead of managing databricks_permissions (authoritative) from this state,
-# we add preprod's SP to the group managed by ctl-dev state. This avoids
-# cross-state permission conflicts. See DATA-1940.
-
-data "databricks_group" "ctl_dev_convosim_endpoint_consumers" {
-  provider     = databricks.ctl_dev
-  display_name = "convosim-endpoint-consumers"
-}
-
-resource "databricks_group_member" "preprod_sp_endpoint_access" {
-  provider  = databricks.ctl_dev
-  group_id  = data.databricks_group.ctl_dev_convosim_endpoint_consumers.id
-  member_id = module.ctl_dev_service_principal.service_principal_id
-}
-
 # ==============================================================================
 # CTL-DATASCIENCE WORKSPACE RESOURCES
 # ==============================================================================
@@ -192,7 +176,7 @@ module "texter_simulator_endpoint_url" {
   source = "../../../modules/aws-ssm-parameter"
 
   parameter_name        = "/databricks/${local.convosim_workspace}/serving-endpoint/texter_simulator/endpoint_url"
-  parameter_description = "Databricks serving endpoint URL for texter_simulator_llm_v2"
+  parameter_description = "Databricks serving endpoint URL for texter_simulator"
   parameter_type        = "String"
   parameter_value       = local.texter_simulator_endpoint_url
 

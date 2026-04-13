@@ -1,0 +1,29 @@
+# Declared database users for platform-db-us-east-1-dev (Aurora MySQL, us-staging)
+#
+# This file is the source of truth for database users on this cluster.
+# Changes here are applied automatically via the sync-db-users GHA workflow on merge.
+# All changes require PR review + CODEOWNERS approval.
+#
+# Role types:
+#   cdc_readonly       - SELECT, REPLICATION SLAVE, REPLICATION CLIENT (+ binlog retention)
+#   pipeline_rw        - SELECT, INSERT, UPDATE, DELETE (IAM auth)
+#   pipeline_rw_native - SELECT, INSERT, UPDATE, DELETE (password auth, DSN in Secrets Manager)
+#   readonly           - SELECT only
+#
+# NOTE: An existing 'redpanda_cdc_ro'@'10.60.%' user (native auth) was created
+# manually via RDS Data API. That user should be dropped before or after this
+# sync runs, since the more specific host pattern (10.60.%) takes precedence
+# over '%' for connections from the Redpanda BYOC VPC (10.60.x):
+#
+#   DROP USER IF EXISTS 'redpanda_cdc_ro'@'10.60.%';
+
+cluster: platform-db-us-east-1-dev
+engine: aurora-mysql
+environment: us-staging
+
+users:
+  redpanda_cdc_ro:
+    role_type: cdc_readonly
+    scope: "*.*"
+    auth: iam
+    description: "Redpanda Connect CDC pipeline - reads binlog for change data capture (cross-account from preprod)"

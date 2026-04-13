@@ -82,7 +82,7 @@ variable "databricks_access_control_rule_set" {
 variable "grant_current_user_user_role" {
   description = "Whether to grant the current user 'servicePrincipal.user' role on the service principal"
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "run_as_sp_additional_principals" {
