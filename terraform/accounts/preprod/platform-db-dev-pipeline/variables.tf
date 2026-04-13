@@ -34,6 +34,16 @@ variable "common_tags" {
 # MySQL Source Configuration
 # ------------------------------------------------------------------------------
 
+variable "mysql_aws_endpoint" {
+  description = "RDS endpoint for AWS IAM auth (host:port)"
+  type        = string
+}
+
+variable "mysql_iam_role_arn" {
+  description = "IAM role ARN for Redpanda to assume for RDS IAM auth (cross-account role in us-staging)"
+  type        = string
+}
+
 variable "mysql_database" {
   description = "MySQL database name"
   type        = string
@@ -44,8 +54,13 @@ variable "mysql_dsn_secret_name" {
   type        = string
 }
 
-variable "mysql_tables" {
-  description = "List of MySQL table names to create CDC pipelines for"
+variable "platformdb_vrd_tables" {
+  description = "VRD tables — each gets a dedicated pipeline with its own binlog checkpoint"
+  type        = list(string)
+}
+
+variable "platformdb_non_vrd_tables" {
+  description = "Non-VRD tables — all share a single pipeline with a shared binlog checkpoint"
   type        = list(string)
 }
 

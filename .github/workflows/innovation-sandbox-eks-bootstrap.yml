@@ -17,6 +17,7 @@ on:
           - install-eso
           - apply-secret-store
           - install-reloader
+          - apply-storageclass
           - all
 
 env:
@@ -71,3 +72,9 @@ jobs:
           helm repo update
           helm upgrade --install reloader stakater/reloader \
             -n reloader --create-namespace
+
+      - name: Apply gp3 StorageClass
+        if: inputs.step == 'apply-storageclass' || inputs.step == 'all'
+        run: |
+          kubectl apply -f kubernetes/dev-intel/storageclass-gp3.yaml
+          kubectl get storageclass gp3

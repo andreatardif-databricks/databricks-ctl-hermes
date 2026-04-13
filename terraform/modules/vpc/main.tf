@@ -68,7 +68,7 @@ resource "aws_subnet" "public" {
   availability_zone       = data.aws_availability_zones.available.names[count.index]
   map_public_ip_on_launch = true
 
-  tags = merge(var.common_tags, {
+  tags = merge(var.common_tags, var.public_subnet_tags, {
     Name = "${var.project_name}-${var.environment}-public-subnet-${count.index + 1}"
     Type = "public"
   })

@@ -29,6 +29,11 @@ module "vpc" {
   enable_nat_gateway = true
   single_nat_gateway = true # cost optimisation for sandbox
 
+  # Required by AWS Load Balancer Controller to discover subnets for internet-facing ALBs
+  public_subnet_tags = {
+    "kubernetes.io/role/elb" = "1"
+  }
+
   enable_vpc_endpoints = true
   vpc_endpoints = {
     s3             = true

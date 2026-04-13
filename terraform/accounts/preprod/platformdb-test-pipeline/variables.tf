@@ -56,8 +56,13 @@ variable "mysql_dsn_secret_name" {
   default     = "MYSQL_DSN_PLATFORMDB_TEST"
 }
 
-variable "mysql_tables" {
-  description = "List of MySQL table names to create CDC pipelines for"
+variable "mysql_vrd_tables" {
+  description = "VRD tables — each gets a dedicated pipeline with its own binlog checkpoint"
+  type        = list(string)
+}
+
+variable "mysql_non_vrd_tables" {
+  description = "Non-VRD tables — all share a single pipeline with a shared binlog checkpoint"
   type        = list(string)
 }
 

@@ -1,0 +1,27 @@
+# kubernetes/dev-intel/storageclass-gp3.yaml
+#
+# gp3 StorageClass backed by the AWS EBS CSI driver.
+# Required for the dev-intel-sync CronJob's repos PVC (storageClass: gp3).
+#
+# Prerequisites (bootstrap once after `terraform apply`):
+#   The aws-ebs-csi-driver EKS addon must be installed (it is — enabled by
+#   default in terraform/modules/compute/eks/main.tf).
+#
+# Apply once per cluster:
+#   kubectl apply -f kubernetes/dev-intel/storageclass-gp3.yaml
+#
+# This is also applied automatically by the deploy workflow before helm upgrade.
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "false"
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  encrypted: "true"
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+allowVolumeExpansion: true

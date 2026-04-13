@@ -66,6 +66,12 @@ variable "common_tags" {
   default     = {}
 }
 
+variable "public_subnet_tags" {
+  description = "Additional tags to apply only to public subnets (e.g. kubernetes.io/role/elb=1 for ALB discovery)"
+  type        = map(string)
+  default     = {}
+}
+
 variable "allowed_cidr_blocks" {
   description = "CIDR blocks allowed to access Estuary resources"
   type        = list(string)
