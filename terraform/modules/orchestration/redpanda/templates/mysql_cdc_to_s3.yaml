@@ -51,7 +51,7 @@ pipeline:
 output:
   aws_s3:
     bucket: "${s3_bucket}"
-    path: '${s3_path_prefix}${mysql_database}/$${!meta("table")}/$${!timestamp_unix_nano()}.json'
+    path: '${s3_path_prefix}$${!meta("table")}/data/$${!timestamp_unix_nano()}.json'
     region: "${s3_region}"
     credentials:
       id: ${aws_key_id_secret_ref}
