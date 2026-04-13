@@ -259,11 +259,11 @@ module "rds_admin_secret_platform_db_stage" {
 # These secrets use the same KMS key as the admin secrets above, which already
 # grants kms:Decrypt to the GHA role (hermes-us-east-1-github-actions).
 
-module "platform_db_dev_ro_dsn" {
+module "platform_db_dev_native_auth_ro_dsn" {
   source = "../../../modules/aws-secret-manager"
 
-  secret_name        = "hermes-us-staging-platform-db-ro-dsn"
-  secret_description = "DSN for platform_db_ro on platform-db-us-east-1-dev. CDC read-only, native auth. Value written by sync-db-users GHA."
+  secret_name        = "hermes-us-staging-platform-db-dev-native-auth-ro-dsn"
+  secret_description = "DSN for platform_db_dev_native_auth_ro on platform-db-us-east-1-dev. CDC read-only, native auth. Value written by sync-db-users GHA."
   kms_key_id         = module.rds_admin_kms_key.key_arn
 
   secret_value          = "PLACEHOLDER"
@@ -273,7 +273,7 @@ module "platform_db_dev_ro_dsn" {
   purpose_tag          = "rds-user-dsn"
   common_tags = merge(var.common_tags, {
     Cluster   = "platform-db-us-east-1-dev"
-    DBUser    = "platform_db_ro"
+    DBUser    = "platform_db_dev_native_auth_ro"
     ManagedBy = "sync-db-users-gha"
   })
 }
