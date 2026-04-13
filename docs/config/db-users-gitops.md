@@ -16,6 +16,28 @@ db-users.yaml  →  PR + CODEOWNERS review  →  merge to main
                                          RDS Data API → Aurora MySQL
 ```
 
+## How the Workflow Connects to the Cluster
+
+The `cluster:` field in `db-users.yaml` is a plain RDS cluster identifier string. The workflow does not use any hardcoded connection strings. At runtime, the composite action calls `aws rds describe-db-clusters` to resolve everything it needs:
+
+```
+db-users.yaml
+  cluster: platform-db-us-east-1-dev
+        │
+        ▼
+  aws rds describe-db-clusters --db-cluster-identifier platform-db-us-east-1-dev
+        │
+        ├─ DBClusterArn              → --resource-arn on every rds-data call
+        ├─ MasterUserSecret.SecretArn → --secret-arn (admin auth for RDS Data API)
+        └─ Endpoint                  → used only to build DSN for pipeline_rw_native users
+```
+
+The `MasterUserSecret` is the RDS-managed, auto-rotating master user secret (requires `manage_master_user_password = true` on the cluster). If this secret is absent, the workflow hard-fails. The workflow uses it solely as credentials for the RDS Data API — it is never exposed or stored.
+
+> **Note:** `terraform/accounts/us-staging/shared-infrastructure/main.tf` provisions a separate secret at `hermes/rds-admin/platform-db-dev`. That secret is for manual/tooling access and is **not** used by the GHA. Do not confuse the two.
+
+The Aurora clusters themselves are not defined in this repo. They are external clusters referenced only by identifier. The `data "aws_rds_cluster"` blocks in Terraform exist only to read the cluster's `cluster_resource_id` for building IAM policy ARNs — they do not create or manage the clusters.
+
 ## Active Clusters
 
 | db-users.yaml path | Cluster | Account | GitHub Environment |
