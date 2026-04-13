@@ -23,7 +23,7 @@ common_tags = {
 # ------------------------------------------------------------------------------
 # MySQL Source Configuration
 # ------------------------------------------------------------------------------
-mysql_database = "ctl"
+mysql_database = "ctl_from_prod"
 
 # Tables will be populated in Step 6 when pipeline config is added.
 mysql_tables = []
@@ -31,5 +31,7 @@ mysql_tables = []
 # ------------------------------------------------------------------------------
 # S3 Destination Configuration
 # ------------------------------------------------------------------------------
-redpanda_s3_bucket      = "hermes-preprod-us-east-1-us-staging-platformdb-redpanda-ingest-raw"
-redpanda_s3_path_prefix = "us-staging-cdc/platformdb/"
+# Reusing the shared ctl-dev ingest bucket (consolidated with dev pipeline).
+# Path prefix keeps stage data isolated from dev CDC output.
+redpanda_s3_bucket      = "hermes-preprod-us-east-1-ctl-dev-redpanda-ingest-raw"
+redpanda_s3_path_prefix = "ctl-dev/platform-db-stage/"
