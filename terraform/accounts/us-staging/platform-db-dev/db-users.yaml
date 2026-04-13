@@ -29,8 +29,8 @@ users:
     description: "Redpanda Connect CDC pipeline - reads binlog for change data capture (cross-account from preprod)"
 
   platform_db_ro:
-    role_type: readonly
+    role_type: cdc_readonly
     scope: "*.*"
     auth: native
     secret: hermes-us-staging-platform-db-ro-dsn
-    description: "Read-only native auth user. DSN stored in Secrets Manager for clients that cannot use IAM auth."
+    description: "CDC read-only native auth user. DSN stored in Secrets Manager for clients that cannot use IAM auth."
