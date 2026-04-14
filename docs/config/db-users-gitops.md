@@ -58,6 +58,17 @@ The Aurora clusters themselves are not defined in this repo. They are external c
 
 ## How to Add a New User
 
+The process depends on the `auth` type of the user you're adding.
+
+| auth | PRs needed | Reason |
+|---|---|---|
+| `iam` | 1 | No pre-work. Merge `db-users.yaml` change, GHA handles everything. |
+| `native` | 2 | Secrets Manager secret must exist before the GHA runs. Provision it via TF first. |
+
+---
+
+### IAM auth user (single PR)
+
 Using `platform-db-us-east-1-dev` (us-staging) as an example.
 
 **Step 1 — Edit `db-users.yaml`**
@@ -129,6 +140,73 @@ FLUSH PRIVILEGES;
 
 ---
 
+### Native auth user (two PRs)
+
+The `sync-db-users` GHA calls `put-secret-value` to write the generated password into Secrets Manager — it does **not** call `create-secret`. If the secret doesn't exist when the GHA runs, the sync fails. You must provision the secret shell via Terraform before merging the `db-users.yaml` change.
+
+**PR 1 — provision the secret shell in `shared-infrastructure`**
+
+Add a module block to `terraform/accounts/us-staging/shared-infrastructure/main.tf` under the `# RDS USER DSN SECRETS` section, following the existing pattern:
+
+```hcl
+module "my_new_user_dsn" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name        = "hermes-us-staging-<username>-dsn"
+  secret_description = "DSN for <username> on platform-db-us-east-1-dev. Value written by sync-db-users GHA."
+  kms_key_id         = module.rds_admin_kms_key.key_arn
+
+  secret_value          = "PLACEHOLDER"
+  ignore_secret_changes = true
+
+  recovery_window_days = 30
+  purpose_tag          = "rds-user-dsn"
+  common_tags = merge(var.common_tags, {
+    Cluster   = "platform-db-us-east-1-dev"
+    DBUser    = "<username>"
+    ManagedBy = "sync-db-users-gha"
+  })
+}
+```
+
+`ignore_secret_changes = true` is critical — it ensures Terraform never overwrites the DSN that the GHA writes in.
+
+`module.rds_admin_kms_key` already grants `kms:Decrypt` to the GHA role (`hermes-us-east-1-github-actions`), so no additional IAM changes are needed.
+
+Merge PR 1, then apply in Spacelift:
+1. Go to Spacelift → `hermes-us-staging-shared-infrastructure` → review the plan → confirm apply
+2. Note: `autodeploy = false` on this stack — it will not apply automatically on merge
+3. Verify the secret exists before proceeding: `aws secretsmanager describe-secret --secret-id hermes-us-staging-<username>-dsn --region us-east-1`
+
+**PR 2 — add the user to `db-users.yaml`**
+
+Add the user entry with `auth: native` and the `secret:` field pointing to the secret you just created:
+
+```yaml
+  my_new_user:
+    role_type: cdc_readonly        # or pipeline_rw_native, readonly, etc.
+    scope: "*.*"
+    auth: native
+    secret: hermes-us-staging-<username>-dsn
+    description: "..."
+```
+
+Merge PR 2 → `sync-db-users` triggers automatically → creates the MySQL user → writes the DSN into Secrets Manager.
+
+Retrieve the DSN after the GHA completes:
+
+```bash
+aws secretsmanager get-secret-value \
+  --secret-id "hermes-us-staging-<username>-dsn" \
+  --query SecretString \
+  --output text \
+  --region us-east-1 \
+  --profile us-staging-sso-developer
+# → username:<password>@tcp(<endpoint>:3306)/<database>
+```
+
+---
+
 ## How to Update Grants on an Existing User
 
 The sync is idempotent — every run re-applies all `GRANT` statements to all declared users. To change a user's permissions, update the `role_type` or `scope` in the YAML and merge via PR.
@@ -175,6 +253,6 @@ The `environment` in the job determines which `GH_AWS_ROLE` is used. The role mu
 ## Constraints
 
 - **Write roles require a scoped database.** `scope: "*.*"` is blocked for `pipeline_rw` and `pipeline_rw_native`. Use `mydb.*` or a more specific pattern.
-- **Native auth requires a pre-existing secret.** The GHA calls `put-secret-value` to update the secret with the new DSN. If the secret does not exist in Secrets Manager yet, create it first (an empty placeholder value is fine).
+- **Native auth requires a two-PR deployment.** The GHA calls `put-secret-value` (update), not `create-secret`. The Secrets Manager secret must exist before the `db-users.yaml` PR merges or the sync will fail. Provision the secret via Terraform in `shared-infrastructure/main.tf` (PR 1 → Spacelift apply → confirm), then merge the YAML change (PR 2). See the native auth section above.
 - **GRANT is additive.** Updating the YAML adds grants but does not remove old ones. Manual `REVOKE` is required to reduce access.
 - **Environment is parsed from the file path.** The workflow extracts the environment as the third path segment: `terraform/accounts/{environment}/...`. Place `db-users.yaml` files only at this standard depth.
