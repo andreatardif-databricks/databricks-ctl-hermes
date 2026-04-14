@@ -7,15 +7,28 @@
 
 ## Overview
 
-Private AI processes one HTTP request at a time per container instance (vendor guidance for CPU deployments). This means **throughput scales with the number of concurrent requests**, and concurrent requests come from how Spark dispatches work — not from within a single API call.
+Private AI is a black box that processes one HTTP request at a time, per container node. It doesn't matter how fast your Spark cluster is — if only one node is receiving requests, only one request is being processed at any moment, and everything else queues behind it.
 
-Understanding the Spark → partition → batch → API call chain is the key to tuning pipeline performance.
+The performance lever is **how many requests are in-flight simultaneously**. That is entirely determined by how Spark dispatches work, not by anything inside the API call itself.
 
 ---
 
 ## How Spark Distributes Work to Private AI
 
-### The Dispatch Model
+### Start With the Problem
+
+When Spark reads a Delta table, it typically lands the data in a **single partition**. The scrubber UDF runs on that one partition — on one executor — and sends all API calls **sequentially**:
+
+```
+Executor 1: call 1 → wait 33s → call 2 → wait 33s → ... → call 21 → done
+Wall time: 21 × 33s ≈ 710s
+```
+
+All 6 EC2 nodes sit idle while Executor 1 works through its queue one request at a time. This is the baseline (Test 2, 710.3s).
+
+### The Fix: Make Spark the Dispatcher
+
+`repartition(N)` splits the DataFrame into N independent chunks. Each chunk runs on a **separate executor**, and each executor fires its own API call. The NLB distributes those concurrent calls across the EC2 fleet:
 
 ```mermaid
 flowchart LR
@@ -47,41 +60,43 @@ flowchart LR
     NLB --> N1 & N2 & N3 & N4 & N5 & N6
 ```
 
-### The Invariant: 1 Partition = 1 API Call
+Now, instead of 21 sequential calls on one executor, you have 21 parallel calls spread across executors — and the NLB routes them across all 6 EC2 nodes. Wall time drops from 710s to the time it takes to complete the last round.
 
-The `batch_privateai_scrubber_transformer` UDF iterates over a partition's rows in chunks of `batch_size`, sending one HTTP request per chunk. To guarantee that **each partition generates exactly one API call**, the partition must contain at most `batch_size` rows.
+### The Rule: 1 Partition Must Equal 1 API Call
+
+The UDF's internal loop chunks a partition's rows into batches of `batch_size` and fires one request per chunk. If a partition holds more rows than `batch_size`, the loop fires **two requests sequentially** — which defeats the whole point of repartitioning.
+
+The formula that guarantees exactly one API call per partition is **ceiling division**:
 
 ```
 num_partitions = math.ceil(row_count / batch_size)
 ```
 
-**Why `ceil`, not `//` (floor division)?**
-
-Floor division produces partitions that are slightly *larger* than `batch_size` — causing each UDF invocation to split into two API calls. This doubles total API calls, cancelling out the concurrency gain from repartitioning.
+**Why not floor (`//`)?** Floor division looks almost right but silently breaks things:
 
 ```
-Example: 2,073 rows, batch_size=100
-
-floor:   2073 // 100 = 20 partitions → 103 rows each → 2 API calls per partition → 40 total calls
-ceiling: ceil(2073 / 100) = 21 partitions → 98–99 rows each → 1 API call per partition → 21 total calls
+floor(2073 / 100) = 20 partitions → 103 rows each → 2 API calls per partition → 40 total calls
+ceil(2073 / 100)  = 21 partitions → 98–99 rows each → 1 API call per partition → 21 total calls
 ```
 
-With `ceil`, each Spark executor fires one HTTP request and waits. With `//`, it fires two — consuming twice the wall time while producing no extra concurrency.
+With floor, you doubled total API calls while only doubling concurrency — the gains cancel out. This is exactly what happened in Test 3a (661s), which used floor division and produced no meaningful improvement over the baseline despite correct repartitioning.
 
-### What Determines Effective Concurrency
+### How Wall Time is Calculated
 
-```
-effective_concurrency = min(Spark_executors, Private_AI_nodes)
-wall_time ≈ ceil(total_API_calls / effective_concurrency) × avg_request_latency
-```
-
-With 21 partitions, 6 EC2 nodes, and avg request latency ~33s:
+Once the partition count and node count are set, wall time follows from a simple model:
 
 ```
-ceil(21 / 6) = 4 rounds × 33s ≈ 132s (theoretical)
+rounds    = ceil(total_API_calls / EC2_nodes)
+wall_time ≈ rounds × avg_request_latency
 ```
 
-Real-world wall time is higher due to request latency variance (30s–200s depending on text length), cluster ramp-up, and Spark stage overhead.
+Example: 21 partitions, 6 EC2 nodes, ~33s avg latency:
+
+```
+ceil(21 / 6) = 4 rounds × 33s ≈ 132s
+```
+
+Real-world times are higher due to request latency variance (30s–200s per call depending on text complexity), Spark stage overhead, and cluster warm-up. But the model is accurate directionally — halving rounds halves wall time.
 
 ### Partition Count Rule by Table Size
 
