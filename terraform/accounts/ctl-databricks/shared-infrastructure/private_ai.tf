@@ -130,7 +130,7 @@ module "private_ai_nlb" {
   environment  = "ctl-databricks"
   name         = "private-ai"
   vpc_id       = var.private_ai_vpc_id
-  subnet_ids   = values(var.private_ai_subnet_ids)
+  subnet_ids   = distinct(values(var.private_ai_subnet_ids))
 
   enable_tls      = true
   certificate_arn = module.private_ai_cert.validated_certificate_arn

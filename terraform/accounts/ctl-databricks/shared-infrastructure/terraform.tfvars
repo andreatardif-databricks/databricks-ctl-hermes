@@ -72,6 +72,10 @@ private_ai_contractors_vpc_id = "vpc-0631ee24c3fd2d14a"
 private_ai_subnet_ids = {
   "node-a" = "subnet-0bcd02955639d0edd"
   "node-b" = "subnet-06ff7f615fb1193fc"
+  "node-c" = "subnet-0bcd02955639d0edd" # us-east-1a (same subnet as node-a)
+  "node-d" = "subnet-06ff7f615fb1193fc" # us-east-1b (same subnet as node-b)
+  "node-e" = "subnet-0bcd02955639d0edd" # us-east-1a (same subnet as node-a)
+  "node-f" = "subnet-06ff7f615fb1193fc" # us-east-1b (same subnet as node-b)
 }
 
 # Private Databricks/worker subnets in ctl-external-contractors
