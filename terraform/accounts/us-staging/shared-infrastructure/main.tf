@@ -195,6 +195,13 @@ module "rds_admin_kms_key" {
     "arn:aws:iam::092841053073:role/hermes-us-east-1-github-actions",
   ]
 
+  # Decrypt-only (no admin). The data-eng-debugger SSO role already has
+  # secretsmanager:GetSecretValue scoped to hermes/* in us-staging via
+  # the TRM inline policy; without decrypt on this key the read would fail.
+  cross_account_decrypt_arns = [
+    "arn:aws:iam::092841053073:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_sso-data-eng-debugger_30fa965096d657c2",
+  ]
+
   common_tags = var.common_tags
   purpose_tag = "rds-admin-secret-encryption"
 }
