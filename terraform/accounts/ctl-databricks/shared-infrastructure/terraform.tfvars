@@ -94,3 +94,28 @@ private_ai_ecr_registry = "905418297396.dkr.ecr.us-east-1.amazonaws.com"
 # Docker image tag to deploy — use git-commit-<sha> for a pinned version
 # or branch-main for the latest main build
 private_ai_image_tag = "branch-main"
+
+# ==============================================================================
+# PRIVATE AI GPU PROD
+# ==============================================================================
+
+# EKS VPC — GPU instances go into the same VPC as the existing EKS cluster.
+# No new VPC peering needed; prod Databricks pipelines already route here.
+private_ai_gpu_vpc_id = "vpc-03574976db8518e98"
+
+# Three nodes across two subnets (EKS node group subnets).
+# node-a and node-c share us-east-1a; node-b is in us-east-1b.
+# The NLB uses distinct() on these values so it only spans the 2 unique subnets.
+private_ai_gpu_subnet_ids = {
+  "node-a" = "subnet-0d20cebd0e24acc7f"
+  "node-b" = "subnet-0c186083a8567202d"
+  "node-c" = "subnet-0d20cebd0e24acc7f"
+}
+
+# ECR repo name for the GPU image (shared registry: private_ai_ecr_registry).
+private_ai_gpu_ecr_repo = "privacy-private-ai"
+
+# Image currently running on EKS GPU nodes (confirmed from 2026-03-21 incident notes).
+# The v4-gpu-text image does NOT have a license baked in — license is injected
+# at runtime from Secrets Manager (same model as the EKS ConfigMap pai-license).
+private_ai_gpu_image_tag = "v4-gpu-text"

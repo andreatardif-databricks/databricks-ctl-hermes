@@ -1,0 +1,80 @@
+#!/bin/bash
+set -euo pipefail
+
+# AWS Deep Learning Base GPU AMI already provides:
+#   - Docker
+#   - NVIDIA drivers
+#   - nvidia-container-toolkit
+#
+# License injection: fetched from Secrets Manager at boot and on every service
+# restart — same runtime-injection model as the EKS ConfigMap (pai-license).
+# To rotate the license: update the secret value, then restart the service via
+# SSM Run Command. No image rebuild required.
+
+# Configure Docker to use nvidia runtime by default.
+# Required so the Private AI container has full GPU access via --gpus all.
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json << 'EOF'
+{
+  "default-runtime": "nvidia",
+  "runtimes": {
+    "nvidia": {
+      "path": "nvidia-container-runtime",
+      "runtimeArgs": []
+    }
+  }
+}
+EOF
+
+systemctl restart docker
+systemctl enable docker
+
+# Fetch license from Secrets Manager and write to disk.
+# IMPORTANT: populate the secret before applying this user-data:
+#   aws secretsmanager put-secret-value \
+#     --secret-id ${secret_id} \
+#     --secret-string file://license.json \
+#     --region ${aws_region}
+mkdir -p /opt/private-ai
+aws secretsmanager get-secret-value \
+  --secret-id ${secret_id} \
+  --region ${aws_region} \
+  --query SecretString \
+  --output text > /opt/private-ai/license.json
+
+# Authenticate to ECR and pull the image.
+aws ecr get-login-password --region ${aws_region} | \
+  docker login --username AWS --password-stdin ${ecr_registry}
+
+docker pull ${ecr_registry}/${ecr_repo}:${image_tag}
+
+# Write systemd unit. ExecStartPre steps re-fetch the license and re-pull
+# the image on every restart — license rotation and image deploys both just
+# need `systemctl restart private-ai` via SSM, no instance replacement needed.
+cat > /etc/systemd/system/private-ai.service << 'UNIT'
+[Unit]
+Description=Private AI GPU Text
+After=docker.service
+Requires=docker.service
+
+[Service]
+Restart=always
+RestartSec=5
+ExecStartPre=-/usr/bin/docker rm -f private-ai
+ExecStartPre=/bin/bash -c 'aws secretsmanager get-secret-value --secret-id ${secret_id} --region ${aws_region} --query SecretString --output text > /opt/private-ai/license.json'
+ExecStartPre=/bin/bash -c 'aws ecr get-login-password --region ${aws_region} | docker login --username AWS --password-stdin ${ecr_registry}'
+ExecStartPre=/usr/bin/docker pull ${ecr_registry}/${ecr_repo}:${image_tag}
+ExecStart=/usr/bin/docker run --rm --name private-ai \
+  --gpus all \
+  -v /opt/private-ai/license.json:/app/license/license.json:ro \
+  -p 8080:8080 \
+  ${ecr_registry}/${ecr_repo}:${image_tag}
+ExecStop=/usr/bin/docker stop private-ai
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable private-ai
+systemctl start private-ai

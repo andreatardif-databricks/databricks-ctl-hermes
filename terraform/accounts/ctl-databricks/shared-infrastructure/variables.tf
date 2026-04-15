@@ -130,6 +130,31 @@ variable "private_ai_ecr_registry" {
 
 variable "private_ai_image_tag" {
   type        = string
-  description = "Docker image tag to deploy for Private AI"
+  description = "Docker image tag to deploy for Private AI (CPU dev service)"
   default     = "latest"
+}
+
+# ==============================================================================
+# PRIVATE AI GPU PROD VARIABLES
+# ==============================================================================
+
+variable "private_ai_gpu_vpc_id" {
+  type        = string
+  description = "VPC ID hosting the GPU prod service (currently the EKS VPC: vpc-03574976db8518e98)"
+}
+
+variable "private_ai_gpu_subnet_ids" {
+  type        = map(string)
+  description = "Map of node name → subnet ID for GPU EC2 instances (e.g. { \"node-a\" = \"subnet-xxx\", ... })"
+}
+
+variable "private_ai_gpu_ecr_repo" {
+  type        = string
+  description = "ECR repository name for the GPU Private AI image (within private_ai_ecr_registry)"
+  default     = "privacy-private-ai"
+}
+
+variable "private_ai_gpu_image_tag" {
+  type        = string
+  description = "Docker image tag to deploy on GPU prod instances. Use the existing ECR tag — no rebuild needed for migration."
 }

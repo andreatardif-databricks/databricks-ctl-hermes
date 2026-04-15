@@ -1,0 +1,162 @@
+name: Deploy Private AI GPU
+run-name: Deploy Private AI gpu-text to ${{ inputs.environment }}
+
+# Builds the Private AI GPU image from the vendor base (Azure CR), pushes to
+# ECR, then deploys to EC2 instances via SSM rolling restart.
+#
+# Day-2 use: triggered when Limina releases a new base image version.
+# For license rotation only, use rotate-private-ai-gpu-license.yml instead.
+#
+# Note on Dockerfile: private-ai/Dockerfile.gpu-text and the build context
+# (private-ai/) must exist in this repo. Currently in wakanda-data-pipeline —
+# move here as part of the Wakanda → Hermes migration.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        default: ctl-prod
+        options:
+          - ctl-prod
+      image-tag:
+        description: "Image tag to build and push (default: git-commit-<sha>)"
+        required: false
+        type: string
+      skip-build:
+        description: "Skip build — deploy an existing ECR image tag"
+        type: boolean
+        default: false
+      skip-deploy:
+        description: "Skip deploy — build and push only"
+        type: boolean
+        default: false
+
+jobs:
+  build-push:
+    name: Build and push gpu-text image to ECR
+    if: ${{ !inputs.skip-build }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      image-tag: ${{ steps.tag.outputs.image_tag }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          TAG="${{ inputs.image-tag || format('git-commit-{0}', github.sha) }}"
+          echo "image_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Image tag: $TAG"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::135624721198:role/hermes-us-east-1-github-actions
+          aws-region: us-east-1
+          role-session-name: GitHubActions-PrivateAI-Build
+
+      - name: Login to ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          registries: "905418297396"
+
+      - name: Login to vendor registry (Azure CR)
+        uses: docker/login-action@v3
+        with:
+          registry: crprivateaiprod.azurecr.io
+          username: ${{ secrets.PRIVATE_AI_REGISTRY_USER }}
+          password: ${{ secrets.PRIVATE_AI_REGISTRY_PASSWORD }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./private-ai
+          file: ./private-ai/Dockerfile.gpu-text
+          push: true
+          tags: |
+            905418297396.dkr.ecr.us-east-1.amazonaws.com/privacy-private-ai:${{ steps.tag.outputs.image_tag }}
+          secrets: |
+            license=${{ secrets.PRIVATE_AI_LICENSE_JSON }}
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }} via SSM
+    needs: build-push
+    if: |
+      always() &&
+      !inputs.skip-deploy &&
+      (needs.build-push.result == 'success' || inputs.skip-build)
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Resolve image tag
+        id: tag
+        run: |
+          # Use build job output if available; fall back to input or sha
+          TAG="${{ needs.build-push.outputs.image-tag || inputs.image-tag || format('git-commit-{0}', github.sha) }}"
+          echo "image_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Deploying image tag: $TAG"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::135624721198:role/hermes-us-east-1-github-actions
+          aws-region: us-east-1
+          role-session-name: GitHubActions-PrivateAI-Deploy
+
+      - name: Deploy via SSM (rolling, one at a time)
+        run: |
+          COMMAND_ID=$(aws ssm send-command \
+            --document-name "AWS-RunShellScript" \
+            --targets \
+              "Key=tag:Service,Values=private-ai-gpu" \
+              "Key=tag:Stage,Values=prod" \
+            --parameters commands='[
+              "set -euo pipefail",
+              "aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 905418297396.dkr.ecr.us-east-1.amazonaws.com",
+              "docker pull 905418297396.dkr.ecr.us-east-1.amazonaws.com/privacy-private-ai:${{ steps.tag.outputs.image_tag }}",
+              "systemctl restart private-ai"
+            ]' \
+            --max-concurrency 1 \
+            --max-errors 0 \
+            --comment "Deploy gpu-text ${{ steps.tag.outputs.image_tag }} — run ${{ github.run_id }}" \
+            --timeout-seconds 300 \
+            --region us-east-1 \
+            --query Command.CommandId \
+            --output text)
+
+          echo "SSM command sent: $COMMAND_ID"
+          echo "command_id=$COMMAND_ID" >> "$GITHUB_ENV"
+
+      - name: Wait for deploy to complete
+        run: |
+          echo "Waiting for SSM command ${{ env.command_id }} to complete..."
+          aws ssm wait command-executed \
+            --command-id "${{ env.command_id }}" \
+            --region us-east-1 || true
+
+          aws ssm list-command-invocations \
+            --command-id "${{ env.command_id }}" \
+            --details \
+            --region us-east-1 \
+            --query 'CommandInvocations[*].{Instance:InstanceId,Status:Status,Output:CommandPlugins[0].Output}' \
+            --output table
+
+      - name: Summary
+        run: |
+          echo "### Private AI GPU Deploy Complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Environment:** ${{ inputs.environment }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Image tag:** \`${{ steps.tag.outputs.image_tag }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "**SSM command:** \`${{ env.command_id }}\`" >> "$GITHUB_STEP_SUMMARY"

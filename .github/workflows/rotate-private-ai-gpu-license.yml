@@ -1,0 +1,100 @@
+name: Rotate Private AI GPU License
+run-name: Rotate Private AI GPU license on ${{ inputs.environment }}
+
+# Triggered manually when Limina issues a new license.
+# Updates the Secrets Manager secret and restarts the service on each EC2
+# instance one at a time (rolling). No image rebuild required.
+#
+# Prerequisites:
+#   - PRIVATE_AI_LICENSE_JSON secret must be updated in GitHub repo settings
+#     with the new license.json content before running this workflow.
+#   - EC2 instances must be healthy and SSM-reachable.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - ctl-prod
+      restart-instances:
+        description: "Restart instances after updating secret (applies new license immediately)"
+        type: boolean
+        default: true
+
+jobs:
+  rotate-license:
+    name: Rotate license on ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::135624721198:role/hermes-us-east-1-github-actions
+          aws-region: us-east-1
+          role-session-name: GitHubActions-PrivateAI-LicenseRotation
+
+      - name: Update license in Secrets Manager
+        env:
+          LICENSE_JSON: ${{ secrets.PRIVATE_AI_LICENSE_JSON }}
+        run: |
+          echo "$LICENSE_JSON" > /tmp/license.json
+          aws secretsmanager put-secret-value \
+            --secret-id "private-ai/gpu/${{ inputs.environment }}/license" \
+            --secret-string file:///tmp/license.json \
+            --region us-east-1
+          rm /tmp/license.json
+          echo "Secret updated: private-ai/gpu/${{ inputs.environment }}/license"
+
+      - name: Restart instances via SSM (rolling, one at a time)
+        if: inputs.restart-instances
+        run: |
+          COMMAND_ID=$(aws ssm send-command \
+            --document-name "AWS-RunShellScript" \
+            --targets \
+              "Key=tag:Service,Values=private-ai-gpu" \
+              "Key=tag:Stage,Values=prod" \
+            --parameters 'commands=["systemctl restart private-ai"]' \
+            --max-concurrency 1 \
+            --max-errors 0 \
+            --comment "License rotation — ${{ inputs.environment }} — run ${{ github.run_id }}" \
+            --timeout-seconds 300 \
+            --region us-east-1 \
+            --query Command.CommandId \
+            --output text)
+
+          echo "SSM command sent: $COMMAND_ID"
+          echo "command_id=$COMMAND_ID" >> "$GITHUB_ENV"
+
+      - name: Wait for restart to complete
+        if: inputs.restart-instances
+        run: |
+          echo "Waiting for SSM command ${{ env.command_id }} to complete..."
+          aws ssm wait command-executed \
+            --command-id "${{ env.command_id }}" \
+            --region us-east-1 || true
+
+          # Print status per instance
+          aws ssm list-command-invocations \
+            --command-id "${{ env.command_id }}" \
+            --details \
+            --region us-east-1 \
+            --query 'CommandInvocations[*].{Instance:InstanceId,Status:Status,Output:CommandPlugins[0].Output}' \
+            --output table
+
+      - name: Summary
+        run: |
+          echo "### License Rotation Complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Environment:** ${{ inputs.environment }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Secret updated:** \`private-ai/gpu/${{ inputs.environment }}/license\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Instances restarted:** ${{ inputs.restart-instances }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ inputs.restart-instances }}" = "true" ]; then
+            echo "**SSM command:** \`${{ env.command_id }}\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
