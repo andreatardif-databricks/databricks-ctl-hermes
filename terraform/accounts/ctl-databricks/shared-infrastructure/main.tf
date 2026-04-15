@@ -200,6 +200,7 @@ module "uc_storage_credential_redpanda_preprod" {
   })
 
   # Inline policy: Direct S3 read access to preprod redpanda bucket (cross-account)
+  # Also includes read access to us-stage-platformdb-ingest-raw (same account) for DLT history backfill
   inline_policies = {
     redpanda-preprod-s3-read = jsonencode({
       Version = "2012-10-17"
@@ -215,6 +216,18 @@ module "uc_storage_credential_redpanda_preprod" {
           Effect   = "Allow"
           Action   = ["s3:GetObject", "s3:GetObjectVersion"]
           Resource = "arn:aws:s3:::${var.redpanda_preprod_dev_bucket_name}/*"
+        },
+        {
+          Sid      = "ListPlatformdbStageBucket"
+          Effect   = "Allow"
+          Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+          Resource = "arn:aws:s3:::us-stage-platformdb-ingest-raw"
+        },
+        {
+          Sid      = "ReadPlatformdbStageObjects"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+          Resource = "arn:aws:s3:::us-stage-platformdb-ingest-raw/*"
         }
       ]
     })
