@@ -29,6 +29,10 @@ first_run_prod = false
 # Set to true for FIRST apply, then false for SECOND apply
 first_run_preprod_redpanda = false
 
+# Two-run requirement for platformdb-stage storage credential role
+# Set to true for FIRST apply, then false for SECOND apply
+first_run_platformdb_stage = true
+
 # Two-run requirement for ctl-dev/ctl-external-contractors secrets service credential role
 # Set to true for FIRST apply, then false for SECOND apply
 first_run_dev_service_credentials = false

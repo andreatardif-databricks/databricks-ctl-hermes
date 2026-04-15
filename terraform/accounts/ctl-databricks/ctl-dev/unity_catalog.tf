@@ -417,6 +417,77 @@ module "redpanda_preprod_external_location" {
 }
 
 # ==============================================================================
+# S3 ACCESS - PLATFORMDB STAGE STORAGE CREDENTIAL
+# ==============================================================================
+# Storage credential for reading us-stage-platformdb-ingest-raw bucket.
+# Bucket is in the same ctl-databricks account (135624721198) — no cross-account bucket policy needed.
+
+module "platformdb_stage_storage_credential" {
+  source = "../../../modules/databricks/storage-credential"
+
+  name    = "platformdb-stage-ctl-dev-read"
+  comment = "Read access to us-stage-platformdb-ingest-raw in ctl-databricks account (135624721198) for history backfill"
+
+  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_platformdb_stage_role_arn
+
+  owner = data.databricks_group.data_eng.display_name
+
+  force_destroy = false
+
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["CREATE_EXTERNAL_LOCATION"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES"]
+    }
+  ]
+}
+
+# ==============================================================================
+# S3 ACCESS - PLATFORMDB STAGE EXTERNAL LOCATION
+# ==============================================================================
+
+module "platformdb_stage_external_location" {
+  source = "../../../modules/databricks/external-location"
+
+  name            = "platformdb-ingest-raw-stage"
+  url             = "s3://us-stage-platformdb-ingest-raw/"
+  credential_name = module.platformdb_stage_storage_credential.name
+  comment         = "PlatformDB stage data ingestion bucket in ctl-databricks account (135624721198) — used for DLT history backfill"
+
+  owner = data.databricks_group.data_eng.display_name
+
+  force_destroy = false
+
+  # Skip validation since role has read-only access (no s3:PutObject)
+  skip_validation = true
+
+  grants_list = [
+    {
+      principal  = data.databricks_group.data_eng.display_name
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["hermes"]
+      privileges = ["READ_FILES", "BROWSE"]
+    },
+    {
+      principal  = local.run_as_service_principal_application_ids["alchemer"]
+      privileges = ["READ_FILES", "BROWSE"]
+    }
+  ]
+
+  depends_on = [module.platformdb_stage_storage_credential]
+}
+
+# ==============================================================================
 # SERVICE CREDENTIAL: AWS Secrets Manager Access
 # ==============================================================================
 # Registers the shared IAM role as a Unity Catalog Service Credential.

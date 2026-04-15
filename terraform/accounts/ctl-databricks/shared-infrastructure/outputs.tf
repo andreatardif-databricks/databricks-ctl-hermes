@@ -58,6 +58,17 @@ output "uc_storage_credential_redpanda_prod_role_name" {
   value       = module.uc_storage_credential_redpanda_prod.role
 }
 
+output "uc_storage_credential_platformdb_stage_role_arn" {
+  description = "ARN of the Unity Catalog storage credential role for us-stage-platformdb-ingest-raw bucket"
+  value       = module.uc_storage_credential_platformdb_stage.role_arn
+  # This will be: arn:aws:iam::135624721198:role/databricks-uc-storage-credential-platformdb-stage
+}
+
+output "uc_storage_credential_platformdb_stage_role_name" {
+  description = "Name of the Unity Catalog storage credential role for platformdb-stage bucket"
+  value       = module.uc_storage_credential_platformdb_stage.role
+}
+
 # ==============================================================================
 # UNITY CATALOG SERVICE CREDENTIAL OUTPUTS
 # ==============================================================================
