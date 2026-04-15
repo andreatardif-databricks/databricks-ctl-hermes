@@ -417,49 +417,18 @@ module "redpanda_preprod_external_location" {
 }
 
 # ==============================================================================
-# S3 ACCESS - PLATFORMDB STAGE STORAGE CREDENTIAL
-# ==============================================================================
-# Storage credential for reading us-stage-platformdb-ingest-raw bucket.
-# Bucket is in the same ctl-databricks account (135624721198) — no cross-account bucket policy needed.
-
-module "platformdb_stage_storage_credential" {
-  source = "../../../modules/databricks/storage-credential"
-
-  name    = "platformdb-stage-ctl-dev-read"
-  comment = "Read access to us-stage-platformdb-ingest-raw in ctl-databricks account (135624721198) for history backfill"
-
-  role_arn = data.terraform_remote_state.shared_infrastructure.outputs.uc_storage_credential_platformdb_stage_role_arn
-
-  owner = data.databricks_group.data_eng.display_name
-
-  force_destroy = false
-
-  grants_list = [
-    {
-      principal  = data.databricks_group.data_eng.display_name
-      privileges = ["CREATE_EXTERNAL_LOCATION"]
-    },
-    {
-      principal  = local.run_as_service_principal_application_ids["hermes"]
-      privileges = ["READ_FILES"]
-    },
-    {
-      principal  = local.run_as_service_principal_application_ids["alchemer"]
-      privileges = ["READ_FILES"]
-    }
-  ]
-}
-
-# ==============================================================================
 # S3 ACCESS - PLATFORMDB STAGE EXTERNAL LOCATION
 # ==============================================================================
+# Reuses the existing redpanda-preprod storage credential (same IAM role).
+# The IAM role's inline policy has been extended to include read access to
+# us-stage-platformdb-ingest-raw (same ctl-databricks account, no bucket policy needed).
 
 module "platformdb_stage_external_location" {
   source = "../../../modules/databricks/external-location"
 
   name            = "platformdb-ingest-raw-stage"
   url             = "s3://us-stage-platformdb-ingest-raw/"
-  credential_name = module.platformdb_stage_storage_credential.name
+  credential_name = module.redpanda_preprod_storage_credential.name
   comment         = "PlatformDB stage data ingestion bucket in ctl-databricks account (135624721198) — used for DLT history backfill"
 
   owner = data.databricks_group.data_eng.display_name
@@ -484,7 +453,7 @@ module "platformdb_stage_external_location" {
     }
   ]
 
-  depends_on = [module.platformdb_stage_storage_credential]
+  depends_on = [module.redpanda_preprod_storage_credential]
 }
 
 # ==============================================================================

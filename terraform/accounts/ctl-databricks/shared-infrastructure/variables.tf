@@ -49,12 +49,6 @@ variable "first_run_preprod_redpanda" {
   default     = false
 }
 
-variable "first_run_platformdb_stage" {
-  type        = bool
-  description = "Set to true for initial creation of the platformdb-stage storage credential role (excludes self-assuming trust). Set to false after first apply."
-  default     = false
-}
-
 variable "redpanda_preprod_dev_bucket_name" {
   type        = string
   description = "Name of the S3 bucket for Redpanda dev data ingestion in the preprod account (533267194638)"

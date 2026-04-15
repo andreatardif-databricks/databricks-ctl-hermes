@@ -200,6 +200,7 @@ module "uc_storage_credential_redpanda_preprod" {
   })
 
   # Inline policy: Direct S3 read access to preprod redpanda bucket (cross-account)
+  # Also includes read access to us-stage-platformdb-ingest-raw (same account) for DLT history backfill
   inline_policies = {
     redpanda-preprod-s3-read = jsonencode({
       Version = "2012-10-17"
@@ -215,6 +216,18 @@ module "uc_storage_credential_redpanda_preprod" {
           Effect   = "Allow"
           Action   = ["s3:GetObject", "s3:GetObjectVersion"]
           Resource = "arn:aws:s3:::${var.redpanda_preprod_dev_bucket_name}/*"
+        },
+        {
+          Sid      = "ListPlatformdbStageBucket"
+          Effect   = "Allow"
+          Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+          Resource = "arn:aws:s3:::us-stage-platformdb-ingest-raw"
+        },
+        {
+          Sid      = "ReadPlatformdbStageObjects"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+          Resource = "arn:aws:s3:::us-stage-platformdb-ingest-raw/*"
         }
       ]
     })
@@ -292,75 +305,6 @@ module "uc_storage_credential_redpanda_prod" {
     Name    = "databricks-uc-storage-credential-redpanda-prod"
     Purpose = "unity-catalog-storage-credential"
     Project = "redpanda-prod"
-  })
-}
-
-# Storage Credential Role: PlatformDB Stage S3 Access (us-stage-platformdb-ingest-raw)
-# Bucket is in the same ctl-databricks account (135624721198) — no cross-account bucket policy needed.
-module "uc_storage_credential_platformdb_stage" {
-  source = "../../../modules/iam/role"
-
-  name = "databricks-uc-storage-credential-platformdb-stage"
-
-  # Trust policy: UC Master Role + self-assuming (required by Unity Catalog for validation)
-  # Self-assuming is conditionally added after first creation to avoid circular dependency
-  # Set first_run_platformdb_stage = true for initial apply, then false for second apply
-  assume_role_policy_json = jsonencode({
-    Version = "2012-10-17"
-    Statement = concat(
-      [
-        {
-          Effect = "Allow"
-          Principal = {
-            AWS = "arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-14S5ZJVKOTYTL"
-          }
-          Action = "sts:AssumeRole"
-          Condition = {
-            StringEquals = {
-              "sts:ExternalId" = var.databricks_account_id
-            }
-          }
-        }
-      ],
-      var.first_run_platformdb_stage ? [] : [
-        {
-          # Self-assuming — REQUIRED by Unity Catalog for credential validation
-          # Only added after first apply to avoid circular dependency
-          Effect = "Allow"
-          Principal = {
-            AWS = "arn:aws:iam::135624721198:role/databricks-uc-storage-credential-platformdb-stage"
-          }
-          Action = "sts:AssumeRole"
-        }
-      ]
-    )
-  })
-
-  # Inline policy: S3 read access to us-stage-platformdb-ingest-raw (same account, no bucket policy needed)
-  inline_policies = {
-    platformdb-stage-s3-read = jsonencode({
-      Version = "2012-10-17"
-      Statement = [
-        {
-          Sid      = "ListPlatformdbStageBucket"
-          Effect   = "Allow"
-          Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
-          Resource = "arn:aws:s3:::us-stage-platformdb-ingest-raw"
-        },
-        {
-          Sid      = "ReadPlatformdbStageObjects"
-          Effect   = "Allow"
-          Action   = ["s3:GetObject", "s3:GetObjectVersion"]
-          Resource = "arn:aws:s3:::us-stage-platformdb-ingest-raw/*"
-        }
-      ]
-    })
-  }
-
-  tags = merge(var.common_tags, {
-    Name    = "databricks-uc-storage-credential-platformdb-stage"
-    Purpose = "unity-catalog-storage-credential"
-    Project = "platformdb-stage"
   })
 }
 
