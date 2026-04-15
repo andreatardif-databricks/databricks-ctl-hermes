@@ -20,7 +20,7 @@ The service lives in the EKS VPC (`vpc-03574976db8518e98`) — the same VPC Data
 | Container image | `905418297396.dkr.ecr.us-east-1.amazonaws.com/privacy-private-ai:v4-gpu-text` |
 | License | Secrets Manager — `private-ai/gpu/ctl-prod/license` (ID 805, expires 2027-03-22) |
 
-**Relationship to dev:** The GPU prod service is a parallel entry in the same `shared-infrastructure` Terraform stack as the [CPU dev service](architecture.md), using the same EC2 and NLB modules, different VPC and instance type.
+**Relationship to dev:** The GPU prod service is a parallel entry in the same `shared-infrastructure` Terraform stack as the [CPU dev service](architecture-cpu-dev.md), using the same EC2 and NLB modules, different VPC and instance type.
 
 ---
 

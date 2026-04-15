@@ -1,7 +1,7 @@
 # Private AI — Request Dispatch, Batching, and Benchmarks
 
 **Last updated:** 2026-04-14  
-**Related:** [architecture.md](architecture.md)
+**Related:** [architecture-cpu-dev.md](architecture-cpu-dev.md)
 
 ---
 
