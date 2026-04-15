@@ -308,6 +308,32 @@ Run `deploy-private-ai-gpu.yml`:
 
 To pin to a specific existing tag: set `skip-build=true` and `image-tag=<tag>`.
 
+### Pipeline Endpoint Change (PR 2 action)
+
+The prod Databricks pipeline calls Private AI via a hardcoded EKS NLB URL in Wakanda:
+
+```
+wakanda/etl-jobs/configs/jobs-configuration/ctl-prod/ctl-prod-jobs-configs.yaml
+```
+
+```yaml
+# Current (line 119) — EKS NLB, raw AWS ELB DNS, cannot be repointed
+url: "http://k8s-default-privatea-96977435a6-b2036a4974482d61.elb.us-east-1.amazonaws.com:80"
+
+# Target (line 120, currently commented out)
+# url: "https://private-ai.private.ctl-prod.ctlinternal.org:443"
+```
+
+**PR 2 change:** uncomment and adjust line 120 to match the new NLB (HTTP, no TLS):
+
+```yaml
+url: "http://private-ai.private.ctl-prod.ctlinternal.org"
+```
+
+The `&privateai_base_params` YAML anchor is shared by both `platformdb_incremental_job_privateai` and `alchemer_transformation_job_privateai` — one line change covers both jobs.
+
+The old EKS NLB URL (`k8s-default-privatea-96977435a6-...`) is an AWS-assigned ELB DNS name tied to the K8s `LoadBalancer` Service. It cannot be redirected or repointed. It remains reachable until PR 3 (EKS decommission), at which point it becomes permanently unreachable.
+
 ---
 
 ## Migration History
@@ -317,5 +343,5 @@ To pin to a specific existing tag: set `skip-build=true` and `image-tag=<tag>`.
 | ~2025-03-17 | EKS cluster `ah-exp-eks-iHjGjZ8N` provisioned by Ammar Harris (`privateai-historical` repo) |
 | 2026-03-21 | License expiry incident — discovered EKS cluster was the actual prod service; updated license via K8s API from temp EC2 |
 | 2026-04-15 | PR 1: EC2/NLB provisioned in Hermes (CrisisTextLine/hermes#680) — no traffic, EKS still serving |
-| PR 2 (pending) | Traffic cutover to EC2/NLB; EKS node group drained |
-| PR 3 (pending) | EKS cluster decommissioned via AWS CLI |
+| PR 2 (pending) | Route53 alias created; `ctl-prod-jobs-configs.yaml` URL updated from EKS NLB to `private-ai.private.ctl-prod.ctlinternal.org`; EKS node group drained |
+| PR 3 (pending) | EKS cluster decommissioned via AWS CLI; old EKS NLB deleted after 2-week traffic confirm |
