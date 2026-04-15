@@ -50,7 +50,7 @@ flowchart TB
     R53["Route53 A alias\nprivate-ai.private.ctl-prod.ctlinternal.org\n(added in PR 2)"]
 
     subgraph ctl_db["AWS ctl-databricks — 135624721198 (EKS VPC)"]
-        NLB["NLB: hermes-ctl-databricks-private-ai-gpu-prod\nTCP :80 → target :8080\nsubnets: us-east-1a + us-east-1b"]
+        NLB["NLB: hermes-ctl-databricks-gpu-prod\nTCP :80 → target :8080\nsubnets: us-east-1a + us-east-1b"]
 
         subgraph az1["us-east-1a — subnet-0d20cebd0e24acc7f"]
             NA["node-a\ng4dn.2xlarge\nNVIDIA T4"]
@@ -105,7 +105,7 @@ GPU throughput at `HIGH_AUTOMATIC` accuracy: **~12,100 words/sec per node**, ~36
 
 | Property | Value |
 |---|---|
-| Name | `hermes-ctl-databricks-private-ai-gpu-prod` |
+| Name | `hermes-ctl-databricks-gpu-prod` |
 | Type | Internal NLB |
 | Listener | TCP :80 → TCP :8080 (no TLS — matches existing EKS NLB behavior) |
 | Target type | `instance` |

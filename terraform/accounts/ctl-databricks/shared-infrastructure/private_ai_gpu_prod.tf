@@ -206,7 +206,7 @@ module "private_ai_gpu_nlb" {
   source       = "../../../modules/networking/nlb"
   project_name = "hermes"
   environment  = "ctl-databricks"
-  name         = "private-ai-gpu-prod"
+  name         = "gpu-prod" # hermes-ctl-databricks-gpu-prod = 30 chars (AWS NLB limit: 32)
   vpc_id       = var.private_ai_gpu_vpc_id
   subnet_ids   = distinct(values(var.private_ai_gpu_subnet_ids))
 
