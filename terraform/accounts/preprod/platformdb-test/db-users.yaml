@@ -5,7 +5,7 @@
 # All changes require PR review + CODEOWNERS approval.
 #
 # Role types:
-#   cdc_readonly       - SELECT, REPLICATION SLAVE, REPLICATION CLIENT (+ binlog retention)
+#   cdc_readonly       - SELECT, LOCK TABLES, REPLICATION SLAVE, REPLICATION CLIENT, FLUSH_TABLES (+ binlog retention)
 #   pipeline_rw        - SELECT, INSERT, UPDATE, DELETE (IAM auth)
 #   pipeline_rw_native - SELECT, INSERT, UPDATE, DELETE (password auth, DSN in Secrets Manager)
 #   readonly           - SELECT only
@@ -27,6 +27,13 @@ users:
     auth: native
     secret: hermes-preprod-redpanda-synthetic-dsn
     description: "Redpanda Connect sql_insert for synthetic data pipeline"
+    
+  redpanda_cdc_platformdb_test:
+    role_type: cdc_readonly
+    scope: "ctl_from_prod.*"
+    auth: native
+    secret: hermes-preprod-redpanda-platformdb_test-dsn
+    description: "Redpanda Connect CDC pipeline - reads binlog for change data capture with username/passowrd"
 
   # Note: 'platform' and 'datadog' users exist from the staging snapshot restore.
   # They are not managed by this file. 'platform' is the RDS master user.

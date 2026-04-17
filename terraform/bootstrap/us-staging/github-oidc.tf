@@ -32,15 +32,33 @@ module "github_oidc" {
   create_oidc_provider  = false # OIDC provider already exists in this account
   enable_kms_management = true  # For local state bucket encryption if needed
 
+  # Grant access to the local us-staging state bucket for stacks that use it
+  # (e.g. ctl-stage, which uses hermes-us-staging-terraform-state as its backend)
   # RDS Data API access for sync-db-users workflow (platform-db-dev, platform-db-stage)
   additional_policy_statements = [
+    {
+      Sid    = "CtlStageStateAccess"
+      Effect = "Allow"
+      Action = [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
+      ]
+      Resource = [
+        "arn:aws:s3:::hermes-us-staging-terraform-state",
+        "arn:aws:s3:::hermes-us-staging-terraform-state/accounts/us-staging/ctl-stage/*",
+      ]
+      Condition = null
+    },
     {
       Sid    = "RDSDescribe"
       Effect = "Allow"
       Action = [
         "rds:DescribeDBClusters",
       ]
-      Resource = "arn:aws:rds:${local.region}:${local.account_id}:cluster:platform-db-*"
+      Resource = ["arn:aws:rds:${local.region}:${local.account_id}:cluster:platform-db-*"]
     },
     {
       Sid    = "RDSDataAPI"
@@ -48,7 +66,7 @@ module "github_oidc" {
       Action = [
         "rds-data:ExecuteStatement",
       ]
-      Resource = "arn:aws:rds:${local.region}:${local.account_id}:cluster:platform-db-*"
+      Resource = ["arn:aws:rds:${local.region}:${local.account_id}:cluster:platform-db-*"]
     },
     {
       Sid    = "RDSMasterSecret"
@@ -56,7 +74,7 @@ module "github_oidc" {
       Action = [
         "secretsmanager:GetSecretValue",
       ]
-      Resource = "arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!cluster-*"
+      Resource = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!cluster-*"]
     },
   ]
 

@@ -119,7 +119,7 @@ runs:
         cluster_endpoint = os.environ["CLUSTER_ENDPOINT"]
         dry_run = os.environ["DRY_RUN"] == "true"
         role_types = {
-            "cdc_readonly": "SELECT, REPLICATION SLAVE, REPLICATION CLIENT",
+            "cdc_readonly": "SELECT, LOCK TABLES, REPLICATION SLAVE, REPLICATION CLIENT, FLUSH_TABLES",
             "pipeline_rw": "SELECT, INSERT, UPDATE, DELETE",
             "pipeline_rw_native": "SELECT, INSERT, UPDATE, DELETE",
             "readonly": "SELECT",
@@ -260,12 +260,13 @@ runs:
             grant_sql = f"GRANT {grants} ON {scope} TO '{username}'@'%'"
             run_sql(grant_sql, f"Grant `{role_type}` on `{scope}`")
 
-            # Binlog retention for CDC
+            # Binlog retention + privilege flush for CDC
             if role_type == "cdc_readonly":
                 run_sql(
                     "CALL mysql.rds_set_configuration('binlog retention hours', 24)",
                     "Set binlog retention (24h)"
                 )
+                run_sql("FLUSH PRIVILEGES", "Flush privileges")
 
         # Write summary
         summary_lines.append("---")

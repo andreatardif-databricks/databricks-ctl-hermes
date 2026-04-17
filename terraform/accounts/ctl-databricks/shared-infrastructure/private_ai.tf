@@ -24,11 +24,11 @@ module "private_ai_cert" {
 # Two EC2 instances (both in us-east-1a) behind an NLB, named node-a / node-b.
 # Serves both ctl-dev and ctl-external-contractors workspaces.
 #
-# Apply in two targeted steps to avoid cutting over DNS before health is verified:
-#   Step 1: terraform apply -target=module.private_ai -target=module.private_ai_nlb
-#           → validate NLB targets are 2/2 healthy
-#   Step 2: terraform apply
-#           → creates Route53 A record, cutting over traffic from Fargate to EC2
+# Applied in two steps to avoid cutting over DNS before health was verified:
+#   Step 1 (done): terraform apply -target=module.private_ai -target=module.private_ai_nlb
+#                  → NLB targets confirmed 2/2 healthy
+#   Step 2 (this PR): full apply adds module.private_ai_dns
+#                     → cuts over Route53 A record from Fargate ALB to EC2 NLB
 #
 # To add/remove instances: update private_ai_subnet_ids in terraform.tfvars.
 #
@@ -130,7 +130,7 @@ module "private_ai_nlb" {
   environment  = "ctl-databricks"
   name         = "private-ai"
   vpc_id       = var.private_ai_vpc_id
-  subnet_ids   = values(var.private_ai_subnet_ids)
+  subnet_ids   = distinct(values(var.private_ai_subnet_ids))
 
   enable_tls      = true
   certificate_arn = module.private_ai_cert.validated_certificate_arn

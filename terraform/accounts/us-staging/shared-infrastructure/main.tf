@@ -195,6 +195,13 @@ module "rds_admin_kms_key" {
     "arn:aws:iam::092841053073:role/hermes-us-east-1-github-actions",
   ]
 
+  # Decrypt-only (no admin). The data-eng-debugger SSO role already has
+  # secretsmanager:GetSecretValue scoped to hermes/* in us-staging via
+  # the TRM inline policy; without decrypt on this key the read would fail.
+  cross_account_decrypt_arns = [
+    "arn:aws:iam::092841053073:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_sso-data-eng-debugger_30fa965096d657c2",
+  ]
+
   common_tags = var.common_tags
   purpose_tag = "rds-admin-secret-encryption"
 }
@@ -246,6 +253,35 @@ module "rds_admin_secret_platform_db_stage" {
   common_tags = merge(var.common_tags, {
     CreatedBy = "apasha"
     Cluster   = "platform-db-us-east-1-stage"
+  })
+}
+
+# ==============================================================================
+# RDS USER DSN SECRETS - PLATFORM DB DEV
+# ==============================================================================
+# DSN secrets for MySQL users managed by sync-db-users GHA.
+# Terraform creates the secret shell (PLACEHOLDER value, ignore_secret_changes = true).
+# The GHA writes the real DSN on first sync after the user is created.
+#
+# These secrets use the same KMS key as the admin secrets above, which already
+# grants kms:Decrypt to the GHA role (hermes-us-east-1-github-actions).
+
+module "platform_db_dev_native_auth_ro_dsn" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name        = "hermes-us-staging-platform-db-dev-native-auth-ro-dsn"
+  secret_description = "DSN for platform_db_dev_native_auth_ro on platform-db-us-east-1-dev. CDC read-only, native auth. Value written by sync-db-users GHA."
+  kms_key_id         = module.rds_admin_kms_key.key_arn
+
+  secret_value          = "PLACEHOLDER"
+  ignore_secret_changes = true
+
+  recovery_window_days = 30
+  purpose_tag          = "rds-user-dsn"
+  common_tags = merge(var.common_tags, {
+    Cluster   = "platform-db-us-east-1-dev"
+    DBUser    = "platform_db_dev_native_auth_ro"
+    ManagedBy = "sync-db-users-gha"
   })
 }
 
