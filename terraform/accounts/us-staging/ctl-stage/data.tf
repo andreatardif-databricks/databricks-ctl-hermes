@@ -73,8 +73,7 @@ locals {
   vpc_cidr_block     = data.terraform_remote_state.shared_infrastructure.outputs.vpc_cidr_block
 
   # Workspace configuration (populated after workspace creation)
-  workspace_host  = try(databricks_mws_workspaces.this.workspace_url, "")
-  workspace_token = try(databricks_mws_workspaces.this.token[0].token_value, "")
+  workspace_host = try(databricks_mws_workspaces.this.workspace_url, "")
 
   # Resource naming -- workspace_name already includes the region
   resource_prefix = var.workspace_name
