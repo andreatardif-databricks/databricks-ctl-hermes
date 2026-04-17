@@ -78,13 +78,6 @@ module "message_monitoring_endpoint" {
     },
   ]
 
-  # Ensure group members exist before permissions are applied.
-  # databricks_permissions is authoritative — if it applies before SPs are
-  # added to the group, CAN_QUERY resolves to nobody during that window.
-  depends_on = [
-    databricks_group_member.texter_simulator_sp_endpoint_access,
-  ]
-
   custom_tags = {
     service = "message-monitoring"
     model   = "message_monitoring_llm"
