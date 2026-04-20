@@ -17,6 +17,10 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.0"
     }
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.11"
+    }
   }
 }
 
@@ -85,6 +89,9 @@ provider "databricks" {
   alias = "workspace"
   host  = local.workspace_host
 
-  # Use the provisioning token created with the workspace
-  token = local.workspace_token
+  # Use OAuth M2M authentication via the account-level service principal.
+  # This decouples the workspace provider from any PAT token, allowing
+  # databricks_token.workspace_automation to be rotated independently.
+  client_id     = local.databricks_account_client_id
+  client_secret = local.databricks_account_client_secret
 }
