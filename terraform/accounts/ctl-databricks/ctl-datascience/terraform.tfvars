@@ -16,18 +16,6 @@ databricks_instance_profile_arn = "arn:aws:iam::135624721198:instance-profile/sh
 workspace_name = "ctl-datascience"
 
 serving_endpoint_access = {
-  guided_simulations = {
-    endpoints = [
-      "conversation_monitoring",
-      "summary",
-      "texter_simulator",
-      "message_monitoring",
-      "texter_simulator_training",
-      "texter_simulator_staging"
-    ]
-    token_comment = "Guided Simulations API access for serving endpoints"
-  }
-
   # Lambda API Router access for message_monitoring_llm endpoint
   # Used by dev lambda (ctl-dev) to access message_monitoring_llm in ctl-datascience workspace
   # Token stored at: /databricks/ctl-datascience/api-router/token
@@ -51,6 +39,17 @@ serving_endpoint_group_permissions = {
       "message_monitoring",
       "texter_simulator_training",
       "texter_simulator_staging"
+    ]
+    permission_level = "CAN_MANAGE"
+  }
+
+  # Reconciles existing drift: data-eng group already has CAN_MANAGE on
+  # message_monitoring_llm in Databricks; declaring it here keeps terraform
+  # from wiping it on apply. Broader permissions audit tracked in DATA-2099.
+  data_eng_team = {
+    group_name = "databricks-ctl-datascience-us-east-1-data-eng"
+    endpoints = [
+      "message_monitoring_llm"
     ]
     permission_level = "CAN_MANAGE"
   }

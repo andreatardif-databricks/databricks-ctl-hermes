@@ -226,3 +226,47 @@ module "serving_endpoint_permissions" {
     ]
   ])
 }
+
+# ------------------------------------------------------------------------------
+# Data Science Group Permissions (standalone, not tied to an SP)
+# ------------------------------------------------------------------------------
+# Owns databricks_permissions for endpoints the data-science group uses but
+# that no longer have an associated service principal in serving_endpoint_access.
+# State was reparented here from module.serving_endpoint_permissions["guided_simulations"]
+# when that SP was deprecated; see moved blocks below. Longer-term ownership
+# model for ctl-datascience endpoint permissions is tracked in DATA-2099.
+module "data_science_endpoint_permissions" {
+  source = "../../../modules/databricks/serving-endpoint"
+
+  endpoint_names = [
+    "conversation_monitoring",
+    "summary",
+    "message_monitoring",
+    "texter_simulator_staging",
+  ]
+  group_name       = "databricks-ctl-datascience-us-east-1-data-science"
+  permission_level = "CAN_MANAGE"
+}
+
+# Reparent databricks_permissions state from the (now-removed) guided_simulations
+# module to data_science_endpoint_permissions. Prevents destroy/recreate of the
+# live endpoint ACLs during the guided_simulations SP removal.
+moved {
+  from = module.serving_endpoint_permissions["guided_simulations"].databricks_permissions.endpoint_access["conversation_monitoring"]
+  to   = module.data_science_endpoint_permissions.databricks_permissions.endpoint_access["conversation_monitoring"]
+}
+
+moved {
+  from = module.serving_endpoint_permissions["guided_simulations"].databricks_permissions.endpoint_access["summary"]
+  to   = module.data_science_endpoint_permissions.databricks_permissions.endpoint_access["summary"]
+}
+
+moved {
+  from = module.serving_endpoint_permissions["guided_simulations"].databricks_permissions.endpoint_access["message_monitoring"]
+  to   = module.data_science_endpoint_permissions.databricks_permissions.endpoint_access["message_monitoring"]
+}
+
+moved {
+  from = module.serving_endpoint_permissions["guided_simulations"].databricks_permissions.endpoint_access["texter_simulator_staging"]
+  to   = module.data_science_endpoint_permissions.databricks_permissions.endpoint_access["texter_simulator_staging"]
+}
