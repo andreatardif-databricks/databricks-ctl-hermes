@@ -1,0 +1,35 @@
+terraform {
+  required_version = ">= 1.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+    redpanda = {
+      source  = "redpanda-data/redpanda"
+      version = "~> 1.0"
+    }
+  }
+
+  backend "s3" {
+    bucket       = "hermes-preprod-terraform-state"
+    key          = "accounts/preprod/us-staging-platformdb-pipeline/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+
+provider "aws" {
+  region = var.aws_region
+
+  default_tags {
+    tags = var.common_tags
+  }
+}
+
+provider "redpanda" {
+  client_id     = local.redpanda_client_id
+  client_secret = local.redpanda_client_secret
+}
