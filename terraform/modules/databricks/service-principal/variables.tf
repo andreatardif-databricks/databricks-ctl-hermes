@@ -7,6 +7,36 @@ variable "service_display_name" {
   type        = string
 }
 
+variable "auth_method" {
+  description = <<-EOT
+    Authentication method for the service principal.
+
+    - "obo"       : legacy on-behalf-of PAT token (default, non-breaking).
+    - "oauth_m2m" : OAuth machine-to-machine client credentials. Emits a
+                    databricks_service_principal_secret and (when
+                    store_token_in_secrets_manager is true) writes a JSON
+                    payload {workspace_host, application_id, client_id,
+                    client_secret} to secret_manager_arn_for_sp_token.
+  EOT
+  type        = string
+  default     = "obo"
+
+  validation {
+    condition     = contains(["obo", "oauth_m2m"], var.auth_method)
+    error_message = "auth_method must be either \"obo\" or \"oauth_m2m\"."
+  }
+}
+
+variable "workspace_host" {
+  description = <<-EOT
+    Databricks workspace host URL (e.g. https://dbc-xxxx.cloud.databricks.com)
+    included in the OAuth M2M JSON payload written to Secrets Manager.
+    Required when auth_method = "oauth_m2m" and store_token_in_secrets_manager = true.
+  EOT
+  type        = string
+  default     = ""
+}
+
 variable "workspace_name" {
   description = "Workspace name for can-use-pat group lookup."
   type        = string
