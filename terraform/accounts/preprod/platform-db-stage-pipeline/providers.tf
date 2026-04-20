@@ -14,7 +14,7 @@ terraform {
 
   backend "s3" {
     bucket       = "hermes-preprod-terraform-state"
-    key          = "accounts/preprod/platform-db-stage-pipeline/terraform.tfstate"
+    key          = "accounts/preprod/us-staging-platformdb-pipeline/terraform.tfstate"
     region       = "us-east-1"
     encrypt      = true
     use_lockfile = true
@@ -29,10 +29,6 @@ provider "aws" {
   }
 }
 
-# ==============================================================================
-# REDPANDA CLOUD PROVIDER
-# ==============================================================================
-# Reads credentials from AWS Secrets Manager secret: redpanda/cloud/api-credentials
 provider "redpanda" {
   client_id     = local.redpanda_client_id
   client_secret = local.redpanda_client_secret

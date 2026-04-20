@@ -1,42 +1,37 @@
 # ==============================================================================
-# REDPANDA → PLATFORMDB TEST RDS IAM AUTH ROLE
+# REDPANDA → PLATFORM DB STAGE RDS IAM AUTH CROSS-ACCOUNT ACCESS
 # ==============================================================================
-# Allows Redpanda Connect pipeline to assume this role and obtain
-# an RDS IAM auth token for the platformdb-test MySQL cluster.
+# The platform-db-stage cluster lives in us-staging (092841053073) while the
+# Redpanda BYOC cluster runs in preprod (533267194638). Cross-account role
+# assumption requires an explicit sts:AssumeRole Allow on the calling role —
+# unlike same-account assumption where the target role's trust policy alone
+# is sufficient.
 #
-# Role is assumed by the Redpanda Connect pipeline service role that runs
-# inside the BYOC cluster in this AWS account.
+# This grants the Redpanda Connect pipeline role in preprod permission to
+# assume the cross-account IAM role created in us-staging/shared-infrastructure
+# that generates RDS IAM auth tokens for the platform-db-stage cluster.
 
 locals {
-  redpanda_connect_pipeline_role_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/redpanda-${local.redpanda_cluster_id}-redpanda-connect-pipeline"
+  redpanda_connect_pipeline_role_name = "redpanda-${local.redpanda_cluster_id}-redpanda-connect-pipeline"
 }
 
-data "aws_rds_cluster" "platformdb_test" {
-  cluster_identifier = "hermes-platformdb-test"
-}
-
-module "redpanda_platformdb_test_db_role" {
+module "redpanda_platform_db_stage_cross_account_policy" {
   source = "../../../modules/iam/role"
 
-  name = "${var.project_name}-${var.environment}-${var.aws_region}-platformdb-test-db-redpanda-cdc-iam"
-
-  assumable_role_arns = [local.redpanda_connect_pipeline_role_arn]
+  create_role        = false
+  existing_role_name = local.redpanda_connect_pipeline_role_name
 
   inline_policies = {
-    "rds-iam-connect" = jsonencode({
+    "assume-platform-db-stage-cdc-iam-role" = jsonencode({
       Version = "2012-10-17"
       Statement = [
         {
+          Sid      = "AllowCrossAccountRDSIAMRoleAssumption"
           Effect   = "Allow"
-          Action   = "rds-db:connect"
-          Resource = "arn:aws:rds-db:${var.aws_region}:${data.aws_caller_identity.current.account_id}:dbuser:${data.aws_rds_cluster.platformdb_test.cluster_resource_id}/redpanda_cdc"
+          Action   = "sts:AssumeRole"
+          Resource = var.mysql_iam_role_arn
         }
       ]
     })
   }
-
-  tags = merge(var.common_tags, {
-    Name    = "${var.project_name}-${var.environment}-${var.aws_region}-platformdb-test-db-redpanda-cdc-iam"
-    Purpose = "redpanda-cdc-rds-iam-auth"
-  })
 }
