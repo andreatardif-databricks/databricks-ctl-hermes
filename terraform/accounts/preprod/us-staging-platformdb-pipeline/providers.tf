@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    redpanda = {
+      source  = "redpanda-data/redpanda"
+      version = "~> 1.0"
+    }
   }
 
   backend "s3" {
@@ -23,4 +27,9 @@ provider "aws" {
   default_tags {
     tags = var.common_tags
   }
+}
+
+provider "redpanda" {
+  client_id     = local.redpanda_client_id
+  client_secret = local.redpanda_client_secret
 }

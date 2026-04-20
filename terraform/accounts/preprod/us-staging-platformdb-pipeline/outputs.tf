@@ -1,29 +1,24 @@
 # ==============================================================================
 # US-STAGING PLATFORMDB PIPELINE OUTPUTS
 # ==============================================================================
-
-output "iam_user_name" {
-  description = "IAM user name for S3 access"
-  value       = module.redpanda_s3_pipeline_user.user_name
-}
-
-output "aws_access_key_id_secret_arn" {
-  description = "AWS Secrets Manager ARN for access key ID"
-  value       = module.redpanda_s3_pipeline_user.access_key_id_secret_arn
-}
-
-output "aws_secrets_manager_paths" {
-  description = "AWS Secrets Manager paths for IAM credentials"
-  value = {
-    access_key_id     = module.redpanda_s3_pipeline_user.access_key_id_secret_arn
-    secret_access_key = module.redpanda_s3_pipeline_user.secret_access_key_secret_arn
-  }
-}
+# S3 credentials are shared from ctl-stage (AWS_ACCESS_KEY_ID_CTL_STAGE).
+# No IAM user is created by this pipeline.
 
 output "s3_destination" {
   description = "S3 destination information"
   value = {
-    bucket = var.redpanda_s3_bucket
-    prefix = var.redpanda_s3_path_prefix
+    bucket     = var.redpanda_s3_bucket
+    prefix     = var.redpanda_s3_path_prefix
+    vrd_prefix = "${var.redpanda_s3_path_prefix}vrd/"
+    non_vrd_prefix = "${var.redpanda_s3_path_prefix}non-vrd/"
+  }
+}
+
+output "mysql_source" {
+  description = "MySQL source information"
+  value = {
+    endpoint  = var.mysql_aws_endpoint
+    database  = var.mysql_database
+    iam_role  = var.mysql_iam_role_arn
   }
 }
