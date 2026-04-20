@@ -10,7 +10,7 @@ terraform {
 
   backend "s3" {
     bucket = "hermes-shared-infra-terraform-state"
-    key    = "spacelift/preprod/platform-db-stage-pipeline/terraform.tfstate"
+    key    = "spacelift/preprod/redpanda/platform-db-stage-pipeline/terraform.tfstate"
     region = "us-east-1"
   }
 }
@@ -26,7 +26,7 @@ provider "spacelift" {
 }
 
 module "stack" {
-  source = "../../../modules/spacelift/stack"
+  source = "../../../../modules/spacelift/stack"
 
   name         = var.stack_name
   description  = var.stack_description
