@@ -16,7 +16,7 @@ locals {
 }
 
 module "redpanda_platform_db_stage_cross_account_policy" {
-  source = "../../../modules/iam/role"
+  source = "../../../../modules/iam/role"
 
   create_role        = false
   existing_role_name = local.redpanda_connect_pipeline_role_name

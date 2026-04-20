@@ -26,7 +26,7 @@ locals {
 # ==============================================================================
 
 module "redpanda_vrd_pipeline" {
-  source   = "../../../modules/orchestration/redpanda/pipeline"
+  source   = "../../../../modules/orchestration/redpanda/pipeline"
   for_each = toset(var.platformdb_vrd_tables)
 
   display_name    = "${local.pipeline_name_prefix}-cdc-${each.key}"
@@ -35,7 +35,7 @@ module "redpanda_vrd_pipeline" {
   state           = var.redpanda_pipeline_state
   allow_deletion  = var.redpanda_allow_deletion
 
-  config_yaml = templatefile("${path.module}/../../../modules/orchestration/redpanda/templates/mysql_cdc_to_s3.yaml", {
+  config_yaml = templatefile("${path.module}/../../../../modules/orchestration/redpanda/templates/mysql_cdc_to_s3.yaml", {
     mysql_dsn_secret_ref      = format("$${secrets.%s}", var.mysql_dsn_secret_name)
     mysql_aws_endpoint        = var.mysql_aws_endpoint
     mysql_iam_role_arn        = var.mysql_iam_role_arn
@@ -85,7 +85,7 @@ module "redpanda_vrd_pipeline" {
 # ==============================================================================
 
 module "redpanda_non_vrd_pipeline" {
-  source = "../../../modules/orchestration/redpanda/pipeline"
+  source = "../../../../modules/orchestration/redpanda/pipeline"
 
   display_name    = "${local.pipeline_name_prefix}-cdc"
   description     = "Non-VRD MySQL CDC pipeline for ${var.mysql_database} (${var.workspace}, IAM auth)"
@@ -93,7 +93,7 @@ module "redpanda_non_vrd_pipeline" {
   state           = var.redpanda_pipeline_state
   allow_deletion  = var.redpanda_allow_deletion
 
-  config_yaml = templatefile("${path.module}/../../../modules/orchestration/redpanda/templates/mysql_cdc_to_s3.yaml", {
+  config_yaml = templatefile("${path.module}/../../../../modules/orchestration/redpanda/templates/mysql_cdc_to_s3.yaml", {
     mysql_dsn_secret_ref      = format("$${secrets.%s}", var.mysql_dsn_secret_name)
     mysql_aws_endpoint        = var.mysql_aws_endpoint
     mysql_iam_role_arn        = var.mysql_iam_role_arn
