@@ -35,6 +35,7 @@ on:
           - preprod/monitoring
           - preprod/platformdb-test-pipeline
           - preprod/platform-db-dev-pipeline
+          - preprod/platform-db-stage-pipeline
           - preprod/alchemer-rp-pipeline
           - preprod/shared-infrastructure/redpanda
           - prod/monitoring
@@ -132,6 +133,12 @@ env:
         "role_arn": "arn:aws:iam::533267194638:role/hermes-us-east-1-github-actions"
       },
       "preprod/platform-db-dev-pipeline": {
+        "account": "preprod",
+        "account_id": "533267194638",
+        "region": "us-east-1",
+        "role_arn": "arn:aws:iam::533267194638:role/hermes-us-east-1-github-actions"
+      },
+      "preprod/platform-db-stage-pipeline": {
         "account": "preprod",
         "account_id": "533267194638",
         "region": "us-east-1",
