@@ -6,7 +6,7 @@ stack_description = "PlatformDB MySQL CDC pipeline for stage (DATA-1907)"
 
 repository   = "hermes"
 branch       = "main"
-project_root = "terraform/accounts/preprod/platform-db-stage-pipeline"
+project_root = "terraform/accounts/preprod/redpanda/platform-db-stage-pipeline"
 
 autodeploy        = false # Manual trigger -- pipeline starts in stopped state
 terraform_version = "1.10.6"
