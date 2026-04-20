@@ -1,5 +1,5 @@
 # Spacelift Stack Configuration for preprod/platform-db-stage-pipeline
-# This stack tracks the terraform/accounts/preprod/platform-db-stage-pipeline directory
+# This stack tracks the terraform/accounts/preprod/redpanda/platform-db-stage-pipeline directory
 
 stack_name        = "hermes-preprod-platform-db-stage-pipeline"
 stack_description = "PlatformDB MySQL CDC pipeline for stage (DATA-1907)"
