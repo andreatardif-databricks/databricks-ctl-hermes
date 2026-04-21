@@ -226,28 +226,6 @@ module "ctl_datascience_obo_token_secret" {
   })
 }
 
-# ------------------------------------------------------------------------------
-# OAuth M2M Credentials Secret - ctl-datascience (placeholder, manually populated)
-# ------------------------------------------------------------------------------
-# Parallel OAuth M2M credentials placeholder for message_monitoring_llm.
-# Populated manually by reusing the SP managed from the ctl-databricks AWS
-# account, same pattern as the OBO counterpart above (DATA-2085).
-
-module "ctl_datascience_oauth_m2m_secret" {
-  source = "../../../modules/aws-secret-manager"
-
-  secret_name           = "/databricks/ctl-datascience/serving-endpoint/message_monitoring_llm/service_principal_oauth_credentials"
-  secret_description    = "OAuth M2M credentials for preprod api-router to access ctl-datascience serving endpoints (message_monitoring_llm)"
-  secret_value          = "{}"
-  ignore_secret_changes = true
-  purpose_tag           = "convosim-lambda-endpoint-access"
-
-  common_tags = merge(var.common_tags, {
-    DatabricksWorkspace = "ctl-datascience"
-    Component           = "convosim-lambda"
-  })
-}
-
 # ==============================================================================
 # SSM PARAMETERS
 # ==============================================================================
@@ -392,22 +370,6 @@ module "message_monitoring_bearer_token_arn" {
   }
 }
 
-module "message_monitoring_bearer_token_arn_oauth" {
-  source = "../../../modules/aws-ssm-parameter"
-
-  parameter_name        = "/databricks/${local.convosim_workspace}/serving-endpoint/message_monitoring_llm/endpoint_bearer_token_arn_oauth"
-  parameter_description = "Secrets Manager ARN for message_monitoring OAuth M2M credentials"
-  parameter_type        = "String"
-  parameter_value       = module.ctl_datascience_oauth_m2m_secret.secret_arn
-
-  common_tags = var.common_tags
-  parameter_tags = {
-    Component           = "convosim-lambda"
-    DatabricksWorkspace = "ctl-datascience"
-    EndpointName        = "message_monitoring_llm"
-  }
-}
-
 # ==============================================================================
 # LAMBDA FUNCTION
 # ==============================================================================
@@ -453,7 +415,6 @@ module "convosim_lambda" {
         module.summary_bearer_token_arn_oauth.parameter_arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_arn.parameter_arn,
-        module.message_monitoring_bearer_token_arn_oauth.parameter_arn,
         "arn:aws:ssm:${var.aws_region}:*:parameter/databricks/${local.convosim_workspace}/*"
       ]
     },
@@ -465,8 +426,7 @@ module "convosim_lambda" {
       Resource = [
         module.ctl_dev_obo_token_secret.secret_arn,
         module.ctl_dev_oauth_m2m_secret.secret_arn,
-        module.ctl_datascience_obo_token_secret.secret_arn,
-        module.ctl_datascience_oauth_m2m_secret.secret_arn
+        module.ctl_datascience_obo_token_secret.secret_arn
       ]
     }
   ]
@@ -487,7 +447,6 @@ module "convosim_lambda" {
     module.summary_bearer_token_arn,
     module.summary_bearer_token_arn_oauth,
     module.message_monitoring_endpoint_url,
-    module.message_monitoring_bearer_token_arn,
-    module.message_monitoring_bearer_token_arn_oauth
+    module.message_monitoring_bearer_token_arn
   ]
 }
