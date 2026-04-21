@@ -53,7 +53,10 @@ module "redpanda_s3_access_policy" {
           "s3:GetObject",
           "s3:DeleteObject"
         ]
-        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/${var.redpanda_s3_path_prefix}*"
+        # ctl-stage* covers:
+        #   ctl-stage-cdc/*         = Chimera PostgreSQL CDC (this pipeline)
+        #   ctl-stage/platform-db-stage/* = MySQL CDC from us-staging-platformdb-pipeline
+        Resource = "arn:aws:s3:::${var.redpanda_s3_bucket}/ctl-stage*"
       }
     ]
   })
