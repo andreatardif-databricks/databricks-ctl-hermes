@@ -1,0 +1,62 @@
+name: Auto-pin R&I clusters
+
+# Pins any unpinned cluster in ctl-datascience tagged for the Research & Impact
+# team. Cluster policies cannot enforce `is_pinned` (the policy attribute is
+# silently accepted but never evaluated by the cluster create API), so this
+# workflow provides the auto-pin behavior the R&I policies are intended to express.
+#
+# Runs nightly at 06:00 UTC ≈ 02:00 EDT (01:00 EST during winter — drift is
+# acceptable for a maintenance task). Manual dispatch supports a dry-run mode.
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Log actions without calling the pin API'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pin:
+    name: Pin R&I clusters in ctl-datascience
+    runs-on: ubuntu-latest
+    steps:
+      - uses: databricks/setup-cli@main
+
+      - name: Pin R&I clusters
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_CTL_DATASCIENCE_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_CTL_DATASCIENCE_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+
+          # Pin state is not a returned field on the cluster object — it's only
+          # queryable via the `filter_by.is_pinned` server-side filter (CLI flag
+          # `--is-pinned`). So we list pinned IDs separately and exclude them
+          # client-side, rather than checking `.pinned_by_user_name` which is
+          # always null regardless of actual state.
+          pinned_ids=$(databricks clusters list --is-pinned --output json \
+            | jq -r '.[].cluster_id' | sort -u)
+
+          databricks clusters list --output json \
+            | jq -r '.[]
+                | select(.custom_tags["responsible-team"] == "research-impact"
+                     and .custom_tags.owner == "research-impact"
+                     and .custom_tags.service == "research-impact")
+                | "\(.cluster_id)\t\(.cluster_name)"' \
+            | while IFS=$'\t' read -r id name; do
+                if echo "$pinned_ids" | grep -qx "$id"; then
+                  echo "already pinned: $id ($name)"
+                elif [ "$DRY_RUN" = "true" ]; then
+                  echo "[dry-run] would pin $id ($name)"
+                else
+                  databricks clusters pin "$id" && echo "pinned $id ($name)"
+                fi
+              done

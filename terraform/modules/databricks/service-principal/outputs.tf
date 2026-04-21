@@ -18,12 +18,12 @@ output "display_name" {
 }
 
 output "obo_token" {
-  description = "The OBO token value (sensitive)"
-  value       = var.create_obo_token ? databricks_obo_token.this[0].token_value : null
+  description = "The OBO token value (sensitive). Null when auth_method != \"obo\"."
+  value       = var.auth_method == "obo" && var.create_obo_token ? databricks_obo_token.this[0].token_value : null
   sensitive   = true
 }
 
 output "obo_token_id" {
-  description = "The ID of the OBO token"
-  value       = var.create_obo_token ? databricks_obo_token.this[0].id : null
+  description = "The ID of the OBO token. Null when auth_method != \"obo\"."
+  value       = var.auth_method == "obo" && var.create_obo_token ? databricks_obo_token.this[0].id : null
 }

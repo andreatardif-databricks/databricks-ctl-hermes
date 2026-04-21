@@ -62,7 +62,7 @@ locals {
 
 # Generate OBO Token for the Service Principal
 resource "databricks_obo_token" "this" {
-  count = var.create_obo_token ? 1 : 0
+  count = var.auth_method == "obo" && var.create_obo_token ? 1 : 0
 
   application_id   = databricks_service_principal.this.application_id
   comment          = var.obo_token_comment
@@ -75,10 +75,40 @@ resource "databricks_obo_token" "this" {
 
 # Store OBO token in AWS Secrets Manager (optional)
 resource "aws_secretsmanager_secret_version" "obo_token" {
-  count = var.store_token_in_secrets_manager && var.create_obo_token ? 1 : 0
+  count = var.auth_method == "obo" && var.store_token_in_secrets_manager && var.create_obo_token ? 1 : 0
 
   secret_id     = var.secret_manager_arn_for_sp_token
   secret_string = databricks_obo_token.this[0].token_value
+}
+
+# OAuth M2M client secret for the Service Principal
+resource "databricks_service_principal_secret" "this" {
+  count = var.auth_method == "oauth_m2m" ? 1 : 0
+
+  service_principal_id = databricks_service_principal.this.id
+}
+
+# Store OAuth M2M credentials JSON in AWS Secrets Manager (optional).
+# Payload shape: {workspace_host, application_id, client_id, client_secret}.
+# application_id and client_id are the same value, emitted under both keys
+# so consumers can match on whichever field they already expect.
+resource "aws_secretsmanager_secret_version" "oauth_m2m" {
+  count = var.auth_method == "oauth_m2m" && var.store_token_in_secrets_manager ? 1 : 0
+
+  secret_id = var.secret_manager_arn_for_sp_token
+  secret_string = jsonencode({
+    workspace_host = var.workspace_host
+    application_id = databricks_service_principal.this.application_id
+    client_id      = databricks_service_principal.this.application_id
+    client_secret  = databricks_service_principal_secret.this[0].secret
+  })
+
+  lifecycle {
+    precondition {
+      condition     = var.workspace_host != ""
+      error_message = "workspace_host must be set when auth_method=\"oauth_m2m\" and store_token_in_secrets_manager=true."
+    }
+  }
 }
 
 # Access Control Rules for the Service Principal
