@@ -23,13 +23,14 @@ common_tags = {
 # MySQL Source Configuration (IAM auth)
 # ------------------------------------------------------------------------------
 # IAM role created by DBA 2026-04-20 (not managed by Terraform).
-# DSN format for IAM auth: user:@tcp(endpoint:port)/db (no password)
+# DSN format for IAM auth: user:@tcp(endpoint:port)/db?allowCleartextPasswords=1&tls=skip-verify
+# allowCleartextPasswords=1 is required for RDS IAM auth (token is sent as cleartext password)
 # ⚠️  Manually create Redpanda secret MYSQL_DSN_PLATFORM_STAGE before starting pipeline:
-#     redpanda_cdc_ro:@tcp(platform-db-us-east-1-stage.cluster-cjy5x3gta8yc.us-east-1.rds.amazonaws.com:3306)/ctl
+#     redpanda_cdc_ro:@tcp(platform-db-us-east-1-stage.cluster-cjy5x3gta8yc.us-east-1.rds.amazonaws.com:3306)/ctl_from_prod?allowCleartextPasswords=1&tls=skip-verify
 
 mysql_aws_endpoint    = "platform-db-us-east-1-stage.cluster-cjy5x3gta8yc.us-east-1.rds.amazonaws.com:3306"
 mysql_iam_role_arn    = "arn:aws:iam::092841053073:role/us-staging-platformdb-redpanda-cdc-iam"
-mysql_database        = "ctl"
+mysql_database        = "ctl_from_prod"
 mysql_dsn_secret_name = "MYSQL_DSN_PLATFORM_STAGE"
 
 # ==============================================================================
