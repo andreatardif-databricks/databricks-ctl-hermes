@@ -120,6 +120,67 @@ module "ctl_prod_service_principal" {
 }
 
 # ------------------------------------------------------------------------------
+# OAuth M2M Credentials Secret - ctl-prod (DATA-2085)
+# ------------------------------------------------------------------------------
+# Parallel secret for the OAuth M2M migration. Populated by the
+# ctl_prod_service_principal_oauth module below with JSON payload:
+# {workspace_host, application_id, client_id, client_secret}.
+
+module "ctl_prod_oauth_m2m_secret" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name           = "/databricks/${local.convosim_workspace}/serving-endpoint/texter_simulator/service_principal_oauth_credentials"
+  secret_description    = "OAuth M2M credentials for prod api-router to access ctl-prod serving endpoints"
+  secret_value          = "{}"
+  ignore_secret_changes = true
+  purpose_tag           = "convosim-lambda-endpoint-access"
+
+  common_tags = merge(var.common_tags, {
+    DatabricksWorkspace = "ctl-prod"
+    Component           = "convosim-lambda"
+  })
+}
+
+# ------------------------------------------------------------------------------
+# Service Principal (OAuth M2M) - ctl-prod (DATA-2085)
+# ------------------------------------------------------------------------------
+# Parallel SP to ctl_prod_service_principal, used during the OBO → OAuth M2M
+# migration. Decommissioned alongside its OBO counterpart in DATA-2088 once
+# the prod Lambda alias is stable on the OAuth version.
+
+module "ctl_prod_service_principal_oauth" {
+  source = "../../../modules/databricks/service-principal"
+
+  providers = {
+    databricks = databricks.ctl_prod
+  }
+
+  auth_method          = "oauth_m2m"
+  workspace_host       = jsondecode(data.aws_secretsmanager_secret_version.ctl_prod_workspace_config.secret_string).workspace_host
+  service_display_name = "${var.aws_region}-prod-api-router-oauth"
+  workspace_name       = local.convosim_workspace
+  region               = var.aws_region
+  allow_cluster_create = false
+
+  add_to_pat_group = false
+  create_obo_token = false
+
+  store_token_in_secrets_manager  = true
+  secret_manager_arn_for_sp_token = module.ctl_prod_oauth_m2m_secret.secret_arn
+
+  grant_current_user_user_role = false
+
+  databricks_access_control_rule_set = [
+    {
+      permission = "roles/servicePrincipal.user"
+      principals = [
+        data.databricks_group.ctl_prod_data_eng.acl_principal_id,
+      ]
+    }
+  ]
+}
+
+# ------------------------------------------------------------------------------
 # Group Membership - Prod SP → convosim-endpoint-consumers (ctl-prod)
 # ------------------------------------------------------------------------------
 # Instead of managing databricks_permissions (authoritative) from this state,
@@ -135,6 +196,12 @@ resource "databricks_group_member" "prod_sp_endpoint_access" {
   provider  = databricks.ctl_prod
   group_id  = data.databricks_group.ctl_prod_convosim_endpoint_consumers.id
   member_id = module.ctl_prod_service_principal.service_principal_id
+}
+
+resource "databricks_group_member" "prod_sp_oauth_endpoint_access" {
+  provider  = databricks.ctl_prod
+  group_id  = data.databricks_group.ctl_prod_convosim_endpoint_consumers.id
+  member_id = module.ctl_prod_service_principal_oauth.service_principal_id
 }
 
 # ==============================================================================
@@ -168,6 +235,22 @@ module "texter_simulator_bearer_token_arn" {
   parameter_description = "Secrets Manager ARN for texter_simulator OBO token"
   parameter_type        = "String"
   parameter_value       = module.ctl_prod_obo_token_secret.secret_arn
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-prod"
+    EndpointName        = "texter_simulator"
+  }
+}
+
+module "texter_simulator_bearer_token_arn_oauth" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/databricks/${local.convosim_workspace}/serving-endpoint/texter_simulator/endpoint_bearer_token_arn_oauth"
+  parameter_description = "Secrets Manager ARN for texter_simulator OAuth M2M credentials"
+  parameter_type        = "String"
+  parameter_value       = module.ctl_prod_oauth_m2m_secret.secret_arn
 
   common_tags = var.common_tags
   parameter_tags = {
@@ -213,6 +296,22 @@ module "summary_bearer_token_arn" {
   }
 }
 
+module "summary_bearer_token_arn_oauth" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/databricks/${local.convosim_workspace}/serving-endpoint/summary/endpoint_bearer_token_arn_oauth"
+  parameter_description = "Secrets Manager ARN for summary OAuth M2M credentials"
+  parameter_type        = "String"
+  parameter_value       = module.ctl_prod_oauth_m2m_secret.secret_arn
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-prod"
+    EndpointName        = "summary"
+  }
+}
+
 # ------------------------------------------------------------------------------
 # message_monitoring endpoint configuration
 # ------------------------------------------------------------------------------
@@ -240,6 +339,22 @@ module "message_monitoring_bearer_token_arn" {
   parameter_description = "Secrets Manager ARN for message_monitoring OBO token"
   parameter_type        = "String"
   parameter_value       = module.ctl_prod_obo_token_secret.secret_arn
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-prod"
+    EndpointName        = "message_monitoring_llm"
+  }
+}
+
+module "message_monitoring_bearer_token_arn_oauth" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/databricks/${local.convosim_workspace}/serving-endpoint/message_monitoring_llm/endpoint_bearer_token_arn_oauth"
+  parameter_description = "Secrets Manager ARN for message_monitoring OAuth M2M credentials"
+  parameter_type        = "String"
+  parameter_value       = module.ctl_prod_oauth_m2m_secret.secret_arn
 
   common_tags = var.common_tags
   parameter_tags = {
@@ -284,10 +399,13 @@ module "convosim_lambda" {
       Resource = [
         module.texter_simulator_endpoint_url.parameter_arn,
         module.texter_simulator_bearer_token_arn.parameter_arn,
+        module.texter_simulator_bearer_token_arn_oauth.parameter_arn,
         module.summary_endpoint_url.parameter_arn,
         module.summary_bearer_token_arn.parameter_arn,
+        module.summary_bearer_token_arn_oauth.parameter_arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_arn.parameter_arn,
+        module.message_monitoring_bearer_token_arn_oauth.parameter_arn,
         "arn:aws:ssm:${var.aws_region}:*:parameter/databricks/${local.convosim_workspace}/*"
       ]
     },
@@ -297,7 +415,8 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        module.ctl_prod_obo_token_secret.secret_arn
+        module.ctl_prod_obo_token_secret.secret_arn,
+        module.ctl_prod_oauth_m2m_secret.secret_arn
       ]
     }
   ]
@@ -313,10 +432,13 @@ module "convosim_lambda" {
   depends_on = [
     module.texter_simulator_endpoint_url,
     module.texter_simulator_bearer_token_arn,
+    module.texter_simulator_bearer_token_arn_oauth,
     module.summary_endpoint_url,
     module.summary_bearer_token_arn,
+    module.summary_bearer_token_arn_oauth,
     module.message_monitoring_endpoint_url,
-    module.message_monitoring_bearer_token_arn
+    module.message_monitoring_bearer_token_arn,
+    module.message_monitoring_bearer_token_arn_oauth
   ]
 }
 
