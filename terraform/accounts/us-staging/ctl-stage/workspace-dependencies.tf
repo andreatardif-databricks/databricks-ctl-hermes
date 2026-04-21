@@ -35,7 +35,7 @@ module "workspace_automation_token" {
   secret_description = "Databricks workspace automation token for ${var.workspace_name}"
 
   secret_value = jsonencode({
-    workspace_token = databricks_token.workspace_automation.token_value
+    workspace_token = module.workspace_token.token_value
     workspace_host  = databricks_mws_workspaces.this.workspace_url
   })
 
@@ -55,7 +55,7 @@ module "workspace_automation_token" {
   purpose_tag = "databricks-workspace-automation"
   common_tags = var.common_tags
 
-  depends_on = [databricks_token.workspace_automation]
+  depends_on = [module.workspace_token]
 }
 
 # ==============================================================================
