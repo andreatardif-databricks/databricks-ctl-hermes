@@ -1,7 +1,7 @@
 # ==============================================================================
 # REDPANDA BYOC AGENT ROLE - IAM READ HOTFIX (TEMPORARY)
 # ==============================================================================
-# DELETE WHEN REDPANDA PATCHES INSTALLER TEMPLATE - TODO(DATA-XXXX).
+# DELETE WHEN REDPANDA PATCHES INSTALLER TEMPLATE - tracked in DATA-2107.
 #
 # Redpanda's BYOC installer provisions the agent role with iam:ListRolePolicies
 # but not iam:GetRolePolicy on its own redpanda-<cluster-id>* namespace. Their
