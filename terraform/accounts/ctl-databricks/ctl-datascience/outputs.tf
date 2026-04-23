@@ -55,3 +55,11 @@ output "serving_endpoint_secret_arns" {
   description = "Map of service principal names to their secret ARNs"
   value       = { for name, secret in module.serving_endpoint_token_secrets : name => secret.secret_arn }
 }
+
+# DATA-2085: ARN of the api-router OAuth M2M credentials secret in this
+# (ctl-databricks) AWS account. Exposed so operators can find it when
+# manually copying the JSON payload into the preprod AWS account.
+output "api_router_oauth_credentials_secret_arn" {
+  description = "ARN of the api-router OAuth M2M credentials secret (source of manual copy to preprod)"
+  value       = module.api_router_oauth_m2m_secret.secret_arn
+}
