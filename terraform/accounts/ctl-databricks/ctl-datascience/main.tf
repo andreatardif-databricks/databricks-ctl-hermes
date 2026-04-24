@@ -212,17 +212,94 @@ module "serving_endpoint_permissions" {
   service_principal_id = module.serving_endpoint_service_principals[each.key].application_id
   permission_level     = each.value.permission_level
 
-  # Include any group permissions defined for these same endpoints
-  additional_access_controls = flatten([
-    for endpoint in each.value.endpoints : [
-      for group_config in var.serving_endpoint_group_permissions :
+  # Combine group permissions with extra SP grants from the OAuth M2M
+  # migration. Layered into the same authoritative databricks_permissions
+  # resource (rather than a parallel serving-endpoint module invocation) so
+  # both SPs coexist during DATA-2085 without fighting over the endpoint ACL.
+  additional_access_controls = concat(
+    flatten([
+      for endpoint in each.value.endpoints : [
+        for group_config in var.serving_endpoint_group_permissions :
+        {
+          group_name           = group_config.group_name
+          permission_level     = group_config.permission_level
+          service_principal_id = null
+          user_name            = null
+        }
+        if contains(group_config.endpoints, endpoint)
+      ]
+    ]),
+    # DATA-2085: grant the parallel api-router OAuth M2M SP the same
+    # permission on the same endpoints as the OBO SP. Removed together
+    # with the OAuth SP block below once DATA-2088 decommissions OBO.
+    each.key == "api-router" ? [
       {
-        group_name           = group_config.group_name
-        permission_level     = group_config.permission_level
-        service_principal_id = null
+        service_principal_id = module.api_router_service_principal_oauth.application_id
+        group_name           = null
         user_name            = null
+        permission_level     = each.value.permission_level
       }
-      if contains(group_config.endpoints, endpoint)
-    ]
-  ])
+    ] : []
+  )
+}
+
+# ==============================================================================
+# API ROUTER OAUTH M2M (DATA-2085)
+# ==============================================================================
+# Parallel to the for_each-generated api-router OBO SP above. Provides the
+# preprod ConvoSim Lambda with OAuth M2M credentials to call
+# message_monitoring_llm without a long-lived PAT.
+#
+# The credentials JSON (written into an AWS Secrets Manager secret in THIS
+# ctl-databricks AWS account by the service-principal module) must be
+# manually copied into the preprod AWS account secret
+#   /databricks/ctl-datascience/serving-endpoint/message_monitoring_llm/service_principal_oauth_credentials
+# by a team member with access to both accounts. Preprod intentionally does
+# NOT configure a Databricks provider for ctl-datascience (see preprod
+# convosim_lambda.tf for the security rationale).
+#
+# The CAN_QUERY grant on message_monitoring_llm is layered into the existing
+# serving_endpoint_permissions["api-router"] invocation above via
+# additional_access_controls.
+#
+# Decommissioned alongside the OBO SP in DATA-2088.
+# ------------------------------------------------------------------------------
+
+module "api_router_oauth_m2m_secret" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name           = "/databricks/${var.workspace_name}/api-router/oauth_credentials"
+  secret_description    = "OAuth M2M credentials for api-router SP (ConvoSim Lambda access to message_monitoring_llm)"
+  secret_value          = "{}" # Placeholder - populated by service-principal module below
+  ignore_secret_changes = true
+  purpose_tag           = "serving-endpoint-api-access"
+
+  common_tags = merge(var.common_tags, {
+    ServicePrincipal = "api-router-oauth"
+    Workspace        = var.workspace_name
+  })
+}
+
+module "api_router_service_principal_oauth" {
+  source = "../../../modules/databricks/service-principal"
+
+  auth_method          = "oauth_m2m"
+  workspace_host       = jsondecode(data.aws_secretsmanager_secret_version.databricks_config[0].secret_string).workspace_host
+  service_display_name = "api-router-oauth"
+  workspace_name       = var.workspace_name
+  region               = var.aws_region
+  allow_cluster_create = false
+
+  add_to_pat_group = false
+  create_obo_token = false
+
+  store_token_in_secrets_manager  = true
+  secret_manager_arn_for_sp_token = module.api_router_oauth_m2m_secret.secret_arn
+
+  databricks_access_control_rule_set = [
+    {
+      permission = "roles/servicePrincipal.user"
+      principals = [data.databricks_group.data_eng[0].acl_principal_id]
+    }
+  ]
 }

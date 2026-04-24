@@ -195,9 +195,11 @@ module "ctl_dev_service_principal_oauth" {
 # broader access than needed and introduce security concerns. From preprod, the
 # Lambda should only access dev data.
 #
-# Approach: We create only a secret placeholder here. The OBO token for the
-# message_monitoring_llm endpoint will be manually populated by reusing the already
-# existing service principal from ctl-databricks AWS account.
+# Approach: Placeholder secrets live here; the service principals (OBO and the
+# parallel OAuth M2M SP from DATA-2085) are created in the ctl-databricks AWS
+# account by terraform/accounts/ctl-databricks/ctl-datascience, and their
+# credentials are manually copied into these placeholders by a team member
+# with access to both accounts.
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -216,6 +218,30 @@ module "ctl_datascience_obo_token_secret" {
   #     CAN_QUERY on the new serving endpoint.
   secret_name           = "/databricks/ctl-datascience/serving-endpoint/message_monitoring_llm/service_principal_obo_token"
   secret_description    = "OBO token for preprod api-router to access ctl-datascience serving endpoints (message_monitoring_llm)"
+  secret_value          = "{}"
+  ignore_secret_changes = true
+  purpose_tag           = "convosim-lambda-endpoint-access"
+
+  common_tags = merge(var.common_tags, {
+    DatabricksWorkspace = "ctl-datascience"
+    Component           = "convosim-lambda"
+  })
+}
+
+# ------------------------------------------------------------------------------
+# OAuth M2M Credentials Secret - ctl-datascience (DATA-2085)
+# ------------------------------------------------------------------------------
+# Placeholder for the OAuth M2M JSON payload
+# {workspace_host, application_id, client_id, client_secret} minted by the
+# api-router-oauth SP in terraform/accounts/ctl-databricks/ctl-datascience.
+# Populated manually (one-time copy from that account's secret) since preprod
+# has no Databricks provider for ctl-datascience.
+
+module "ctl_datascience_oauth_m2m_secret" {
+  source = "../../../modules/aws-secret-manager"
+
+  secret_name           = "/databricks/ctl-datascience/serving-endpoint/message_monitoring_llm/service_principal_oauth_credentials"
+  secret_description    = "OAuth M2M credentials for preprod api-router to access ctl-datascience serving endpoints (message_monitoring_llm). Populated manually from ctl-databricks AWS account."
   secret_value          = "{}"
   ignore_secret_changes = true
   purpose_tag           = "convosim-lambda-endpoint-access"
@@ -370,6 +396,22 @@ module "message_monitoring_bearer_token_arn" {
   }
 }
 
+module "message_monitoring_bearer_token_arn_oauth" {
+  source = "../../../modules/aws-ssm-parameter"
+
+  parameter_name        = "/databricks/${local.convosim_workspace}/serving-endpoint/message_monitoring_llm/endpoint_bearer_token_arn_oauth"
+  parameter_description = "Secrets Manager ARN for message_monitoring OAuth M2M credentials"
+  parameter_type        = "String"
+  parameter_value       = module.ctl_datascience_oauth_m2m_secret.secret_arn
+
+  common_tags = var.common_tags
+  parameter_tags = {
+    Component           = "convosim-lambda"
+    DatabricksWorkspace = "ctl-datascience"
+    EndpointName        = "message_monitoring_llm"
+  }
+}
+
 # ==============================================================================
 # LAMBDA FUNCTION
 # ==============================================================================
@@ -415,6 +457,7 @@ module "convosim_lambda" {
         module.summary_bearer_token_arn_oauth.parameter_arn,
         module.message_monitoring_endpoint_url.parameter_arn,
         module.message_monitoring_bearer_token_arn.parameter_arn,
+        module.message_monitoring_bearer_token_arn_oauth.parameter_arn,
         "arn:aws:ssm:${var.aws_region}:*:parameter/databricks/${local.convosim_workspace}/*"
       ]
     },
@@ -426,7 +469,8 @@ module "convosim_lambda" {
       Resource = [
         module.ctl_dev_obo_token_secret.secret_arn,
         module.ctl_dev_oauth_m2m_secret.secret_arn,
-        module.ctl_datascience_obo_token_secret.secret_arn
+        module.ctl_datascience_obo_token_secret.secret_arn,
+        module.ctl_datascience_oauth_m2m_secret.secret_arn
       ]
     }
   ]
@@ -447,6 +491,7 @@ module "convosim_lambda" {
     module.summary_bearer_token_arn,
     module.summary_bearer_token_arn_oauth,
     module.message_monitoring_endpoint_url,
-    module.message_monitoring_bearer_token_arn
+    module.message_monitoring_bearer_token_arn,
+    module.message_monitoring_bearer_token_arn_oauth
   ]
 }
