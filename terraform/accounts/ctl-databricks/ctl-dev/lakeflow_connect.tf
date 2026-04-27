@@ -79,7 +79,43 @@ module "ctl_dbx_lfc_poc" {
 
   # Existing Salesforce OAUTH_U2M connection — no host/user/password means the
   # module manages grants only without creating a databricks_connection resource.
+  # DEPRECATED: This connection is being replaced by ctl-dev-salesforce.
+  # Remove this block once ctl-dev-salesforce is fully operational.
   name = "ctl-dbx-lfc-poc"
+
+  grants_list = [
+    # Workspace admin group that operates pipelines.
+    { principal = data.databricks_group.data_eng.display_name, privileges = ["MANAGE", "USE_CONNECTION"] },
+
+    # ctl-dev deploy and run-as service principals.
+    { principal = data.databricks_service_principal.github_actions.application_id, privileges = ["MANAGE", "USE_CONNECTION"] },
+    { principal = local.run_as_service_principal_application_ids["salesforce"], privileges = ["MANAGE", "USE_CONNECTION"] },
+
+    # v4c principals that also require access to this shared connection.
+    { principal = "databricks-ctl-external-contractors-us-east-1-v4c", privileges = ["MANAGE", "USE_CONNECTION"] },
+    { principal = "407850fe-3c66-4a50-9cee-eb87842d4cc1", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c deploy SP
+    { principal = "492e838a-370b-475f-938a-a177eb6cdd9f", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c hermes run-as SP
+    { principal = "dece6799-66a3-48af-8051-af2e79434875", privileges = ["MANAGE", "USE_CONNECTION"] }, # v4c salesforce run-as SP
+  ]
+}
+
+# ==============================================================================
+# CTL-DEV-SALESFORCE CONNECTION GRANTS
+# ==============================================================================
+# ctl-dev-salesforce is the production-named replacement for ctl-dbx-lfc-poc.
+# It is a SALESFORCE/OAUTH_U2M connection created outside of Terraform (OAuth
+# U2M requires a human-driven browser flow). The connection module is called
+# with no host/user/password so it manages grants only.
+#
+# Points at the Salesforce sandbox (is_sandbox: true).
+# Created by a Databricks admin via the workspace UI.
+
+module "ctl_dev_salesforce" {
+  source = "../../../modules/databricks/connection"
+
+  # Existing Salesforce OAUTH_U2M connection — no host/user/password means the
+  # module manages grants only without creating a databricks_connection resource.
+  name = "ctl-dev-salesforce"
 
   grants_list = [
     # Workspace admin group that operates pipelines.
