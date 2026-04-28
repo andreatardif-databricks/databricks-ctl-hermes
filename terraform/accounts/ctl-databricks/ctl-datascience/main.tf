@@ -280,20 +280,18 @@ module "api_router_service_principal_oauth" {
   ]
 }
 
-# Grants api-router-oauth CAN_QUERY on message_monitoring_llm. Inherits the
-# state previously held by serving_endpoint_permissions["api-router"] (the
-# now-removed OBO SP); the moved block is an in-place ownership transfer of
-# the authoritative databricks_permissions resource to avoid a destroy/create
-# cycle that would briefly leave the endpoint with no granted SP.
+# Grants api-router-oauth CAN_QUERY on message_monitoring_llm. The previous
+# authoritative databricks_permissions resource (held by the now-removed
+# serving_endpoint_permissions["api-router"]) is destroyed and re-created
+# rather than moved in state — a moved block here forms a graph cycle with
+# the OBO SP destroy and its pat_group_member destroy. The destroy/create
+# cycle leaves a brief window with no SP grant on the endpoint, which the
+# lambda tolerates since message_monitoring_llm is called asynchronously
+# for monitoring (not on the user-facing path).
 module "api_router_oauth_endpoint_permissions" {
   source = "../../../modules/databricks/serving-endpoint"
 
   endpoint_names       = ["message_monitoring_llm"]
   service_principal_id = module.api_router_service_principal_oauth.application_id
   permission_level     = "CAN_QUERY"
-}
-
-moved {
-  from = module.serving_endpoint_permissions["api-router"]
-  to   = module.api_router_oauth_endpoint_permissions
 }
