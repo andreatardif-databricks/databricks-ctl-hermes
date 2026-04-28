@@ -63,68 +63,10 @@ data "databricks_group" "ctl_prod_data_eng" {
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# OBO Token Secret - ctl-prod
+# OAuth M2M Credentials Secret - ctl-prod
 # ------------------------------------------------------------------------------
-
-module "ctl_prod_obo_token_secret" {
-  source = "../../../modules/aws-secret-manager"
-
-  secret_name           = "/databricks/${local.convosim_workspace}/serving-endpoint/texter_simulator/service_principal_obo_token"
-  secret_description    = "OBO token for prod api-router to access ctl-prod serving endpoints"
-  secret_value          = "{}"
-  ignore_secret_changes = true
-  purpose_tag           = "convosim-lambda-endpoint-access"
-
-  common_tags = merge(var.common_tags, {
-    DatabricksWorkspace = "ctl-prod"
-    Component           = "convosim-lambda"
-  })
-}
-
-# ------------------------------------------------------------------------------
-# Service Principal - ctl-prod
-# ------------------------------------------------------------------------------
-# Single SP for the prod Lambda to access all ctl-prod serving endpoints.
-# One SP per application (ConvoSim Lambda) — not per endpoint.
-
-module "ctl_prod_service_principal" {
-  source = "../../../modules/databricks/service-principal"
-
-  providers = {
-    databricks = databricks.ctl_prod
-  }
-
-  service_display_name = "${var.aws_region}-prod-api-router"
-  workspace_name       = local.convosim_workspace
-  region               = var.aws_region
-  allow_cluster_create = false
-
-  add_to_pat_group           = true
-  create_obo_token           = true
-  obo_token_comment          = "Prod ConvoSim Lambda API Router access for ctl-prod serving endpoints"
-  obo_token_lifetime_seconds = 31536000 # 1 year
-
-  store_token_in_secrets_manager  = true
-  secret_manager_arn_for_sp_token = module.ctl_prod_obo_token_secret.secret_arn
-
-  grant_current_user_user_role = false
-
-  databricks_access_control_rule_set = [
-    {
-      permission = "roles/servicePrincipal.user"
-      principals = [
-        data.databricks_group.ctl_prod_data_eng.acl_principal_id,
-      ]
-    }
-  ]
-}
-
-# ------------------------------------------------------------------------------
-# OAuth M2M Credentials Secret - ctl-prod (DATA-2085)
-# ------------------------------------------------------------------------------
-# Parallel secret for the OAuth M2M migration. Populated by the
-# ctl_prod_service_principal_oauth module below with JSON payload:
-# {workspace_host, application_id, client_id, client_secret}.
+# Populated by the ctl_prod_service_principal_oauth module below with JSON
+# payload: {workspace_host, application_id, client_id, client_secret}.
 
 module "ctl_prod_oauth_m2m_secret" {
   source = "../../../modules/aws-secret-manager"
@@ -142,11 +84,10 @@ module "ctl_prod_oauth_m2m_secret" {
 }
 
 # ------------------------------------------------------------------------------
-# Service Principal (OAuth M2M) - ctl-prod (DATA-2085)
+# Service Principal (OAuth M2M) - ctl-prod
 # ------------------------------------------------------------------------------
-# Parallel SP to ctl_prod_service_principal, used during the OBO → OAuth M2M
-# migration. Decommissioned alongside its OBO counterpart in DATA-2088 once
-# the prod Lambda alias is stable on the OAuth version.
+# Single SP for the prod Lambda to access all ctl-prod serving endpoints.
+# One SP per application (ConvoSim Lambda) — not per endpoint.
 
 module "ctl_prod_service_principal_oauth" {
   source = "../../../modules/databricks/service-principal"
@@ -190,12 +131,6 @@ module "ctl_prod_service_principal_oauth" {
 data "databricks_group" "ctl_prod_convosim_endpoint_consumers" {
   provider     = databricks.ctl_prod
   display_name = "convosim-endpoint-consumers"
-}
-
-resource "databricks_group_member" "prod_sp_endpoint_access" {
-  provider  = databricks.ctl_prod
-  group_id  = data.databricks_group.ctl_prod_convosim_endpoint_consumers.id
-  member_id = module.ctl_prod_service_principal.service_principal_id
 }
 
 resource "databricks_group_member" "prod_sp_oauth_endpoint_access" {
@@ -364,7 +299,6 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        module.ctl_prod_obo_token_secret.secret_arn,
         module.ctl_prod_oauth_m2m_secret.secret_arn
       ]
     }
