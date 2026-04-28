@@ -212,42 +212,24 @@ module "serving_endpoint_permissions" {
   service_principal_id = module.serving_endpoint_service_principals[each.key].application_id
   permission_level     = each.value.permission_level
 
-  # Combine group permissions with extra SP grants from the OAuth M2M
-  # migration. Layered into the same authoritative databricks_permissions
-  # resource (rather than a parallel serving-endpoint module invocation) so
-  # both SPs coexist during DATA-2085 without fighting over the endpoint ACL.
-  additional_access_controls = concat(
-    flatten([
-      for endpoint in each.value.endpoints : [
-        for group_config in var.serving_endpoint_group_permissions :
-        {
-          group_name           = group_config.group_name
-          permission_level     = group_config.permission_level
-          service_principal_id = null
-          user_name            = null
-        }
-        if contains(group_config.endpoints, endpoint)
-      ]
-    ]),
-    # DATA-2085: grant the parallel api-router OAuth M2M SP the same
-    # permission on the same endpoints as the OBO SP. Removed together
-    # with the OAuth SP block below once DATA-2088 decommissions OBO.
-    each.key == "api-router" ? [
+  additional_access_controls = flatten([
+    for endpoint in each.value.endpoints : [
+      for group_config in var.serving_endpoint_group_permissions :
       {
-        service_principal_id = module.api_router_service_principal_oauth.application_id
-        group_name           = null
+        group_name           = group_config.group_name
+        permission_level     = group_config.permission_level
+        service_principal_id = null
         user_name            = null
-        permission_level     = each.value.permission_level
       }
-    ] : []
-  )
+      if contains(group_config.endpoints, endpoint)
+    ]
+  ])
 }
 
 # ==============================================================================
-# API ROUTER OAUTH M2M (DATA-2085)
+# API ROUTER OAUTH M2M
 # ==============================================================================
-# Parallel to the for_each-generated api-router OBO SP above. Provides the
-# preprod ConvoSim Lambda with OAuth M2M credentials to call
+# Provides the ConvoSim Lambda with OAuth M2M credentials to call
 # message_monitoring_llm without a long-lived PAT.
 #
 # The credentials JSON (written into an AWS Secrets Manager secret in THIS
@@ -257,12 +239,6 @@ module "serving_endpoint_permissions" {
 # by a team member with access to both accounts. Preprod intentionally does
 # NOT configure a Databricks provider for ctl-datascience (see preprod
 # convosim_lambda.tf for the security rationale).
-#
-# The CAN_QUERY grant on message_monitoring_llm is layered into the existing
-# serving_endpoint_permissions["api-router"] invocation above via
-# additional_access_controls.
-#
-# Decommissioned alongside the OBO SP in DATA-2088.
 # ------------------------------------------------------------------------------
 
 module "api_router_oauth_m2m_secret" {
@@ -302,4 +278,22 @@ module "api_router_service_principal_oauth" {
       principals = [data.databricks_group.data_eng[0].acl_principal_id]
     }
   ]
+}
+
+# Grants api-router-oauth CAN_QUERY on message_monitoring_llm. Inherits the
+# state previously held by serving_endpoint_permissions["api-router"] (the
+# now-removed OBO SP); the moved block is an in-place ownership transfer of
+# the authoritative databricks_permissions resource to avoid a destroy/create
+# cycle that would briefly leave the endpoint with no granted SP.
+module "api_router_oauth_endpoint_permissions" {
+  source = "../../../modules/databricks/serving-endpoint"
+
+  endpoint_names       = ["message_monitoring_llm"]
+  service_principal_id = module.api_router_service_principal_oauth.application_id
+  permission_level     = "CAN_QUERY"
+}
+
+moved {
+  from = module.serving_endpoint_permissions["api-router"]
+  to   = module.api_router_oauth_endpoint_permissions
 }
