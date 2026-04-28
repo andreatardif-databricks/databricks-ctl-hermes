@@ -67,67 +67,10 @@ data "databricks_group" "ctl_dev_data_eng" {
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# OBO Token Secret - ctl-dev
+# OAuth M2M Credentials Secret - ctl-dev
 # ------------------------------------------------------------------------------
-
-module "ctl_dev_obo_token_secret" {
-  source = "../../../modules/aws-secret-manager"
-
-  secret_name           = "/databricks/${local.convosim_workspace}/serving-endpoint/texter_simulator/service_principal_obo_token"
-  secret_description    = "OBO token for preprod api-router to access ctl-dev serving endpoints (texter_simulator, summary)"
-  secret_value          = "{}"
-  ignore_secret_changes = true
-  purpose_tag           = "convosim-lambda-endpoint-access"
-
-  common_tags = merge(var.common_tags, {
-    DatabricksWorkspace = "ctl-dev"
-    Component           = "convosim-lambda"
-  })
-}
-
-# ------------------------------------------------------------------------------
-# Service Principal - ctl-dev
-# ------------------------------------------------------------------------------
-
-module "ctl_dev_service_principal" {
-  source = "../../../modules/databricks/service-principal"
-
-  providers = {
-    databricks = databricks.ctl_dev
-  }
-
-  service_display_name = "${var.aws_region}-preprod-api-router"
-  workspace_name       = local.convosim_workspace
-  region               = var.aws_region
-  allow_cluster_create = false
-
-  add_to_pat_group           = true
-  create_obo_token           = true
-  obo_token_comment          = "Preprod ConvoSim Lambda API Router access for ctl-dev serving endpoints"
-  obo_token_lifetime_seconds = 31536000 # 1 year
-
-  store_token_in_secrets_manager  = true
-  secret_manager_arn_for_sp_token = module.ctl_dev_obo_token_secret.secret_arn
-
-  grant_current_user_user_role = false
-
-  databricks_access_control_rule_set = [
-    {
-      permission = "roles/servicePrincipal.user"
-      principals = [
-        data.databricks_group.ctl_dev_data_eng.acl_principal_id,
-        "users/apasha@crisistextline.org",
-      ]
-    }
-  ]
-}
-
-# ------------------------------------------------------------------------------
-# OAuth M2M Credentials Secret - ctl-dev (DATA-2085)
-# ------------------------------------------------------------------------------
-# Parallel secret for the OAuth M2M migration. Populated by the
-# ctl_dev_service_principal_oauth module below with JSON payload:
-# {workspace_host, application_id, client_id, client_secret}.
+# Populated by the ctl_dev_service_principal_oauth module below with JSON
+# payload: {workspace_host, application_id, client_id, client_secret}.
 
 module "ctl_dev_oauth_m2m_secret" {
   source = "../../../modules/aws-secret-manager"
@@ -145,11 +88,8 @@ module "ctl_dev_oauth_m2m_secret" {
 }
 
 # ------------------------------------------------------------------------------
-# Service Principal (OAuth M2M) - ctl-dev (DATA-2085)
+# Service Principal (OAuth M2M) - ctl-dev
 # ------------------------------------------------------------------------------
-# Parallel SP to ctl_dev_service_principal, used during the OBO → OAuth M2M
-# migration. Decommissioned alongside its OBO counterpart in DATA-2088 once
-# the Lambda is fully cut over.
 
 module "ctl_dev_service_principal_oauth" {
   source = "../../../modules/databricks/service-principal"
@@ -195,15 +135,14 @@ module "ctl_dev_service_principal_oauth" {
 # broader access than needed and introduce security concerns. From preprod, the
 # Lambda should only access dev data.
 #
-# Approach: Placeholder secrets live here; the service principals (OBO and the
-# parallel OAuth M2M SP from DATA-2085) are created in the ctl-databricks AWS
-# account by terraform/accounts/ctl-databricks/ctl-datascience, and their
-# credentials are manually copied into these placeholders by a team member
-# with access to both accounts.
+# Approach: Placeholder secret lives here; the api-router-oauth SP is created
+# in the ctl-databricks AWS account by terraform/accounts/ctl-databricks/ctl-datascience,
+# and its credentials are manually copied into this placeholder by a team
+# member with access to both accounts.
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# OAuth M2M Credentials Secret - ctl-datascience (DATA-2085)
+# OAuth M2M Credentials Secret - ctl-datascience
 # ------------------------------------------------------------------------------
 # Placeholder for the OAuth M2M JSON payload
 # {workspace_host, application_id, client_id, client_secret} minted by the
@@ -390,7 +329,6 @@ module "convosim_lambda" {
         "secretsmanager:GetSecretValue"
       ]
       Resource = [
-        module.ctl_dev_obo_token_secret.secret_arn,
         module.ctl_dev_oauth_m2m_secret.secret_arn,
         module.ctl_datascience_oauth_m2m_secret.secret_arn
       ]
