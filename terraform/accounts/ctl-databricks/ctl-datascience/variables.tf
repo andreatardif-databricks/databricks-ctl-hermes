@@ -82,3 +82,27 @@ variable "serving_endpoint_group_permissions" {
   }))
   default = {}
 }
+
+# ==============================================================================
+# CLUSTER POLICY TAGS
+# ==============================================================================
+
+variable "allowed_teams" {
+  type        = list(string)
+  description = "Allowed values for the 'team' cluster tag"
+}
+
+variable "allowed_affiliates" {
+  type        = list(string)
+  description = "Allowed values for the 'affiliate' cluster tag"
+}
+
+variable "allowed_envs" {
+  type        = list(string)
+  description = "Allowed values for the 'env' cluster tag"
+}
+
+variable "allowed_products" {
+  type        = list(string)
+  description = "Allowed values for the 'product' cluster tag"
+}

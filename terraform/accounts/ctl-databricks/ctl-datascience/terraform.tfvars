@@ -56,3 +56,11 @@ common_tags = {
   ManagedBy   = "terraform"
   Component   = "ctl-datascience"
 }
+
+# ==============================================================================
+# CLUSTER POLICY TAGS
+# ==============================================================================
+allowed_teams      = ["ds-data-engineering", "ds-data-science", "ds-research-impact", "ds-platform-admin"]
+allowed_affiliates = [""] # TODO: Add allowed affiliates
+allowed_envs       = ["dev", "staging", "prod"]
+allowed_products   = [""] # TODO: Add allowed products
